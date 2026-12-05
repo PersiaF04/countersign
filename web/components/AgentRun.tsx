@@ -42,7 +42,7 @@ const ICON: Record<Status, React.ReactNode> = {
   queued: <span className="h-3 w-3 rounded-full border border-line" />,
   running: <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-green motion-reduce:animate-none" />,
   done: <span className="font-bold text-green">✓</span>,
-  person: <span className="h-3 w-3 rounded-full bg-amber-500" />,
+  person: <span className="h-3 w-3 rounded-full bg-amber-400" />,
   blocked: <span className="font-bold text-alert">✕</span>,
 };
 
@@ -68,7 +68,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     await step(0, {
       status: np.length ? "person" : "done", evidence: imp.length + np.length,
       result: <>Imported <b className="num">{imp.length}</b> files ({imp.map((f) => f.kind.replace("whatsapp_", "")).join(", ")}), <b className="num">{dup.length}</b> duplicates skipped, <b className="num">{np.length}</b> sent to &ldquo;needs a person&rdquo;
-        <span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num border px-1.5 text-[11px] ${imp.includes(f as never) ? "border-green text-green" : "border-amber-500 text-amber-700"}`}>{f.file.split("/").pop()}</span>)}</span></>,
+        <span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num rounded-[3px] border px-1.5 text-[10.5px] ${imp.includes(f as never) ? "border-green text-green" : "border-[#5a4a1a] text-[#d9b860]"}`}>{f.file.split("/").pop()}</span>)}</span></>,
     });
 
     const checks = deal.offer.checks ?? [];
@@ -125,30 +125,30 @@ export default function AgentRun({ deal }: { deal: Deal }) {
   }
 
   return (
-    <section className="border-t border-ink/80 bg-paper px-4 pb-5 pt-4 sm:px-6">
+    <section id="agent-run" className="on-dark card">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-base font-semibold">Agent run: Maya&apos;s files to Fiona&apos;s sign-off</h2>
-        <button onClick={run} className="border border-ink px-3 py-1 text-sm font-medium hover:bg-green-soft">Run again</button>
+        <h2 className="card-title">Agent run: Maya&apos;s files to Fiona&apos;s sign-off</h2>
+        <button onClick={run} className="btn-ghost">Run again</button>
       </div>
       <ol>
         {steps.map((s, i) => (
-          <li key={s.title} className={`grid grid-cols-[2rem_1.5rem_minmax(0,1fr)_auto] items-start gap-2 border-b border-line py-2 text-sm ${s.status === "queued" ? "opacity-50" : ""} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""}`}>
-            <span className="num pt-0.5 font-semibold text-muted">{String(i + 1).padStart(2, "0")}</span>
+          <li key={s.title} className={`grid grid-cols-[2rem_1.5rem_minmax(0,1fr)_auto] items-start gap-2 border-b border-line py-2 text-[13px] last:border-b-0 ${s.status === "queued" ? "opacity-50" : ""} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""}`}>
+            <span className="num pt-0.5 text-muted">{String(i + 1).padStart(2, "0")}</span>
             <span className="flex h-5 items-center">{ICON[s.status]}</span>
             <div className="min-w-0">
-              <div className="break-words font-medium">{s.title}{s.status === "person" && <span className="ml-2 text-xs font-semibold uppercase text-amber-700">needs a person</span>}</div>
+              <div className="break-words font-medium">{s.title}{s.status === "person" && <span className="ml-2 rounded-[3px] bg-[#2b2410] px-1.5 py-0.5 font-mono text-[10px] uppercase text-amber-300">needs a person</span>}</div>
               {s.result && <div className="text-muted">{s.result}</div>}
               {i === 6 && draft && <p className="mt-1 whitespace-pre-wrap border-l-2 border-green pl-3 text-ink">{draft}</p>}
-              {i === 7 && ticks.length > 0 && <span className="mt-1 flex flex-wrap gap-1">{ticks.map((t, k) => <span key={k} className={`num px-1.5 text-xs ${t.ok ? "bg-green-soft text-green" : "bg-alert-soft text-alert"}`}>{t.text} {t.ok ? "✓" : "✕"}</span>)}</span>}
+              {i === 7 && ticks.length > 0 && <span className="mt-1 flex flex-wrap gap-1">{ticks.map((t, k) => <span key={k} className={`num rounded-[3px] px-1.5 py-0.5 text-[10.5px] ${t.ok ? "bg-green-soft text-green" : "bg-alert-soft text-alert"}`}>{t.text} {t.ok ? "✓" : "✕"}</span>)}</span>}
               {i === 8 && s.status === "person" && (
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {["approve", "edit", "hold"].map((a) => <button key={a} onClick={() => decide(a)} disabled={gate === "Saving…"} className={`px-3 py-1 font-medium capitalize ${a === "approve" ? "bg-green text-paper" : "border border-ink"}`}>{a}</button>)}
+                  {["approve", "edit", "hold"].map((a) => <button key={a} onClick={() => decide(a)} disabled={gate === "Saving…"} className={`${a === "approve" ? "btn-light" : "btn-ghost"} capitalize`}>{a}</button>)}
                 </div>
               )}
             </div>
             <span className="flex flex-col items-end gap-0.5 text-xs text-muted">
-              {s.evidence !== undefined && <span className="num">{s.evidence} evidence</span>}
-              <a href={`#${s.to}`} onClick={(e) => { e.preventDefault(); document.getElementById(s.to)?.scrollIntoView({ behavior: "smooth" }); }} className="underline hover:text-ink">view</a>
+              {s.evidence !== undefined && <span className="num text-[10px]">{s.evidence} evidence</span>}
+              <a href={`#${s.to}`} onClick={(e) => { e.preventDefault(); document.getElementById(s.to)?.scrollIntoView({ behavior: "smooth" }); }} className="rounded-[3px] bg-[#242424] px-1.5 py-0.5 font-mono text-[10px] text-[#ccc] hover:bg-white hover:text-black">view</a>
             </span>
           </li>
         ))}
