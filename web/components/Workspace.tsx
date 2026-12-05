@@ -43,10 +43,11 @@ const useClient = () => {
 };
 
 function Clients({ onPick }: { onPick?: () => void }) {
-  const active = useClient();
+  const client = useClient();
+  const active = usePathname() === "/clients" ? null : client;
   return (
     <div className="mb-4">
-      <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Clients</div>
+      <a href="/clients" onClick={onPick} aria-current={active ? undefined : "page"} className="block px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted hover:text-shell-ink">Clients</a>
       <ul className="flex flex-col gap-0.5">
         {CLIENTS.map((c) => (
           <li key={c.href}>
@@ -62,7 +63,7 @@ function Clients({ onPick }: { onPick?: () => void }) {
 }
 
 function Nav({ onPick }: { onPick?: () => void }) {
-  if (useClient().href !== "/") return null;
+  if (usePathname() !== "/") return null;
   return (
     <ul className="flex flex-col gap-0.5">
       {ITEMS.map((it) => (
@@ -99,7 +100,7 @@ const Footer = () => {
 
 export default function Workspace({ children }: { children: React.ReactNode }) {
   const [menu, setMenu] = useState(false);
-  const client = useClient();
+  const path = usePathname();
   return (
     <div className="min-h-screen bg-shell lg:p-2.5">
       <div className="mx-auto max-w-[1520px] lg:grid lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-2.5">
@@ -127,7 +128,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
           className="sticky top-2.5 hidden h-[calc(100vh-20px)] flex-col rounded-[10px] border border-shell-rule bg-[#0a0c0f] px-3 py-4 text-shell-ink lg:flex">
           <div className="mb-4 flex items-center justify-between border-b border-shell-rule px-1.5 pb-4"><Brand /><NotificationBell align="left" /></div>
           <Clients />
-          {client.href === "/" && <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Case file</div>}
+          {path === "/" && <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Case file</div>}
           <Nav />
           <div className="mt-auto"><Footer /></div>
         </aside>
