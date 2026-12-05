@@ -11,13 +11,17 @@ export async function POST(req: Request) {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(8_000),
     });
     const j = await res.json().catch(() => null);
     if (!res.ok) return NextResponse.json({ logged: false, error: `webhook ${res.status}` });
     const first = Array.isArray(j) ? j[0] : j;
     const id = first?.log_id ?? first?.id ?? first?.executionId ?? null;
     return NextResponse.json({ logged: true, via: "n8n", id });
-  } catch {
-    return NextResponse.json({ logged: false, error: "webhook unreachable" });
+  } catch (e) {
+    const error = (e as Error).name === "TimeoutError"
+      ? "n8n did not confirm in 8s: the hold may still have been saved, check n8n before retrying"
+      : "webhook unreachable: hold not saved in n8n";
+    return NextResponse.json({ logged: false, mode: "offline", error });
   }
 }

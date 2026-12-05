@@ -27,6 +27,7 @@ async function draftWithClaude(deal: Deal, key: string): Promise<string> {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 2000, messages: [{ role: "user", content: prompt(deal) }] }),
+    signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`Anthropic API ${res.status}: ${await res.text()}`);
   const data = (await res.json()) as { content: { type: string; text?: string }[] };
@@ -40,31 +41,33 @@ export async function POST(req: Request): Promise<Response> {
   let draft: string;
   let replayed = false;
   let replayReason: string | undefined;
-  try {
-    if (typeof body.draft === "string") {
-      draft = body.draft;
-    } else if (process.env.ANTHROPIC_API_KEY) {
-      draft = await draftWithClaude(deal, process.env.ANTHROPIC_API_KEY).catch((e) => {
-        // Public response: status code only, never the raw error (it can echo the key).
-        const status = /^Anthropic API \d+/.exec((e as Error).message)?.[0];
-        replayReason = `model call failed${status ? ` (${status})` : ""}`;
-        return "";
-      });
-      if (!draft) {
-        draft = (replayJson as { draft: string }).draft;
-        replayed = true;
-        replayReason ??= "model returned no text";
-      }
-    } else {
-      draft = (replayJson as { draft: string }).draft;
+  if (typeof body.draft === "string") {
+    draft = body.draft;
+  } else {
+    const key = process.env.ANTHROPIC_API_KEY;
+    draft = key
+      ? await draftWithClaude(deal, key).catch((e: Error) => {
+          // Public response: status code only, never the raw error (it can echo the key).
+          const status = /^Anthropic API \d+/.exec(e.message)?.[0];
+          replayReason = e.name === "TimeoutError" ? "model call timed out" : `model call failed${status ? ` (${status})` : ""}`;
+          return "";
+        })
+      : "";
+    if (!key) replayReason = "no API key";
+    if (!draft) {
+      draft = replayJson.draft;
       replayed = true;
-      replayReason = "no API key";
+      replayReason ??= "model returned no text";
     }
-  } catch (err) {
-    return Response.json({ status: "error", error: String(err) }, { status: 502 });
   }
+  const extra = replayed ? { replayed, source: "replay/draft.json", replay_reason: replayReason } : { replayed };
 
-  const check = checkDraft(draft, deal);
-  if (!check.ok) return Response.json({ status: "rejected", unmatched: check.unmatched, draft, replayed, replay_reason: replayReason });
-  return Response.json({ status: "ok", draft, matched: check.matched, replayed, replay_reason: replayReason });
+  let check: ReturnType<typeof checkDraft>;
+  try {
+    check = checkDraft(draft, deal);
+  } catch (err) {
+    return Response.json({ status: "error", error: `bad deal payload: ${String(err)}` }, { status: 400 });
+  }
+  if (!check.ok) return Response.json({ status: "rejected", unmatched: check.unmatched, draft, ...extra });
+  return Response.json({ status: "ok", draft, matched: check.matched, ...extra });
 }

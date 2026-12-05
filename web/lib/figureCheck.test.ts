@@ -39,11 +39,12 @@ test("a wrong date is rejected", () => {
   assert.deepEqual(r.unmatched, [{ text: "14 Dec", kind: "date" }]);
 });
 
-test("the replay draft passes against the known figures", async () => {
+test("the replay draft passes against the committed deal.json", async () => {
   const { readFile } = await import("node:fs/promises");
-  const replay = JSON.parse(await readFile(new URL("../public/data/replay/draft.json", import.meta.url), "utf8"));
+  const read = async (p: string) => JSON.parse(await readFile(new URL(p, import.meta.url), "utf8"));
+  const replay = await read("../public/data/replay/draft.json");
   assert.equal(replay.replayed, true);
-  assert.deepEqual(checkDraft(replay.draft, deal).unmatched, []);
+  assert.deepEqual(checkDraft(replay.draft, await read("../public/data/deal.json")).unmatched, []);
 });
 
 test("£k shorthand that does not round to a figure is rejected", () => {
