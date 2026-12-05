@@ -1,7 +1,7 @@
 import type { Figure } from "../../lib/deal";
 import Section from "./Section";
 import SourceChip from "./SourceChip";
-import { Reveal } from "./motion";
+import { CountUpInView, Reveal } from "./motion";
 
 export type Catch = { kind: string; client: string; title: string; amount: Figure; held?: boolean };
 
@@ -12,11 +12,11 @@ export default function Catches({ items }: { items: Catch[] }) {
       lede="Each of these came from real case files: a forged email, a contractor's wrong tax rate, a VAT tab with a bad assumption.">
       <ul className="border-t border-line">
         {items.map((c, i) => (
-          <li key={c.amount.id} className="border-b border-line">
+          <li key={c.amount.id} className="lp-row border-b border-line">
             <Reveal delay={i * 100}
               className={`grid gap-x-8 gap-y-2 py-6 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] ${c.held ? "-mx-4 bg-alert-soft px-4" : ""}`}>
               <div className="min-w-0">
-                <p className={`num text-3xl sm:text-4xl ${c.held ? "text-alert" : "text-ink"}`}>{c.amount.display}</p>
+                <p className={`num text-3xl sm:text-4xl ${c.held ? "text-alert" : "text-ink"}`}><CountUpInView pence={c.amount.pence} display={c.amount.display} /></p>
                 <p className="mt-1 text-caption text-muted">{c.client}</p>
               </div>
               <div className="min-w-0">

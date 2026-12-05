@@ -51,3 +51,14 @@ export function CountUp({ pence, ms = 800, className = "" }: { pence: number; ms
   }, [pence, ms]);
   return <span className={`num ${className}`}>{gbp(v)}</span>;
 }
+
+/** Counts up the first time it scrolls into view. Server HTML, screen readers and reduced motion get the final figure. */
+export function CountUpInView({ pence, display }: { pence: number; display: string }) {
+  const [ref, seen] = useInView<HTMLSpanElement>();
+  return (
+    <span ref={ref}>
+      <span className="sr-only">{display}</span>
+      <span aria-hidden="true">{seen ? <CountUp pence={pence} /> : display}</span>
+    </span>
+  );
+}
