@@ -120,3 +120,8 @@ import jordanLee from "../public/data/jordan-lee.json";
 export function fromTaxBill(r: Raw): Case {
   return { ...base(r, { id: r.client, name: r.name, contact: r.contact }, "tax-bill-check", r.trigger?.chat_line ?? "Tax bill check"), due: "2027-01-31" };
 }
+
+// Landlord tax set-aside (Carter): the standard case layout, no extra panels.
+export function fromTax(r: Raw): Case {
+  return base(r, { id: r.client, name: r.name, contact: r.contact }, "tax-check", r.trigger?.chat_line ?? "Tax set-aside");
+}
