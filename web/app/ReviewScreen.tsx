@@ -40,27 +40,35 @@ function Chip({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
   );
 }
 
-function CashChart({ s }: { s: Deal["series"] }) {
-  const W = 880, H = 280, L = 70, R = 20, T = 16, B = 34;
-  const all = [...s.with_deal, ...s.without_deal, ...(s.with_deal_30 ?? []), 0];
+function CashChart({ s, dip }: { s: Deal["series"]; dip?: number }) {
+  const W = 880, H = 300, L = 78, R = 20, T = 16, B = 46;
+  const all = [...s.with_deal, ...s.without_deal, ...(s.with_deal_30 ?? []), 0, dip ?? 0];
   const min = Math.min(...all), max = Math.max(...all);
   const x = (i: number) => L + (i / (s.dates.length - 1)) * (W - L - R);
   const y = (v: number) => T + ((max - v) / (max - min)) * (H - T - B);
   const path = (vals: number[]) => vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
   const li = s.dates.indexOf(s.low_point.date);
-  const ticks = [min, (min + max) / 2, max];
+  const ticks = [...new Set([min, 0, max])];
   const months = s.dates.map((d, i) => [d, i] as const).filter(([d], i) => i === 0 || d.slice(5, 7) !== s.dates[i - 1].slice(5, 7));
+  const halo = { stroke: "#fffdf8", strokeWidth: 4, paintOrder: "stroke" } as const;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Cash balance with and without the deal">
+      {dip ? (
+        <g>
+          <rect x={L} width={W - L - R} y={y(dip)} height={y(0) - y(dip)} fill="#b42318" opacity="0.07" />
+          <text x={L + 8} y={y(dip) + 17} fontSize="13" fill="#b42318" className="num" {...halo}>
+            Usual mid-month dip ({gbp(dip)}): month-end cash in this band means overdrawn mid-month
+          </text>
+        </g>
+      ) : null}
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#e3ddd0" />
-          <text x={L - 8} y={y(t) + 4} textAnchor="end" className="num" fontSize="11" fill="#5f6b63">{gbp(t)}</text>
+          <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#1f2a24" : "#e3ddd0"} />
+          <text x={L - 8} y={y(t) + 4} textAnchor="end" className="num" fontSize="13" fill="#5f6b63">{gbp(t)}</text>
         </g>
       ))}
-      <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke="#1f2a24" strokeWidth="1" />
       {months.map(([d, i]) => (
-        <text key={d} x={x(i)} y={H - 10} fontSize="11" fill="#5f6b63">
+        <text key={d} x={x(i)} y={H - 8} fontSize="13" fill="#5f6b63">
           {new Date(d).toLocaleDateString("en-GB", { month: "short" })}
         </text>
       ))}
@@ -69,8 +77,8 @@ function CashChart({ s }: { s: Deal["series"] }) {
       <path d={path(s.with_deal)} fill="none" stroke="#1d5b43" strokeWidth="2.5" />
       {li >= 0 && (
         <g>
-          <circle cx={x(li)} cy={y(s.low_point.pence)} r="5" fill="#fffdf8" stroke="#1d5b43" strokeWidth="2.5" />
-          <text x={x(li) + 10} y={y(s.low_point.pence) + 4} fontSize="12" fontWeight="600" fill="#1f2a24" className="num">
+          <circle cx={x(li)} cy={y(s.low_point.pence)} r="6" fill="#b42318" stroke="#fffdf8" strokeWidth="2" />
+          <text x={x(li) + 12} y={y(s.low_point.pence) + 20} fontSize="14" fontWeight="600" fill="#b42318" className="num" {...halo}>
             Low {gbp(s.low_point.pence)} on {fmtDate(s.low_point.date)}
           </text>
         </g>
@@ -220,7 +228,7 @@ export default function ReviewScreen() {
               {deal.series.with_deal_30 && <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dotted border-green" />With the deal at 30 days</span>}
               <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dashed border-[#9aa69e]" />Without</span>
             </div>
-            <CashChart s={deal.series} />
+            <CashChart s={deal.series} dip={deal.figures.find((f) => f.id === "bank.mid_month_dip")?.pence} />
           </Section>
 
           <Section title="Key figures">
