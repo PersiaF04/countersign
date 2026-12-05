@@ -10,8 +10,10 @@ import ActivityLog, { DECISION_EVENT } from "../components/ActivityLog";
 import ChatTrigger from "../components/ChatTrigger";
 import MobileMore from "../components/MobileMore";
 import SourceDrawer from "../components/SourceDrawer";
+import { Reveal } from "../lib/motion";
 import ExportNote from "../components/ExportNote";
 import CommandPalette from "../components/CommandPalette";
+import ShortcutSheet from "../components/ShortcutSheet";
 import ScenarioGrid from "../components/ScenarioGrid";
 import ActivityFeed from "../components/ActivityFeed";
 import SourcePeek from "../components/SourcePeek";
@@ -19,6 +21,7 @@ import { publish } from "../lib/activity";
 import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
+import { LoadError, PageSkeleton } from "../components/States";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
@@ -46,13 +49,13 @@ const Prose = ({ t }: { t: string }) => (
 // A black card (Karthik's design): Arimo title left, the section code as a mono badge right.
 function Section({ title, code, children }: { title: string; code?: string; children: React.ReactNode }) {
   return (
-    <section id={code && `sec-${code}`} className="on-dark card rise-in min-w-0 scroll-mt-16">
+    <Reveal as="section" id={code && `sec-${code}`} className="on-dark card min-w-0 scroll-mt-16">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="card-title">{title}</h2>
         {code && <span className="pill">{code}</span>}
       </div>
       {children}
-    </section>
+    </Reveal>
   );
 }
 
@@ -201,8 +204,8 @@ export default function ReviewScreen() {
     requestAnimationFrame(() => { if (from?.isConnected && document.activeElement === document.body) from.focus(); });
   }
 
-  if (err) return <main className="p-10 text-alert">{err}</main>;
-  if (!deal) return <main className="p-10 text-muted">Loading deal check…</main>;
+  if (err) return <LoadError title="Couldn't load the deal check" detail={err} />;
+  if (!deal) return <PageSkeleton label="Loading deal check" />;
 
   const roastA = deal.assumptions?.find((a) => a.id === "roast_loss");
   const open = (d: Drawer) => setDrawer(d);
@@ -251,6 +254,7 @@ export default function ReviewScreen() {
             </button>
           ))}
           <CommandPalette deal={deal} open={open} closeDrawer={() => setDrawer(null)} setTab={setTab} decide={decide} busy={busy} />
+          <ShortcutSheet setTab={setTab} />
           <a href="/maya" className="self-center py-2 text-[13px] font-medium text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11 max-md:content-center">Client view</a>
         </nav>
       </header>
@@ -299,9 +303,9 @@ export default function ReviewScreen() {
           <div className="-order-1 min-w-0"><AgentRun deal={deal} onDecided={(action, saved) => setDecided((d) => [{ item: "deal", action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d])} /></div>
 
           <Section title="Verdict" code="B1">
-            <p className="display-title text-[24px] text-green sm:text-[28px]">
+            <Reveal as="p" delay={160} className="display-title text-[24px] text-green sm:text-[28px]">
               {deal.verdict.headline ?? (deal.verdict.answer === "yes_only_if" ? "Yes, only if…" : deal.verdict.answer)}
-            </p>
+            </Reveal>
             <ol className="mt-4 border-t border-[#444]">
               {deal.verdict.conditions.map((c, i) => (
                 <li key={c} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-2.5 text-[13px] text-[#ddd] max-md:text-sm">
@@ -444,14 +448,14 @@ export default function ReviewScreen() {
                 <span className={`pill ${decided.find((d) => d.item === "deal")?.action === "approve" && decided.find((d) => d.item === "deal")?.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">Deal status: </span>{decided.find((d) => d.item === "deal")?.action ?? "pending"}</span>
               </div>
               <div className="mt-3 grid gap-2">
-                <button disabled={busy} onClick={() => decide("approve")} aria-label="Approve Steamline deal" className="btn-light">Approve</button>
+                <button disabled={busy} onClick={() => decide("approve")} aria-label="Approve Steamline deal" className="btn-light primary-action">Approve</button>
                 <button disabled={busy} onClick={() => decide("edit")} aria-label="Edit Steamline deal" className="btn-ghost">Edit</button>
                 <button disabled={busy} onClick={() => decide("hold")} aria-label="Hold Steamline deal" className="btn-ghost">Hold</button>
               </div>
             </Section></div>
             <Section title="Just decided" code="Z2">
               <div aria-live="polite">{decided.length === 0 ? (
-                <p className="font-mono text-[11px] text-muted">Nothing yet.</p>
+                <p className="rounded-md border border-dashed border-line px-3 py-2.5 font-mono text-[11px] text-muted">Nothing yet. Approve, edit or hold to log a decision.</p>
               ) : (
                 <ul className="space-y-2 text-xs">
                   {decided.map((d, i) => (
@@ -469,8 +473,8 @@ export default function ReviewScreen() {
       </main>}
 
       {tab === "deal" && (
-        <div className="on-dark fixed inset-x-0 bottom-0 z-[5] grid grid-cols-3 gap-2 border-t border-line backdrop-blur px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
-          <button disabled={busy} onClick={() => decide("approve")} aria-label="Approve Steamline deal" className="btn-light min-h-11">Approve</button>
+        <div className="on-dark fixed inset-x-0 bottom-0 z-[5] grid grid-cols-3 gap-2 border-t border-line px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+          <button disabled={busy} onClick={() => decide("approve")} aria-label="Approve Steamline deal" className="btn-light primary-action min-h-11">Approve</button>
           <button disabled={busy} onClick={() => decide("edit")} aria-label="Edit Steamline deal" className="btn-ghost min-h-11">Edit</button>
           <button disabled={busy} onClick={() => decide("hold")} aria-label="Hold Steamline deal" className="btn-ghost min-h-11">Hold</button>
         </div>

@@ -15,11 +15,12 @@ const svg = (d: React.ReactNode) => (
 );
 
 const ITEMS: Item[] = [
-  { label: "Deal check", href: "#sec-B1", code: "B1", icon: svg(<><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></>) },
-  { label: "Bank holds", href: "#sec-A0", code: "A0", alert: true, icon: svg(<><path d="M12 3l9 16H3L12 3z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="16" x2="12.01" y2="16" /></>) },
-  { label: "Assumptions", href: "#sec-D1", code: "D1", icon: svg(<><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></>) },
-  { label: "Receipts", href: "#receipts", icon: svg(<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></>) },
-  { label: "WhatsApp bot", href: "#sec-R1", code: "R1", icon: svg(<path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8v.5z" />) },
+  { label: "Deal check", href: "/#sec-B1", code: "B1", icon: svg(<><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></>) },
+  { label: "Bank holds", href: "/#sec-A0", code: "A0", alert: true, icon: svg(<><path d="M12 3l9 16H3L12 3z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="16" x2="12.01" y2="16" /></>) },
+  { label: "Assumptions", href: "/#sec-D1", code: "D1", icon: svg(<><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></>) },
+  { label: "Receipts", href: "/#receipts", icon: svg(<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></>) },
+  { label: "WhatsApp bot", href: "/#sec-R1", code: "R1", icon: svg(<path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8v.5z" />) },
+  { label: "Channels", href: "/channels", icon: svg(<><rect x="7" y="2" width="10" height="20" rx="2" /><line x1="11" y1="18" x2="13" y2="18" /></>) },
 ];
 
 const Brand = () => (
@@ -43,10 +44,11 @@ const useClient = () => {
 };
 
 function Clients({ onPick }: { onPick?: () => void }) {
-  const active = useClient();
+  const client = useClient();
+  const active = usePathname() === "/clients" ? null : client;
   return (
     <div className="mb-4">
-      <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Clients</div>
+      <a href="/clients" onClick={onPick} aria-current={active ? undefined : "page"} className="block px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted hover:text-shell-ink">Clients</a>
       <ul className="flex flex-col gap-0.5">
         {CLIENTS.map((c) => (
           <li key={c.href}>
@@ -62,7 +64,7 @@ function Clients({ onPick }: { onPick?: () => void }) {
 }
 
 function Nav({ onPick }: { onPick?: () => void }) {
-  if (useClient().href !== "/") return null;
+  if (usePathname() !== "/") return null;
   return (
     <ul className="flex flex-col gap-0.5">
       {ITEMS.map((it) => (
@@ -99,7 +101,7 @@ const Footer = () => {
 
 export default function Workspace({ children }: { children: React.ReactNode }) {
   const [menu, setMenu] = useState(false);
-  const client = useClient();
+  const path = usePathname();
   return (
     <div className="min-h-screen bg-shell lg:p-2.5">
       <div className="mx-auto max-w-[1520px] lg:grid lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-2.5">
@@ -127,7 +129,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
           className="sticky top-2.5 hidden h-[calc(100vh-20px)] flex-col rounded-[10px] border border-shell-rule bg-[#0a0c0f] px-3 py-4 text-shell-ink lg:flex">
           <div className="mb-4 flex items-center justify-between border-b border-shell-rule px-1.5 pb-4"><Brand /><NotificationBell align="left" /></div>
           <Clients />
-          {client.href === "/" && <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Case file</div>}
+          {path === "/" && <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Case file</div>}
           <Nav />
           <div className="mt-auto"><Footer /></div>
         </aside>

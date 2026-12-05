@@ -1,21 +1,34 @@
 people:
-  fiona: {name: Fiona Keane, role: Partner at Keane & Keith, reviews and approves}
-  maya: {name: Maya Fernandes, role: Director of Larkhall Coffee Roasters, asks "can I take it??"}
+  fiona: {name: Fiona Keane, role: "Partner at Keane & Keith, reviews and approves"}
+  maya: {name: Maya Fernandes, role: "Director of Larkhall Coffee Roasters, asks \"can I take it??\""}
+  sam: {name: Sam Hughes, role: "Owner of Hughes Build & Renovate (second client), asks \"why did one contractor pay me less in October?\""}
 systems:
-  pack: {name: Keane & Keith data pack, kind: files, note: synthetic CC BY 4.0, Larkhall subset in data/pack}
-  model: {name: LLM (Claude), kind: external, note: drafts the reply; output checked}
-  elevenlabs: {name: ElevenLabs, kind: external, optional: true}
-  n8n: {name: n8n Cloud, kind: external, note: decision webhook and bank-change hold}
+  pack: {name: Keane & Keith data pack, kind: files, note: "synthetic CC BY 4.0, Larkhall and Hughes subsets in data/pack"}
+  model: {name: LLM (Claude), kind: external, note: "drafts the reply; output checked"}
+  elevenlabs: {name: ElevenLabs, kind: external, optional: true, note: "speech-to-text (scribe_v1) and text-to-speech for voice"}
+  n8n: {name: n8n Cloud, kind: external, note: "decision log, bank-change hold, WhatsApp and Telegram agents"}
+  telegram: {name: "Telegram bot @larkhall_fiona_bot", kind: external, note: "live chat channel, Telegram trigger in n8n"}
+  twilio: {name: Twilio WhatsApp Sandbox, kind: external, note: "built; trial accounts only send templates, team numbers only"}
 containers:
-  engine: {name: Python engine, tech: Python 3.12 stdlib, reads: pack, writes: web/public/data/*.json}
+  engine: {name: Python engine, tech: Python 3.12 stdlib, reads: pack, writes: "web/public/data/*.json"}
   suppliers: {name: Supplier & evidence module, tech: Python, owner: Devin, part_of: engine}
-  hughes: {name: Second client reader (Sam Hughes, CIS), tech: Python, part_of: engine, writes: web/public/data/hughes.json}
-  web: {name: Fiona's review screen, tech: Next.js on Vercel, reads: engine JSON}
+  hughes: {name: "Second client reader (Sam Hughes, CIS)", tech: Python, part_of: engine, writes: web/public/data/hughes.json}
+  web: {name: "Fiona's review screen", tech: Next.js on Vercel, reads: engine JSON, pages: "/ (Larkhall deal), /hughes, /maya"}
   api: {name: /api/decisions and /api/draft, tech: Next.js route handlers}
+  chat_api: {name: "/api/voice, /api/transcribe and /api/whatsapp", tech: Next.js route handlers, note: "what-if answers from precomputed scenarios"}
 flows:
   - {from: maya, to: web, label: WhatsApp question + Steamline email}
-  - {from: engine, to: pack, label: reads bank, bills, invoices, price lists, emails}
+  - {from: engine, to: pack, label: "reads bank, bills, invoices, price lists, emails"}
   - {from: engine, to: web, label: deal.json and receipts.json with sources}
-  - {from: api, to: model, label: draft reply, checked against figures}
+  - {from: api, to: model, label: "draft reply, checked against figures"}
   - {from: fiona, to: api, label: Approve / Edit / Hold}
-  - {from: api, to: n8n, label: save decision, notify test recipient}
+  - {from: api, to: n8n, label: "save decision, notify test recipient"}
+  - {from: hughes, to: pack, label: "reads Sam's invoices, CIS statement photo, contract, HMRC letter, Thameside and Foundry bank files"}
+  - {from: hughes, to: web, label: "hughes.json with sources, shown at /hughes"}
+  - {from: maya, to: telegram, label: text or voice note}
+  - {from: telegram, to: n8n, label: Telegram trigger}
+  - {from: maya, to: twilio, label: WhatsApp text or voice note (sandbox numbers only)}
+  - {from: twilio, to: n8n, label: inbound webhook}
+  - {from: n8n, to: web, label: reads deal.json}
+  - {from: n8n, to: chat_api, label: "what-if answer, voice note transcription"}
+  - {from: chat_api, to: elevenlabs, label: speech-to-text and spoken answer}

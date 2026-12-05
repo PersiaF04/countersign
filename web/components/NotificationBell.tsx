@@ -22,12 +22,12 @@ export function buildNotes(deal: Deal | null, receipts: Receipt[] | null, events
   for (const a of deal?.alerts ?? []) {
     const d = decisions.find((e) => e.item === `alert:${a.id}`);
     notes.push(d
-      ? { key: `alert:${a.id}`, tone: "ok", title: `Resolved: ${a.title}`, detail: `Fiona chose ${d.action} · ${d.saved}`, href: "#sec-A0", when: time(d.at), quiet: true }
-      : { key: `alert:${a.id}`, tone: "held", title: a.title, detail: `${a.amount ? `${a.amount.display} payment held. ` : ""}Unresolved until Fiona decides.`, href: "#sec-A0" });
+      ? { key: `alert:${a.id}`, tone: "ok", title: `Resolved: ${a.title}`, detail: `Fiona chose ${d.action} · ${d.saved}`, href: "/#sec-A0", when: time(d.at), quiet: true }
+      : { key: `alert:${a.id}`, tone: "held", title: a.title, detail: `${a.amount ? `${a.amount.display} payment held. ` : ""}Unresolved until Fiona decides.`, href: "/#sec-A0" });
   }
   const missing = (receipts ?? []).filter((r) => r.status === "missing");
   if (missing.length)
-    notes.push({ key: `receipts:missing:${missing.map((r) => r.id).join(",")}`, tone: "missing", href: "#receipts",
+    notes.push({ key: `receipts:missing:${missing.map((r) => r.id).join(",")}`, tone: "missing", href: "/#receipts",
       title: `${missing.length} receipt${missing.length === 1 ? "" : "s"} missing`, detail: missing.map((r) => `${r.supplier} ${r.amount.display}`).join(" · ") });
   const label = (item: string) => {
     if (item === "deal") return "Steamline deal";
@@ -37,12 +37,12 @@ export function buildNotes(deal: Deal | null, receipts: Receipt[] | null, events
   };
   for (const e of events)
     notes.push(e.kind === "hold"
-      ? { key: e.key, tone: e.logged ? "ok" : "missing", href: "#sec-A0", when: time(e.at),
+      ? { key: e.key, tone: e.logged ? "ok" : "missing", href: "/#sec-A0", when: time(e.at),
           title: e.logged ? `n8n logged the payment hold${e.id != null ? ` #${e.id}` : ""}` : "n8n did not confirm the payment hold",
           detail: e.logged ? "Confirmed by the /api/hold response" : e.error ?? "No confirmation" }
       : { key: e.key, tone: e.saved.startsWith("Saved") ? "ok" : "pending", when: time(e.at), detail: e.saved,
           title: `${e.action[0].toUpperCase()}${e.action.slice(1)}: ${label(e.item)}`,
-          href: e.item.startsWith("receipt:") ? "#receipts" : e.item.startsWith("alert:") ? "#sec-A0" : "#sec-Z2" });
+          href: e.item.startsWith("receipt:") ? "/#receipts" : e.item.startsWith("alert:") ? "/#sec-A0" : "/#sec-Z2" });
   return notes;
 }
 
@@ -86,7 +86,7 @@ export default function NotificationBell({ align = "right" }: { align?: "left" |
     markRead([n.key]);
     setOpen(false);
     // Same hash twice fires no hashchange; re-dispatch so ReviewScreen still switches tab and scrolls.
-    if (window.location.hash === n.href) window.dispatchEvent(new HashChangeEvent("hashchange"));
+    if (window.location.hash === "#" + n.href.split("#")[1]) window.dispatchEvent(new HashChangeEvent("hashchange"));
   };
 
   return (
@@ -111,7 +111,7 @@ export default function NotificationBell({ align = "right" }: { align?: "left" |
             <ul className="max-h-[60vh] overflow-y-auto">
               {notes.map((n) => (
                 <li key={n.key}>
-                  <a href={n.href} onClick={() => go(n)} className="flex gap-2.5 border-b border-line px-3.5 py-2.5 text-left hover:bg-ground">
+                  <a href={"/" + n.href} onClick={() => go(n)} className="flex gap-2.5 border-b border-line px-3.5 py-2.5 text-left hover:bg-ground">
                     <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${n.quiet || read.includes(n.key) ? "bg-transparent" : "bg-amber"}`} aria-hidden="true" />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">

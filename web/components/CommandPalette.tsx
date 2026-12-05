@@ -127,6 +127,8 @@ export default function CommandPalette({ deal, open, closeDrawer, setTab, decide
       .map((x) => x.e);
   }, [entries, q]);
 
+  // Keep the active option inside the list when results shrink (e.g. receipts arriving re-rank them).
+  useEffect(() => { if (sel >= list.length) setSel(Math.max(0, list.length - 1)); }, [list.length, sel]);
   useEffect(() => { document.getElementById(`cmdk-${sel}`)?.scrollIntoView?.({ block: "nearest" }); }, [sel]);
 
   const pick = (e: Entry) => { if (e.disabled) return; close(); closeDrawer(); e.run(); };
@@ -135,8 +137,11 @@ export default function CommandPalette({ deal, open, closeDrawer, setTab, decide
     if (e.key === "Escape") { e.preventDefault(); close(); }
     else if (e.key === "ArrowDown") { e.preventDefault(); if (n) setSel((s) => (s + 1) % n); }
     else if (e.key === "ArrowUp") { e.preventDefault(); if (n) setSel((s) => (s - 1 + n) % n); }
+    else if (e.key === "Home") { e.preventDefault(); setSel(0); }
+    else if (e.key === "End") { e.preventDefault(); if (n) setSel(n - 1); }
     else if (e.key === "Enter") { e.preventDefault(); if (list[sel]) pick(list[sel]); }
-    else if (e.key === "Tab") e.preventDefault();
+    else if (e.key === "Tab") e.preventDefault(); // the input is the only stop: focus stays trapped while open
+
   };
 
   return (
@@ -147,10 +152,10 @@ export default function CommandPalette({ deal, open, closeDrawer, setTab, decide
       </button>
       {shown && (
         <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/45 px-4 pt-[12vh]" onMouseDown={close}>
-          <div role="dialog" aria-modal="true" aria-labelledby="cmdk-label" onMouseDown={(e) => e.stopPropagation()}
-            className="on-dark w-full max-w-[560px] overflow-hidden rounded-[8px] border border-[#333] shadow-[0_16px_48px_rgba(0,0,0,0.6)]">
+          <div role="dialog" aria-modal="true" aria-labelledby="cmdk-label" onMouseDown={(e) => { e.stopPropagation(); if (e.target !== input.current) e.preventDefault(); }}
+            className="on-dark w-full max-w-[560px] overflow-hidden rounded-[8px] border border-[var(--color-edge-2)]">
             <label id="cmdk-label" htmlFor="cmdk-input" className="sr-only">Jump to a figure, receipt, alert, flag or section, or run an action</label>
-            <input id="cmdk-input" ref={input} role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list"
+            <input id="cmdk-input" ref={input} role="combobox" aria-expanded={list.length > 0} aria-controls="cmdk-list" aria-autocomplete="list"
               aria-activedescendant={list[sel] ? `cmdk-${sel}` : undefined} autoComplete="off" spellCheck={false}
               value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} onKeyDown={onKeyDown}
               placeholder="Search or run an action…"
@@ -167,6 +172,7 @@ export default function CommandPalette({ deal, open, closeDrawer, setTab, decide
               ))}
               {list.length === 0 && <li className="px-4 py-3 text-sm text-muted">No matches.</li>}
             </ul>
+            <p role="status" className="sr-only">{list.length ? `${list.length} results` : "No matches"}</p>
           </div>
         </div>
       )}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { Figure, Source } from "../lib/deal";
 import { record } from "../lib/notifications";
+import { CardSkeleton } from "./States";
 
 // Shape from engine/CONTRACT.md (receipts.json).
 type Status = "ready" | "missing" | "explained" | "approved";
@@ -66,12 +67,22 @@ export default function ReceiptsTab({ open }: { open: Open }) {
     requestAnimationFrame(() => { if (!document.activeElement || document.activeElement === document.body) readyHead.current?.focus(); });
   }
 
-  if (state === "loading") return <p className="px-6 py-10 text-muted">Loading receipts…</p>;
+  if (state === "loading")
+    return (
+      <main role="status" className="mx-auto max-w-6xl space-y-3 px-4 py-4 sm:px-6">
+        <span className="sr-only">Loading receipts</span>
+        <CardSkeleton lines={1} /><CardSkeleton lines={4} /><CardSkeleton lines={2} />
+      </main>
+    );
   if (state === "absent" || !data)
     return (
-      <section className="on-dark card mx-4 mt-4 max-w-6xl text-sm text-muted sm:mx-6 xl:mx-auto">
-        No receipts data yet: <span className="font-mono">receipts.json</span> has not been built by the engine. No sample data is shown.
-      </section>
+      <main className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+        <section className="on-dark card">
+          <h2 className="card-title">No receipts data — run the engine</h2>
+          <p className="mt-1.5 text-sm text-muted"><span className="font-mono">receipts.json</span> has not been built yet. No sample data is shown.</p>
+          <code className="mt-3 block rounded-md border border-line px-3 py-2 font-mono text-[12px]">python -m engine.receipts</code>
+        </section>
+      </main>
     );
 
   const items = data.items ?? [];
