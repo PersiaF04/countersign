@@ -47,6 +47,9 @@ export default function ReceiptsTab({ open }: { open: Open }) {
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
   const readyHead = useRef<HTMLHeadingElement>(null);
+  const pending = useRef<(() => void) | null>(null);
+  // Leaving the tab drops the approval state, so a send after unmount would let the same receipt be approved twice.
+  useEffect(() => () => pending.current?.(), []);
 
   useEffect(() => {
     fetch("/data/receipts.json", { cache: "no-store" })
@@ -75,7 +78,8 @@ export default function ReceiptsTab({ open }: { open: Open }) {
 
   function queue(ids: string[]) {
     setBusy(true);
-    queueWithUndo(ids.length === 1 ? `Approve ${ids[0]}` : `Approve all ${ids.length}`, () => { void run(ids); }, () => {
+    pending.current = queueWithUndo(ids.length === 1 ? `Approve ${ids[0]}` : `Approve all ${ids.length}`, () => { pending.current = null; void run(ids); }, () => {
+      pending.current = null;
       setBusy(false);
       requestAnimationFrame(() => readyHead.current?.focus());
     });
