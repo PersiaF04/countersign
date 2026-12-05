@@ -19,7 +19,7 @@ export async function startRuntime({ port = PORT, timeoutMs = 240_000 } = {}) {
   const child = npx(["start"], { env, detached: !win, stdio: ["ignore", "pipe", "pipe"] });
   let log = "", exited = false;
   child.stdout.on("data", (d) => { log += d; }); child.stderr.on("data", (d) => { log += d; });
-  child.on("exit", () => { exited = true; });
+  child.on("exit", (code, signal) => { exited = `exited ${code ?? signal}`; });
   const url = `http://127.0.0.1:${port}`;
   const stop = () => {
     if (!exited) try { win ? execFileSync("taskkill", ["/pid", String(child.pid), "/t", "/f"]) : process.kill(-child.pid, "SIGTERM"); } catch {}
@@ -31,5 +31,5 @@ export async function startRuntime({ port = PORT, timeoutMs = 240_000 } = {}) {
     await new Promise((r) => setTimeout(r, 1000));
   }
   stop();
-  throw new Error(`n8n ${N8N_VERSION} not ready on ${url}\n${log.slice(-2000)}`);
+  throw new Error(`n8n ${N8N_VERSION} not ready on ${url} (${exited || "timeout"})\n${log.replace(/^npm warn.*\n/gm, "").slice(-3000)}`);
 }
