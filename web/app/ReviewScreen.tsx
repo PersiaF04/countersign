@@ -48,7 +48,7 @@ function Chip({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
       onClick={() => open({ title: f.label, sources: f.sources, how: f.how, display: f.display })}
       className="group flex w-full items-baseline justify-between gap-4 border-b border-line py-2.5 text-left transition-colors duration-150 hover:bg-green-soft"
     >
-      <span className="text-sm text-muted group-hover:text-ink"><Prose t={f.label} /></span>
+      <span className="min-w-0 break-words text-sm text-muted group-hover:text-ink"><Prose t={f.label} /></span>
       <span className={`num shrink-0 text-lg font-semibold ${f.pence < 0 ? "text-alert" : "text-ink"}`}>{f.display}</span>
     </button>
   );
@@ -159,7 +159,7 @@ export default function ReviewScreen() {
   const email = deal.trigger?.email;
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-20 lg:pb-0">
       {deal.fixture && (
         <div className="bg-ink px-6 py-2 text-center text-sm text-paper">Sample data: engine output pending</div>
       )}
@@ -211,7 +211,7 @@ export default function ReviewScreen() {
                   <a href={REPO + email.file} target="_blank" rel="noreferrer"
                     className="flex min-w-0 max-w-full items-center gap-3 rounded-md border border-line bg-paper px-3 py-2 text-sm hover:border-green">
                     <span className="rounded bg-green px-1.5 py-0.5 text-[10px] font-bold text-paper">EML</span>
-                    <span className="truncate">{email.file.split("/").pop()}</span>
+                    <span className="min-w-0 break-all">{email.file.split("/").pop()}</span>
                   </a>
                 )}
               </div>
@@ -365,13 +365,13 @@ export default function ReviewScreen() {
 
         <aside className="space-y-6">
           <div className="sticky top-6 space-y-6">
-            <Section title="Sign-off" code="Z1">
+            <div className="hidden lg:block"><Section title="Sign-off" code="Z1">
               <div className="grid gap-2">
                 <button disabled={busy} onClick={() => decide("approve")} className="rounded-md bg-green px-4 py-2 font-medium text-paper hover:opacity-90">Approve</button>
                 <button disabled={busy} onClick={() => decide("edit")} className="rounded-md border border-green px-4 py-2 font-medium text-green hover:bg-green-soft">Edit</button>
                 <button disabled={busy} onClick={() => decide("hold")} className="rounded-md border border-line px-4 py-2 font-medium hover:bg-ground">Hold</button>
               </div>
-            </Section>
+            </Section></div>
             <Section title="Just decided" code="Z2">
               {decided.length === 0 ? (
                 <p className="text-sm text-muted">Nothing yet.</p>
@@ -389,6 +389,14 @@ export default function ReviewScreen() {
           </div>
         </aside>
       </main>}
+
+      {tab === "deal" && (
+        <div className="fixed inset-x-0 bottom-0 z-[5] grid grid-cols-3 gap-2 border-t border-ink bg-paper px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+          <button disabled={busy} onClick={() => decide("approve")} className="min-h-11 rounded-md bg-green px-3 font-medium text-paper">Approve</button>
+          <button disabled={busy} onClick={() => decide("edit")} className="min-h-11 rounded-md border border-green px-3 font-medium text-green">Edit</button>
+          <button disabled={busy} onClick={() => decide("hold")} className="min-h-11 rounded-md border border-line px-3 font-medium">Hold</button>
+        </div>
+      )}
 
       {drawer && (
         <div className="fixed inset-0 z-10 flex justify-end bg-ink/20" onClick={() => setDrawer(null)}>

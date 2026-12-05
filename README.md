@@ -27,7 +27,7 @@ _Hand-drawn overview. Open [`docs/architecture/overview.excalidraw`](docs/archit
 
 ```mermaid
 flowchart LR
-  Maya([Maya: "can I take it??"]) -->|WhatsApp + Steamline email| Web
+  Maya(["Maya: #quot;can I take it??#quot;"]) -->|WhatsApp + Steamline email| Web
   Pack[(Keane & Keith pack<br/>bank, bills, price lists,<br/>spreadsheet, emails)] --> Engine
   Engine[Python engine<br/>money maths + sources] -->|deal.json| Web[Fiona's review screen<br/>Next.js on Vercel]
   Devin[Supplier & evidence module<br/>built by Devin] --> Engine
