@@ -19,6 +19,7 @@ import { publish } from "../lib/activity";
 import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
+import { LoadError, PageSkeleton } from "../components/States";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
@@ -201,8 +202,8 @@ export default function ReviewScreen() {
     requestAnimationFrame(() => { if (from?.isConnected && document.activeElement === document.body) from.focus(); });
   }
 
-  if (err) return <main className="p-10 text-alert">{err}</main>;
-  if (!deal) return <main className="p-10 text-muted">Loading deal check…</main>;
+  if (err) return <LoadError title="Couldn't load the deal check" detail={err} />;
+  if (!deal) return <PageSkeleton label="Loading deal check" />;
 
   const roastA = deal.assumptions?.find((a) => a.id === "roast_loss");
   const open = (d: Drawer) => setDrawer(d);
@@ -451,7 +452,7 @@ export default function ReviewScreen() {
             </Section></div>
             <Section title="Just decided" code="Z2">
               <div aria-live="polite">{decided.length === 0 ? (
-                <p className="font-mono text-[11px] text-muted">Nothing yet.</p>
+                <p className="rounded-md border border-dashed border-line px-3 py-2.5 font-mono text-[11px] text-muted">Nothing yet. Approve, edit or hold to log a decision.</p>
               ) : (
                 <ul className="space-y-2 text-xs">
                   {decided.map((d, i) => (
