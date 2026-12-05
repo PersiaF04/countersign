@@ -276,7 +276,7 @@ export default function ReviewScreen() {
           ))}
           <CommandPalette deal={deal} open={open} closeDrawer={() => setDrawer(null)} setTab={setTab} decide={decide} busy={busy || queued} />
           <ShortcutSheet setTab={setTab} />
-          <a href="/maya" className="self-center py-2 text-[13px] font-medium text-muted underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline max-md:min-h-11 max-md:content-center">Maya&apos;s view</a>
+          <a href="/client/larkhall" className="self-center py-2 text-[13px] font-medium text-muted underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline max-md:min-h-11 max-md:content-center">Maya&apos;s view</a>
         </nav>
       </header>
 
