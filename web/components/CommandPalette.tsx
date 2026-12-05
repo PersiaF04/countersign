@@ -153,7 +153,7 @@ export default function CommandPalette({ deal, open, closeDrawer, setTab, decide
       {shown && (
         <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/45 px-4 pt-[12vh]" onMouseDown={close}>
           <div role="dialog" aria-modal="true" aria-labelledby="cmdk-label" onMouseDown={(e) => { e.stopPropagation(); if (e.target !== input.current) e.preventDefault(); }}
-            className="on-dark w-full max-w-[560px] overflow-hidden rounded-[8px] border border-[#333] shadow-[0_16px_48px_rgba(0,0,0,0.6)]">
+            className="on-dark w-full max-w-[560px] overflow-hidden rounded-[8px] border border-[var(--color-edge-2)]">
             <label id="cmdk-label" htmlFor="cmdk-input" className="sr-only">Jump to a figure, receipt, alert, flag or section, or run an action</label>
             <input id="cmdk-input" ref={input} role="combobox" aria-expanded={list.length > 0} aria-controls="cmdk-list" aria-autocomplete="list"
               aria-activedescendant={list[sel] ? `cmdk-${sel}` : undefined} autoComplete="off" spellCheck={false}
