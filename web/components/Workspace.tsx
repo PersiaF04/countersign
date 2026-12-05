@@ -53,7 +53,7 @@ function Nav({ onPick }: { onPick?: () => void }) {
 const Footer = () => (
   <div className="flex flex-col gap-2 border-t border-shell-rule pt-4">
     <div className="rounded-[5px] bg-shell-surface px-3 py-2">
-      <div className="text-xs font-medium text-shell-ink">{REVIEWER}</div>
+      <div className="text-caption font-medium text-shell-ink">{REVIEWER}</div>
       <div className="mt-1 text-caption text-shell-muted">{FIRM}</div>
     </div>
     <div className="flex items-center gap-2 px-2 font-mono text-caption text-shell-muted">
@@ -74,7 +74,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
             <Brand />
             <div className="flex items-center gap-2">
             <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="ws-menu"
-              className="rounded-[5px] border border-shell-rule px-3 py-2 text-xs font-medium">
+              className="rounded-[5px] border border-shell-rule px-3 py-2 text-caption font-medium">
               {menu ? "Close" : "Menu"}
             </button></div>
           </div>

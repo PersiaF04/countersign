@@ -23,17 +23,17 @@ export default function ReviewQueue({ cases = CASES }: { cases?: Case[] }) {
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h1 id="queue-title" className="card-title">Review queue</h1>
-          <p className="mt-1 text-xs text-muted">{today}</p>
+          <p className="mt-1 text-caption text-muted">{today}</p>
         </div>
         {rows.length > 0 && (
-          <p className="text-xs text-muted">
+          <p className="text-caption text-muted">
             <span className="num">{open.length}</span> {open.length === 1 ? "case needs" : "cases need"} you
             {atRisk > 0 && <> · <span className={`num ${atRisk > 0 ? "text-alert" : ""}`}>{gbp(atRisk)}</span> at risk</>}
           </p>
         )}
       </div>
       {rows.length === 0 ? (
-        <p className="py-3 text-sm text-muted">No open cases.</p>
+        <p className="py-3 text-body text-muted">No open cases.</p>
       ) : (
         <ul>
           {rows.map((c) => {
@@ -41,11 +41,11 @@ export default function ReviewQueue({ cases = CASES }: { cases?: Case[] }) {
             return (
               <li key={c.id} className="aprow">
                 <div className="min-w-0 flex-1 basis-64">
-                  <p className="text-xs text-muted">{c.client.name}</p>
-                  <h2 className="text-sm font-medium">{c.title || c.ask.text}</h2>
-                  <p className="mt-1 text-xs text-muted">{c.verdict.headline}</p>
+                  <p className="text-caption text-muted">{c.client.name}</p>
+                  <h2 className="text-body font-medium">{c.title || c.ask.text}</h2>
+                  <p className="mt-1 text-caption text-muted">{c.verdict.headline}</p>
                 </div>
-                <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption">
                   <div className="flex items-baseline gap-1">
                     <dt className="text-muted">At risk</dt>
                     <dd className={`num ${c.atRisk > 0 ? "text-alert" : ""}`}>{gbp(c.atRisk)}</dd>
