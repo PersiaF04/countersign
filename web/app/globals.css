@@ -1,16 +1,29 @@
 @import "tailwindcss";
 
+/* Direction: "working paper" (see docs/decisions.md, 2026-12-05 13:55).
+   The screen behaves like an accountant's audit working paper: cool neutral sheet,
+   hairline ledger rules, square corners, figures set in a mono column so they line up
+   like a schedule. Red is reserved for the Bluebell alert and negative cash. */
 @theme {
-  --color-ground: #f6f3ec;
-  --color-paper: #fffdf8;
-  --color-ink: #1f2a24;
-  --color-muted: #5f6b63;
-  --color-line: #e3ddd0;
-  --color-green: #1d5b43;
-  --color-green-soft: #e3eee7;
+  --color-ground: #eef0f2;
+  --color-paper: #ffffff;
+  --color-ink: #18212e;
+  --color-muted: #566173;
+  --color-line: #d5dae1;
+  --color-green: #1f5c46;
+  --color-green-soft: #e4efe9;
   --color-alert: #b42318;
   --color-alert-soft: #fdf0ee;
-  --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
+
+  --font-sans: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  /* Ledger corners: near-square everywhere, the WhatsApp bubble keeps a little round. */
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-2xl: 12px;
 }
 
 body {
@@ -20,5 +33,18 @@ body {
 }
 
 .num {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-green);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }
