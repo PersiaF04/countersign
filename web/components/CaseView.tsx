@@ -42,7 +42,7 @@ const scrollTo = (id: string) => {
   el?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 };
 const cap = (a: string) => a[0].toUpperCase() + a.slice(1);
-const KIND: Record<Case["kind"], string> = { "deal-check": "Deal check", "cis-check": "CIS check" };
+const KIND: Record<string, string> = { "deal-check": "Deal check", "cis-check": "CIS check", "tax-check": "Tax set-aside" };
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 // Engine prose: show ISO dates as "9 Feb 2027" and keep money and dates from breaking across lines.
 const Prose = ({ t }: { t: string }) => (
@@ -141,7 +141,7 @@ export default function CaseView({ c }: { c: Case }) {
   const cis = c.modules.cis ? ((c.raw as { cis?: CisRow[] }).cis ?? []) : [];
   const item = deal ? "deal" : `case:${c.id}`;
   const first = c.client.contact.split(" ")[0];
-  const kind = KIND[c.kind];
+  const kind = KIND[c.kind] ?? c.kind;
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const [roast, setRoast] = useState<number | null>(null);
   const [decided, setDecided] = useState<Decided[]>([]);
