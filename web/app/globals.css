@@ -15,6 +15,15 @@
   --color-alert: #b42318;
   --color-alert-soft: #fdf0ee;
 
+  /* Workspace shell (Karthik's design): black chrome around a grey working panel. */
+  --color-shell: #000000;
+  --color-shell-surface: #151515;
+  --color-shell-rule: #222222;
+  --color-shell-ink: #f5f5f5;
+  --color-shell-muted: #aaaaaa;
+  --color-workspace: #ecebed;
+  --font-display: var(--font-arimo), Arial, sans-serif;
+
   --font-sans: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 

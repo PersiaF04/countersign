@@ -109,6 +109,21 @@ export default function ReviewScreen() {
   const [text, setText] = useState("");
   const [tab, setTab] = useState<"deal" | "receipts">("deal");
 
+  // Workspace sidebar links: "#receipts" opens the Receipts tab, "#sec-XX" returns to the deal check.
+  useEffect(() => {
+    const sync = () => {
+      const h = window.location.hash;
+      if (h === "#receipts") setTab("receipts");
+      else if (h.startsWith("#sec-")) {
+        setTab("deal");
+        setTimeout(() => document.getElementById(h.slice(1))?.scrollIntoView({ behavior: "smooth" }), 0);
+      }
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+
   async function runDraft(edited?: string) {
     setDraft({ status: "working" });
     try {
