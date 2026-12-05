@@ -32,12 +32,9 @@
   --radius: 3px;
   --radius-md: 5px;
   --radius-lg: 5px;
-  --radius-2xl: 12px;
 
   --color-amber: #f2b705;
-  --color-amber-soft: rgba(242, 183, 5, 0.1);
   --color-amber-line: rgba(242, 183, 5, 0.32);
-  --color-info: #74abd8;
 }
 
 body {
