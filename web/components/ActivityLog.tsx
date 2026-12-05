@@ -38,16 +38,16 @@ export default function ActivityLog() {
           <span className="pill">Z3</span>
         </span>
       </div>
-      {log?.note && !off && <p className="mb-2 font-mono text-[10.5px] text-muted">{log.note}</p>}
+      {log?.note && !off && <p className="mb-2 font-mono text-caption text-muted">{log.note}</p>}
       {off ? (
-        <p className="rounded-[3px] bg-alert-soft px-2.5 py-2 font-mono text-[10.5px] text-alert">{off[0].toUpperCase() + off.slice(1)}</p>
+        <p className="rounded-[3px] bg-alert-soft px-2.5 py-2 font-mono text-caption text-alert">{off[0].toUpperCase() + off.slice(1)}</p>
       ) : (
-        <ul className="text-[13px]">
+        <ul className="text-body">
           {rows.map((d, i) => (
             <li key={`${d.at}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-b border-line py-2 last:border-b-0">
-              <span className="min-w-0 break-words"><span className="font-medium capitalize">{d.action}</span> <span className="font-mono text-[12px]">{d.item}</span> <span className="text-muted">by {d.by}</span></span>
-              <span className="num text-[11px] text-muted">{when(d.at)}</span>
-              {d.note && <p className="col-span-2 text-xs text-[#ccc]">{d.note}</p>}
+              <span className="min-w-0 break-words"><span className="font-medium capitalize">{d.action}</span> <span className="font-mono text-caption">{d.item}</span> <span className="text-muted">by {d.by}</span></span>
+              <span className="num text-caption text-muted">{when(d.at)}</span>
+              {d.note && <p className="col-span-2 text-caption text-[#ccc]">{d.note}</p>}
               <span className={`pill col-span-2 w-fit whitespace-normal ${d.persisted ? "ok" : "pending"}`}>
                 {d.persisted ? `Saved to ${d.via ?? "n8n"}${d.id ? ` #${d.id}` : ""}` : `Not saved to n8n${d.error ? `: ${d.error}` : ""}`}
               </span>
