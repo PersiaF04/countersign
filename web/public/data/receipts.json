@@ -1,0 +1,266 @@
+{
+ "items": [
+  {
+   "id": "q1",
+   "supplier": "ATM Brixton",
+   "date": "2026-11-14",
+   "channel": "bank",
+   "amount": {
+    "id": "receipts.q1",
+    "label": "ATM Brixton 2026-11-14",
+    "pence": 30000,
+    "display": "£300.00",
+    "sources": [
+     {
+      "file": "clients/larkhall/bank/2026-11.csv",
+      "row": 31
+     },
+     {
+      "file": "clients/larkhall/email/2026-11-27_1415_tom_query_list_q3.eml",
+      "message_id": "<kk-ql-lar-20261127@keane-keith.test>"
+     }
+    ],
+    "how": "Tom's queried amount, matched to the statement line"
+   },
+   "status": "explained",
+   "receipt": null,
+   "asked": {
+    "who": "Tom",
+    "when": "2026-11-27",
+    "channel": "email"
+   },
+   "explanation": {
+    "text": "Stall float (change tin), not spent",
+    "source": {
+     "file": "this-week/larkhall/transcripts/00000008-AUDIO-2026-12-02-07-41-00.txt",
+     "line": 1
+    },
+    "excerpt": "Morning Fiona! Sorry, only just seen Tom's list. So the three hundred quid in cash, that's the float for the stall, the change tin, yeah? It's not spent on anything. The rest I'll look at tonight, promise. Okay. Roasting. Bye!"
+   }
+  },
+  {
+   "id": "q2",
+   "supplier": "LONDON DIRECT ONLINE",
+   "date": "2026-10-03",
+   "channel": "bank",
+   "amount": {
+    "id": "receipts.q2",
+    "label": "LONDON DIRECT ONLINE 2026-10-03",
+    "pence": 8400,
+    "display": "£84.00",
+    "sources": [
+     {
+      "file": "clients/larkhall/bank/2026-10.csv",
+      "row": 7
+     },
+     {
+      "file": "clients/larkhall/email/2026-11-27_1415_tom_query_list_q3.eml",
+      "message_id": "<kk-ql-lar-20261127@keane-keith.test>"
+     }
+    ],
+    "how": "Tom's queried amount, matched to the statement line"
+   },
+   "status": "missing",
+   "receipt": null,
+   "asked": {
+    "who": "Tom",
+    "when": "2026-11-27",
+    "channel": "email"
+   }
+  },
+  {
+   "id": "q3",
+   "supplier": "VAUXHALL PACKAGING CO",
+   "date": "2026-09-09",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.q3",
+    "label": "VAUXHALL PACKAGING CO 2026-09-09",
+    "pence": 6840,
+    "display": "£68.40",
+    "sources": [
+     {
+      "file": "clients/larkhall/card/Thameside_Card_2026-09-20.pdf",
+      "page": 1
+     },
+     {
+      "file": "clients/larkhall/email/2026-11-27_1415_tom_query_list_q3.eml",
+      "message_id": "<kk-ql-lar-20261127@keane-keith.test>"
+     }
+    ],
+    "how": "Tom's queried amount, matched to the statement line"
+   },
+   "status": "ready",
+   "receipt": {
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/00000009-PHOTO-2026-12-02-07-42-10.jpg",
+    "read": {
+     "supplier": "Vauxhall Packaging Co",
+     "pence": 6840,
+     "via": "whatsapp",
+     "source": {
+      "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/_chat.txt",
+      "line": 70
+     },
+     "excerpt": "found this one (Vauxhall Packaging Co £68.40)"
+    }
+   },
+   "asked": {
+    "who": "Tom",
+    "when": "2026-11-27",
+    "channel": "email"
+   }
+  },
+  {
+   "id": "q4",
+   "supplier": "LONDON BARISTA SUPPLY",
+   "date": "2026-10-07",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.q4",
+    "label": "LONDON BARISTA SUPPLY 2026-10-07",
+    "pence": 12600,
+    "display": "£126.00",
+    "sources": [
+     {
+      "file": "clients/larkhall/card/Thameside_Card_2026-10-20.pdf",
+      "page": 1
+     },
+     {
+      "file": "clients/larkhall/email/2026-11-27_1415_tom_query_list_q3.eml",
+      "message_id": "<kk-ql-lar-20261127@keane-keith.test>"
+     }
+    ],
+    "how": "Tom's queried amount, matched to the statement line"
+   },
+   "status": "ready",
+   "receipt": {
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/00000010-PHOTO-2026-12-02-07-42-35.jpg",
+    "read": {
+     "supplier": "London Barista Supply",
+     "pence": 12600,
+     "via": "whatsapp",
+     "source": {
+      "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/_chat.txt",
+      "line": 72
+     },
+     "excerpt": "found this one (London Barista Supply £126.00)"
+    }
+   },
+   "asked": {
+    "who": "Tom",
+    "when": "2026-11-27",
+    "channel": "email"
+   }
+  },
+  {
+   "id": "q5",
+   "supplier": "PETROL STATION BRIXTON",
+   "date": "2026-10-16",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.q5",
+    "label": "PETROL STATION BRIXTON 2026-10-16",
+    "pence": 8280,
+    "display": "£82.80",
+    "sources": [
+     {
+      "file": "clients/larkhall/card/Thameside_Card_2026-10-20.pdf",
+      "page": 1
+     },
+     {
+      "file": "clients/larkhall/email/2026-11-27_1415_tom_query_list_q3.eml",
+      "message_id": "<kk-ql-lar-20261127@keane-keith.test>"
+     }
+    ],
+    "how": "Tom's queried amount, matched to the statement line"
+   },
+   "status": "missing",
+   "receipt": null,
+   "asked": {
+    "who": "Tom",
+    "when": "2026-11-27",
+    "channel": "email"
+   }
+  },
+  {
+   "id": "q6",
+   "supplier": "WANDSWORTH BANNER PRINT",
+   "date": "2026-11-11",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.q6",
+    "label": "WANDSWORTH BANNER PRINT 2026-11-11",
+    "pence": 14400,
+    "display": "£144.00",
+    "sources": [
+     {
+      "file": "clients/larkhall/card/Thameside_Card_2026-11-20.pdf",
+      "page": 1
+     },
+     {
+      "file": "clients/larkhall/email/2026-11-27_1415_tom_query_list_q3.eml",
+      "message_id": "<kk-ql-lar-20261127@keane-keith.test>"
+     }
+    ],
+    "how": "Tom's queried amount, matched to the statement line"
+   },
+   "status": "missing",
+   "receipt": null,
+   "asked": {
+    "who": "Tom",
+    "when": "2026-11-27",
+    "channel": "email"
+   }
+  },
+  {
+   "id": "q7",
+   "supplier": "SOUTH LONDON PRINT HUB",
+   "date": "2026-11-18",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.q7",
+    "label": "SOUTH LONDON PRINT HUB 2026-11-18",
+    "pence": 9240,
+    "display": "£92.40",
+    "sources": [
+     {
+      "file": "clients/larkhall/card/Thameside_Card_2026-11-20.pdf",
+      "page": 1
+     },
+     {
+      "file": "clients/larkhall/email/2026-11-27_1415_tom_query_list_q3.eml",
+      "message_id": "<kk-ql-lar-20261127@keane-keith.test>"
+     }
+    ],
+    "how": "Tom's queried amount, matched to the statement line"
+   },
+   "status": "missing",
+   "receipt": null,
+   "asked": {
+    "who": "Tom",
+    "when": "2026-11-27",
+    "channel": "email"
+   }
+  }
+ ],
+ "missing": [
+  "£84.00",
+  "£82.80",
+  "£144.00",
+  "£92.40"
+ ],
+ "checks": {
+  "receipt_attached": [
+   2,
+   7
+  ],
+  "amount_match": [
+   7,
+   7
+  ],
+  "date_match": [
+   7,
+   7
+  ]
+ }
+}
