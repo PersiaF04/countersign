@@ -1,6 +1,29 @@
-# n8n: Flow State side challenge
+# n8n workflows
 
-Two n8n workflows take a recurring finance task off Fiona's desk and still leave the decision with her.
+Six workflows run beside the app on n8n Cloud. They read the same JSON the live site serves, keep money maths in Code nodes or the engine, and leave every decision with Fiona.
+
+| Workflow | File | Trigger | Credentials to set | Setup |
+| --- | --- | --- | --- | --- |
+| Bank-change hold | `n8n/bank-change-hold.json` | Webhook `larkhall-bank-change` | SMTP (test mailbox) | [below](#set-up-about-5-minutes) |
+| Decision log | `n8n/decision-log.json` | Webhook `larkhall-decisions` | None | [below](#set-up-about-5-minutes) |
+| Telegram agent | `n8n/telegram-agent.json` | Telegram trigger | Telegram API ("Telegram bot") | [Telegram agent](#telegram-agent) |
+| WhatsApp agent | `n8n/whatsapp-agent.json` | Webhook `larkhall-whatsapp` | Twilio API ("Twilio account") | [WhatsApp agent](#whatsapp-agent) |
+| Daily cash watch | `n8n/cash-watch.json` | Daily 07:30 | SMTP | [n8n-more.md](n8n-more.md) |
+| Weekly receipt chase | `n8n/receipt-chase.json` | Mondays 09:00 | SMTP, Telegram API | [n8n-more.md](n8n-more.md) |
+
+## Importing a workflow
+
+1. In n8n: **Workflows → Create workflow → ⋯ menu → Import from file**, and pick the JSON from `n8n/`. One workflow per file.
+2. Open every node with a warning triangle. These are the nodes that need a credential: the exports name a placeholder (for example "Telegram bot" or "Twilio account") but carry no secret, so pick or create your own.
+3. Replace any `TEST_SENDER`, `TEST_RECIPIENT` or `TEST_CHAT_ID` with an address or chat the team controls. Never a real supplier or client.
+4. **Execute workflow** once with test data, then switch it to **Active** (top right). Every file imports inactive.
+5. For webhook workflows, copy the **Production URL** from the trigger node; the test URL only works while the editor is open.
+
+The workflows call the live app at `https://larkhall-deal-check.vercel.app` (`/data/deal.json`, `/api/voice`). The WhatsApp agent sends voice notes to `/api/transcribe` on the mirror (`https://harmony.tailb80b97.ts.net:10000`). If you deploy your own copy, change those URLs in the HTTP Request nodes.
+
+## Bank-change hold and decision log (Flow State side challenge)
+
+These two take a recurring finance task off Fiona's desk and still leave the decision with her.
 
 | Workflow | File | Runs | Tools connected |
 | --- | --- | --- | --- |
@@ -48,3 +71,35 @@ curl -X POST "$N8N_URL/webhook/larkhall-bank-change" -H 'content-type: applicati
 ```
 
 Expect `"status":"HOLD"` and a test email. All data is synthetic.
+
+## Telegram agent
+
+Maya messages the bot and gets the checked answer back. Live bot: [@larkhall_fiona_bot](https://t.me/larkhall_fiona_bot).
+
+- "Can I take it?" (or anything about the deal or Steamline) gets the verdict headline, the Bluebell payment hold and the one question for Maya, read from `deal.json`.
+- "What if 30 days?" or "what if 18%" goes to `/api/voice`, which answers from the engine's precomputed scenarios.
+- A voice note is downloaded, sent to `/api/voice` for ElevenLabs speech-to-text, and answered as text ("Heard: …") plus an MP3 of the answer.
+
+Every reply says it's a draft and that Fiona confirms before anything goes to Steamline.
+
+### Set up the bot
+
+1. **Create the bot.** In Telegram, open a chat with [@BotFather](https://t.me/BotFather), send `/newbot`, give it a display name, then a username ending in `bot`. BotFather replies with the bot's **token**, which looks like `123456789:AA…`. Treat it as a password: don't paste it into the repo, an issue or a recording.
+2. **Optional:** in BotFather, `/setdescription` and `/setuserpic` so Maya knows who she is talking to.
+3. **Add the credential in n8n.** **Credentials → Add credential → Telegram API**, paste the token as the *Access Token*, and save it (name it `Telegram bot` to match the export).
+4. **Import** `n8n/telegram-agent.json` as above and pick that credential on the five Telegram nodes: *Telegram in*, *Download voice note*, *Send voice transcript + answer*, *Send spoken answer* and *Reply on Telegram*.
+5. **Activate** the workflow. The Telegram trigger registers its webhook with Telegram when the workflow goes active, so there is nothing to paste into BotFather. A bot can only have one webhook, so activate it in one n8n instance only.
+6. **Test:** open the bot and send `/start` or "can I take it?". You should get the verdict and the £4,324.00 Bluebell hold. Send a voice note asking "what if 30 days" to check ElevenLabs.
+
+Voice needs `ELEVENLABS_API_KEY` set on the Vercel project. Without it `/api/voice` can't transcribe, and the bot replies "Voice off: no ElevenLabs key. Type the question instead."
+
+## WhatsApp agent
+
+The same agent on WhatsApp, through the Twilio WhatsApp Sandbox. Twilio trial accounts can only open a conversation with pre-approved templates and only reach numbers that joined the sandbox, so this is for team numbers until it moves to a paid sender. The app also has its own route for this (`/api/whatsapp`, see [whatsapp.md](whatsapp.md)); use one or the other as the sandbox webhook.
+
+1. **Credential:** **Credentials → Add credential → Twilio API**, with the Account SID and Auth Token from the Twilio Console. Name it `Twilio account` and pick it on *Download voice note* (Twilio media URLs need it).
+2. **Import** `n8n/whatsapp-agent.json`, activate it, and copy the Production URL of *WhatsApp in (Twilio)* (`…/webhook/larkhall-whatsapp`).
+3. **Twilio:** Console → Messaging → Try it out → WhatsApp sandbox settings, set "When a message comes in" to that URL, method POST. Each team phone joins the sandbox by sending `join <code>` to the sandbox number.
+4. **Allow-list (optional):** if your n8n instance allows environment variables, set `WHATSAPP_ALLOWED` to comma-separated team numbers. Other numbers get "This number is not set up for Larkhall." If it isn't set, the sandbox's own join list is the only gate.
+
+The reply goes back as TwiML in the webhook response, so the workflow needs no send credential.
