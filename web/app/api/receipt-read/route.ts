@@ -2,7 +2,7 @@
 // The n8n receipt drop-off workflow sends the file as multipart `file`; the model
 // is asked only for {amount_pence, date} and the answer is validated in code —
 // matching against missing receipts happens downstream, never in the model.
-import replayJson from "../../../public/data/replay/receipt-read.json";
+// No recorded figures: a replayed read must never match a real missing receipt.
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const INSTRUCTION =
@@ -68,9 +68,12 @@ export async function POST(req: Request): Promise<Response> {
   if (!key) replayReason = "no API key";
 
   if (!read) {
-    read = { amount_pence: replayJson.amount_pence, date: replayJson.date };
-    const extra = { replayed: true, source: "replay/receipt-read.json", replay_reason: replayReason ?? "model returned no usable read" };
-    return Response.json({ ...read, ...extra });
+    return Response.json({
+      amount_pence: null,
+      date: null,
+      replayed: true,
+      replay_reason: replayReason ?? "model returned no usable read",
+    });
   }
   return Response.json({ ...read, replayed: false });
 }

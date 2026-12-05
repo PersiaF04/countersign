@@ -1,6 +1,0 @@
-{
-  "replayed": true,
-  "note": "Recorded replay used when ANTHROPIC_API_KEY is not set or the model call fails. Matches a synthetic missing receipt (q2) in web/public/data/receipts.json.",
-  "amount_pence": 8400,
-  "date": "2026-10-03"
-}
