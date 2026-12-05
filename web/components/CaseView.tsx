@@ -249,10 +249,10 @@ export default function CaseView({ c }: { c: Case }) {
           <div className="min-w-0">
             <p className="mb-2 text-caption text-muted">{FIRM} · {tab === "deal" ? kind : "Receipts"} · {c.client.name}</p>
             <h1 className="display-title text-display">{tab === "deal" ? c.title : c.client.name}</h1>
-            {tab === "deal" && <p className="mt-2 max-w-[700px] text-body text-ink max-md:text-body">Every figure is checked against the books. Read the verdict, clear any alert, then approve, edit or hold.</p>}
+            {tab === "deal" && <p className="mt-2 max-w-[700px] text-body text-ink max-md:hidden">Every figure is checked against the books. Read the verdict, clear any alert, then approve, edit or hold.</p>}
           </div>
           <div className="flex flex-col items-start gap-3 md:items-end">
-          <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-caption">
+          <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-caption max-md:flex max-md:flex-wrap">
             <dt className="text-muted">Prepared for</dt><dd className="font-medium">{c.client.contact}</dd>
             <dt className="text-muted">Reviewer</dt><dd className="font-medium">{REVIEWER}</dd>
             {c.due && <><dt className="text-muted">Reply by</dt><dd className="num font-medium">{fmtDate(c.due)}</dd></>}
@@ -279,7 +279,7 @@ export default function CaseView({ c }: { c: Case }) {
                 <div className="mb-1 text-caption font-medium text-green">
                   {c.client.contact}{" "}
                   {c.ask.source ? (
-                    <button aria-haspopup="dialog" onClick={() => open({ title: `${first}'s message`, sources: [c.ask.source!] })} className="num font-normal text-muted underline decoration-dotted underline-offset-2 hover:text-ink">
+                    <button aria-haspopup="dialog" onClick={() => open({ title: `${first}'s message`, sources: [c.ask.source!] })} className="num font-normal text-muted underline decoration-dotted underline-offset-2 hover:text-ink max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center">
                       {c.ask.when ? new Date(c.ask.when).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : "Source"}
                     </button>
                   ) : null}
@@ -312,27 +312,31 @@ export default function CaseView({ c }: { c: Case }) {
             )}
           </Section>
 
-          {c.alerts.map((a) => (
-            <section key={a.id} id="sec-A0" role="alert" className="rise-in scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
-              <div className="flex items-center justify-between gap-4 bg-alert-strong px-4 py-2 text-white">
-                <span className="text-caption font-bold uppercase tracking-[0.08em]">{a.payment_held ? "Stop: payment held" : "Stop: check before replying"}</span>
-                <span className="sr-only">Status: {a.payment_held ? "held" : "alert"}</span>
+          {c.alerts.length > 0 && (
+            <div id="sec-A0" className="rise-in scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
+              <div className="bg-alert-strong px-4 py-2 text-caption font-bold uppercase tracking-[0.08em] text-white">
+                {c.alerts.length > 1 ? `Stop: ${c.alerts.length} checks before replying` : c.alerts[0].payment_held ? "Stop: payment held" : "Stop: check before replying"}
               </div>
-              <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:gap-6">
-                <div className="min-w-0 flex-1">
-                  <h2 className="display-title text-title">{a.title}</h2>
-                  <p className="mt-2 max-w-2xl text-body"><Prose t={a.detail} /></p>
-                  <p className="mt-2 text-body font-medium text-alert max-md:text-body">{a.action}</p>
-                </div>
-                {a.amount && <div className="w-full sm:w-64"><Chip f={a.amount} open={open} /></div>}
-              </div>
-              <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-body">
-                <button className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
-                {a.rule && <a className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
-                {a.payment_held ? <button disabled={busy || queued} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] bg-alert-strong px-4 max-md:min-h-11 text-caption font-semibold text-white hover:opacity-90">Keep payment held</button> : null}
-              </div>
-            </section>
-          ))}
+              {c.alerts.map((a) => (
+                <section key={a.id} role="alert" className="border-alert/40 not-first-of-type:border-t">
+                  <span className="sr-only">Status: {a.payment_held ? "held" : "alert"}</span>
+                  <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:gap-6">
+                    <div className="min-w-0 flex-1">
+                      <h2 className="display-title text-title">{a.title}</h2>
+                      <p className="mt-2 max-w-2xl text-body"><Prose t={a.detail} /></p>
+                      <p className="mt-2 text-body font-medium text-alert">{a.action}</p>
+                    </div>
+                    {a.amount && <div className="w-full sm:w-64"><Chip f={a.amount} open={open} /></div>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-body">
+                    <button className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
+                    {a.rule && <a className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
+                    {a.payment_held ? <button disabled={busy || queued} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] border border-alert px-4 text-caption font-semibold text-white transition-colors duration-150 hover:bg-alert-strong max-md:min-h-11">Keep payment held</button> : null}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
 
           <Section title="Key figures" code="B3">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -415,8 +419,8 @@ export default function CaseView({ c }: { c: Case }) {
                         <div className="text-body font-medium max-md:text-body">{f.title}</div>
                         <div className="text-caption leading-relaxed text-muted max-md:text-body">{f.detail}</div>
                         <div className="mt-1 flex flex-wrap gap-2">
-                          {f.rule && <a className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink" href={f.rule.url} target="_blank" rel="noreferrer">{f.rule.name}</a>}
-                          <button className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink" aria-haspopup="dialog" aria-label={`Sources: ${f.title}`} onClick={() => open({ title: f.title, sources: f.sources ?? [] })}>Sources</button>
+                          {f.rule && <a className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" href={f.rule.url} target="_blank" rel="noreferrer">{f.rule.name}</a>}
+                          <button className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" aria-haspopup="dialog" aria-label={`Sources: ${f.title}`} onClick={() => open({ title: f.title, sources: f.sources ?? [] })}>Sources</button>
                         </div>
                       </li>
                     ))}
