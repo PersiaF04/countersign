@@ -29,15 +29,10 @@ const ANSWER: Record<string, string> = {
   no: "No, don't take this deal as offered.",
 };
 
-function Bubble({ label, time, children }: { label?: string; time?: string; children: React.ReactNode }) {
+function Bubble({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
     <article className="rise-in min-w-0 rounded-[16px] rounded-tl-[4px] border border-line bg-paper px-4 py-4">
-      {(label || time) && (
-        <div className="mb-2 flex items-baseline justify-between gap-2 text-xs text-muted">
-          <span className="font-medium text-ink">{label}</span>
-          {time && <time className="num shrink-0">{time}</time>}
-        </div>
-      )}
+      {label && <p className="mb-2 text-xs font-medium text-ink">{label}</p>}
       {children}
     </article>
   );
@@ -97,11 +92,11 @@ export default function MayaView() {
             <p className="truncate text-[15px] font-semibold leading-tight text-ink">Fiona (via her agent)</p>
             <p className="truncate text-xs text-muted">Keane &amp; Keith · Steamline deal</p>
           </div>
-          {stamp && <time className="num shrink-0 text-xs text-muted">{stamp}</time>}
+          {stamp && <time className="num shrink-0 text-xs text-muted">Asked {stamp}</time>}
         </header>
 
         <main className="flex flex-1 flex-col gap-3 px-4 py-4">
-          <Bubble label="Fiona (via her agent)" time={stamp}>
+          <Bubble label="Fiona (via her agent)">
             <h1 className="display-title text-[24px] leading-[1.2] text-ink">
               {ANSWER[verdict.answer] ?? verdict.answer.replace(/_/g, " ")}
             </h1>
