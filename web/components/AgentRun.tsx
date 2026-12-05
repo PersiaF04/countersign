@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Deal } from "../lib/deal";
+import MobileMore from "./MobileMore";
 
 type Status = "queued" | "running" | "done" | "person" | "blocked";
 type Step = { title: string; status: Status; result?: React.ReactNode; evidence?: number; to: string };
@@ -68,7 +69,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     await step(0, {
       status: np.length ? "person" : "done", evidence: imp.length + np.length,
       result: <>Imported <b className="num">{imp.length}</b> files ({imp.map((f) => f.kind.replace("whatsapp_", "")).join(", ")}), <b className="num">{dup.length}</b> duplicates skipped, <b className="num">{np.length}</b> sent to &ldquo;needs a person&rdquo;
-        <span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num rounded-[3px] border px-1.5 text-[10.5px] ${imp.includes(f as never) ? "border-green text-green" : "border-amber-line text-amber"}`}>{f.file.split("/").pop()}</span>)}</span></>,
+        <MobileMore clamp="max-md:max-h-16"><span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num rounded-[3px] max-md:max-w-full max-md:truncate border px-1.5 text-[10.5px] max-md:text-xs ${imp.includes(f as never) ? "border-green text-green" : "border-amber-line text-amber"}`}>{f.file.split("/").pop()}</span>)}</span></MobileMore></>,
     });
 
     const checks = deal.offer.checks ?? [];
@@ -140,14 +141,14 @@ export default function AgentRun({ deal }: { deal: Deal }) {
       </div>
       <ol>
         {steps.map((s, i) => (
-          <li key={s.title} className={`grid grid-cols-[2rem_1.5rem_minmax(0,1fr)_auto] items-start gap-2 border-b border-line py-2 text-[13px] last:border-b-0 ${s.status === "queued" ? "opacity-50" : ""} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""}`}>
+          <li key={s.title} className={`grid grid-cols-[2rem_1.5rem_minmax(0,1fr)_auto] items-start gap-2 border-b border-line py-2 text-[13px] last:border-b-0 max-md:grid-cols-[1.5rem_1.25rem_minmax(0,1fr)_auto] max-md:text-sm ${s.status === "queued" ? "opacity-50" : ""} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""}`}>
             <span className="num pt-0.5 text-muted">{String(i + 1).padStart(2, "0")}</span>
             <span className="flex h-5 items-center">{ICON[s.status]}</span>
             <div className="min-w-0">
               <div className="break-words font-medium">{s.title}{s.status === "person" && <span className="pill pending ml-2">needs a person</span>}</div>
               {s.result && <div className="text-muted">{s.result}</div>}
-              {i === 6 && draft && <p className="mt-1 whitespace-pre-wrap border-l-2 border-green pl-3 text-ink">{draft}</p>}
-              {i === 7 && ticks.length > 0 && <span className="mt-1 flex flex-wrap gap-1">{ticks.map((t, k) => <span key={k} className={`pill num ${t.ok ? "ok" : "missing"}`}>{t.text} {t.ok ? "✓" : "✕"}</span>)}</span>}
+              {i === 6 && draft && <MobileMore clamp="max-md:max-h-40"><p className="mt-1 whitespace-pre-wrap border-l-2 border-green pl-3 text-ink">{draft}</p></MobileMore>}
+              {i === 7 && ticks.length > 0 && <span className="mt-1 flex flex-wrap gap-1 max-md:gap-1.5">{ticks.map((t, k) => <span key={k} className={`pill num ${t.ok ? "ok" : "missing"}`}>{t.text} {t.ok ? "✓" : "✕"}</span>)}</span>}
               {i === 8 && s.status === "person" && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {["approve", "edit", "hold"].map((a) => <button key={a} onClick={() => decide(a)} disabled={gate === "Saving…"} className={`${a === "approve" ? "btn-light" : "btn-ghost"} capitalize`}>{a}</button>)}
