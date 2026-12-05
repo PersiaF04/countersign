@@ -6,6 +6,7 @@ import { checkDraft } from "../../../lib/figureCheck";
 import { answerFor, findScenario, isWhatIf, NO_SCENARIO } from "../../../lib/scenario";
 import { transcribe } from "../../../lib/stt";
 import { basicAuth, isAllowed, publicUrl, validSignature } from "../../../lib/twilio";
+import { parsePayload, type WhatsAppFields } from "../../../lib/whatsappPayload";
 
 const FALLBACK = "I'll check with Fiona";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -23,10 +24,10 @@ function verdictReply(deal: Deal): string {
   return lines.join("\n\n");
 }
 
-async function voiceText(params: Record<string, string>): Promise<string | null> {
+async function voiceText(fields: WhatsAppFields): Promise<string | null> {
   const sid = process.env.TWILIO_ACCOUNT_SID, token = process.env.TWILIO_AUTH_TOKEN, key = process.env.ELEVENLABS_API_KEY;
   if (!key || !sid || !token) return null;
-  const media = await fetch(params.MediaUrl0, { headers: { authorization: basicAuth(sid, token) } });
+  const media = await fetch(fields.MediaUrl0, { headers: { authorization: basicAuth(sid, token) } });
   if (!media.ok) throw new Error(`media ${media.status}`);
   return transcribe(await media.blob(), key, "voice-note.ogg");
 }
@@ -35,16 +36,18 @@ export async function POST(req: Request): Promise<Response> {
   const token = process.env.TWILIO_AUTH_TOKEN;
   if (!token) return Response.json({ status: "whatsapp off", reason: "TWILIO_AUTH_TOKEN not set" });
   try {
-    const params = Object.fromEntries(new URLSearchParams(await req.text())) as Record<string, string>;
+    const parsed = parsePayload(req.headers.get("content-type"), await req.text());
+    if (!parsed.ok) return Response.json({ status: "error", error: parsed.error }, { status: parsed.status });
+    const { params, fields } = parsed;
     if (!validSignature(token, publicUrl(req), params, req.headers.get("x-twilio-signature") ?? "")) {
       return new Response("invalid signature", { status: 403 });
     }
-    if (!isAllowed(params.From ?? "")) return new Response("<Response/>", { headers: { "content-type": "text/xml" } });
+    if (!isAllowed(fields.From)) return new Response("<Response/>", { headers: { "content-type": "text/xml" } });
 
     const deal = dealJson as unknown as Deal;
-    let text = params.Body ?? "";
-    if (Number(params.NumMedia ?? 0) > 0 && (params.MediaContentType0 ?? "").startsWith("audio/")) {
-      const heard = await voiceText(params).catch(() => "");
+    let text = fields.Body;
+    if (fields.NumMedia > 0 && fields.MediaContentType0.startsWith("audio/")) {
+      const heard = await voiceText(fields).catch(() => "");
       if (heard === null) return twiml("Voice notes are off right now; please type the question.");
       if (!heard) return twiml(FALLBACK);
       text = heard;
