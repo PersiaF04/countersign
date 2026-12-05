@@ -8,7 +8,7 @@ import { transcribe } from "../../../lib/stt";
 import { basicAuth, isAllowed, publicUrl, validSignature } from "../../../lib/twilio";
 import { parsePayload, type WhatsAppFields } from "../../../lib/whatsappPayload";
 
-const FALLBACK = "I'll check with Fiona";
+const FALLBACK = "I'll check with your reviewer";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const twiml = (msg: string) =>
   new Response(`<?xml version="1.0" encoding="UTF-8"?><Response><Message>${esc(msg)}</Message></Response>`, {

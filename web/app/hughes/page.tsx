@@ -1,14 +1,6 @@
-// Second client, same engine: Sam Hughes's CIS check, read from the engine's hughes.json.
-import data from "../../public/data/hughes.json";
-import Workspace from "../../components/Workspace";
-import HughesView, { type Hughes } from "../../components/HughesView";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Hughes Build & Renovate · CIS check" };
-
+// The Hughes CIS check moved to the generic case view; keep the old URL working.
 export default function HughesPage() {
-  return (
-    <Workspace>
-      <HughesView data={data as Hughes} />
-    </Workspace>
-  );
+  redirect("/cases/hughes-cis-check");
 }

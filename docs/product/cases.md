@@ -14,5 +14,15 @@ The product is a review desk for an accounting firm, not a single client's page.
     6. sign-off
   - `/clients` and `/clients/[id]` list a client's cases.
   - `/client/[id]` is the client's own phone view.
-- **Case modules:** extra panels appear only when `case.modules` says so: the `cash` chart, the `scenarios` voice what-if, and the `cis` invoice table.
+- **Kinds today:**
+
+  | `kind` | Adapter | Engine output | Client comes from | `atRisk` (pence) |
+  | --- | --- | --- | --- | --- |
+  | `deal-check` | `fromDeal` | `deal.json` | adapter | held payments in `alerts` |
+  | `cis-check` | `fromCis` | `hughes.json` | `client`, `name`, `contact` | money owed back in `alerts` |
+  | `receipts-chase` | `fromReceipts` | `receipts.json` | `client`, `name`, `contact` | sum of `missing` receipts |
+
+  A receipts chase is always `needs-review` with no `alerts`. Its title counts the missing receipts ("4 receipts missing for Q3"), `verdict.conditions` has one line per queried item (missing, ready to approve or explained), `verdict.figures` holds the missing amounts and `figures` holds every queried amount. `ask` is the firm's query email.
+- **Queue order:** `CASES` is sorted: held money (`on-hold`) first, then the earliest `due`, then cases with no `due`, largest `atRisk` first.
+- **Case modules:** extra panels appear only when `case.modules` says so: the `cash` chart, the `scenarios` voice what-if, the `cis` invoice table and the `receipts` query list. With `modules.receipts`, `case.raw` is `receipts.json` (shape in `engine/CONTRACT.md`): render `raw.items`, each with `status` `ready|missing|explained` and its `amount` Figure.
 - **Copy:** UI text never hard-codes a client or contact name. It reads `case.client.name` and `case.client.contact`.

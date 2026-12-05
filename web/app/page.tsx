@@ -1,7 +1,7 @@
 import ReviewQueue from "../components/ReviewQueue";
 import Workspace from "../components/Workspace";
 
-export const metadata = { title: "Review queue · Keane & Keith" };
+export const metadata = { title: "Review queue · Countersign" };
 
 export default function Page() {
   return (

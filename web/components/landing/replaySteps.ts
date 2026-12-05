@@ -12,14 +12,14 @@ export function replaySteps(deal: Deal): ReplayStep[] {
   const alert = deal.alerts[0];
   const { offer } = deal;
   return [
-    { title: "Read Maya's files", note: `${files} files read, ${inbox?.needs_person.length ?? 0} passed to a person` },
-    { title: "Extract Steamline's offer", note: `${offer.kg_per_month.toLocaleString("en-GB")} kg a month, ${offer.payment_days}-day terms, ${offer.months} months` },
+    { title: "Read client files", note: `${files} files read, ${inbox?.needs_person.length ?? 0} passed to a person` },
+    { title: "Extract offer terms", note: `${offer.kg_per_month.toLocaleString("en-GB")} kg a month, ${offer.payment_days}-day terms, ${offer.months} months` },
     { title: "Check supplier emails", note: `${String(alert.invoice)} held: Bluebell's bank details "changed"`, pence: alert.amount?.pence, alert: true },
     { title: "Rebuild cash from the bank", note: fig("bank.close_30nov")?.label ?? "", pence: fig("bank.close_30nov")?.pence },
     { title: "Forecast the deal", note: fig("cash.low.with_deal")?.label ?? "", pence: deal.series.low_point.pence },
     { title: "Verdict", note: deal.verdict.headline ?? "" },
-    { title: "Draft the reply to Maya", note: "Reply drafted for Fiona" },
+    { title: "Draft reply to client", note: "Reply drafted for reviewer" },
     { title: "Figure checker", note: "Draft figures checked against the books" },
-    { title: "Fiona decides", note: "Waiting for Fiona" },
+    { title: "Reviewer sign-off", note: "Waiting for reviewer" },
   ];
 }

@@ -41,3 +41,17 @@ it("starts collapsed to one summary line and expands the steps in place", async 
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
   expect(document.getElementById("ar-steps")?.hidden).toBe(false);
 });
+
+it("shows one line per step with no step numbers; evidence chips appear only once a step is opened", async () => {
+  const { container } = render(<AgentRun deal={deal()} />);
+  await act(() => vi.advanceTimersByTimeAsync(9_000));
+  fireEvent.click(screen.getByRole("button", { name: /see run/ }));
+  expect([...container.querySelectorAll("li *")].some((e) => /^0[1-9]$/.test(e.textContent ?? ""))).toBe(false);
+  const file = (deal() as Deal & { inbox: { imported: { file: string }[] } }).inbox.imported[0].file.split("/").pop()!;
+  expect(container.textContent).not.toContain(file);
+  const read = screen.getByRole("button", { name: /Read client files/ });
+  expect(read.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(read);
+  expect(read.getAttribute("aria-expanded")).toBe("true");
+  expect(container.textContent).toContain(file);
+});

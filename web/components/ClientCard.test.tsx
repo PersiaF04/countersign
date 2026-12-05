@@ -16,14 +16,14 @@ it("shows Larkhall's case count, money at risk summed from atRisk, and its sourc
   expect(screen.getAllByText("£4,324.00").length).toBeGreaterThan(0);
   expect(screen.getByText("On hold")).toBeTruthy();
   expect(screen.getByRole("link", { name: "BCI-5549.xml" }).getAttribute("href")).toContain("clients/larkhall/bills/e-invoices/BCI-5549.xml#L94");
-  expect(screen.getByRole("link", { name: "View client Larkhall Coffee Roasters" }).getAttribute("href")).toBe("/");
+  expect(screen.getByRole("link", { name: "View client Larkhall Coffee Roasters" }).getAttribute("href")).toBe("/cases/larkhall-deal-check");
 });
 
 it("shows Hughes's CIS over-deduction and opens its case", () => {
   card("hughes");
   expect(screen.getAllByText("£578.00").length).toBeGreaterThan(0);
   expect(screen.getByText("1")).toBeTruthy();
-  expect(screen.getByRole("link", { name: /View client/ }).getAttribute("href")).toBe("/hughes");
+  expect(screen.getByRole("link", { name: /View client/ }).getAttribute("href")).toBe("/cases/hughes-cis-check");
 });
 
 it("ranks on-hold above needs-review above decided", () => {

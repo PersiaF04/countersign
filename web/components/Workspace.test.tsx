@@ -1,29 +1,25 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { CASES } from "../lib/cases";
-import { record } from "../lib/notifications";
 import Workspace from "./Workspace";
 
 const path = vi.hoisted(() => ({ now: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => path.now }));
 afterEach(() => { cleanup(); sessionStorage.clear(); });
 
-it("labels every link in words, with a count only where held money needs the reviewer", () => {
+it("sidebar is Queue, Clients and Channels — no section codes or per-case nav", () => {
   path.now = "/";
   render(<Workspace>page</Workspace>);
   const nav = screen.getByRole("complementary");
   expect(nav.textContent).not.toMatch(/\b[A-Z]\d\b/);
-  const held = CASES.filter((c) => c.status === "on-hold").length;
-  expect(screen.getAllByRole("link", { name: /Review queue/ })[0].textContent).toBe(`Review queue, needs you: ${held}`);
+  for (const label of ["Queue", "Clients", "Channels"]) {
+    expect(screen.getAllByRole("link", { name: label }).length).toBeGreaterThan(0);
+  }
   expect(screen.queryByText("Case file")).toBeNull();
 });
 
-it("on a case lists its sections, and the holds count clears once each alert is decided", () => {
-  const c = CASES.find((x) => x.alerts.length)!;
-  path.now = `/cases/${c.id}`;
+it("marks the current section with aria-current", () => {
+  path.now = "/clients";
   render(<Workspace>page</Workspace>);
-  const holds = screen.getAllByRole("link", { name: /Bank holds/ })[0];
-  expect(holds.textContent).toBe(`Bank holds, needs you: ${c.alerts.length}`);
-  act(() => c.alerts.forEach((a) => record({ kind: "decision", item: `alert:${a.id}`, action: "hold", saved: "Saved", at: new Date().toISOString() })));
-  expect(holds.textContent).toBe("Bank holds");
+  const links = screen.getAllByRole("link", { name: "Clients" });
+  expect(links.some((l) => l.getAttribute("aria-current") === "page")).toBe(true);
 });

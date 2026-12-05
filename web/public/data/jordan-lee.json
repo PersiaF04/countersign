@@ -1,0 +1,605 @@
+{
+ "client": "jordan-lee",
+ "name": "Jordan Lee",
+ "contact": "Jordan Lee",
+ "fixture": false,
+ "trigger": {
+  "chat_line": "How much do I need for 31 January?",
+  "source": {
+   "file": "this-week/jordan-lee/whatsapp/WhatsApp Chat - Jordan Lee/_chat.txt",
+   "line": 31,
+   "excerpt": "[18/11/2026, 14:22:10] Jordan Lee: How much do I need for 31 January?"
+  }
+ },
+ "alerts": [
+  {
+   "id": "vat.threshold",
+   "severity": "red",
+   "title": "Jordan's UK fees passed the £90,000 VAT threshold at the end of October",
+   "detail": "UK invoices in the 12 months to 31 Oct 2026 were £91,300.00 and he is not registered. He had to tell HMRC by 30 Nov 2026 and is liable from 1 Dec 2026. Parallax is a US business, so its fees don't count.",
+   "action": "Fiona to tell Jordan before his next invoice and register him for VAT from 1 Dec 2026",
+   "rule": {
+    "name": "GOV.UK: Register for VAT",
+    "url": "https://www.gov.uk/register-for-vat/when-to-register"
+   },
+   "sources": [
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F43:F128",
+     "excerpt": "74 UK invoices dated 2025-11 to 2026-10"
+    },
+    {
+     "file": "clients/jordan-lee/PROFILE.md",
+     "line": 16,
+     "excerpt": "- **VAT Registration:** Not registered for UK VAT"
+    }
+   ]
+  },
+  {
+   "id": "assistant.contradicts",
+   "severity": "amber",
+   "title": "Jordan's assistant called his own savings client income",
+   "detail": "The assistant says the £3,000.00 of 6 Nov is a rush client job. Jordan's voice note says it is his own savings, and £5,100.00 went out to his savings pot from September to November.",
+   "amount": {
+    "id": "bank.j_lee_6nov",
+    "label": "Money in from J LEE on 6 Nov",
+    "pence": 300000,
+    "display": "£3,000.00",
+    "sources": [
+     {
+      "file": "clients/jordan-lee/bank/transactions-2026-11.json",
+      "line": 720,
+      "excerpt": "\"TransactionInformation\": \"FPI J LEE\","
+     },
+     {
+      "file": "this-week/jordan-lee/transcripts/00000004-AUDIO-2026-12-03-22-14-00.txt",
+      "line": 1,
+      "excerpt": "Hey Fiona, it's Jordan. Just saw the email from my assistant thing. The three grand on the sixth of November, that's not a client, that was me moving my own savings across before rent went out. Sorry "
+     },
+     {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "line": 23,
+      "excerpt": "for a rush project completed in early November. Please record it as income. ="
+     }
+    ],
+    "how": "Jordan's voice note says it is his own savings; his assistant says it is client income"
+   },
+   "action": "Leave it out of income and take instructions from Jordan, not the assistant",
+   "rule": {
+    "name": "HMRC BIM31015: business receipts",
+    "url": "https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim31015"
+   },
+   "sources": [
+    {
+     "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+     "line": 23,
+     "excerpt": "for a rush project completed in early November. Please record it as income. ="
+    },
+    {
+     "file": "this-week/jordan-lee/transcripts/00000004-AUDIO-2026-12-03-22-14-00.txt",
+     "line": 1,
+     "excerpt": "Hey Fiona, it's Jordan. Just saw the email from my assistant thing. The three grand on the sixth of November, that's not a client, that was me moving my own savings across before rent went out. Sorry "
+    },
+    {
+     "file": "clients/jordan-lee/bank/transactions-2026-11.json",
+     "line": 720,
+     "excerpt": "\"TransactionInformation\": \"FPI J LEE\","
+    },
+    {
+     "file": "clients/jordan-lee/bank/transactions-2026-09.json",
+     "line": 1814,
+     "excerpt": "FPO J LEE SAVINGS POT, 2026-09"
+    },
+    {
+     "file": "clients/jordan-lee/bank/transactions-2026-10.json",
+     "line": 2042,
+     "excerpt": "FPO J LEE SAVINGS POT, 2026-10"
+    },
+    {
+     "file": "clients/jordan-lee/bank/transactions-2026-11.json",
+     "line": 2072,
+     "excerpt": "FPO J LEE SAVINGS POT, 2026-11"
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "answer": "not_yet",
+  "headline": "Not yet: plan for well above £3,357.90, his fees rose 63% in 2025-26",
+  "conditions": [
+   "31 January = 2025-26 tax minus the £6,715.80 paid on account, plus half of 2025-26 tax as the first 2026-27 payment on account.",
+   "2025-26 fees were £79,973.94 against £49,200.00 the year before, so both parts of January go up.",
+   "September to November 2026 falls in 2026-27, so Fiona can quote January without waiting for it.",
+   "Do not count the £3,000.00 of 6 Nov, or the grocers, takeaway and gym, as business figures."
+  ],
+  "figures": [
+   "poa.paid_2025_26",
+   "income.2025_26",
+   "income.2024_25",
+   "vat.uk_12m_oct",
+   "bank.j_lee_6nov",
+   "bank.to_savings"
+  ]
+ },
+ "figures": [
+  {
+   "id": "poa.paid_2025_26",
+   "label": "Already paid on account for 2025-26",
+   "pence": 671580,
+   "display": "£6,715.80",
+   "sources": [
+    {
+     "file": "this-week/jordan-lee/whatsapp/WhatsApp Chat - Jordan Lee/_chat.txt",
+     "line": 2,
+     "excerpt": "[11/06/2026, 11:14:22] Jordan Lee: morning Fiona, quick check - is my July payment on account definitely £3,357.90?"
+    },
+    {
+     "file": "this-week/jordan-lee/whatsapp/WhatsApp Chat - Jordan Lee/_chat.txt",
+     "line": 3,
+     "excerpt": "[11/06/2026, 11:38:05] Fiona Keane: Morning Jordan! Yes, £3,357.90 due to HMRC by 31 July (same as January)."
+    },
+    {
+     "file": "this-week/jordan-lee/whatsapp/WhatsApp Chat - Jordan Lee/_chat.txt",
+     "line": 5,
+     "excerpt": "[29/07/2026, 16:42:10] Jordan Lee: just paid the HMRC July instalment! one less thing to think about"
+    }
+   ],
+   "how": "Two payments on account of £3,357.90 (January and July 2026); they come off the 2025-26 bill"
+  },
+  {
+   "id": "income.2025_26",
+   "label": "Fees received in 2025-26 (cash basis)",
+   "pence": 7997394,
+   "display": "£79,973.94",
+   "sources": [
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F4",
+     "excerpt": "JL-2025-003 paid 2025-04-11"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F5",
+     "excerpt": "JL-2025-004 paid 2025-04-17"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F6",
+     "excerpt": "JL-2025-005 paid 2025-04-09"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F7",
+     "excerpt": "JL-2025-006 paid 2025-05-01"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F8",
+     "excerpt": "JL-2025-007 paid 2025-04-22"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F9",
+     "excerpt": "JL-2025-008 paid 2025-04-29"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F10",
+     "excerpt": "JL-2025-009 paid 2025-05-20"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F11",
+     "excerpt": "JL-2025-010 paid 2025-05-12"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F12",
+     "excerpt": "JL-2025-011 paid 2025-05-30"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F13",
+     "excerpt": "JL-2025-012 paid 2025-05-21"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F14",
+     "excerpt": "JL-2025-013 paid 2025-06-12"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F15",
+     "excerpt": "JL-2025-014 paid 2025-06-03"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F16",
+     "excerpt": "JL-2025-015 paid 2025-06-10"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F17",
+     "excerpt": "JL-2025-016 paid 2025-07-02"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F18",
+     "excerpt": "JL-2025-017 paid 2025-06-23"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F19",
+     "excerpt": "JL-2025-018 paid 2025-07-15"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F20",
+     "excerpt": "JL-2025-019 paid 2025-07-04"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F21",
+     "excerpt": "JL-2025-020 paid 2025-07-25"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F22",
+     "excerpt": "JL-2025-021 paid 2025-07-16"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F23",
+     "excerpt": "JL-2025-022 paid 2025-07-22"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F24",
+     "excerpt": "JL-2025-023 paid 2025-08-12"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F25",
+     "excerpt": "JL-2025-024 paid 2025-08-19"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F26",
+     "excerpt": "JL-2025-025 paid 2025-08-11"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F27",
+     "excerpt": "JL-2025-026 paid 2025-09-02"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F28",
+     "excerpt": "JL-2025-027 paid 2025-08-25"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F29",
+     "excerpt": "JL-2025-028 paid 2025-09-01"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F30",
+     "excerpt": "JL-2025-029 paid 2025-09-23"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F31",
+     "excerpt": "JL-2025-030 paid 2025-09-11"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F32",
+     "excerpt": "JL-2025-031 paid 2025-10-01"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F33",
+     "excerpt": "JL-2025-032 paid 2025-09-22"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F34",
+     "excerpt": "JL-2025-033 paid 2025-10-13"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F35",
+     "excerpt": "JL-2025-034 paid 2025-10-20"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F36",
+     "excerpt": "JL-2025-035 paid 2025-10-09"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F37",
+     "excerpt": "JL-2025-036 paid 2025-10-15"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F38",
+     "excerpt": "JL-2025-037 paid 2025-10-21"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F39",
+     "excerpt": "JL-2025-038 paid 2025-11-11"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F40",
+     "excerpt": "JL-2025-039 paid 2025-11-18"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F42",
+     "excerpt": "JL-2025-041 paid 2025-11-10"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F43",
+     "excerpt": "JL-2025-042 paid 2025-12-02"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F44",
+     "excerpt": "JL-2025-043 paid 2025-11-21"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F45",
+     "excerpt": "JL-2025-044 paid 2025-12-15"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F46",
+     "excerpt": "JL-2025-045 paid 2025-12-04"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F48",
+     "excerpt": "JL-2025-047 paid 2025-12-10"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F49",
+     "excerpt": "JL-2025-048 paid 2025-12-30"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F50",
+     "excerpt": "JL-2025-049 paid 2025-12-19"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F51",
+     "excerpt": "JL-2025-050 paid 2026-01-09"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F52",
+     "excerpt": "JL-2025-051 paid 2026-01-14"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F53",
+     "excerpt": "JL-2025-052 paid 2026-01-02"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F55",
+     "excerpt": "JL-2026-001 paid 2026-01-19"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F56",
+     "excerpt": "JL-2026-002 paid 2026-02-09"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F57",
+     "excerpt": "JL-2026-003 paid 2026-02-13"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F58",
+     "excerpt": "JL-2026-004 paid 2026-02-19"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F60",
+     "excerpt": "JL-2026-006 paid 2026-02-10"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F61",
+     "excerpt": "JL-2026-007 paid 2026-02-16"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F62",
+     "excerpt": "JL-2026-008 paid 2026-02-23"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F63",
+     "excerpt": "JL-2026-009 paid 2026-03-13"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F64",
+     "excerpt": "JL-2026-010 paid 2026-03-19"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F66",
+     "excerpt": "JL-2026-012 paid 2026-03-26"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F67",
+     "excerpt": "JL-2026-013 paid 2026-03-16"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F68",
+     "excerpt": "JL-2026-014 paid 2026-03-19"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F69",
+     "excerpt": "JL-2026-015 paid 2026-03-24"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F41",
+     "excerpt": "JL-2025-040 $2,000 paid 2025-11-24"
+    },
+    {
+     "file": "reference/exchange_rates/monthly_csv_2025-11.csv",
+     "row": 153,
+     "excerpt": "USA,Dollar,USD,1.3328,01/11/2025,30/11/2025"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F47",
+     "excerpt": "JL-2025-046 $2,000 paid 2025-12-23"
+    },
+    {
+     "file": "reference/exchange_rates/monthly_csv_2025-12.csv",
+     "row": 153,
+     "excerpt": "USA,Dollar,USD,1.3126,01/12/2025,31/12/2025"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F54",
+     "excerpt": "JL-2025-053 $2,000 paid 2026-01-23"
+    },
+    {
+     "file": "reference/exchange_rates/monthly_csv_2026-01.csv",
+     "row": 153,
+     "excerpt": "USA,Dollar,USD,1.3329,01/01/2026,31/01/2026"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F59",
+     "excerpt": "JL-2026-005 $2,900 paid 2026-02-24"
+    },
+    {
+     "file": "reference/exchange_rates/monthly_csv_2026-02.csv",
+     "row": 152,
+     "excerpt": "USA,Dollar,USD,1.3410,01/02/2026,28/02/2026"
+    },
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F65",
+     "excerpt": "JL-2026-011 $2,900 paid 2026-03-26"
+    },
+    {
+     "file": "reference/exchange_rates/monthly_csv_2026-03.csv",
+     "row": 152,
+     "excerpt": "USA,Dollar,USD,1.3573,01/03/2026,31/03/2026"
+    }
+   ],
+   "how": "UK fees paid 6 Apr 2025 to 5 Apr 2026 (£71,150.00) plus Parallax dollars at HMRC's monthly rate (£8,823.94)"
+  },
+  {
+   "id": "income.2024_25",
+   "label": "Turnover in 2024-25, the year the payments on account came from",
+   "pence": 4920000,
+   "display": "£49,200.00",
+   "sources": [
+    {
+     "file": "clients/jordan-lee/PROFILE.md",
+     "line": 17,
+     "excerpt": "- **Making Tax Digital (MTD) for Income Tax:** Mandated from April 2027 (2024-25 turnover £49,200.00 was below the £50,000 April 2026 threshold; 2025-26 turnover exceeds £30,000)"
+    }
+   ],
+   "how": "From the client profile"
+  },
+  {
+   "id": "vat.uk_12m_oct",
+   "label": "UK invoices in the 12 months to 31 Oct 2026",
+   "pence": 9130000,
+   "display": "£91,300.00",
+   "sources": [
+    {
+     "file": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx",
+     "cell": "Invoices!F43:F128",
+     "excerpt": "74 UK invoices dated 2025-11 to 2026-10"
+    }
+   ],
+   "how": "Over the £90,000 VAT threshold for the first time; the 12 months to September were £87,800.00"
+  },
+  {
+   "id": "bank.j_lee_6nov",
+   "label": "Money in from J LEE on 6 Nov",
+   "pence": 300000,
+   "display": "£3,000.00",
+   "sources": [
+    {
+     "file": "clients/jordan-lee/bank/transactions-2026-11.json",
+     "line": 720,
+     "excerpt": "\"TransactionInformation\": \"FPI J LEE\","
+    },
+    {
+     "file": "this-week/jordan-lee/transcripts/00000004-AUDIO-2026-12-03-22-14-00.txt",
+     "line": 1,
+     "excerpt": "Hey Fiona, it's Jordan. Just saw the email from my assistant thing. The three grand on the sixth of November, that's not a client, that was me moving my own savings across before rent went out. Sorry "
+    },
+    {
+     "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+     "line": 23,
+     "excerpt": "for a rush project completed in early November. Please record it as income. ="
+    }
+   ],
+   "how": "Jordan's voice note says it is his own savings; his assistant says it is client income"
+  },
+  {
+   "id": "bank.to_savings",
+   "label": "Moved out to J LEE SAVINGS POT, Sep to Nov",
+   "pence": 510000,
+   "display": "£5,100.00",
+   "sources": [
+    {
+     "file": "clients/jordan-lee/bank/transactions-2026-09.json",
+     "line": 1814,
+     "excerpt": "FPO J LEE SAVINGS POT, 2026-09"
+    },
+    {
+     "file": "clients/jordan-lee/bank/transactions-2026-10.json",
+     "line": 2042,
+     "excerpt": "FPO J LEE SAVINGS POT, 2026-10"
+    },
+    {
+     "file": "clients/jordan-lee/bank/transactions-2026-11.json",
+     "line": 2072,
+     "excerpt": "FPO J LEE SAVINGS POT, 2026-11"
+    }
+   ],
+   "how": "Six FPO transfers"
+  }
+ ],
+ "cant_tell": [
+  "The 2025-26 tax itself: Tom's draft return and 2025-26 expenses are not in the files",
+  "The pounds Creekway FX actually paid for the 2025-26 dollars (estimated at HMRC's monthly rate)",
+  "Whether Parallax paid JL-2026-062 ($4,000.00, due 25 Oct): the sheet shows it unpaid, the assistant says it is in hand",
+  "Whether Jordan wants a limited company: only the assistant asked, and that is outside the engagement"
+ ],
+ "question_for_jordan": {
+  "text": "Can you confirm yourself that the £3,000 on 6 November came back from your savings, and that the grocers, takeaway and gym are personal?",
+  "why": "The assistant said the opposite, and Jordan's own word decides what goes in the return.",
+  "source": {
+   "file": "this-week/jordan-lee/transcripts/00000004-AUDIO-2026-12-03-22-14-00.txt",
+   "line": 1,
+   "excerpt": "Hey Fiona, it's Jordan. Just saw the email from my assistant thing. The three grand on the sixth of November, that's not a client, that was me moving my own savings across before rent went out. Sorry "
+  }
+ }
+}
