@@ -92,7 +92,7 @@ export default function ExportNote({ deal, decided }: { deal: Deal; decided: Dec
   const item = "block w-full rounded-[8px] px-3 py-2 text-left text-[13px] text-ink hover:bg-ground focus-visible:bg-ground";
 
   return (
-    <div ref={box} onBlur={(e) => { if (!box.current?.contains(e.relatedTarget as Node)) setOpen(false); }} className="relative flex items-center gap-2">
+    <div ref={box} onBlur={(e) => { if (e.relatedTarget && !box.current?.contains(e.relatedTarget)) setOpen(false); }} className="relative flex items-center gap-2">
       <span role="status" aria-live="polite" className={`text-xs ${status === "failed" ? "text-alert" : "text-muted"}`}>
         {status === "copied" ? "Copied" : status === "failed" ? "Copy failed: use Download .md" : ""}
       </span>
