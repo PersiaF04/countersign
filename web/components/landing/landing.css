@@ -6,3 +6,21 @@
   .lp-reveal { transition: opacity var(--dur-enter) var(--ease), transform var(--dur-enter) var(--ease); }
   .lp-reveal[data-hidden] { opacity: 0; transform: translateY(16px); }
 }
+
+/* Hero entrance: eyebrow, headline, lede, actions, then the agent run, 70 ms apart. CSS only, so it runs without JS. */
+@keyframes lp-enter { from { opacity: 0; transform: translateY(12px); } }
+/* Step bars fill left to right as the step scrolls into view (scroll-driven where supported; full bar otherwise). */
+@keyframes lp-fill { from { transform: scaleX(0); } }
+.lp-step { position: relative; }
+.lp-step::before { content: ""; position: absolute; inset: -2px 0 auto; height: 2px; background: var(--bar, var(--color-edge-3)); transform-origin: left; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-enter { animation: lp-enter var(--dur-enter) var(--ease) calc(var(--i, 0) * 70ms) backwards; }
+  @supports (animation-timeline: view()) {
+    .lp-step::before { animation: lp-fill linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-row { transition: background-color var(--dur-quick) var(--ease); }
+  .lp-row:hover { background-color: rgba(242, 245, 247, 0.03); }
+}
