@@ -2,22 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-type Source = { file: string; row?: number; page?: number; line?: number; message_id?: string; cell?: string; excerpt?: string };
-type Figure = { id: string; label: string; pence: number; display: string; sources: Source[]; how: string };
-type Rule = { name: string; url: string };
-type Deal = {
-  fixture?: boolean;
-  trigger: { chat_line: string; from?: string; at?: string; source?: Source; email: { file: string; subject?: string } };
-  offer: { kg_per_month: number; start: string; payment_days: number; months: number; price_fixed: boolean; reply_by: string };
-  alerts: { id: string; severity: string; title: string; detail: string; amount?: Figure; action: string; rule?: Rule; sources: Source[] }[];
-  verdict: { answer: string; conditions: string[]; figures: Figure[] };
-  series: { dates: string[]; without_deal: number[]; with_deal: number[]; low_point: { date: string; pence: number; series: string } };
-  figures: Figure[];
-  assumptions: { id: string; label: string; value: number | null; editable: boolean; known: boolean; note: string }[];
-  cant_tell: string[];
-  question_for_maya: { text: string; why: string };
-  flags: { id: string; title: string; detail: string; rule?: Rule; sources: Source[] }[];
-};
+import type { Deal, Figure, Source } from "../lib/deal";
+
+type Draft = { status: string; draft?: string; unmatched?: string[]; replayed?: boolean; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
 type Drawer = { title: string; sources: Source[]; how?: string; display?: string };
 
@@ -53,7 +40,7 @@ function Chip({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
 
 function CashChart({ s }: { s: Deal["series"] }) {
   const W = 880, H = 280, L = 70, R = 20, T = 16, B = 34;
-  const all = [...s.with_deal, ...s.without_deal, 0];
+  const all = [...s.with_deal, ...s.without_deal, ...(s.with_deal_30 ?? []), 0];
   const min = Math.min(...all), max = Math.max(...all);
   const x = (i: number) => L + (i / (s.dates.length - 1)) * (W - L - R);
   const y = (v: number) => T + ((max - v) / (max - min)) * (H - T - B);
@@ -76,6 +63,7 @@ function CashChart({ s }: { s: Deal["series"] }) {
         </text>
       ))}
       <path d={path(s.without_deal)} fill="none" stroke="#9aa69e" strokeWidth="2" strokeDasharray="5 4" />
+      {s.with_deal_30 && <path d={path(s.with_deal_30)} fill="none" stroke="#1d5b43" strokeWidth="2" strokeDasharray="2 4" />}
       <path d={path(s.with_deal)} fill="none" stroke="#1d5b43" strokeWidth="2.5" />
       {li >= 0 && (
         <g>
@@ -96,6 +84,25 @@ export default function ReviewScreen() {
   const [roast, setRoast] = useState<number | null>(null);
   const [decided, setDecided] = useState<Decided[]>([]);
   const [busy, setBusy] = useState(false);
+  const [days, setDays] = useState(60);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [text, setText] = useState("");
+
+  async function runDraft(edited?: string) {
+    setDraft({ status: "working" });
+    try {
+      const r = await fetch("/api/draft", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(edited === undefined ? {} : { draft: edited }),
+      });
+      const j: Draft = await r.json();
+      setDraft(j);
+      if (j.draft !== undefined) setText(j.draft);
+    } catch (e) {
+      setDraft({ status: "error", error: String(e) });
+    }
+  }
 
   useEffect(() => {
     fetch("/data/deal.json", { cache: "no-store" })
@@ -123,8 +130,13 @@ export default function ReviewScreen() {
   if (err) return <main className="p-10 text-alert">{err}</main>;
   if (!deal) return <main className="p-10 text-muted">Loading deal check…</main>;
 
-  const roastA = deal.assumptions.find((a) => a.id === "roast_loss");
+  const roastA = deal.assumptions?.find((a) => a.id === "roast_loss");
   const open = (d: Drawer) => setDrawer(d);
+  const scen = deal.scenarios ?? [];
+  const losses = [...new Set(scen.map((s) => s.roast_loss))].sort();
+  const curLoss = roast ?? roastA?.value ?? losses[0];
+  const pick = scen.find((s) => s.payment_days === days && Math.abs(s.roast_loss - curLoss) < 1e-9);
+  const email = deal.trigger?.email;
 
   return (
     <div className="min-h-screen">
@@ -148,14 +160,16 @@ export default function ReviewScreen() {
       <main className="mx-auto grid max-w-6xl grid-cols-[1fr_300px] gap-6 px-8 py-8">
         <div className="space-y-6">
           <div className="max-w-md rounded-2xl rounded-tl-sm bg-green-soft p-4 shadow-sm">
-            <div className="mb-1 text-xs font-semibold text-green">{deal.trigger.from ?? "Maya"} · WhatsApp</div>
-            <p className="text-base">{deal.trigger.chat_line}</p>
-            <a href={REPO + deal.trigger.email.file} target="_blank" rel="noreferrer"
-              className="mt-3 flex items-center gap-3 rounded-lg border border-line bg-paper px-3 py-2 text-sm hover:border-green">
-              <span className="rounded bg-green px-1.5 py-0.5 text-[10px] font-bold text-paper">EML</span>
-              <span className="truncate">{deal.trigger.email.subject ?? deal.trigger.email.file.split("/").pop()}</span>
-            </a>
-            <div className="num mt-1 text-right text-xs text-muted">{deal.trigger.at ? new Date(deal.trigger.at).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : ""}</div>
+            <div className="mb-1 text-xs font-semibold text-green">Maya · WhatsApp</div>
+            <p className="text-base">{deal.trigger?.chat_line}</p>
+            {email && (
+              <a href={REPO + email.file} target="_blank" rel="noreferrer"
+                className="mt-3 flex items-center gap-3 rounded-lg border border-line bg-paper px-3 py-2 text-sm hover:border-green">
+                <span className="rounded bg-green px-1.5 py-0.5 text-[10px] font-bold text-paper">EML</span>
+                <span className="truncate">{email.file.split("/").pop()}</span>
+              </a>
+            )}
+            <div className="num mt-1 text-right text-xs text-muted">{deal.trigger?.when ? new Date(deal.trigger.when).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : ""}</div>
           </div>
 
           {deal.alerts.map((a) => (
@@ -170,7 +184,7 @@ export default function ReviewScreen() {
                 {a.amount && <Chip f={a.amount} open={open} />}
               </div>
               <div className="mt-4 flex flex-wrap gap-4 text-sm">
-                <button className="underline" onClick={() => open({ title: a.title, sources: a.sources })}>Sources ({a.sources.length})</button>
+                <button className="underline" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
                 {a.rule && <a className="underline" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
                 <button disabled={busy} onClick={() => decide("hold", `alert:${a.id}`)} className="ml-auto rounded-md bg-alert px-3 py-1 font-medium text-paper">Keep payment held</button>
               </div>
@@ -179,7 +193,7 @@ export default function ReviewScreen() {
 
           <Section title="Verdict">
             <p className="text-2xl font-semibold text-green">
-              {deal.verdict.answer === "yes_only_if" ? "Yes, only if…" : deal.verdict.answer}
+              {deal.verdict.headline ?? (deal.verdict.answer === "yes_only_if" ? "Yes, only if…" : deal.verdict.answer)}
             </p>
             <ol className="mt-3 list-decimal space-y-1 pl-6">
               {deal.verdict.conditions.map((c) => <li key={c}>{c}</li>)}
@@ -191,7 +205,8 @@ export default function ReviewScreen() {
 
           <Section title="Cash with and without the deal">
             <div className="mb-2 flex gap-6 text-xs text-muted">
-              <span className="flex items-center gap-2"><span className="h-0.5 w-6 bg-green" />With the deal</span>
+              <span className="flex items-center gap-2"><span className="h-0.5 w-6 bg-green" />With the deal (60 days)</span>
+              {deal.series.with_deal_30 && <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dotted border-green" />With the deal at 30 days</span>}
               <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dashed border-[#9aa69e]" />Without</span>
             </div>
             <CashChart s={deal.series} />
@@ -205,13 +220,13 @@ export default function ReviewScreen() {
 
           <Section title="Flags">
             <ul className="divide-y divide-line">
-              {deal.flags.map((f) => (
+              {(deal.flags ?? []).map((f) => (
                 <li key={f.id} className="py-3">
                   <div className="font-medium">{f.title}</div>
                   <div className="text-sm text-muted">{f.detail}</div>
                   <div className="mt-1 flex gap-4 text-sm">
                     {f.rule && <a className="text-green underline" href={f.rule.url} target="_blank" rel="noreferrer">{f.rule.name}</a>}
-                    <button className="underline" onClick={() => open({ title: f.title, sources: f.sources })}>Sources</button>
+                    <button className="underline" onClick={() => open({ title: f.title, sources: f.sources ?? [] })}>Sources</button>
                   </div>
                 </li>
               ))}
@@ -220,26 +235,38 @@ export default function ReviewScreen() {
 
           <Section title="Assumptions">
             <ul className="space-y-3">
-              {deal.assumptions.map((a) => (
-                <li key={a.id} className="flex items-center justify-between gap-4">
-                  <div>
-                    <div className="font-medium">{a.label}</div>
-                    <div className="text-sm text-muted">{a.note}{a.known ? "" : " · labelled, not known"}</div>
-                  </div>
-                  <div className="num text-right">{a.value == null ? "Unknown" : `${Math.round(a.value * 100)}%`}</div>
+              {(deal.assumptions ?? []).map((a) => (
+                <li key={a.id}>
+                  <div className="font-medium">{a.label}{a.id === "roast_loss" ? `: ${Math.round(a.value * 100)}%` : ""}</div>
+                  <div className="text-sm text-muted">{a.note}{a.known ? "" : " · labelled, not known"}</div>
                 </li>
               ))}
             </ul>
-            {roastA?.editable && roastA.value != null && (
-              <div className="mt-5 rounded-md bg-ground p-4">
-                <label className="flex items-center gap-4 text-sm">
-                  Try roast loss
-                  <input type="range" min={10} max={22} value={roast ?? Math.round(roastA.value * 100)}
-                    onChange={(e) => setRoast(Number(e.target.value))} className="flex-1 accent-green" />
-                  <span className="num w-10 font-semibold">{roast ?? Math.round(roastA.value * 100)}%</span>
+            {losses.length > 0 && (
+              <div className="mt-5 space-y-3 rounded-md bg-ground p-4 text-sm">
+                <div className="font-medium">What if (from the engine&apos;s scenario table)</div>
+                <label className="flex items-center gap-4">
+                  Roast loss
+                  <input type="range" min={0} max={losses.length - 1} step={1} value={Math.max(0, losses.indexOf(curLoss))}
+                    onChange={(e) => setRoast(losses[Number(e.target.value)])} className="flex-1 accent-green" />
+                  <span className="num w-10 font-semibold">{Math.round(curLoss * 100)}%</span>
                 </label>
-                {roast != null && roast !== Math.round(roastA.value * 100) && (
-                  <p className="mt-2 text-sm font-medium text-ink">Recompute needed: figures above still use {Math.round(roastA.value * 100)}%.</p>
+                <div className="flex items-center gap-2">
+                  Steamline pays in
+                  {[30, 60, 90].map((d) => (
+                    <button key={d} onClick={() => setDays(d)}
+                      className={`num rounded-md border px-3 py-1 ${days === d ? "border-green bg-green text-paper" : "border-line bg-paper"}`}>
+                      {d} days
+                    </button>
+                  ))}
+                </div>
+                {pick ? (
+                  <p className="num">
+                    Lowest balance <span className={`font-semibold ${pick.low_pence < 0 ? "text-alert" : "text-green"}`}>{gbp(pick.low_pence)}</span> on {fmtDate(pick.low_date)}
+                    {pick.extra_cash_pence > 0 && <> · extra cash needed <span className="font-semibold">{gbp(pick.extra_cash_pence)}</span></>}
+                  </p>
+                ) : (
+                  <p className="text-muted">No engine scenario for this combination.</p>
                 )}
               </div>
             )}
@@ -248,14 +275,37 @@ export default function ReviewScreen() {
           <div className="grid grid-cols-2 gap-6">
             <Section title="What I can't tell">
               <ul className="list-disc space-y-1 pl-5 text-sm">
-                {deal.cant_tell.map((c) => <li key={c}>{c}</li>)}
+                {(deal.cant_tell ?? []).map((c) => <li key={c}>{c}</li>)}
               </ul>
             </Section>
             <Section title="One question for Maya">
-              <p className="font-medium">{deal.question_for_maya.text}</p>
-              <p className="mt-2 text-sm text-muted">{deal.question_for_maya.why}</p>
+              <p className="font-medium">{deal.question_for_maya?.text}</p>
+              <p className="mt-2 text-sm text-muted">{deal.question_for_maya?.why}</p>
             </Section>
           </div>
+
+          <Section title="Draft reply to Maya">
+            {!draft ? (
+              <button onClick={() => runDraft()} className="rounded-md bg-green px-4 py-2 font-medium text-paper">Draft reply</button>
+            ) : draft.status === "working" ? (
+              <p className="text-muted">Drafting and checking…</p>
+            ) : (
+              <div className="space-y-3">
+                {draft.replayed && <p className="text-xs text-muted">Replayed draft: no model key configured.</p>}
+                <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6}
+                  className="w-full rounded-md border border-line bg-ground p-3 text-sm" />
+                {draft.status === "ok" && <p className="text-sm font-medium text-green">Every £ and date checked against computed figures.</p>}
+                {draft.status === "rejected" && (
+                  <div className="text-sm text-alert">
+                    <p className="font-medium">Not matching a computed figure:</p>
+                    <ul className="list-disc pl-5">{(draft.unmatched ?? []).map((u) => <li key={u}>{u}</li>)}</ul>
+                  </div>
+                )}
+                {draft.status === "error" && <p className="text-sm text-alert">Draft failed: {draft.error}</p>}
+                <button onClick={() => runDraft(text)} className="rounded-md border border-green px-4 py-2 text-sm font-medium text-green">Re-check my edit</button>
+              </div>
+            )}
+          </Section>
         </div>
 
         <aside className="space-y-6">

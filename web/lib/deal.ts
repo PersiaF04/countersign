@@ -40,19 +40,23 @@ export interface Offer {
 }
 export interface Deal {
   client: string;
-  trigger?: { chat_line: string; source?: unknown; email?: { file: string } };
+  fixture?: boolean;
+  trigger?: { chat_line: string; when?: string; source?: Source; email?: { file: string; message_id?: string } };
   offer: Offer;
   alerts: Alert[];
-  verdict: { answer: string; conditions: string[]; figures: Figure[] };
+  verdict: { answer: string; headline?: string; conditions: string[]; figures: Figure[] };
   series: {
     dates: string[];
     without_deal: number[];
     with_deal: number[];
+    with_deal_30?: number[];
     low_point: { date: string; pence: number; series: string };
   };
   figures: Figure[];
+  scenarios?: Scenario[];
   assumptions?: { id: string; label: string; value: number; editable: boolean; known: boolean; note?: string }[];
   cant_tell?: string[];
   question_for_maya?: { text: string; why: string };
   flags?: { id: string; title: string; detail: string; rule?: Rule; sources?: Source[] }[];
 }
+export interface Scenario { payment_days: number; roast_loss: number; low_pence: number; low_date: string; extra_cash_pence: number }
