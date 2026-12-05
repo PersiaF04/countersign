@@ -27,7 +27,7 @@ export default function RunReplay({ steps }: { steps: ReplayStep[] }) {
     <div ref={ref} className="card bg-paper" aria-label="Replay of the agent run">
       <div className="flex items-center justify-between gap-2 pb-2">
         <span className="card-title">Agent run</span>
-        <span className="pill info">replay</span>
+        <span className="text-[12px] text-muted">Replay</span>
       </div>
       <ol>
         {steps.map((s, i) => {
@@ -47,7 +47,7 @@ export default function RunReplay({ steps }: { steps: ReplayStep[] }) {
                 </span>
                 {state === "done" && (
                   <span className={`block break-words text-muted ${held ? "font-semibold text-alert" : ""}`}>
-                    {s.pence !== undefined && <><CountUp pence={s.pence} className={s.pence < 0 || held ? "text-alert" : "text-ink"} /> · </>}
+                    {s.pence !== undefined && <><CountUp pence={s.pence} ms={300} className={s.pence < 0 || held ? "text-alert" : "text-ink"} /> · </>}
                     {s.note}
                   </span>
                 )}

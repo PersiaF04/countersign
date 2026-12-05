@@ -8,7 +8,7 @@ export default async function TelegramCard({ children }: { children?: React.Reac
     <section className="on-dark card min-w-0" aria-labelledby="ch-telegram">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h2 id="ch-telegram" className="card-title">Telegram</h2>
-        <span className="pill ok">live</span>
+        <span className="text-[12px] text-green">Live</span>
       </div>
       <div className="flex flex-col gap-5 md:flex-row md:items-start">
         <div className="flex flex-col items-start gap-3">

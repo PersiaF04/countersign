@@ -14,7 +14,7 @@ export default function ProductPage() {
   const deal = dealJson as unknown as Deal;
   return (
     <main className="min-h-screen overflow-x-clip">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-8">
         <Hero steps={replaySteps(deal)} ask={deal.trigger?.chat_line.replace(/\s*\p{Extended_Pictographic}/gu, "") ?? ""} />
       </div>
     </main>

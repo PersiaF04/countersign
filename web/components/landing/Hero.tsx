@@ -4,11 +4,11 @@ import type { ReplayStep } from "./replaySteps";
 
 export default function Hero({ steps, ask }: { steps: ReplayStep[]; ask: string }) {
   return (
-    <section className="grid items-center gap-10 py-16 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] md:py-24">
+    <section className="grid items-center gap-12 py-16 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] md:py-24">
       <div className="min-w-0">
-        <p className="pill pending mb-5">For accountants and their clients</p>
+        <p className="mb-4 text-sm text-muted">For accountants and their clients</p>
         <h1 className="display-title text-4xl text-ink sm:text-5xl lg:text-6xl">Every figure checked before your client says yes.</h1>
-        <p className="mt-5 max-w-xl text-base text-muted">
+        <p className="mt-4 max-w-xl text-base text-muted">
           Maya runs a coffee roastery. She forwards a big supplier deal and asks &ldquo;{ask}&rdquo; The agent reads her bank,
           bills, price lists and emails, checks each number against the books, stops a fake bank-details email, and drafts a
           reply. Fiona, her accountant, reads it and decides.

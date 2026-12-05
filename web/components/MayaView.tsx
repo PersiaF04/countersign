@@ -31,7 +31,7 @@ const ANSWER: Record<string, string> = {
 
 function Bubble({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
-    <article className="rise-in min-w-0 rounded-[16px] rounded-tl-[4px] border border-line bg-paper px-4 py-4">
+    <article className="rise-in [animation-duration:300ms] min-w-0 rounded-[16px] rounded-tl-[4px] border border-line bg-paper px-4 py-4">
       {label && <p className="mb-2 text-xs font-medium text-ink">{label}</p>}
       {children}
     </article>
@@ -82,7 +82,7 @@ export default function MayaView() {
 
   return (
     <div className="min-h-dvh w-full overflow-x-clip bg-ground">
-      {deal.fixture && <div className="bg-ink px-4 py-2 text-center text-sm text-paper">Sample data</div>}
+      {deal.fixture && <div className="border-b border-line px-4 py-2 text-center text-[13px] text-muted">Sample data</div>}
       <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col sm:border-x sm:border-line">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-ground px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-sm font-semibold text-green">
@@ -100,19 +100,19 @@ export default function MayaView() {
             <h1 className="display-title text-[24px] leading-[1.2] text-ink">
               {ANSWER[verdict.answer] ?? verdict.answer.replace(/_/g, " ")}
             </h1>
-            {verdict.headline && <p className="mt-2.5 text-[15px] leading-relaxed text-muted">{verdict.headline}.</p>}
-            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-3 text-[14px]">
+            {verdict.headline && <p className="mt-3 text-[15px] leading-relaxed text-muted">{verdict.headline}.</p>}
+            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-line pt-3 text-[14px]">
               <dt className="text-muted">Order</dt><dd className="num break-words">{offer.kg_per_month.toLocaleString("en-GB")} kg/month · {offer.months} months</dd>
               <dt className="text-muted">Starts</dt><dd className="num">{fmtDate(offer.start)}</dd>
               <dt className="text-muted">Terms</dt><dd className="num">{offer.payment_days} days after invoice</dd>
               <dt className="text-muted">Reply by</dt><dd className="num">{fmtDate(offer.reply_by)}</dd>
             </dl>
             {verdict.conditions.length > 0 && (
-              <ol className="mt-4 flex flex-col gap-2.5 border-t border-line pt-3">
+              <ol className="mt-4 flex flex-col gap-3 border-t border-line pt-3">
                 {verdict.conditions.map((c, i) => {
                   const [head, ...rest] = c.split(": ");
                   return (
-                    <li key={i} className="flex gap-2.5 text-[15px] leading-relaxed">
+                    <li key={i} className="flex gap-3 text-[15px] leading-relaxed">
                       <span className="num mt-0.5 shrink-0 text-xs text-muted">{i + 1}.</span>
                       <span className="min-w-0 break-words">
                         {rest.length ? (
@@ -138,7 +138,7 @@ export default function MayaView() {
           {held.map((a) => (
             <Bubble key={a.id} label="Payment on hold">
               <p className="text-[15px] leading-relaxed text-ink">We&apos;re checking a change of bank details before paying. Nothing needed from you.</p>
-              <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-line pt-2.5 text-[14px]">
+              <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-line pt-3 text-[14px]">
                 {typeof a.invoice === "string" && <><dt className="text-muted">Invoice</dt><dd className="num">{a.invoice}</dd></>}
                 {a.amount && <><dt className="text-muted">Amount</dt><dd className="num">{a.amount.display}</dd></>}
                 {typeof a.due === "string" && <><dt className="text-muted">Due</dt><dd className="num">{fmtDate(a.due)}</dd></>}
@@ -164,7 +164,7 @@ export default function MayaView() {
                     value={reply}
                     onChange={(e) => setReply(e.target.value)}
                     rows={3}
-                    className="mt-1.5 w-full rounded-[12px] border border-line bg-paper p-3 text-[15px] text-ink"
+                    className="mt-2 w-full rounded-[12px] border border-line bg-paper p-3 text-[15px] text-ink"
                   />
                   <button
                     type="submit"

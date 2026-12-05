@@ -18,11 +18,11 @@ export default function ClientCard({ c }: { c: Client }) {
   const [tone, label] = STATUS[c.verdict.answer] ?? ["info", c.verdict.answer];
   const atRisk = c.alerts.reduce((t, a) => t + (a.amount?.pence ?? 0), 0);
   return (
-    <section className="on-dark card rise-in flex min-w-0 flex-col gap-3" aria-labelledby={`client-${c.href}`}>
+    <section className="on-dark card rise-in [animation-duration:300ms] flex min-w-0 flex-col gap-3" aria-labelledby={`client-${c.href}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h2 id={`client-${c.href}`} className="card-title">{c.name}</h2>
-          <p className="mt-0.5 text-xs text-muted">{c.contact}</p>
+          <p className="mt-1 text-xs text-muted">{c.contact}</p>
         </div>
         <span className={`pill ${tone}`}><span className="sr-only">Status: </span>{label}</span>
       </div>
@@ -42,9 +42,9 @@ export default function ClientCard({ c }: { c: Client }) {
           {c.alerts.map((a) => (
             <li key={a.id}>
               {a.title}{a.amount && ` · ${a.amount.label}`}
-              <div className="mt-1 flex flex-wrap gap-1.5">
+              <div className="mt-1 flex flex-wrap gap-2">
                 {a.amount?.sources.map((s, i) => (
-                  <a key={i} className="pill whitespace-normal break-all hover:text-ink" href={srcUrl(s)} target="_blank" rel="noreferrer">{s.file.split("/").pop()}</a>
+                  <a key={i} className="break-all font-mono text-[12px] underline underline-offset-4 hover:text-ink" href={srcUrl(s)} target="_blank" rel="noreferrer">{s.file.split("/").pop()}</a>
                 ))}
               </div>
             </li>

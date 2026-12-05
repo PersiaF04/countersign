@@ -13,11 +13,10 @@ export const metadata: Metadata = {
 export default function ChannelsPage() {
   return (
     <Workspace>
-      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-5">
-        <div className="flex flex-wrap gap-1.5">
-          <span className="pill">Keane &amp; Keith</span>
-          <span className="pill">Larkhall</span>
-        </div>
+      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-6">
+        <nav aria-label="Breadcrumb" className="text-[13px] text-muted">
+          Keane &amp; Keith / <a href="/" className="hover:text-ink">Larkhall</a> / Channels
+        </nav>
         <h1 className="display-title text-[26px] sm:text-[32px]">How Maya reaches the agent</h1>
         <p className="text-sm text-muted">
           Maya asks from her phone. Every answer comes from the same checked figures Fiona sees here, and
