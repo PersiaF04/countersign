@@ -1,0 +1,6 @@
+{
+  "provenance": "Synthetic, written for n8n/build.test.mjs. Names follow the Keane & Keith synthetic data pack (Alfrd, CC BY 4.0); no real people, figures or recipients.",
+  "records": [
+    { "id": "dlv-0001", "case_id": "bank-change-bluebell", "client_id": "bluebell", "text": "Hi Bluebell team,  please confirm the new bank details by phone.\n£ 1,240.00 is on hold.", "approved_by": "fiona", "approved_at": "2026-12-05T09:30:00Z", "to": "TEST_RECIPIENT" }
+  ]
+}

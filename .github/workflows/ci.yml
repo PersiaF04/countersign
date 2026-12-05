@@ -18,9 +18,20 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit -p tsconfig.json
       - run: npm test
-      - run: node ../n8n/build.mjs --check
-      - run: node --test --test-concurrency=1 '../n8n/**/*.test.mjs'
       - run: npm run build
+  n8n:
+    # Node 20 searches a directory argument for tests (Node 22 loads it as a module).
+    # The runtime is a throwaway local n8n from npm: no secrets, no Cloud account, nothing published.
+    runs-on: ubuntu-latest
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - uses: actions/cache@v4
+        with: {path: ~/.npm/_npx, key: "n8n-npx-${{ hashFiles('n8n/testing/runtime.mjs') }}"}
+      - run: node n8n/build.mjs --check
+      - run: node --test --test-concurrency=1 n8n/
   e2e:
     runs-on: ubuntu-latest
     defaults: {run: {working-directory: web}}
