@@ -102,7 +102,7 @@ body {
 .pill.pending { --pc: #f2b705; }
 .pill.missing { --pc: #ff6b5b; }
 .pill.info { --pc: #74abd8; }
-.pill.held { --pc: #fff; color: #fff; background: var(--color-alert); border-color: var(--color-alert); }
+.pill.held { --pc: #fff; color: #fff; background: #c0392b; border-color: #c0392b; } /* fixed red: white on --color-alert is 3.9:1 (fails AA) */
 .pill.ok::before, .pill.pending::before, .pill.missing::before, .pill.info::before, .pill.held::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 
 /* Approval row: avatar, title + meta, status pill, amount, actions. Wraps on phones. */
@@ -159,13 +159,16 @@ body {
 }
 
 :focus-visible {
-  outline: 1px solid #f2b705;
+  outline: 2px solid #f2b705;
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *, *::before, *::after {
     transition: none !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }
 
