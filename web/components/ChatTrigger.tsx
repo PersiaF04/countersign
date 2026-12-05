@@ -7,7 +7,7 @@ type Open = (d: { title: string; sources: Source[] }) => void;
 type Item = { status: string; asked?: { who: string; when: string } };
 
 const REPO = "https://github.com/PersiaF04/larkhall-deal-check/blob/main/data/pack/";
-const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const go = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
 
 // The deal arrives as a chat: Maya's WhatsApp line + the forwarded Steamline email; the agent run and alerts below are the reply.
