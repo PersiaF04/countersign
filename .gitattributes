@@ -5,3 +5,4 @@
 *.xlsx binary
 *.opus binary
 *.docx binary
+data/pack/** -text
