@@ -37,7 +37,13 @@ async function transcribe(audio: Blob, key: string): Promise<string> {
 }
 
 async function speak(text: string, key: string): Promise<string> {
-  const voice = process.env.ELEVENLABS_VOICE_ID || "21m00Tcm4TlvDq8Ikofo";
+  let voice = process.env.ELEVENLABS_VOICE_ID;
+  if (!voice) {
+    // Use the first voice this account owns; preset IDs are not available to every account.
+    const list = await fetch(`${XI}/voices`, { headers: { "xi-api-key": key } });
+    const voices = list.ok ? ((await list.json()) as { voices?: { voice_id: string }[] }).voices ?? [] : [];
+    voice = voices[0]?.voice_id ?? "21m00Tcm4TlvDq8Ikofo";
+  }
   const res = await fetch(`${XI}/text-to-speech/${voice}`, {
     method: "POST",
     headers: { "xi-api-key": key, "content-type": "application/json", accept: "audio/mpeg" },
