@@ -22,6 +22,7 @@ The product is a review desk for an accounting firm, not a single client's page.
   | `cis-check` | `fromCis` | `hughes.json` | `client`, `name`, `contact` | money owed back in `alerts` |
   | `receipts-chase` | `fromReceipts` | `receipts.json` | `client`, `name`, `contact` | sum of `missing` receipts |
   | `vat-check` | `fromVatFlag` | `deal.json` flag `vat.refund_overstated` | adapter | the flag's `amount` (output VAT missing) |
+  | `channel-check` | `fromChannel` | `marram-moth.json` | `client`, `name`, `contact` | 0: no `alerts`, it weighs channel fees and holds no money |
 
   A VAT check is `needs-review` with no `alerts`, no `question` and no `modules`. `ask` is the client's own spreadsheet cell that raised it (VAT!B5), `verdict.conditions` holds the flag's detail and rule, and `raw` is the flag. Only flags with their own computed `amount` become cases; the rest stay as notes on the deal check.
 

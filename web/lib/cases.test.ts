@@ -35,4 +35,15 @@ describe("cases", () => {
     expect(c.ask.source?.cell).toBe("VAT!B5");
     expect(c.figures[0].sources.length).toBeGreaterThan(0);
   });
+
+  it("weighs Ellie's Etsy cut against Shopify per £100 of sales", () => {
+    const c = caseById("marram-moth-channel-check")!;
+    expect([c.kind, c.client.name, c.client.contact, c.status]).toEqual(["channel-check", "Marram & Moth", "Ellie Marsh", "needs-review"]);
+    expect(c.title).toBe("Is Etsy worth it, or should I only sell on my own shop?");
+    expect(c.verdict.answer).toBe("yes_only_if");
+    const pence = (id: string) => c.figures.find((f) => f.id === id)?.pence;
+    expect([pence("etsy.per_100"), pence("shopify.per_100"), pence("etsy.extra_cost")]).toEqual([1416, 269, 210440]);
+    expect(c.atRisk).toBe(0);
+    expect(c.modules).toEqual({});
+  });
 });
