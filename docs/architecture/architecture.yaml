@@ -9,6 +9,7 @@ systems:
 containers:
   engine: {name: Python engine, tech: Python 3.12 stdlib, reads: pack, writes: web/public/data/*.json}
   suppliers: {name: Supplier & evidence module, tech: Python, owner: Devin, part_of: engine}
+  hughes: {name: Second client reader (Sam Hughes, CIS), tech: Python, part_of: engine, writes: web/public/data/hughes.json}
   web: {name: Fiona's review screen, tech: Next.js on Vercel, reads: engine JSON}
   api: {name: /api/decisions and /api/draft, tech: Next.js route handlers}
 flows:

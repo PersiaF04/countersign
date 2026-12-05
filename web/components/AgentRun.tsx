@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Deal } from "../lib/deal";
 import { DECISION_EVENT } from "./ActivityLog";
 import MobileMore from "./MobileMore";
+import { record } from "../lib/notifications";
 
 type Status = "queued" | "running" | "done" | "person" | "blocked";
 type Step = { title: string; status: Status; result?: React.ReactNode; evidence?: number; to: string };
@@ -40,6 +41,7 @@ function CountUp({ to, run, ms = 700 }: { to: number; run: boolean; ms?: number 
   return <span className={`num font-semibold ${v < 0 ? "text-alert" : "text-ink"}`}>{gbp(v)}</span>;
 }
 
+const STATUS_TEXT: Record<Status, string> = { queued: "Queued", running: "Running", done: "Done", person: "Needs a person", blocked: "Blocked" };
 const ICON: Record<Status, React.ReactNode> = {
   queued: <span className="h-3 w-3 rounded-full border border-line" />,
   running: <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-green motion-reduce:animate-none" />,
@@ -48,13 +50,14 @@ const ICON: Record<Status, React.ReactNode> = {
   blocked: <span className="font-bold text-alert">✕</span>,
 };
 
-export default function AgentRun({ deal }: { deal: Deal }) {
+export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: (action: string, saved: string) => void }) {
   const [steps, setSteps] = useState<Step[]>(fresh);
   const [draft, setDraft] = useState("");
   const [ticks, setTicks] = useState<Tick[]>([]);
   const [gate, setGate] = useState<string>("");
   const runId = useRef(0);
   const motion = useRef(true);
+  const head = useRef<HTMLHeadingElement>(null);
 
   const run = useCallback(async () => {
     const id = ++runId.current;
@@ -70,7 +73,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     await step(0, {
       status: np.length ? "person" : "done", evidence: imp.length + np.length,
       result: <>Imported <b className="num">{imp.length}</b> files ({imp.map((f) => f.kind.replace("whatsapp_", "")).join(", ")}), <b className="num">{dup.length}</b> duplicates skipped, <b className="num">{np.length}</b> sent to &ldquo;needs a person&rdquo;
-        <MobileMore clamp="max-md:max-h-16"><span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num rounded-[3px] max-md:max-w-full max-md:truncate border px-1.5 text-[10.5px] max-md:text-xs ${imp.includes(f as never) ? "border-green text-green" : "border-amber-line text-amber"}`}>{f.file.split("/").pop()}</span>)}</span></MobileMore></>,
+        <MobileMore clamp="max-md:max-h-16"><span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num rounded-[3px] max-md:max-w-full max-md:truncate border px-1.5 text-[11px] max-md:text-xs ${imp.includes(f as never) ? "border-green text-green" : "border-amber-line text-amber"}`}>{f.file.split("/").pop()}</span>)}</span></MobileMore></>,
     });
 
     const checks = deal.offer.checks ?? [];
@@ -87,6 +90,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     const hold = await fetch("/api/hold", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...BANK_EMAIL, invoice_id: a?.invoice, amount: a?.amount ? (a.amount.pence / 100).toFixed(2) : undefined }) })
       .then((r) => r.json()).catch(() => ({ logged: false, error: "request failed" }));
+    record({ kind: "hold", logged: !!hold.logged, id: hold.id, error: hold.error, at: new Date().toISOString() });
     if (hold.logged && alive()) saved("hold", hold.id, hold.via);
     set(2, { result: <span className="font-semibold text-alert">{a?.amount?.display} payment HELD: {a?.title} · {hold.logged ? `n8n: HOLD logged${hold.id ? ` #${hold.id}` : ""}` : `n8n not reached (${hold.error})`}</span> });
 
@@ -94,7 +98,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     await step(3, { evidence: deal.series.dates.length, result: <><b className="num">{deal.series.dates.length}</b> daily points rebuilt; mid-month dip <b className="num">{dip?.display}</b></> });
 
     const low0 = Math.min(...deal.series.without_deal);
-    await step(4, { evidence: 2, result: <>Lowest balance without the deal <CountUp to={low0} run={motion.current} />, with it <CountUp to={deal.series.low_point.pence} run={motion.current} /> on <span className="num">{short(deal.series.low_point.date)}</span></> }, 900);
+    await step(4, { evidence: 2, result: <>Lowest balance on current books <CountUp to={low0} run={motion.current} />; with the deal <CountUp to={deal.series.low_point.pence} run={motion.current} /> on <span className="num">{short(deal.series.low_point.date)}</span></> }, 900);
     await step(5, { evidence: deal.verdict.figures.length, result: <span className="font-semibold text-green">{deal.verdict.headline}</span> }, 700);
 
     set(6, { status: "running" });
@@ -104,7 +108,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     for (let k = 0; k <= text.length && alive(); k += 6) { setDraft(text.slice(0, k)); await wait(16); }
     if (!alive()) return;
     setDraft(text);
-    set(6, { status: d.status === "error" ? "blocked" : "done", evidence: text.length ? 1 : 0, result: d.status === "error" ? `Draft failed: ${d.error ?? "request failed"}` : d.replayed ? `Recorded replay, not a live model call (${d.replay_reason ?? "model not called"})` : "Drafted live by the model" });
+    set(6, { status: d.status === "error" ? "blocked" : "done", evidence: text.length ? 1 : 0, result: d.status === "error" ? `Draft failed: ${d.error ?? "request failed"}` : d.replayed ? `Recorded replay: model not called live (${d.replay_reason ?? "no key"})` : "Drafted live by the model" });
 
     const all: Tick[] = [...(d.matched ?? []).map((t: string) => ({ text: t, ok: true })), ...(d.unmatched ?? []).map((u: { text: string }) => ({ text: u.text, ok: false }))];
     set(7, { status: "running", evidence: all.length });
@@ -132,34 +136,37 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     window.dispatchEvent(new Event(DECISION_EVENT));
     const msg = j.persisted ? `Saved via ${j.via}${j.id ? ` #${j.id}` : ""}` : `Not saved: ${j.error ?? "no decision store connected"}`;
     setGate(msg);
+    onDecided?.(action, msg);
+    record({ kind: "decision", item: "deal", action, saved: msg, at: new Date().toISOString() });
     setSteps((p) => p.map((x, i) => (i === 8 ? { ...x, status: "done", evidence: 1, result: `Fiona chose ${action}. ${msg}` } : x)));
+    requestAnimationFrame(() => { if (document.activeElement === document.body) head.current?.focus(); });
   }
 
   return (
     <section id="agent-run" className="on-dark card">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
-        <h2 className="card-title">Agent run: Maya&apos;s files to Fiona&apos;s sign-off</h2>
+        <h2 ref={head} tabIndex={-1} className="card-title">Agent run: Maya&apos;s files to Fiona&apos;s sign-off</h2>
         <button onClick={run} className="btn-ghost">Run again</button>
       </div>
       <ol>
         {steps.map((s, i) => (
           <li key={s.title} className={`grid grid-cols-[2rem_1.5rem_minmax(0,1fr)_auto] items-start gap-2 border-b border-line py-2 text-[13px] last:border-b-0 max-md:grid-cols-[1.5rem_1.25rem_minmax(0,1fr)_auto] max-md:text-sm ${s.status === "queued" ? "opacity-50" : ""} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""}`}>
             <span className="num pt-0.5 text-muted">{String(i + 1).padStart(2, "0")}</span>
-            <span className="flex h-5 items-center">{ICON[s.status]}</span>
+            <span className="flex h-5 items-center"><span aria-hidden="true">{ICON[s.status]}</span><span className="sr-only">{STATUS_TEXT[s.status]}: </span></span>
             <div className="min-w-0">
               <div className="break-words font-medium">{s.title}{s.status === "person" && <span className="pill pending ml-2">needs a person</span>}</div>
               {s.result && <div className="text-muted">{s.result}</div>}
               {i === 6 && draft && <MobileMore clamp="max-md:max-h-40"><p className="mt-1 whitespace-pre-wrap border-l-2 border-green pl-3 text-ink">{draft}</p></MobileMore>}
-              {i === 7 && ticks.length > 0 && <span className="mt-1 flex flex-wrap gap-1 max-md:gap-1.5">{ticks.map((t, k) => <span key={k} className={`pill num ${t.ok ? "ok" : "missing"}`}>{t.text} {t.ok ? "✓" : "✕"}</span>)}</span>}
+              {i === 7 && ticks.length > 0 && <span className="mt-1 flex flex-wrap gap-1 max-md:gap-1.5">{ticks.map((t, k) => <span key={k} className={`pill num ${t.ok ? "ok" : "missing"}`}>{t.text} <span aria-hidden="true">{t.ok ? "✓" : "✕"}</span><span className="sr-only">{t.ok ? "matches" : "does not match"}</span></span>)}</span>}
               {i === 8 && s.status === "person" && (
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {["approve", "edit", "hold"].map((a) => <button key={a} onClick={() => decide(a)} disabled={gate === "Saving…"} className={`${a === "approve" ? "btn-light" : "btn-ghost"} capitalize`}>{a}</button>)}
+                  {["approve", "edit", "hold"].map((a) => <button key={a} onClick={() => decide(a)} disabled={gate === "Saving…"} aria-label={`${a[0].toUpperCase()}${a.slice(1)} Steamline deal`} className={a === "approve" ? "btn-light" : "btn-ghost"}>{a[0].toUpperCase() + a.slice(1)}</button>)}
                 </div>
               )}
             </div>
             <span className="flex flex-col items-end gap-0.5 text-xs text-muted">
               {s.evidence !== undefined && <span className="num text-[10px]">{s.evidence} evidence</span>}
-              <a href={`#${s.to}`} onClick={(e) => { e.preventDefault(); document.getElementById(s.to)?.scrollIntoView({ behavior: "smooth" }); }} className="pill hover:text-ink">view</a>
+              <a href={`#${s.to}`} aria-label={`View ${s.title}`} onClick={(e) => { e.preventDefault(); document.getElementById(s.to)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }} className="pill hover:text-ink">view</a>
             </span>
           </li>
         ))}

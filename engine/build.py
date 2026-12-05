@@ -88,7 +88,7 @@ def build() -> dict:
         "alerts": alerts,
         "verdict": {"answer": "yes_only_if", "headline": "Yes, only if Steamline pays in 30 days or Maya raises cash first, and the price can be reviewed",
                     "conditions": [
-                        f"30-day terms instead of 60: lowest balance becomes {gbp(low30)} on {low30_date} instead of {gbp(low_pence)} on {low_date}.",
+                        f"30-day terms: lowest balance becomes {gbp(low30)} on {low30_date}. On 60-day terms it is {gbp(low_pence)} on {low_date}.",
                         f"Or {gbp(extra)} of extra cash (a deposit, an overdraft or a loan) in place before the first green coffee bills.",
                         "A price-review clause: the 12-month price is fixed, but Bluebell's price list ends on 31 Dec 2026 and Meridian and Altiplano bill in dollars.",
                         "Hold the Bluebell payment until the bank details are confirmed by phone."],
@@ -134,6 +134,7 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(build(), indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {OUT}")
+    __import__("engine.clients.hughes", fromlist=["main"]).main()  # second client, same engine
 
 
 if __name__ == "__main__":

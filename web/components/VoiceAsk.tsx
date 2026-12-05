@@ -59,21 +59,25 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
     <div className="mt-4 space-y-3 rounded-[10px] border border-line bg-ground p-3.5 text-sm">
       <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber">Ask it out loud</div>
       <div className="flex flex-wrap items-center gap-2">
-        <button onPointerDown={start} onPointerUp={stop} onPointerLeave={() => rec && stop()} disabled={busy}
+        <button onPointerDown={start} onPointerUp={stop} onPointerLeave={() => rec && stop()} disabled={busy} aria-pressed={rec}
+          onKeyDown={(e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); if (!rec) void start(); } }}
+          onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") stop(); }}
           className={`${rec ? "btn-ghost border-alert! text-alert!" : "btn-light"}`}>
           {rec ? "Listening… release to ask" : "Hold to talk"}
         </button>
         <form className="flex min-w-0 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }); }}>
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="What if Steamline pays in 30 days at 18%?"
+          <input id="voice-ask" aria-label="Ask a what-if question" value={text} onChange={(e) => setText(e.target.value)} placeholder="What if Steamline pays in 30 days at 18%?"
             className="min-h-8 min-w-0 flex-1 rounded-[6px] border border-line bg-paper px-2.5 text-[13px] placeholder:text-[#666]" />
           <button disabled={busy} className="btn-ghost">Ask</button>
         </form>
       </div>
+      <div aria-live="polite" className="space-y-3 empty:-mt-3">
       {busy && <p className="text-muted">Working it out…</p>}
       {reply?.voice === false && <p className="text-muted">Voice off: no ElevenLabs key</p>}
       {reply?.error && <p className="text-alert">{reply.error}</p>}
       {reply?.transcript && <p className="text-muted">You asked: &ldquo;{reply.transcript}&rdquo;</p>}
       {reply?.answer && <p className="font-medium">{reply.answer}</p>}
+      </div>
       {s && (
         <>
           <p className="num text-[11px] text-muted">

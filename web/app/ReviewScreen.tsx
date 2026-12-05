@@ -7,8 +7,13 @@ import VoiceAsk from "../components/VoiceAsk";
 import ReceiptsTab from "../components/ReceiptsTab";
 import AgentRun from "../components/AgentRun";
 import ActivityLog, { DECISION_EVENT } from "../components/ActivityLog";
+import ChatTrigger from "../components/ChatTrigger";
 import MobileMore from "../components/MobileMore";
+import SourceDrawer from "../components/SourceDrawer";
+import ExportNote from "../components/ExportNote";
+import CommandPalette from "../components/CommandPalette";
 import type { Unmatched } from "../lib/figureCheck";
+import { record } from "../lib/notifications";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
@@ -21,6 +26,8 @@ const where = (s: Source) =>
     .filter(Boolean)
     .join(", ");
 const gbp = (p: number) => (p < 0 ? "-" : "") + "£" + Math.round(Math.abs(p) / 100).toLocaleString("en-GB");
+const scrollTo = (id: string) =>
+  document.getElementById(id)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 // Engine prose: show ISO dates as "9 Feb 2027" and keep money and dates from breaking across lines.
 const Prose = ({ t }: { t: string }) => (
@@ -47,7 +54,7 @@ function Section({ title, code, children }: { title: string; code?: string; chil
 // A figure is a ledger line: label left, amount right in the mono column; the line opens its evidence.
 function Chip({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
   return (
-    <button
+    <button aria-haspopup="dialog"
       onClick={() => open({ title: f.label, sources: f.sources, how: f.how, display: f.display })}
       className="group flex w-full items-baseline justify-between gap-4 border-b border-line py-2.5 text-left transition-colors duration-150 hover:bg-green-soft"
     >
@@ -60,7 +67,7 @@ function Chip({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
 // KPI tile (Karthik's KPI strip): small grey label, mono figure; the tile opens its evidence.
 function Tile({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
   return (
-    <button
+    <button aria-haspopup="dialog"
       onClick={() => open({ title: f.label, sources: f.sources, how: f.how, display: f.display })}
       className="flex min-w-0 flex-col justify-between gap-2 rounded-[5px] border border-line bg-ground p-3 text-left transition-colors duration-150 hover:border-[#555]"
     >
@@ -82,7 +89,7 @@ function CashChart({ s, dip }: { s: Deal["series"]; dip?: number }) {
   const months = s.dates.map((d, i) => [d, i] as const).filter(([d], i) => i === 0 || d.slice(5, 7) !== s.dates[i - 1].slice(5, 7));
   const halo = { stroke: "var(--color-ground)", strokeWidth: 4, paintOrder: "stroke" } as const;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Cash balance with and without the deal">
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Cash balance forecast: current books, with the deal at 60 days and at 30 days">
       {dip ? (
         <rect x={L} width={W - L - R} y={y(dip)} height={y(0) - y(dip)} fill="var(--color-alert)" opacity="0.12" />
       ) : null}
@@ -131,7 +138,7 @@ export default function ReviewScreen() {
       if (h === "#receipts") setTab("receipts");
       else if (h.startsWith("#sec-")) {
         setTab("deal");
-        setTimeout(() => document.getElementById(h.slice(1))?.scrollIntoView({ behavior: "smooth" }), 0);
+        setTimeout(() => scrollTo(h.slice(1)), 0);
       }
     };
     sync();
@@ -163,6 +170,7 @@ export default function ReviewScreen() {
   }, []);
 
   async function decide(action: string, item = "deal") {
+    const from = document.activeElement as HTMLElement | null;
     setBusy(true);
     let saved = "Not saved: request failed";
     try {
@@ -176,7 +184,10 @@ export default function ReviewScreen() {
     } catch {}
     setDecided((d) => [{ item, action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d]);
     window.dispatchEvent(new Event(DECISION_EVENT));
+    record({ kind: "decision", item, action, saved, at: new Date().toISOString() });
     setBusy(false);
+    // Disabling the pressed button drops keyboard focus to <body>; put it back once re-enabled.
+    requestAnimationFrame(() => { if (from?.isConnected && document.activeElement === document.body) from.focus(); });
   }
 
   if (err) return <main className="p-10 text-alert">{err}</main>;
@@ -206,25 +217,30 @@ export default function ReviewScreen() {
             {tab === "deal" ? (
               <>
                 <h1 className="display-title text-[24px] sm:text-[28px]">Can Maya take Steamline&apos;s {deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month order?</h1>
-                <p className="mt-1.5 max-w-[700px] text-[13.5px] text-ink max-md:text-sm">Every figure is checked against the books. Clear the red alert, read the verdict, then approve, edit or hold.</p>
+                <p className="mt-1.5 max-w-[700px] text-[13px] text-ink max-md:text-sm">Every figure is checked against the books. Clear the red alert, read the verdict, then approve, edit or hold.</p>
               </>
             ) : (
               <h1 className="display-title text-[24px] sm:text-[28px]">Larkhall Coffee Roasters</h1>
             )}
           </div>
+          <div className="flex flex-col items-start gap-3 md:items-end">
           <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-xs">
             <dt className="text-muted">Prepared for</dt><dd className="font-medium">Maya, owner</dd>
             <dt className="text-muted">Reviewer</dt><dd className="font-medium">Fiona</dd>
             <dt className="text-muted">Reply to Steamline by</dt><dd className="num font-medium">{fmtDate(deal.offer.reply_by)}</dd>
           </dl>
+          {tab === "deal" && <ExportNote deal={deal} decided={decided} />}
+          </div>
         </div>
-        <nav className="mt-3 flex gap-5 border-b border-line">
+        <nav aria-label="Case views" className="mt-3 flex gap-5 border-b border-line">
           {(["deal", "receipts"] as const).map((t) => (
-            <button key={t} onClick={() => setTab(t)}
+            <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
               className={`-mb-px border-b-2 py-2 text-[13px] font-medium max-md:min-h-11 max-md:text-sm transition-colors duration-150 ${tab === t ? "border-amber text-ink" : "border-transparent text-muted hover:text-ink"}`}>
               {t === "deal" ? "Deal check" : "Receipts"}
             </button>
           ))}
+          <CommandPalette deal={deal} open={open} closeDrawer={() => setDrawer(null)} setTab={setTab} decide={decide} busy={busy} />
+          <a href="/maya" className="self-center py-2 text-[13px] font-medium text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11 max-md:content-center">Client view</a>
         </nav>
       </header>
 
@@ -246,11 +262,12 @@ export default function ReviewScreen() {
             </div>
           </Section>
 
+          <div className="-order-2 min-w-0"><ChatTrigger deal={deal} open={open} /></div>
           {deal.alerts.map((a) => (
             <section key={a.id} id="sec-A0" role="alert" className="-order-1 scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft shadow-[0_0_32px_-12px_rgba(229,72,58,0.6)]">
-              <div className="flex items-center justify-between gap-4 bg-alert px-3.5 py-2 text-white">
+              <div className="flex items-center justify-between gap-4 bg-alert-strong px-3.5 py-2 text-white">
                 <span className="flex items-center gap-2"><span className="avatar h-6 w-6 rounded-[5px] border-white/30 bg-white/15 text-[10px] text-white" aria-hidden="true">BC</span><span className="text-[11px] font-bold uppercase tracking-[0.08em]">Stop: payment held</span></span>
-                <span className="pill held border-white/40">held · A0</span>
+                <span className="pill held border-white/40"><span className="sr-only">Status: </span>held · A0</span>
               </div>
               <div className="flex flex-wrap items-start justify-between gap-4 p-3.5 sm:gap-6">
                 <div className="min-w-0 flex-1">
@@ -261,14 +278,14 @@ export default function ReviewScreen() {
                 {a.amount && <div className="w-full sm:w-64"><Chip f={a.amount} open={open} /></div>}
               </div>
               <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-3.5 py-2.5 text-sm">
-                <button className="pill hover:text-ink" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
+                <button className="pill hover:text-ink" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
                 {a.rule && <a className="pill whitespace-normal hover:text-ink" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
-                <button disabled={busy} onClick={() => decide("hold", `alert:${a.id}`)} className="ml-auto min-h-8 rounded-[6px] bg-alert px-3.5 max-md:min-h-11 text-[13px] font-semibold text-white hover:opacity-90">Keep payment held</button>
+                <button disabled={busy} onClick={() => decide("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] bg-alert-strong px-3.5 max-md:min-h-11 text-[13px] font-semibold text-white hover:opacity-90">Keep payment held</button>
               </div>
             </section>
           ))}
           {/* The Bluebell alert stays first; the agent run follows it, above Maya's message. */}
-          <div className="-order-1 min-w-0"><AgentRun deal={deal} /></div>
+          <div className="-order-1 min-w-0"><AgentRun deal={deal} onDecided={(action, saved) => setDecided((d) => [{ item: "deal", action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d])} /></div>
 
           <Section title="Verdict" code="B1">
             <p className="display-title text-[24px] text-green sm:text-[28px]">
@@ -286,14 +303,14 @@ export default function ReviewScreen() {
             </p>
           </Section>
 
-          <Section title="Cash with and without the deal" code="B2">
+          <Section title="Cash forecast by scenario" code="B2">
             <div className="rounded-[4px] border border-line bg-ground px-3 pb-2 pt-3">
               <CashChart s={deal.series} dip={deal.figures.find((f) => f.id === "bank.mid_month_dip")?.pence} />
             </div>
             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[10px] text-[#888]">
               <span className="flex items-center gap-2"><span className="h-0.5 w-6 bg-green" />With the deal (60 days)</span>
               {deal.series.with_deal_30 && <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dotted border-green" />With the deal at 30 days</span>}
-              <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dashed border-[#777]" />Without</span>
+              <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dashed border-[#777]" />Current books</span>
               <span className="flex items-center gap-2"><span className="h-3 w-6 shrink-0 bg-alert/15" /><span>Usual mid-month dip (<span className="num">{deal.figures.find((f) => f.id === "bank.mid_month_dip")?.display}</span>): below its top, overdrawn mid-month</span></span>
             </div>
           </Section>
@@ -312,7 +329,7 @@ export default function ReviewScreen() {
                   <div className="text-xs leading-relaxed text-[#aaa] max-md:text-sm">{f.detail}</div>
                   <div className="mt-1 flex flex-wrap gap-1.5 max-md:gap-2">
                     {f.rule && <a className="pill whitespace-normal hover:text-ink" href={f.rule.url} target="_blank" rel="noreferrer">{f.rule.name}</a>}
-                    <button className="pill hover:text-ink" onClick={() => open({ title: f.title, sources: f.sources ?? [] })}>Sources</button>
+                    <button className="pill hover:text-ink" aria-haspopup="dialog" aria-label={`Sources: ${f.title}`} onClick={() => open({ title: f.title, sources: f.sources ?? [] })}>Sources</button>
                   </div>
                 </li>
               ))}
@@ -324,7 +341,7 @@ export default function ReviewScreen() {
               {(deal.assumptions ?? []).map((a) => (
                 <li key={a.id} className="border-b border-line py-2.5 first:pt-0">
                   <div className="text-[13px] font-medium max-md:text-sm">{a.label}{a.id === "roast_loss" ? `: ${Math.round(a.value * 100)}%` : ""}</div>
-                  <div className="text-xs text-[#aaa] max-md:text-sm">{a.note}{a.known ? "" : " · labelled, not known"}</div>
+                  <div className="text-xs text-[#aaa] max-md:text-sm">{a.note}{a.known ? "" : " · labelled assumption"}</div>
                 </li>
               ))}
             </ul></MobileMore>
@@ -334,14 +351,14 @@ export default function ReviewScreen() {
                 <label className="flex items-center gap-4">
                   Roast loss
                   <input type="range" min={0} max={losses.length - 1} step={1} value={Math.max(0, losses.indexOf(curLoss))}
-                    onChange={(e) => setRoast(losses[Number(e.target.value)])} className="flex-1 accent-green max-md:h-11" />
+                    aria-valuetext={`${Math.round(curLoss * 100)}%`} onChange={(e) => setRoast(losses[Number(e.target.value)])} className="flex-1 accent-green max-md:h-11" />
                   <span className="num w-10 font-semibold">{Math.round(curLoss * 100)}%</span>
                 </label>
                 <div className="flex flex-wrap items-center gap-2">
                   Steamline pays in
                   <span className="inline-flex gap-0.5 rounded-[3px] border border-[#333] bg-ground p-0.5">
                     {[30, 60, 90].map((d) => (
-                      <button key={d} onClick={() => setDays(d)}
+                      <button key={d} onClick={() => setDays(d)} aria-pressed={days === d}
                         className={`num rounded-[2px] px-2.5 py-1 text-[11px] max-md:min-h-11 max-md:px-3 max-md:text-[13px] transition-colors duration-150 ${days === d ? "bg-white text-black" : "text-[#999] hover:text-ink"}`}>
                         {d} days
                       </button>
@@ -380,15 +397,15 @@ export default function ReviewScreen() {
               <p className="text-muted">Drafting and checking…</p>
             ) : (
               <div className="space-y-3">
-                {draft.replayed && <p className="font-mono text-[10.5px] text-muted">Replayed draft: no model key configured.</p>}
+                {draft.replayed && <p className="font-mono text-[11px] text-muted">Replayed draft: no model key configured.</p>}
                 <div className="rounded-[8px] border border-line bg-ground p-3 text-ink">
                   <span className="pill pending mb-1.5">Draft · editable</span>
                   <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label="Draft reply to Maya"
                     className="block w-full resize-y bg-transparent text-[13px] leading-relaxed text-ink outline-none max-md:text-base" />
                 </div>
-                {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-2.5 py-2 font-mono text-[10.5px] text-green">Every £ and date checked against computed figures.</p>}
+                {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-2.5 py-2 font-mono text-[11px] text-green">Every £ and date checked against computed figures.</p>}
                 {draft.status === "rejected" && (
-                  <div className="rounded-[3px] bg-alert-soft px-2.5 py-2 font-mono text-[10.5px] text-alert">
+                  <div className="rounded-[3px] bg-alert-soft px-2.5 py-2 font-mono text-[11px] text-alert">
                     <p>Not matching a computed figure:</p>
                     <ul className="list-disc pl-5">{(draft.unmatched ?? []).map((u) => <li key={u.text}>{u.text}</li>)}</ul>
                   </div>
@@ -409,30 +426,30 @@ export default function ReviewScreen() {
                 <div className="min-w-0 flex-1">
                   <div className="text-[14px] font-semibold">Steamline deal</div>
                   {email ? (
-                    <button onClick={() => open({ title: "Steamline offer", sources: [{ file: email.file }] })} className="num text-left text-[11.5px] text-muted underline decoration-dotted underline-offset-2 hover:text-ink">{deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month · reply by {fmtDate(deal.offer.reply_by)}</button>
-                  ) : <div className="text-[11.5px] text-muted">Deal check · verdict B1</div>}
+                    <button aria-haspopup="dialog" onClick={() => open({ title: "Steamline offer", sources: [{ file: email.file }] })} className="num text-left text-[11px] text-muted underline decoration-dotted underline-offset-2 hover:text-ink">{deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month · reply by {fmtDate(deal.offer.reply_by)}</button>
+                  ) : <div className="text-[11px] text-muted">Deal check · verdict B1</div>}
                 </div>
-                <span className={`pill ${decided.find((d) => d.item === "deal")?.action === "approve" && decided.find((d) => d.item === "deal")?.saved.startsWith("Saved") ? "ok" : "pending"}`}>{decided.find((d) => d.item === "deal")?.action ?? "pending"}</span>
+                <span className={`pill ${decided.find((d) => d.item === "deal")?.action === "approve" && decided.find((d) => d.item === "deal")?.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">Deal status: </span>{decided.find((d) => d.item === "deal")?.action ?? "pending"}</span>
               </div>
               <div className="mt-3 grid gap-2">
-                <button disabled={busy} onClick={() => decide("approve")} className="btn-light">Approve</button>
-                <button disabled={busy} onClick={() => decide("edit")} className="btn-ghost">Edit</button>
-                <button disabled={busy} onClick={() => decide("hold")} className="btn-ghost">Hold</button>
+                <button disabled={busy} onClick={() => decide("approve")} aria-label="Approve Steamline deal" className="btn-light">Approve</button>
+                <button disabled={busy} onClick={() => decide("edit")} aria-label="Edit Steamline deal" className="btn-ghost">Edit</button>
+                <button disabled={busy} onClick={() => decide("hold")} aria-label="Hold Steamline deal" className="btn-ghost">Hold</button>
               </div>
             </Section></div>
             <Section title="Just decided" code="Z2">
-              {decided.length === 0 ? (
-                <p className="font-mono text-[10.5px] text-muted">Nothing yet.</p>
+              <div aria-live="polite">{decided.length === 0 ? (
+                <p className="font-mono text-[11px] text-muted">Nothing yet.</p>
               ) : (
                 <ul className="space-y-2 text-xs">
                   {decided.map((d, i) => (
                     <li key={i} className="border-b border-line pb-2">
                       <span className="font-medium capitalize">{d.action}</span> {d.item} <span className="num text-muted">{d.at}</span>
-                      <div className={`pill mt-1 whitespace-normal ${d.saved.startsWith("Saved") ? "ok" : "pending"}`}>{d.saved}</div>
+                      <div className={`pill mt-1 whitespace-normal ${d.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">Status: </span>{d.saved}</div>
                     </li>
                   ))}
                 </ul>
-              )}
+              )}</div>
             </Section>
           </div>
         </aside>
@@ -440,19 +457,18 @@ export default function ReviewScreen() {
 
       {tab === "deal" && (
         <div className="on-dark fixed inset-x-0 bottom-0 z-[5] grid grid-cols-3 gap-2 border-t border-line backdrop-blur px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
-          <button disabled={busy} onClick={() => decide("approve")} className="btn-light min-h-11">Approve</button>
-          <button disabled={busy} onClick={() => decide("edit")} className="btn-ghost min-h-11">Edit</button>
-          <button disabled={busy} onClick={() => decide("hold")} className="btn-ghost min-h-11">Hold</button>
+          <button disabled={busy} onClick={() => decide("approve")} aria-label="Approve Steamline deal" className="btn-light min-h-11">Approve</button>
+          <button disabled={busy} onClick={() => decide("edit")} aria-label="Edit Steamline deal" className="btn-ghost min-h-11">Edit</button>
+          <button disabled={busy} onClick={() => decide("hold")} aria-label="Hold Steamline deal" className="btn-ghost min-h-11">Hold</button>
         </div>
       )}
 
       {drawer && (
-        <div className="fixed inset-0 z-10 flex justify-end bg-black/45 max-md:z-30" onClick={() => setDrawer(null)}>
-          <div className="on-dark h-full w-full max-w-[440px] overflow-y-auto border-l border-[#333] p-5 max-md:overflow-x-hidden max-md:p-4" onClick={(e) => e.stopPropagation()}>
+        <SourceDrawer labelledBy="drawer-title" onClose={() => setDrawer(null)}>
             <div className="flex items-start justify-between gap-3 border-b border-[#333] pb-3">
               <div className="min-w-0">
                 <div className="font-mono text-[10px] uppercase text-[#777]">Source</div>
-                <h3 className="card-title">{drawer.title}</h3>
+                <h3 id="drawer-title" className="card-title">{drawer.title}</h3>
                 {drawer.display && <div className="num mt-1 text-[22px] tracking-[-0.5px]">{drawer.display}</div>}
               </div>
               <button onClick={() => setDrawer(null)} className="btn-ghost">Close</button>
@@ -462,13 +478,12 @@ export default function ReviewScreen() {
               {drawer.sources.map((s, i) => (
                 <li key={i} className="text-sm">
                   <a href={srcUrl(s)} target="_blank" rel="noreferrer" className="inline-block max-w-full break-all rounded-[3px] bg-[#242424] px-1.5 py-0.5 font-mono text-[11px] text-[#ccc] hover:bg-white hover:text-black">{s.file}</a>
-                  <div className="mt-1 font-mono text-[10.5px] text-muted max-md:break-all">{where(s)}</div>
-                  {s.excerpt && <pre className="mt-1.5 whitespace-pre-wrap max-md:[overflow-wrap:anywhere] rounded-[5px] border border-line bg-ground p-3 font-mono text-[11.5px] leading-relaxed text-[#ccc]">{s.excerpt}</pre>}
+                  <div className="mt-1 font-mono text-[11px] text-muted max-md:break-all">{where(s)}</div>
+                  {s.excerpt && <pre className="mt-1.5 whitespace-pre-wrap max-md:[overflow-wrap:anywhere] rounded-[5px] border border-line bg-ground p-3 font-mono text-[11px] leading-relaxed text-[#ccc]">{s.excerpt}</pre>}
                 </li>
               ))}
             </ul>
-          </div>
-        </div>
+        </SourceDrawer>
       )}
     </div>
   );

@@ -3,7 +3,10 @@
 // Workspace chrome ported from Karthik's static design (was web/public/workspace.html):
 // a black shell with a sticky sidebar and a grey working panel that holds the review screen.
 // Below lg the sidebar becomes a top bar with a drawer menu.
+import { usePathname } from "next/navigation";
 import { useState } from "react";
+
+import NotificationBell from "./NotificationBell";
 
 type Item = { label: string; href: string; code?: string; alert?: boolean; icon: React.ReactNode };
 
@@ -29,7 +32,37 @@ const Brand = () => (
   </div>
 );
 
+// Same engine, another client: each client opens its own page.
+const CLIENTS = [
+  { label: "Larkhall", href: "/", who: "Maya Fernandes", firm: "Larkhall Coffee Roasters" },
+  { label: "Hughes Build & Renovate", href: "/hughes", who: "Sam Hughes", firm: "Hughes Build & Renovate" },
+];
+const useClient = () => {
+  const path = usePathname();
+  return CLIENTS.find((c) => c.href !== "/" && path?.startsWith(c.href)) ?? CLIENTS[0];
+};
+
+function Clients({ onPick }: { onPick?: () => void }) {
+  const active = useClient();
+  return (
+    <div className="mb-4">
+      <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Clients</div>
+      <ul className="flex flex-col gap-0.5">
+        {CLIENTS.map((c) => (
+          <li key={c.href}>
+            <a href={c.href} onClick={onPick} aria-current={c === active ? "page" : undefined}
+              className={`flex w-full items-center rounded-[6px] px-2.5 py-2 text-[13px] font-medium transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink ${c === active ? "bg-shell-surface text-shell-ink" : "text-shell-muted"}`}>
+              {c.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Nav({ onPick }: { onPick?: () => void }) {
+  if (useClient().href !== "/") return null;
   return (
     <ul className="flex flex-col gap-0.5">
       {ITEMS.map((it) => (
@@ -48,21 +81,25 @@ function Nav({ onPick }: { onPick?: () => void }) {
   );
 }
 
-const Footer = () => (
+const Footer = () => {
+  const c = useClient();
+  return (
   <div className="flex flex-col gap-2 border-t border-shell-rule pt-3.5">
     <div className="rounded-[5px] bg-shell-surface px-2.5 py-2">
-      <div className="text-xs font-medium text-shell-ink">Maya Fernandes</div>
-      <div className="mt-0.5 text-[11px] text-shell-muted">Larkhall Coffee Roasters</div>
+      <div className="text-xs font-medium text-shell-ink">{c.who}</div>
+      <div className="mt-0.5 text-[11px] text-shell-muted">{c.firm}</div>
     </div>
     <div className="flex items-center gap-1.5 px-1.5 font-mono text-[10px] text-shell-muted">
       <span className="h-1.5 w-1.5 rounded-full bg-green" />
       n8n · decision log + bank-change hold
     </div>
   </div>
-);
+  );
+};
 
 export default function Workspace({ children }: { children: React.ReactNode }) {
   const [menu, setMenu] = useState(false);
+  const client = useClient();
   return (
     <div className="min-h-screen bg-shell lg:p-2.5">
       <div className="mx-auto max-w-[1520px] lg:grid lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-2.5">
@@ -70,13 +107,15 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-20 border-b border-shell-rule bg-shell text-shell-ink lg:hidden">
           <div className="flex items-center justify-between px-4 py-3">
             <Brand />
+            <div className="flex items-center gap-2"><NotificationBell />
             <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="ws-menu"
               className="rounded-[5px] border border-shell-rule px-3 py-1.5 text-xs font-medium">
               {menu ? "Close" : "Menu"}
-            </button>
+            </button></div>
           </div>
           {menu && (
             <nav id="ws-menu" aria-label="Workspace navigation" className="flex flex-col gap-4 px-3 pb-4">
+              <Clients onPick={() => setMenu(false)} />
               <Nav onPick={() => setMenu(false)} />
               <Footer />
             </nav>
@@ -86,8 +125,9 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
         {/* Desktop: sticky sidebar. */}
         <aside aria-label="Workspace navigation"
           className="sticky top-2.5 hidden h-[calc(100vh-20px)] flex-col rounded-[10px] border border-shell-rule bg-[#0a0c0f] px-3 py-4 text-shell-ink lg:flex">
-          <div className="mb-4 border-b border-shell-rule px-1.5 pb-4"><Brand /></div>
-          <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Case file</div>
+          <div className="mb-4 flex items-center justify-between border-b border-shell-rule px-1.5 pb-4"><Brand /><NotificationBell align="left" /></div>
+          <Clients />
+          {client.href === "/" && <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Case file</div>}
           <Nav />
           <div className="mt-auto"><Footer /></div>
         </aside>
