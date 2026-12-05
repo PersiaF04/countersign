@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-const ITEM = /^(deal|receipt:[\w.-]+|alert:[\w.-]+)$/;
+const ITEM = /^(deal|question_for_maya|receipt:[\w.-]+|alert:[\w.-]+)$/;
 const ACTIONS = ["approve", "edit", "hold"];
 
 export async function POST(req: Request) {

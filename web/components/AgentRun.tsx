@@ -49,7 +49,7 @@ const ICON: Record<Status, React.ReactNode> = {
   blocked: <span className="font-bold text-alert">✕</span>,
 };
 
-export default function AgentRun({ deal }: { deal: Deal }) {
+export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: (action: string, saved: string) => void }) {
   const [steps, setSteps] = useState<Step[]>(fresh);
   const [draft, setDraft] = useState("");
   const [ticks, setTicks] = useState<Tick[]>([]);
@@ -134,6 +134,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     if (j.persisted) saved(action, j.id, j.via);
     const msg = j.persisted ? `Saved via ${j.via}${j.id ? ` #${j.id}` : ""}` : `Not saved: ${j.error ?? "no decision store connected"}`;
     setGate(msg);
+    onDecided?.(action, msg);
     record({ kind: "decision", item: "deal", action, saved: msg, at: new Date().toISOString() });
     setSteps((p) => p.map((x, i) => (i === 8 ? { ...x, status: "done", evidence: 1, result: `Fiona chose ${action}. ${msg}` } : x)));
     requestAnimationFrame(() => { if (document.activeElement === document.body) head.current?.focus(); });
