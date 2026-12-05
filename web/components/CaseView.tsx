@@ -210,13 +210,13 @@ export default function CaseView({ c }: { c: Case }) {
     return { saved, id };
   }
 
-  function queue(action: string) {
+  function queue(action: string, it = item) {
     const from = document.activeElement as HTMLElement | null;
     const label = cap(action);
     const done = () => { setQueued(false); requestAnimationFrame(() => { if (from?.isConnected && document.activeElement === document.body) from.focus(); }); };
     setQueued(true);
     queueWithUndo(label, async () => {
-      const { saved, id } = await decide(action);
+      const { saved, id } = await decide(action, it);
       showToast({ text: `${label}: ${saved}${id != null ? ` #${id}` : ""}`, tone: saved.startsWith("Saved") ? "ok" : "pending" });
       done();
     }, done);
@@ -331,7 +331,7 @@ export default function CaseView({ c }: { c: Case }) {
               <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-sm">
                 <button className="pill hover:text-ink" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
                 {a.rule && <a className="pill whitespace-normal hover:text-ink" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
-                {a.payment_held ? <button disabled={busy} onClick={() => decide("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] bg-alert-strong px-4 max-md:min-h-11 text-[12px] font-semibold text-white hover:opacity-90">Keep payment held</button> : null}
+                {a.payment_held ? <button disabled={busy || queued} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] bg-alert-strong px-4 max-md:min-h-11 text-[12px] font-semibold text-white hover:opacity-90">Keep payment held</button> : null}
               </div>
             </section>
           ))}
