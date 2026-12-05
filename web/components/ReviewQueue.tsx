@@ -50,10 +50,12 @@ export default function ReviewQueue({ cases = CASES }: { cases?: Case[] }) {
                     <dt className="text-muted">At risk</dt>
                     <dd className={`num ${c.atRisk > 0 ? "text-alert" : ""}`}>{gbp(c.atRisk)}</dd>
                   </div>
-                  <div className="flex items-baseline gap-1">
-                    <dt className="text-muted">Due</dt>
-                    <dd className={c.due ? "num" : "text-muted"}>{c.due ? fmtDate(c.due) : "Not set"}</dd>
-                  </div>
+                  {c.due && (
+                    <div className="flex items-baseline gap-1">
+                      <dt className="text-muted">Due</dt>
+                      <dd className="num">{fmtDate(c.due)}</dd>
+                    </div>
+                  )}
                 </dl>
                 <span className={`pill ${tone}`}><span className="sr-only">Status: </span>{label}</span>
                 <a href={`/cases/${c.id}`} className="btn-ghost text-caption!" aria-label={`Open ${c.client.name}: ${c.title || c.ask.text}`}>Open <span aria-hidden="true">→</span></a>

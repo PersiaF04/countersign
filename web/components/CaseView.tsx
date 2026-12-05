@@ -317,7 +317,7 @@ export default function CaseView({ c }: { c: Case }) {
             <section key={a.id} id="sec-A0" role="alert" className="rise-in scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
               <div className="flex items-center justify-between gap-4 bg-alert-strong px-4 py-2 text-white">
                 <span className="text-caption font-bold uppercase tracking-[0.08em]">{a.payment_held ? "Stop: payment held" : "Stop: check before replying"}</span>
-                <span className={`pill ${a.payment_held ? "held" : "missing"} border-white/40`}><span className="sr-only">Status: </span>{a.payment_held ? "held" : "alert"}</span>
+                <span className="sr-only">Status: {a.payment_held ? "held" : "alert"}</span>
               </div>
               <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:gap-6">
                 <div className="min-w-0 flex-1">
@@ -489,7 +489,7 @@ export default function CaseView({ c }: { c: Case }) {
                   <div className="text-body font-semibold">{kind}</div>
                   {email && deal ? (
                     <button aria-haspopup="dialog" onClick={() => open({ title: "Offer email", sources: [{ file: email.file }] })} className="text-left text-caption text-muted underline decoration-dotted underline-offset-2 hover:text-ink"><span className="num">{deal.offer.kg_per_month.toLocaleString("en-GB")}</span> kg/month · reply by <span className="num">{fmtDate(deal.offer.reply_by)}</span></button>
-                  ) : <div className="text-caption text-muted">{c.client.name} · verdict B1</div>}
+                  ) : <div className="text-caption text-muted">{c.client.name}</div>}
                 </div>
                 <span className={`pill ${mine?.action === "approve" && mine.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">{kind} status: </span>{mine?.action ?? "pending"}</span>
               </div>
