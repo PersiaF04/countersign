@@ -35,11 +35,11 @@ function Nav({ onPick }: { onPick?: () => void }) {
       {ITEMS.map((it) => (
         <li key={it.href}>
           <a href={it.href} onClick={onPick}
-            className="flex w-full items-center gap-2.5 rounded-[5px] px-2.5 py-2 text-[12.5px] font-medium text-shell-muted transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink">
+            className="flex w-full items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-[13px] font-medium text-shell-muted transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink">
             {it.icon}
             {it.label}
             {it.code && (
-              <span className={`ml-auto rounded-[3px] px-1.5 py-px font-mono text-[10px] ${it.alert ? "bg-alert-soft text-alert" : "bg-shell-rule text-shell-muted"}`}>{it.code}</span>
+              <span className={`ml-auto rounded-[4px] px-1.5 py-px font-mono text-[10px] font-semibold ${it.alert ? "bg-amber text-[#241900]" : "bg-shell-rule text-shell-muted"}`}>{it.code}</span>
             )}
           </a>
         </li>
@@ -55,7 +55,7 @@ const Footer = () => (
       <div className="mt-0.5 text-[11px] text-shell-muted">Larkhall Coffee Roasters</div>
     </div>
     <div className="flex items-center gap-1.5 px-1.5 font-mono text-[10px] text-shell-muted">
-      <span className="h-1.5 w-1.5 rounded-full bg-[#258a32]" />
+      <span className="h-1.5 w-1.5 rounded-full bg-green" />
       n8n · decision log + bank-change hold
     </div>
   </div>
@@ -85,7 +85,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
 
         {/* Desktop: sticky sidebar. */}
         <aside aria-label="Workspace navigation"
-          className="sticky top-2.5 hidden h-[calc(100vh-20px)] flex-col rounded-[5px] border border-shell-rule bg-shell px-3 py-4 text-shell-ink lg:flex">
+          className="sticky top-2.5 hidden h-[calc(100vh-20px)] flex-col rounded-[10px] border border-shell-rule bg-[#0a0c0f] px-3 py-4 text-shell-ink lg:flex">
           <div className="mb-4 border-b border-shell-rule px-1.5 pb-4"><Brand /></div>
           <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Case file</div>
           <Nav />

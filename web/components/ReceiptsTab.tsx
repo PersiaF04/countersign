@@ -74,9 +74,10 @@ export default function ReceiptsTab({ open }: { open: Open }) {
   const approved = items.filter((i) => i.status === "approved" || (i.status === "ready" && saved[i.id]));
 
   const row = (i: Item, action?: React.ReactNode) => (
-    <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 sm:flex-nowrap">
-      <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
-        <div className="text-[13px] font-medium">{i.supplier}</div>
+    <li key={i.id} className="aprow sm:flex-nowrap">
+      <span className="avatar" aria-hidden="true">{i.supplier.slice(0, 2).toUpperCase()}</span>
+      <div className="min-w-0 flex-1 basis-[calc(100%-46px)] sm:basis-auto">
+        <div className="text-[14px] font-semibold">{i.supplier}</div>
         <div className="num text-[11px] text-muted">
           {fmtDate(i.date)} · {i.channel}
           {i.asked && <> · asked by {i.asked.who} {fmtDate(i.asked.when)} ({i.asked.channel})</>}
@@ -84,12 +85,12 @@ export default function ReceiptsTab({ open }: { open: Open }) {
       </div>
       {i.receipt?.file ? (
         <button onClick={() => open({ title: `Receipt: ${i.supplier}`, sources: [{ file: i.receipt!.file }] })}
-          className="rounded-[3px] bg-[#242424] px-1.5 py-0.5 font-mono text-[10px] text-[#ccc] hover:bg-white hover:text-black">Receipt</button>
+          className="pill ok hover:brightness-125">Receipt attached</button>
       ) : (
-        <span className="rounded-[3px] bg-alert-soft px-1.5 py-0.5 font-mono text-[10px] text-alert">No receipt</span>
+        <span className="pill missing">No receipt</span>
       )}
       <button onClick={() => open({ title: i.amount.label, sources: i.amount.sources, how: i.amount.how, display: i.amount.display })}
-        className="num w-28 rounded-[5px] border border-line bg-ground px-3 py-1 text-right text-[14px] hover:border-[#555]">
+        className="num w-28 rounded-[6px] px-2 py-1 text-right text-[15px] font-semibold hover:bg-ground">
         {i.amount.display}
       </button>
       <div className="min-w-0 flex-1 text-right text-xs sm:w-56 sm:flex-none">{action}</div>
@@ -118,10 +119,10 @@ export default function ReceiptsTab({ open }: { open: Open }) {
         ready.length > 0 && (
           <button disabled={busy} onClick={() => run(ready.map((i) => i.id))} className="btn-light">Approve all</button>
         ))}
-      {group("Missing a receipt", missing, (i) => row(i, <span className="text-alert">Still needed</span>))}
-      {explained.length > 0 && group("Explained, no receipt needed", explained, (i) => row(i, <span className="text-muted">Explained</span>))}
+      {group("Missing a receipt", missing, (i) => row(i, <span className="pill missing">Still needed</span>))}
+      {explained.length > 0 && group("Explained, no receipt needed", explained, (i) => row(i, <span className="pill info">Explained</span>))}
       {group("Just approved", approved, (i) =>
-        row(i, saved[i.id] ? <span className={saved[i.id].ok ? "text-green" : "text-alert"}>{saved[i.id].text}</span> : <span className="text-muted">Approved in receipts.json</span>))}
+        row(i, saved[i.id] ? <span className={`pill ${saved[i.id].ok ? "ok" : "missing"} whitespace-normal`}>{saved[i.id].text}</span> : <span className="pill ok">Approved in receipts.json</span>))}
     </main>
   );
 }
