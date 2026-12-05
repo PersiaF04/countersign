@@ -383,7 +383,7 @@ export default function ReviewScreen() {
             </ul></MobileMore>
             {losses.length > 0 && (
               <div className="mt-4 space-y-3 rounded-[5px] border border-line bg-ground p-4 text-sm">
-                <div className="font-mono text-[10px] uppercase text-[#777]">What if · from the engine&apos;s scenario table</div>
+                <div className="font-mono text-[10px] uppercase text-muted">What if · from the engine&apos;s scenario table</div>
                 <label className="flex items-center gap-4">
                   Roast loss
                   <input type="range" min={0} max={losses.length - 1} step={1} value={Math.max(0, losses.indexOf(curLoss))}
@@ -503,7 +503,7 @@ export default function ReviewScreen() {
         <SourceDrawer labelledBy="drawer-title" onClose={() => setDrawer(null)}>
             <div className="flex items-start justify-between gap-3 border-b border-[#333] pb-3">
               <div className="min-w-0">
-                <div className="font-mono text-[10px] uppercase text-[#777]">Source</div>
+                <div className="font-mono text-[10px] uppercase text-muted">Source</div>
                 <h3 id="drawer-title" className="card-title">{drawer.title}</h3>
                 {drawer.display && <div className="num mt-1 text-[22px] tracking-[-0.5px]">{drawer.display}</div>}
               </div>

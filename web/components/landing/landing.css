@@ -3,6 +3,6 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .lp-flash { animation: lp-flash 1.2s ease-in-out 1; }
-  .lp-reveal { transition: opacity var(--duration-slow) ease, transform var(--duration-slow) var(--ease-emphasized); }
+  .lp-reveal { transition: opacity var(--dur-enter) var(--ease), transform var(--dur-enter) var(--ease); }
   .lp-reveal[data-hidden] { opacity: 0; transform: translateY(16px); }
 }

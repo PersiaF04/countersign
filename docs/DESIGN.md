@@ -15,16 +15,18 @@ All tokens live in `web/app/globals.css` under `@theme` / `@theme static`.
 | Group | Token | Value | Use |
 | --- | --- | --- | --- |
 | Type | `--text-display` | 28px / 1.1 / -0.02em / 600, Plex Sans Condensed | Page question, verdict (`.display-title`) |
-| Type | `--text-title` | 16px / 1.25 / -0.01em / 600, Plex Sans Condensed | Card headings (`.card-title`) |
-| Type | `--text-body` | 13px / 1.5, Plex Sans | Rows, buttons, prose |
-| Type | `--text-caption` | 11px / 1.35 / +0.01em | Pills, meta |
+| Type | `--text-title` | 20px / 1.25 / -0.01em / 600, Plex Sans Condensed | Card headings (`.card-title`) |
+| Type | `--text-body-lg` | 16px / 1.5, Plex Sans | Lead lines, inputs on phones |
+| Type | `--text-body` | 14px / 1.5, Plex Sans | Rows, buttons, prose |
+| Type | `--text-caption` | 12px / 1.4 / +0.01em | Pills, meta, labels (the floor: nothing under 12px) |
 | Type | `--text-mono` | 12px / 1.4, Plex Mono, tabular | Figures (`.num`), references |
-| Space | `--spacing` | 4px grid | `p-1` 4px, `p-4` 16px; cards pad 16px x 20px |
+| Space | `--spacing` | 4px grid | Only 0 4 8 12 16 24 32 40 48 64 96 px: `p-1`, `p-2`, `p-3`, `p-4`, `p-6` ...; cards pad 16px |
 | Elevation | `--color-edge-1/2/3` | white at 8% / 14% / 22% | Resting card / control, popover / hover, raised |
 | Elevation | `--shadow-*`, `--drop-shadow-*` | cleared | Shadow utilities render nothing |
 | Radius | `--radius-button` / `--radius-card` / `--radius-pill` | 12px / 14px / 999px | Flat buttons, cards, status pills |
-| Motion | `--duration-fast/base/slow/ambient` | 140ms / 220ms / 420ms / 48s | Hover / borders / entrances / ground drift |
-| Motion | `--ease-standard`, `--ease-emphasized` | `cubic-bezier(.4,0,.2,1)`, `cubic-bezier(.2,.7,.2,1)` | State changes, entrances |
+| Motion | `--dur-quick` / `--dur-enter` | 150ms / 400ms | Hover, colour, press / entrances and travel (also Tailwind's default `transition`) |
+| Motion | `--ease` | `cubic-bezier(.2,.7,.2,1)` | The one easing |
+| Motion | `--duration-ambient` | 48s | Ground drift (loop) |
 | Focus | `--focus-ring-color/width/offset` | amber `#f2b705`, 2px, 2px | Every `:focus-visible` (9.99:1 on cards) |
 | Colour | ground / card / ink | `#0c0f12` / `#12161b` / `#f2f5f7` | Unchanged house palette |
 

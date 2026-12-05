@@ -160,7 +160,7 @@ export default function CommandPalette({ deal, open, closeDrawer, setTab, decide
               aria-activedescendant={list[sel] ? `cmdk-${sel}` : undefined} autoComplete="off" spellCheck={false}
               value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} onKeyDown={onKeyDown}
               placeholder="Search or run an action…"
-              className="w-full border-b border-line bg-transparent px-4 py-3 text-[15px] text-ink outline-none placeholder:text-[#666] max-md:text-base" />
+              className="w-full border-b border-line bg-transparent px-4 py-3 text-[15px] text-ink outline-none placeholder:text-muted max-md:text-base" />
             <ul id="cmdk-list" role="listbox" aria-label="Results" onMouseDown={(e) => e.preventDefault()} className="max-h-[50vh] overflow-y-auto py-1">
               {list.map((e, i) => (
                 <li key={e.id} id={`cmdk-${i}`} role="option" aria-selected={i === sel} aria-disabled={e.disabled || undefined}

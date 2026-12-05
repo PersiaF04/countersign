@@ -137,7 +137,7 @@ export default function HughesView({ data }: { data: Hughes }) {
         <SourceDrawer labelledBy="drawer-title" onClose={() => setDrawer(null)}>
           <div className="flex items-start justify-between gap-3 border-b border-[#333] pb-3">
             <div className="min-w-0">
-              <div className="font-mono text-[10px] uppercase text-[#777]">Source</div>
+              <div className="font-mono text-[10px] uppercase text-muted">Source</div>
               <h3 id="drawer-title" className="card-title">{drawer.title}</h3>
               {drawer.display && <div className="num mt-1 text-[22px] tracking-[-0.5px]">{drawer.display}</div>}
             </div>
