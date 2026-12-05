@@ -53,9 +53,9 @@ export default function ChatTrigger({ deal, open }: { deal: Deal; open: Open }) 
           <p className="text-[14px]">{t.chat_line}</p>
           {t.email && (
             <a href={REPO + t.email.file} target="_blank" rel="noreferrer"
-              className="mt-2 flex min-w-0 items-center gap-2 rounded-[6px] bg-ground px-2 py-1.5 font-mono text-[11px] text-[#ccc] hover:text-ink">
-              <span className="rounded-[3px] bg-[#f1f1f1] px-1.5 py-px text-[10px] text-black">EML</span>
-              <span className="min-w-0 break-all">Fwd: Steamline supply · {deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month</span>
+              className="mt-2 flex min-w-0 items-center gap-2 rounded-[6px] bg-ground px-2 py-1.5 text-caption text-[#ccc] hover:text-ink">
+              <span className="rounded-[3px] bg-[#f1f1f1] px-1.5 py-px font-mono text-[10px] text-black">EML</span>
+              <span className="min-w-0 break-all">Fwd: Steamline supply · <span className="num">{deal.offer.kg_per_month.toLocaleString("en-GB")}</span> kg/month</span>
             </a>
           )}
           <button onClick={() => t.source && open({ title: "Maya's message", sources: [t.source] })}
