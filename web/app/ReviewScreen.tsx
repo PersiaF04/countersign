@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "../components/VoiceAsk";
 import ReceiptsTab from "../components/ReceiptsTab";
+import AgentRun from "../components/AgentRun";
 
 type Draft = { status: string; draft?: string; unmatched?: string[]; replayed?: boolean; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
@@ -30,7 +31,7 @@ const Prose = ({ t }: { t: string }) => (
 // Working-paper schedule: a reference code in the left gutter, a hairline rule above the title.
 function Section({ title, code, children }: { title: string; code?: string; children: React.ReactNode }) {
   return (
-    <section className="grid grid-cols-[3rem_minmax(0,1fr)] border-t border-ink/80 bg-paper px-4 pb-6 pt-4 sm:px-6">
+    <section id={code && `sec-${code}`} className="grid grid-cols-[3rem_minmax(0,1fr)] border-t border-ink/80 bg-paper px-4 pb-6 pt-4 sm:px-6">
       <div className="num pt-0.5 text-sm font-semibold text-muted">{code}</div>
       <div className="min-w-0">
         <h2 className="mb-4 text-base font-semibold text-ink">{title}</h2>
@@ -195,8 +196,9 @@ export default function ReviewScreen() {
       </header>
 
       {tab === "receipts" ? <ReceiptsTab open={open} /> : <main className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_288px]">
+        <div className="lg:col-span-2"><AgentRun deal={deal} /></div>
         <div className="flex flex-col gap-8">
-          <div className="grid grid-cols-[3rem_minmax(0,1fr)] border-t border-ink/80 bg-paper px-4 pb-6 pt-4 sm:px-6">
+          <div id="sec-R1" className="grid grid-cols-[3rem_minmax(0,1fr)] border-t border-ink/80 bg-paper px-4 pb-6 pt-4 sm:px-6">
             <div className="num pt-0.5 text-sm font-semibold text-muted">R1</div>
             <div className="min-w-0">
               <h2 className="mb-4 text-base font-semibold text-ink">What Maya asked</h2>
@@ -217,7 +219,7 @@ export default function ReviewScreen() {
           </div>
 
           {deal.alerts.map((a) => (
-            <section key={a.id} role="alert" className="-order-1 border-2 border-alert bg-alert-soft">
+            <section key={a.id} id="sec-A0" role="alert" className="-order-1 border-2 border-alert bg-alert-soft">
               <div className="flex items-center justify-between gap-4 bg-alert px-6 py-2 text-paper">
                 <span className="text-sm font-bold uppercase tracking-wide">Stop: payment held</span>
                 <span className="num text-sm">A0</span>
