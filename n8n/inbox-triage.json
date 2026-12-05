@@ -1,0 +1,350 @@
+{
+  "name": "Countersign inbox triage",
+  "description": "Supplier inbox triage. Rules first (bank-detail phrases, sort code/IBAN, invoice/statement words and attachment names); only rules-\"other\" mail goes to the model, whose answer is clamped to bank-details-change | invoice | statement | other. MOCKED / NOT WIRED: the larkhall-bank-change URL is a placeholder host (YOUR_N8N_HOST), the model call needs an \"Anthropic API\" credential added by hand, and queue notes go only to the test Telegram chat TEST_CHAT_ID. No mail provider is connected: messages arrive by POST to the countersign-inbox webhook with synthetic data. Imported inactive.",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "nodes": [
+    {
+      "id": "t0",
+      "name": "Read me (mocked parts)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -260
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 220,
+        "content": "## Inbox triage\nSupplier inbox triage. Rules first (bank-detail phrases, sort code/IBAN, invoice/statement words and attachment names); only rules-\"other\" mail goes to the model, whose answer is clamped to bank-details-change | invoice | statement | other. MOCKED / NOT WIRED: the larkhall-bank-change URL is a placeholder host (YOUR_N8N_HOST), the model call needs an \"Anthropic API\" credential added by hand, and queue notes go only to the test Telegram chat TEST_CHAT_ID. No mail provider is connected: messages arrive by POST to the countersign-inbox webhook with synthetic data. Imported inactive."
+      }
+    },
+    {
+      "id": "t1",
+      "name": "Supplier inbox in",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "countersign-inbox",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "countersign-inbox",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "t2",
+      "name": "Classify (rules)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Inlined from n8n/lib/triage.mjs (keep in sync; tested by triage.test.mjs).\nconst LABELS = ['bank-details-change', 'invoice', 'statement', 'other'];\n\nconst BANK_PHRASES = [\n  /\\b(new|updated?|chang(e|ed|ing)|amended)\\s+(our\\s+)?(bank|banking|account|payment)\\s*(details|account|information|info)?\\b/i,\n  /\\bbank(ing)?\\s+(details|account)\\s+(have|has)?\\s*(now\\s+)?(changed|been\\s+updated|updated|moved)\\b/i,\n  /\\b(sort\\s*code|iban|account\\s+(number|no\\.?))\\b/i,\n];\nconst SORT_CODE = /\\b\\d{2}[-\\s]\\d{2}[-\\s]\\d{2}\\b/;\nconst IBAN = /\\b[A-Z]{2}\\d{2}(?:\\s?[A-Z0-9]{4}){3,7}(?:\\s?[A-Z0-9]{1,3})?\\b/;\nconst STATEMENT = /\\b(statement|stmt)\\b/i;\nconst INVOICE = /\\b(invoice|inv[-_\\s]?\\d+)/i;\n\nconst names = (attachments) =>\n  (Array.isArray(attachments) ? attachments : [])\n    .map((a) => (typeof a === 'string' ? a : a?.filename ?? a?.name ?? ''))\n    .join(' ');\n\nfunction classifyInbound(msg = {}) {\n  const words = `${msg.subject ?? ''}\\n${msg.body ?? ''}`;\n  const files = names(msg.attachments).replace(/[_.-]/g, ' ');\n  if (BANK_PHRASES.some((re) => re.test(words)) || SORT_CODE.test(words) || IBAN.test(words)) {\n    return { label: 'bank-details-change', via: 'rules' };\n  }\n  if (STATEMENT.test(words) || STATEMENT.test(files)) return { label: 'statement', via: 'rules' };\n  if (INVOICE.test(words) || INVOICE.test(files)) return { label: 'invoice', via: 'rules' };\n  return { label: 'other', via: 'rules' };\n}\n\nfunction classifyOther(modelOut) {\n  const text = typeof modelOut === 'string' ? modelOut\n    : modelOut?.content?.[0]?.text ?? modelOut?.label ?? '';\n  const label = String(text).trim().toLowerCase().replace(/^[\"'`]+|[\"'`.]+$/g, '');\n  return { label: LABELS.includes(label) ? label : 'other', via: 'model' };\n}\n\nreturn $input.all().map(({ json }) => {\n  const b = json.body ?? json;\n  const msg = { from: String(b.from ?? ''), subject: String(b.subject ?? ''), body: String(b.body ?? ''), attachments: Array.isArray(b.attachments) ? b.attachments : [] };\n  return { json: { ...msg, ...classifyInbound(msg) } };\n});\n"
+      }
+    },
+    {
+      "id": "t3",
+      "name": "Respond to caller",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ label: $json.label, via: $json.via }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "t4",
+      "name": "Route by label",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r1",
+                    "leftValue": "={{ $json.label }}",
+                    "rightValue": "bank-details-change",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "bank"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r2",
+                    "leftValue": "={{ $json.label }}",
+                    "rightValue": "invoice",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "r3",
+                    "leftValue": "={{ $json.label }}",
+                    "rightValue": "statement",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "queue"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r4",
+                    "leftValue": "={{ $json.label }}",
+                    "rightValue": "other",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "r5",
+                    "leftValue": "={{ $json.via }}",
+                    "rightValue": "rules",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ask model"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "t5",
+      "name": "Bank-change check (larkhall-bank-change)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        -200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_N8N_HOST/webhook/larkhall-bank-change",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ from: $json.from, subject: $json.subject, body: $json.body, attachments: $json.attachments }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "t6",
+      "name": "Queue note (TEST chat)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        900,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Larkhall Telegram bot"
+        }
+      },
+      "parameters": {
+        "chatId": "TEST_CHAT_ID",
+        "text": "=Inbox queue: {{ $json.label }} ({{ $json.via }}) from {{ $json.from }}\nSubject: {{ $json.subject }}\nAttachments: {{ $json.attachments.map(a => a.filename ?? a.name ?? a).join(', ') || 'none' }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "t7",
+      "name": "Ask model (four labels only)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        200
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "name": "Anthropic API"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: \"claude-haiku-4-5\", max_tokens: 8, system: \"Classify a supplier email. Reply with exactly one of: bank-details-change, invoice, statement, other. No other words.\", messages: [{ role: \"user\", content: \"Subject: \" + $json.subject + \"\\n\\n\" + $json.body.slice(0, 4000) }] }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "t8",
+      "name": "Clamp model label",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Inlined from n8n/lib/triage.mjs (keep in sync; tested by triage.test.mjs).\nconst LABELS = ['bank-details-change', 'invoice', 'statement', 'other'];\n\nconst BANK_PHRASES = [\n  /\\b(new|updated?|chang(e|ed|ing)|amended)\\s+(our\\s+)?(bank|banking|account|payment)\\s*(details|account|information|info)?\\b/i,\n  /\\bbank(ing)?\\s+(details|account)\\s+(have|has)?\\s*(now\\s+)?(changed|been\\s+updated|updated|moved)\\b/i,\n  /\\b(sort\\s*code|iban|account\\s+(number|no\\.?))\\b/i,\n];\nconst SORT_CODE = /\\b\\d{2}[-\\s]\\d{2}[-\\s]\\d{2}\\b/;\nconst IBAN = /\\b[A-Z]{2}\\d{2}(?:\\s?[A-Z0-9]{4}){3,7}(?:\\s?[A-Z0-9]{1,3})?\\b/;\nconst STATEMENT = /\\b(statement|stmt)\\b/i;\nconst INVOICE = /\\b(invoice|inv[-_\\s]?\\d+)/i;\n\nconst names = (attachments) =>\n  (Array.isArray(attachments) ? attachments : [])\n    .map((a) => (typeof a === 'string' ? a : a?.filename ?? a?.name ?? ''))\n    .join(' ');\n\nfunction classifyInbound(msg = {}) {\n  const words = `${msg.subject ?? ''}\\n${msg.body ?? ''}`;\n  const files = names(msg.attachments).replace(/[_.-]/g, ' ');\n  if (BANK_PHRASES.some((re) => re.test(words)) || SORT_CODE.test(words) || IBAN.test(words)) {\n    return { label: 'bank-details-change', via: 'rules' };\n  }\n  if (STATEMENT.test(words) || STATEMENT.test(files)) return { label: 'statement', via: 'rules' };\n  if (INVOICE.test(words) || INVOICE.test(files)) return { label: 'invoice', via: 'rules' };\n  return { label: 'other', via: 'rules' };\n}\n\nfunction classifyOther(modelOut) {\n  const text = typeof modelOut === 'string' ? modelOut\n    : modelOut?.content?.[0]?.text ?? modelOut?.label ?? '';\n  const label = String(text).trim().toLowerCase().replace(/^[\"'`]+|[\"'`.]+$/g, '');\n  return { label: LABELS.includes(label) ? label : 'other', via: 'model' };\n}\n\nconst msg = $('Classify (rules)').item.json;\nreturn [{ json: { ...msg, ...classifyOther($input.item.json) } }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Supplier inbox in": {
+      "main": [
+        [
+          {
+            "node": "Classify (rules)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify (rules)": {
+      "main": [
+        [
+          {
+            "node": "Respond to caller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to caller": {
+      "main": [
+        [
+          {
+            "node": "Route by label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by label": {
+      "main": [
+        [
+          {
+            "node": "Bank-change check (larkhall-bank-change)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Queue note (TEST chat)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask model (four labels only)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask model (four labels only)": {
+      "main": [
+        [
+          {
+            "node": "Clamp model label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clamp model label": {
+      "main": [
+        [
+          {
+            "node": "Route by label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
