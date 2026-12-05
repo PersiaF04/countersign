@@ -49,12 +49,12 @@ export default function ChatTrigger({ deal, open }: { deal: Deal; open: Open }) 
         <span className="pill info">new request</span>
       </div>
       <div className="flex flex-col gap-2">
-        <div className="max-w-md self-start rounded-[12px] rounded-tl-[3px] bg-[#1d2a20] px-4 py-2.5">
+        <div className="max-w-md self-start rounded-[12px] rounded-tl-[3px] bg-[#1d2a20] px-4 py-2">
           <p className="text-body">{t.chat_line}</p>
           {t.email && (
             <a href={REPO + t.email.file} target="_blank" rel="noreferrer"
-              className="mt-2 flex min-w-0 items-center gap-2 rounded-[6px] bg-ground px-2 py-1.5 text-caption text-[#ccc] hover:text-ink">
-              <span className="rounded-[3px] bg-[#f1f1f1] px-1.5 py-px font-mono text-caption text-black">EML</span>
+              className="mt-2 flex min-w-0 items-center gap-2 rounded-[6px] bg-ground px-2 py-1 text-caption text-[#ccc] hover:text-ink">
+              <span className="rounded-[3px] bg-[#f1f1f1] px-1 py-px font-mono text-caption text-black">EML</span>
               <span className="min-w-0 break-all">Fwd: Steamline supply · <span className="num">{deal.offer.kg_per_month.toLocaleString("en-GB")}</span> kg/month</span>
             </a>
           )}
@@ -63,7 +63,7 @@ export default function ChatTrigger({ deal, open }: { deal: Deal; open: Open }) 
             {t.when ? new Date(t.when).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : "Source"}
           </button>
         </div>
-        <div className="max-w-md self-end rounded-[12px] rounded-tr-[3px] border border-line bg-ground px-4 py-2.5 text-body">
+        <div className="max-w-md self-end rounded-[12px] rounded-tr-[3px] border border-line bg-ground px-4 py-2 text-body">
           <div className="mb-1 text-caption font-medium text-green">Deal check agent → Fiona <span className="font-normal text-muted">(not sent to Maya)</span></div>
           <p>
             Read {imported ?? "the"} files and the offer.{" "}
@@ -78,7 +78,7 @@ export default function ChatTrigger({ deal, open }: { deal: Deal; open: Open }) 
           {waits.map((w) => (
             <li key={w.to + w.what}>
               <a href={w.href ? `#${w.href}` : "#receipts"} onClick={w.href ? go(w.href, ...(w.alt ? [w.alt] : [])) : toReceipts}
-                className="flex items-center gap-2 rounded-[6px] border border-line bg-ground px-2.5 py-1.5 text-caption hover:border-[#555]">
+                className="flex items-center gap-2 rounded-[6px] border border-line bg-ground px-2 py-1 text-caption hover:border-[#555]">
                 <span className="font-semibold">{w.from} <span className="text-muted">{w.arrow}</span> {w.to}</span>
                 <span className={`pill ${w.pill}`}>{w.what}</span>
                 {w.meta && <span className="num text-caption text-muted">{w.meta}</span>}

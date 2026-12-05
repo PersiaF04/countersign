@@ -36,11 +36,11 @@ export default function ReviewQueue({ cases = CASES }: { cases?: Case[] }) {
                   <p className="mt-1 text-xs text-muted">{c.verdict.headline}</p>
                 </div>
                 <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                  <div className="flex items-baseline gap-1.5">
+                  <div className="flex items-baseline gap-1">
                     <dt className="text-muted">At risk</dt>
                     <dd className={`num ${c.atRisk > 0 ? "text-alert" : ""}`}>{gbp(c.atRisk)}</dd>
                   </div>
-                  <div className="flex items-baseline gap-1.5">
+                  <div className="flex items-baseline gap-1">
                     <dt className="text-muted">Due</dt>
                     <dd className={c.due ? "num" : "text-muted"}>{c.due ? fmtDate(c.due) : "Not set"}</dd>
                   </div>
