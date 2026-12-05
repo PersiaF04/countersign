@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Deal } from "../lib/deal";
+import { DECISION_EVENT } from "./ActivityLog";
 
 type Status = "queued" | "running" | "done" | "person" | "blocked";
 type Step = { title: string; status: Status; result?: React.ReactNode; evidence?: number; to: string };
@@ -127,6 +128,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     const j = await fetch("/api/decisions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ item: "deal", action, by: "Fiona" }) })
       .then((r) => r.json()).catch(() => ({ persisted: false, error: "request failed" }));
     if (j.persisted) saved(action, j.id, j.via);
+    window.dispatchEvent(new Event(DECISION_EVENT));
     const msg = j.persisted ? `Saved via ${j.via}${j.id ? ` #${j.id}` : ""}` : `Not saved: ${j.error ?? "no decision store connected"}`;
     setGate(msg);
     setSteps((p) => p.map((x, i) => (i === 8 ? { ...x, status: "done", evidence: 1, result: `Fiona chose ${action}. ${msg}` } : x)));

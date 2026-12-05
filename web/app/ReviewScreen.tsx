@@ -6,6 +6,7 @@ import type { Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "../components/VoiceAsk";
 import ReceiptsTab from "../components/ReceiptsTab";
 import AgentRun from "../components/AgentRun";
+import ActivityLog, { DECISION_EVENT } from "../components/ActivityLog";
 import type { Unmatched } from "../lib/figureCheck";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; error?: string };
@@ -173,6 +174,7 @@ export default function ReviewScreen() {
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
     } catch {}
     setDecided((d) => [{ item, action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d]);
+    window.dispatchEvent(new Event(DECISION_EVENT));
     setBusy(false);
   }
 
@@ -395,6 +397,7 @@ export default function ReviewScreen() {
               </div>
             )}
           </Section>
+          <ActivityLog />
         </div>
 
         <aside className="min-w-0 space-y-3">
