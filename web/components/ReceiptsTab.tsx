@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { Figure, Source } from "../lib/deal";
+import { record } from "../lib/notifications";
 
 // Shape from engine/CONTRACT.md (receipts.json).
 type Status = "ready" | "missing" | "explained" | "approved";
@@ -58,6 +59,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
       const s = await approve(id);
       setSaved((m) => ({ ...m, [id]: s }));
       setSaid(`Receipt ${id}: ${s.text}`);
+      record({ kind: "decision", item: `receipt:${id}`, action: "approve", saved: s.text, at: new Date().toISOString() });
     }
     setBusy(false);
     // The approved row's button unmounts; keep keyboard focus in the queue instead of dropping to <body>.

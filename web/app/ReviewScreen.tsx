@@ -6,9 +6,11 @@ import type { Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "../components/VoiceAsk";
 import ReceiptsTab from "../components/ReceiptsTab";
 import AgentRun from "../components/AgentRun";
+import ChatTrigger from "../components/ChatTrigger";
 import MobileMore from "../components/MobileMore";
 import SourceDrawer from "../components/SourceDrawer";
 import type { Unmatched } from "../lib/figureCheck";
+import { record } from "../lib/notifications";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
@@ -178,6 +180,7 @@ export default function ReviewScreen() {
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
     } catch {}
     setDecided((d) => [{ item, action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d]);
+    record({ kind: "decision", item, action, saved, at: new Date().toISOString() });
     setBusy(false);
     // Disabling the pressed button drops keyboard focus to <body>; put it back once re-enabled.
     requestAnimationFrame(() => { if (from?.isConnected && document.activeElement === document.body) from.focus(); });
@@ -250,6 +253,7 @@ export default function ReviewScreen() {
             </div>
           </Section>
 
+          <div className="-order-2 min-w-0"><ChatTrigger deal={deal} open={open} /></div>
           {deal.alerts.map((a) => (
             <section key={a.id} id="sec-A0" role="alert" className="-order-1 scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft shadow-[0_0_32px_-12px_rgba(229,72,58,0.6)]">
               <div className="flex items-center justify-between gap-4 bg-alert px-3.5 py-2 text-white">
