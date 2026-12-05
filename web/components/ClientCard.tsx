@@ -1,5 +1,5 @@
 // One client on /clients: its cases from lib/cases, worst status and money at risk summed from Case.atRisk.
-import type { Case, CaseKind, CaseStatus, Client } from "../lib/cases";
+import type { Case, CaseStatus, Client } from "../lib/cases";
 import type { Source } from "../lib/deal";
 import { gbp } from "../lib/scenario";
 
@@ -12,10 +12,6 @@ const PILL: Record<CaseStatus, [string, string]> = {
   "on-hold": ["held", "On hold"],
   "needs-review": ["pending", "Needs review"],
   decided: ["ok", "Decided"],
-};
-const ROUTE: Record<CaseKind, (c: Case) => string> = {
-  "deal-check": () => "/",
-  "cis-check": (c) => `/${c.client.id}`,
 };
 
 export const worstStatus = (cases: Case[]): CaseStatus =>
@@ -32,22 +28,22 @@ export default function ClientCard({ client, cases }: { client: Client; cases: C
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 id={`client-${client.id}`} className="card-title">{client.name}</h2>
-          <p className="mt-1 text-caption text-muted">{client.contact}</p>
+          <p className="mt-1 text-xs text-muted">{client.contact}</p>
         </div>
         <span className={`pill ${tone}`}><span className="sr-only">Status: </span>{label}</span>
       </div>
       <dl className="grid grid-cols-2 gap-2">
         <div className="flex min-w-0 flex-col justify-between gap-2 rounded-[5px] border border-line bg-ground p-3">
           <dt className="text-caption text-muted">Cases</dt>
-          <dd className="num text-title text-ink">{cases.length}</dd>
+          <dd className="num text-[20px] text-ink">{cases.length}</dd>
         </div>
         <div className="flex min-w-0 flex-col justify-between gap-2 rounded-[5px] border border-line bg-ground p-3">
           <dt className="text-caption text-muted">Money at risk</dt>
-          <dd className="num text-title text-ink">{gbp(atRisk)}</dd>
+          <dd className="num text-[20px] text-ink">{gbp(atRisk)}</dd>
         </div>
       </dl>
       {alerts.length > 0 && (
-        <ul className="space-y-1 text-caption text-muted" aria-label="Where the money at risk comes from">
+        <ul className="space-y-1 text-xs text-muted" aria-label="Where the money at risk comes from">
           {alerts.map((a) => (
             <li key={a.id}>
               {a.title} · <span className="num">{gbp(a.amount!.pence)}</span>
@@ -60,7 +56,7 @@ export default function ClientCard({ client, cases }: { client: Client; cases: C
           ))}
         </ul>
       )}
-      {open && <a href={ROUTE[open.kind](open)} className="btn-ghost mt-auto self-start text-caption!" aria-label={`View client ${client.name}`}>View client</a>}
+      {open && <a href={`/cases/${open.id}`} className="btn-ghost mt-auto self-start text-xs!" aria-label={`View client ${client.name}`}>View client</a>}
     </section>
   );
 }
