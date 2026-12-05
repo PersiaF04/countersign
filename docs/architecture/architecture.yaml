@@ -1,0 +1,20 @@
+people:
+  fiona: {name: Fiona Keane, role: Partner at Keane & Keith, reviews and approves}
+  maya: {name: Maya Fernandes, role: Director of Larkhall Coffee Roasters, asks "can I take it??"}
+systems:
+  pack: {name: Keane & Keith data pack, kind: files, note: synthetic CC BY 4.0, Larkhall subset in data/pack}
+  model: {name: LLM (Claude), kind: external, note: drafts the reply; output checked}
+  elevenlabs: {name: ElevenLabs, kind: external, optional: true}
+  n8n: {name: n8n Cloud, kind: external, note: decision webhook and bank-change hold}
+containers:
+  engine: {name: Python engine, tech: Python 3.12 stdlib, reads: pack, writes: web/public/data/*.json}
+  suppliers: {name: Supplier & evidence module, tech: Python, owner: Devin, part_of: engine}
+  web: {name: Fiona's review screen, tech: Next.js on Vercel, reads: engine JSON}
+  api: {name: /api/decisions and /api/draft, tech: Next.js route handlers}
+flows:
+  - {from: maya, to: web, label: WhatsApp question + Steamline email}
+  - {from: engine, to: pack, label: reads bank, bills, invoices, price lists, emails}
+  - {from: engine, to: web, label: deal.json and receipts.json with sources}
+  - {from: api, to: model, label: draft reply, checked against figures}
+  - {from: fiona, to: api, label: Approve / Edit / Hold}
+  - {from: api, to: n8n, label: save decision, notify test recipient}

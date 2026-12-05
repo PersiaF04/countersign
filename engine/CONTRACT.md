@@ -1,0 +1,36 @@
+# Engine → web contract
+
+The Python engine (`python -m engine.build`) reads `data/pack/` and writes JSON to `web/public/data/`. The web app reads only these files (and calls `/api/*`). All money is in **pence (integers)** plus a display string; all dates ISO `YYYY-MM-DD`.
+
+Every figure is a `Figure`:
+```json
+{"id": "cash.low.with_deal", "label": "Lowest balance with the deal", "pence": -1234500, "display": "-£12,345.00",
+ "sources": [{"file": "clients/larkhall/bank/2026-11.csv", "row": 17, "excerpt": "09/11/2026,FPI,...,2217.20"}],
+ "how": "min over daily running balance, Jan–Jun 2027 forecast"}
+```
+`sources[].file` is relative to `data/pack/`; use `row` (CSV, header = row 1), `page`+`line` (PDF), `message_id`/`line` (email/chat), `cell` (xlsx, e.g. `Sales!H28`).
+
+## `deal.json` (Tab 1)
+```json
+{
+  "client": "larkhall",
+  "trigger": {"chat_line": "...can I take it??", "source": {...}, "email": {"file": "this-week/larkhall/email/2026-12-01_1830_fwd_steamline_supply.eml"}},
+  "offer": {"kg_per_month": 1400, "start": "2027-01-11", "payment_days": 60, "months": 12, "price_fixed": true, "reply_by": "2026-12-11", "checks": [{"field": "kg_per_month", "ok": true, "evidence": "..."}]},
+  "alerts": [{"id": "phish.bluebell", "severity": "red", "title": "...", "detail": "...", "amount": Figure, "action": "Phone Bluebell on their known number", "rule": {"name": "...", "url": "..."}, "sources": [...]}],
+  "verdict": {"answer": "yes_only_if", "conditions": ["..."], "figures": [Figure]},
+  "series": {"dates": ["2026-09-01", ...], "without_deal": [pence...], "with_deal": [pence...], "low_point": {"date": "...", "pence": 0, "series": "with_deal"}},
+  "figures": [Figure],
+  "assumptions": [{"id": "roast_loss", "label": "Roast weight loss", "value": 0.15, "editable": true, "known": false, "note": "Not in the records"}],
+  "cant_tell": ["..."],
+  "question_for_maya": {"text": "...", "why": "..."},
+  "flags": [{"id": "price.expiry", "title": "...", "detail": "...", "rule": {...}, "sources": [...]}]
+}
+```
+## `receipts.json` (Tab 2, add-on)
+```json
+{"items": [{"id": "q2", "supplier": "LONDON DIRECT ONLINE", "date": "2026-10-03", "channel": "bank|card", "amount": Figure,
+  "status": "ready|missing|explained|approved", "receipt": {"file": "...", "read": {...}} , "asked": {"who": "Tom", "when": "2026-11-27", "channel": "email"}}],
+ "checks": {"receipt_attached": [x, y], "amount_match": [x, y], "date_match": [x, y]}}
+```
+## Decisions (`POST /api/decisions`)
+`{"item": "deal|receipt:<id>|alert:<id>", "action": "approve|edit|hold", "by": "Fiona", "note": "...", "at": ISO}`. Saved server-side (n8n webhook when `N8N_DECISION_WEBHOOK` is set, else Vercel KV/Blob if configured, else the response says `persisted:false` and the UI says so; never pretend).
