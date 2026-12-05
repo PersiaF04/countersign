@@ -7,11 +7,11 @@ export const gbp = (p: number) =>
 export const day = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 
 /** True when the text asks a what-if about payment days or roast loss. */
-export const isWhatIf = (q: string) => /what if|\b(30|60|90)\b|thirty|sixty|ninety|\bdays?\b|\bmonths?\b|\d\s*(%|percent|per cent)/i.test(q);
+export const isWhatIf = (q: string) => /what if|\b(30|60|90)\b|thirty|sixty|ninety|\d\s*days?\b|\b(a|one|two|three|\d)\s+months?\b|\d\s*(%|percent|per cent)/i.test(q);
 
 export function parseQuestion(q: string): { payment_days: number; roast_loss: number } {
   const t = q.toLowerCase();
-  const days = t.match(/\b(\d{1,3})\s*days?\b/);
+  const days = [...t.matchAll(/\b(\d{1,3})\s*days?\b/g)].at(-1);
   let payment_days = 60;
   if (days) payment_days = Number(days[1]);
   else if (/\b90\b|ninety|three months/.test(t)) payment_days = 90;
