@@ -24,11 +24,15 @@ export function PageSkeleton({ label }: { label: string }) {
 
 export function LoadError({ title, detail, retry }: { title: string; detail?: string; retry?: () => void }) {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+    <main className="mx-auto max-w-[960px] px-4 py-4 sm:px-6">
       <section role="alert" className="on-dark card">
-        <h2 className="card-title text-alert">{title}</h2>
-        {detail && <p className="mt-1 font-mono text-caption text-muted">{detail}</p>}
-        {retry ? <button onClick={retry} className="btn-ghost mt-3">Retry</button> : <a href="" className="btn-ghost mt-3">Retry</a>}
+        <h1 className="card-title text-alert">{title}</h1>
+        <p className="mt-2 text-body text-muted">Your saved decisions are unchanged. Retry loading this page, or return to the review queue.</p>
+        {detail && <p className="mt-2 font-mono text-caption text-muted">{detail}</p>}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {retry ? <button type="button" onClick={retry} className="btn-ghost min-h-11!">Retry</button> : <a href="" className="btn-ghost min-h-11!">Retry</a>}
+          <a href="/desk" className="btn-ghost min-h-11!">Back to queue</a>
+        </div>
       </section>
     </main>
   );
