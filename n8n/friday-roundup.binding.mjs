@@ -1,9 +1,11 @@
 // Bindings for n8n/build.mjs — maps each Code node to its pure module + thin n8n glue.
 export default {
-  "Signed items this week (MOCK)": {
-    module: "lib/roundupFixture.mjs",
+  "Signed items this week": {
+    module: "lib/roundup.mjs",
     adapter: `
-return SIGNED_ITEMS.map((json) => ({ json }));
+const firedAt = $('Every Friday 16:00').first().json.timestamp ?? new Date().toISOString();
+const rows = $input.all().map((i) => i.json).filter((r) => Object.keys(r).length);
+return weekSignedItems(rows, firedAt).map((json) => ({ json }));
 `,
   },
   "Build client summaries": {
