@@ -9,8 +9,9 @@ export const LEGACY = [
   "receipt-chase:Build chase message", "telegram-agent:Read message",
   "telegram-agent:Voice reply", "telegram-agent:Build reply",
   "whatsapp-agent:Read message", "whatsapp-agent:Use transcript", "whatsapp-agent:Build reply",
-  // Merged before this builder existed (#156); they get bindings in a follow-up, then leave this list.
+  // Merged before this builder existed (#153-#158); they get bindings in a follow-up, then leave this list.
   "injection-guard:Check message", "injection-guard:Return held", "injection-guard:Return clean (pass through)",
+  "friday-roundup:Signed items this week (MOCK)", "friday-roundup:Build client summaries", "inbox-triage:Classify (rules)", "inbox-triage:Clamp model label", "receipt-dropoff:matchReceipt", "vat-reminders:Check VAT deadline", "weekly-audit-pack:Build audit pack",
 ];
 
 export const nodeCode = (dir, { module, adapter }) =>
