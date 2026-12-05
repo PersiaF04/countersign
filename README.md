@@ -18,6 +18,7 @@ What it does: when Maya asks "can I take it??" about Steamline's 1,400 kg/month,
 Already existed before 10:00: nothing of ours. We use the Keane & Keith data pack and its MIT starter.
 Showcase: yes
 Live demo: https://larkhall-deal-check.vercel.app
+Workspace view (sidebar layout, same data and API): https://larkhall-deal-check.vercel.app/workspace.html
 
 ## At a glance
 
