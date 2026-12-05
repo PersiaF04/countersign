@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Figure, Source } from "../lib/deal";
 
@@ -42,6 +42,8 @@ export default function ReceiptsTab({ open }: { open: Open }) {
   const [state, setState] = useState<"loading" | "absent" | "ok">("loading");
   const [saved, setSaved] = useState<Record<string, Saved>>({});
   const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState("");
+  const readyHead = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     fetch("/data/receipts.json", { cache: "no-store" })
@@ -55,8 +57,11 @@ export default function ReceiptsTab({ open }: { open: Open }) {
     for (const id of ids) {
       const s = await approve(id);
       setSaved((m) => ({ ...m, [id]: s }));
+      setSaid(`Receipt ${id}: ${s.text}`);
     }
     setBusy(false);
+    // The approved row's button unmounts; keep keyboard focus in the queue instead of dropping to <body>.
+    requestAnimationFrame(() => { if (!document.activeElement || document.activeElement === document.body) readyHead.current?.focus(); });
   }
 
   if (state === "loading") return <p className="px-6 py-10 text-muted">Loading receipts…</p>;
@@ -84,12 +89,12 @@ export default function ReceiptsTab({ open }: { open: Open }) {
         </div>
       </div>
       {i.receipt?.file ? (
-        <button onClick={() => open({ title: `Receipt: ${i.supplier}`, sources: [{ file: i.receipt!.file }] })}
+        <button aria-haspopup="dialog" aria-label={`Receipt attached: open ${i.supplier} receipt`} onClick={() => open({ title: `Receipt: ${i.supplier}`, sources: [{ file: i.receipt!.file }] })}
           className="pill ok hover:brightness-125">Receipt attached</button>
       ) : (
-        <span className="pill missing">No receipt</span>
+        <span className="pill missing"><span className="sr-only">Status: </span>No receipt</span>
       )}
-      <button onClick={() => open({ title: i.amount.label, sources: i.amount.sources, how: i.amount.how, display: i.amount.display })}
+      <button aria-haspopup="dialog" aria-label={`${i.amount.display}: sources for ${i.supplier}`} onClick={() => open({ title: i.amount.label, sources: i.amount.sources, how: i.amount.how, display: i.amount.display })}
         className="num w-28 rounded-[6px] px-2 py-1 text-right max-md:min-h-11 text-[15px] font-semibold hover:bg-ground">
         {i.amount.display}
       </button>
@@ -97,10 +102,10 @@ export default function ReceiptsTab({ open }: { open: Open }) {
     </li>
   );
 
-  const group = (title: string, list: Item[], render: (i: Item) => React.ReactNode, extra?: React.ReactNode) => (
+  const group = (title: string, list: Item[], render: (i: Item) => React.ReactNode, extra?: React.ReactNode, head?: React.Ref<HTMLHeadingElement>) => (
     <section className="on-dark card">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h2 className="card-title">{title} <span className="pill ml-1 align-middle">{list.length}</span></h2>
+        <h2 ref={head} tabIndex={head ? -1 : undefined} className="card-title">{title} <span className="pill ml-1 align-middle">{list.length}<span className="sr-only"> {list.length === 1 ? "item" : "items"}</span></span></h2>
         {extra}
       </div>
       {list.length === 0 ? <p className="text-sm text-muted">None.</p> : <ul className="divide-y divide-line">{list.map(render)}</ul>}
@@ -109,20 +114,21 @@ export default function ReceiptsTab({ open }: { open: Open }) {
 
   return (
     <main className="mx-auto max-w-6xl space-y-3 px-4 py-4 sm:px-6">
+      <p className="sr-only" aria-live="polite">{said}</p>
       {data.checks && (
         <p className="num text-[11px] text-muted">
           {Object.entries(data.checks).map(([k, [x, y]]) => `${k.replace(/_/g, " ")}: ${x}/${y}`).join(" · ")}
         </p>
       )}
       {group("Ready for you", ready,
-        (i) => row(i, <button disabled={busy} onClick={() => run([i.id])} className="btn-light">Approve</button>),
+        (i) => row(i, <button disabled={busy} onClick={() => run([i.id])} aria-label={`Approve receipt ${i.id} — ${i.amount.display}`} className="btn-light">Approve</button>),
         ready.length > 0 && (
-          <button disabled={busy} onClick={() => run(ready.map((i) => i.id))} className="btn-light">Approve all</button>
-        ))}
-      {group("Missing a receipt", missing, (i) => row(i, <span className="pill missing">Still needed</span>))}
-      {explained.length > 0 && group("Explained, no receipt needed", explained, (i) => row(i, <span className="pill info">Explained</span>))}
+          <button disabled={busy} onClick={() => run(ready.map((i) => i.id))} aria-label={`Approve all ${ready.length} ready receipts`} className="btn-light">Approve all</button>
+        ), readyHead)}
+      {group("Missing a receipt", missing, (i) => row(i, <span className="pill missing"><span className="sr-only">Status: </span>Still needed</span>))}
+      {explained.length > 0 && group("Explained, no receipt needed", explained, (i) => row(i, <span className="pill info"><span className="sr-only">Status: </span>Explained</span>))}
       {group("Just approved", approved, (i) =>
-        row(i, saved[i.id] ? <span className={`pill ${saved[i.id].ok ? "ok" : "missing"} whitespace-normal`}>{saved[i.id].text}</span> : <span className="pill ok">Approved in receipts.json</span>))}
+        row(i, saved[i.id] ? <span className={`pill ${saved[i.id].ok ? "ok" : "missing"} whitespace-normal`}><span className="sr-only">Status: </span>{saved[i.id].text}</span> : <span className="pill ok"><span className="sr-only">Status: </span>Approved in receipts.json</span>))}
     </main>
   );
 }
