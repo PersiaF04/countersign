@@ -1,0 +1,201 @@
+{
+  "name": "Weekly audit pack",
+  "description": "Fridays 17:00 (Europe/London): this week's Decisions log + Chases rows as a CSV document to Fiona on Telegram, captioned with counts (approved / edited / held / delivered). Imported INACTIVE. Not wired: chat id is the TEST_CHAT_ID placeholder (test chat only) and the Telegram credential \"Larkhall Telegram bot\" must be created in n8n. Reads the \"Decisions log\" and \"Chases\" Data Tables written by decision-log.json and receipt-chase.json; counts are computed in code, no model. Logic mirrors n8n/lib/auditPack.mjs.",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly audit pack\nFridays 17:00 (Europe/London): this week's Decisions log + Chases rows as a CSV document to Fiona on Telegram, captioned with counts (approved / edited / held / delivered). Imported INACTIVE. Not wired: chat id is the TEST_CHAT_ID placeholder (test chat only) and the Telegram credential \"Larkhall Telegram bot\" must be created in n8n. Reads the \"Decisions log\" and \"Chases\" Data Tables written by decision-log.json and receipt-chase.json; counts are computed in code, no model. Logic mirrors n8n/lib/auditPack.mjs.",
+        "height": 300,
+        "width": 420
+      },
+      "id": "note",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 17 * * 5"
+            }
+          ]
+        }
+      },
+      "id": "cron",
+      "name": "Fridays 17:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Decisions log"
+        },
+        "returnAll": true
+      },
+      "id": "decisions",
+      "name": "Read Decisions log",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Chases"
+        },
+        "returnAll": true
+      },
+      "id": "chases",
+      "name": "Read Chases",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Weekly audit pack: pure helpers. weekly-audit-pack.json's Code node inlines this file (keep in sync).\nconst WEEK_MS = 7 * 24 * 60 * 60 * 1000;\nconst COLUMNS = ['type', 'at', 'item', 'action', 'by', 'note'];\n\nfunction london(t) {\n  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hourCycle: 'h23', weekday: 'short',\n    year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });\n  return Object.fromEntries(fmt.formatToParts(t).map((x) => [x.type, x.value]));\n}\nconst londonOffset = (t) => { const p = london(t); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(t / 1000) * 1000; };\n\nfunction isFridayFivePm(now) {\n  const p = london(now);\n  return p.weekday === 'Fri' && p.hour === '17';\n}\n\n// RFC 4180 quoting, plus a leading ' on formula-like cells so a spreadsheet never evaluates them.\nfunction cell(v) {\n  let s = v == null ? '' : String(v);\n  if (/^\\s*[=+\\-@]|^[\\t\\r\\n]/.test(s)) s = `'${s}`;\n  return /[\",\\r\\n]/.test(s) ? `\"${s.replaceAll('\"', '\"\"')}\"` : s;\n}\n\nfunction toCsv(rows, columns = COLUMNS) {\n  return [columns, ...rows.map((r) => columns.map((c) => r[c]))].map((r) => r.map(cell).join(',')).join('\\r\\n') + '\\r\\n';\n}\n\n// Same London wall-clock time a week earlier, so weeks that cross a clock change are 167 or 169 hours long.\nfunction inWeek(rows, now, key) {\n  const end = now.getTime();\n  const start = end - WEEK_MS + londonOffset(end) - londonOffset(end - WEEK_MS);\n  return rows.filter((r) => {\n    const t = Date.parse(r[key]);\n    return t > start && t <= end;\n  });\n}\n\nfunction auditRows(decisions, chases) {\n  const d = decisions.map((r) => ({ type: 'decision', at: r.at, item: r.item, action: r.action, by: r.by, note: r.note }));\n  const c = chases.map((r) => ({ type: 'chase', at: r.sent_at, item: `chase:${r.to}`, action: r.outcome, by: r.approved_by, note: `${r.count} missing, ${r.total}` }));\n  return [...d, ...c].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));\n}\n\nconst plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;\n\nfunction summarise(decisions, chases) {\n  const count = (action) => decisions.filter((r) => r.action === action).length;\n  const s = { decisions: decisions.length, approved: count('approve'), edited: count('edit'), held: count('hold') };\n  s.chases = chases.length;\n  s.delivered = chases.filter((r) => r.outcome === 'sent' || r.outcome === 'delivered').length;\n  const head = s.decisions\n    ? `${plural(s.decisions, 'decision')}: ${s.approved} approved, ${s.edited} edited, ${s.held} held.`\n    : '0 decisions this week: nothing approved, edited or held.';\n  s.text = `${head} ${s.delivered} of ${plural(s.chases, 'chase')} delivered.`;\n  return s;\n}\n\n// --- n8n glue ---\nconst firedAt = new Date($('Fridays 17:00').first().json.timestamp ?? Date.now());\nconst rowsOf = (node) => $(node).all().map((i) => i.json).filter((r) => Object.keys(r).length);\nconst decisions = inWeek(rowsOf('Read Decisions log'), firedAt, 'at');\nconst chases = inWeek(rowsOf('Read Chases'), firedAt, 'sent_at');\nconst s = summarise(decisions, chases);\nconst day = firedAt.toISOString().slice(0, 10);\nconst offSchedule = isFridayFivePm(firedAt) ? '' : 'Off-schedule run (manual test). ';\nreturn [{ json: { ...s, csv: toCsv(auditRows(decisions, chases)), fileName: `larkhall-audit-week-to-${day}.csv`, caption: `${offSchedule}Larkhall audit pack, week to ${day}. ${s.text}` } }];\n"
+      },
+      "id": "build",
+      "name": "Build audit pack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "csv",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "={{ $json.fileName }}"
+        }
+      },
+      "id": "file",
+      "name": "CSV file",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "TEST_CHAT_ID",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {
+          "caption": "={{ $('Build audit pack').first().json.caption }}"
+        }
+      },
+      "id": "send",
+      "name": "Send to Fiona (TEST chat)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Larkhall Telegram bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Fridays 17:00": {
+      "main": [
+        [
+          {
+            "node": "Read Decisions log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Decisions log": {
+      "main": [
+        [
+          {
+            "node": "Read Chases",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Chases": {
+      "main": [
+        [
+          {
+            "node": "Build audit pack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build audit pack": {
+      "main": [
+        [
+          {
+            "node": "CSV file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CSV file": {
+      "main": [
+        [
+          {
+            "node": "Send to Fiona (TEST chat)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/London"
+  },
+  "pinData": {},
+  "active": false
+}
