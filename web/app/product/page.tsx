@@ -6,6 +6,8 @@ import hughesJson from "../../public/data/hughes.json";
 import CaseFlow from "../../components/landing/CaseFlow";
 import Catches, { type Catch } from "../../components/landing/Catches";
 import SourceProof from "../../components/landing/SourceProof";
+import Channels from "../../components/landing/Channels";
+import Closing from "../../components/landing/Closing";
 import { replaySteps } from "../../components/landing/replaySteps";
 import "../../components/landing/landing.css";
 
@@ -41,6 +43,8 @@ export default function ProductPage() {
         <CaseFlow ask={ask} files={files} />
         <Catches items={catches(deal)} />
         {sourced && <SourceProof figure={sourced} />}
+        <Channels />
+        <Closing />
       </div>
     </main>
   );
