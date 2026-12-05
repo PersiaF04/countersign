@@ -92,15 +92,15 @@ export default function ExportNote({ deal, decided }: { deal: Deal; decided: Dec
   const item = "block w-full rounded-[8px] px-3 py-2 text-left text-[13px] text-ink hover:bg-ground focus-visible:bg-ground";
 
   return (
-    <div ref={box} className="relative flex items-center gap-2">
+    <div ref={box} onBlur={(e) => { if (!box.current?.contains(e.relatedTarget as Node)) setOpen(false); }} className="relative flex items-center gap-2">
       <span role="status" aria-live="polite" className={`text-xs ${status === "failed" ? "text-alert" : "text-muted"}`}>
         {status === "copied" ? "Copied" : status === "failed" ? "Copy failed: use Download .md" : ""}
       </span>
-      <button ref={trigger} type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Note actions" className="btn-ghost px-2.5!">…</button>
+      <button ref={trigger} type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="note-actions" aria-label="Note actions" className="btn-ghost px-2.5!">…</button>
       {open && (
-        <div role="menu" aria-label="Note actions" className="on-dark absolute left-0 md:left-auto md:right-0 top-full z-40 mt-1 w-40 rounded-[12px] border border-line p-1 shadow-xl">
-          <button type="button" role="menuitem" autoFocus onClick={() => run(async () => setStatus((await copy(composeNote(deal, decided))) ? "copied" : "failed"))} className={item}>Copy note</button>
-          <button type="button" role="menuitem" onClick={() => run(download)} className={item}>Download .md</button>
+        <div id="note-actions" className="on-dark absolute left-0 md:left-auto md:right-0 top-full z-40 mt-1 w-40 rounded-[12px] border border-line p-1 shadow-xl">
+          <button type="button" autoFocus onClick={() => run(async () => setStatus((await copy(composeNote(deal, decided))) ? "copied" : "failed"))} className={item}>Copy note</button>
+          <button type="button" onClick={() => run(download)} className={item}>Download .md</button>
         </div>
       )}
     </div>

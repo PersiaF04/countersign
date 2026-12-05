@@ -31,7 +31,7 @@ it("reports copy failure honestly when no clipboard path works", async () => {
   document.execCommand = () => false;
   render(<ExportNote deal={deal()} decided={[]} />);
   fireEvent.click(screen.getByRole("button", { name: "Note actions" }));
-  await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Copy note" })));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Copy note" })));
   expect(screen.getByRole("status").textContent).toBe("Copy failed: use Download .md");
 });
 
@@ -40,7 +40,7 @@ it("says copied once the clipboard accepts the note", async () => {
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   render(<ExportNote deal={deal()} decided={[]} />);
   fireEvent.click(screen.getByRole("button", { name: "Note actions" }));
-  await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Copy note" })));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Copy note" })));
   expect(writeText.mock.calls[0][0]).toContain("VERDICT");
   expect(screen.getByRole("status").textContent).toBe("Copied");
 });
