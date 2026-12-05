@@ -4,10 +4,11 @@ import TelegramCard from "../../components/channels/TelegramCard";
 import PhoneMock from "../../components/channels/PhoneMock";
 import { buildDealReply } from "../../components/channels/telegramReply";
 import deal from "../../public/data/deal.json";
+import { FIRM } from "../../lib/firm";
 
 export const metadata: Metadata = {
   title: "Channels · Countersign",
-  description: "How Maya reaches Fiona's agent: Telegram, voice notes, WhatsApp and the n8n workflows behind them",
+  description: "How clients reach the review agent: Telegram, voice notes, WhatsApp and the n8n workflows behind them",
 };
 
 export default function ChannelsPage() {
@@ -15,13 +16,12 @@ export default function ChannelsPage() {
     <Workspace>
       <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-4">
         <div className="flex flex-wrap gap-1">
-          <span className="pill">Keane &amp; Keith</span>
-          <span className="pill">Larkhall</span>
+          <span className="pill">{FIRM}</span>
         </div>
-        <h1 className="display-title text-[26px] sm:text-[32px]">How Maya reaches the agent</h1>
+        <h1 className="display-title text-[26px] sm:text-[32px]">How clients reach the agent</h1>
         <p className="text-sm text-muted">
-          Maya asks from her phone. Every answer comes from the same checked figures Fiona sees here, and
-          Fiona confirms before anything goes to Steamline.
+          Clients ask from their phone. Every answer comes from the same checked figures the reviewer sees here, and
+          the reviewer confirms before anything is sent.
         </p>
         <TelegramCard>
           <PhoneMock ask="Can I take it?" reply={buildDealReply(deal)} />

@@ -6,6 +6,7 @@ import type { Figure, Source } from "../lib/deal";
 import { record } from "../lib/notifications";
 import { CardSkeleton } from "./States";
 import { queueWithUndo, showToast } from "../lib/toast";
+import { REVIEWER } from "../lib/firm";
 
 // Shape from engine/CONTRACT.md (receipts.json).
 type Status = "ready" | "missing" | "explained" | "approved";
@@ -30,7 +31,7 @@ async function approve(id: string): Promise<Saved> {
     const r = await fetch("/api/decisions", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ item: `receipt:${id}`, action: "approve", by: "Fiona", at: new Date().toISOString() }),
+      body: JSON.stringify({ item: `receipt:${id}`, action: "approve", by: REVIEWER, at: new Date().toISOString() }),
     });
     const j = await r.json();
     if (j.persisted) return { ok: true, text: `Saved via ${j.via}` };
