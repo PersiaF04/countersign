@@ -75,7 +75,8 @@ export async function POST(req: Request) {
     }
     const answer = answerFor(scenario);
     if (!key) return Response.json({ voice: false, transcript, scenario, answer });
-    return Response.json({ voice: true, transcript, scenario, answer, audio: await speak(answer, key) });
+    const audio = await speak(answer, key).catch((e: Error) => { console.error("tts", e.message); return null; });
+    return Response.json({ voice: audio !== null, transcript, scenario, answer, audio, ...(audio ? {} : { error: "Spoken answer unavailable (ElevenLabs refused text-to-speech); showing text." }) });
   } catch (e) {
     return Response.json({ error: (e as Error).message, transcript }, { status: 502 });
   }
