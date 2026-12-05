@@ -27,7 +27,10 @@ export async function POST(req: Request) {
     if (!res.ok) return NextResponse.json({ persisted: false, error: `webhook ${res.status}`, decision });
     const stored = await res.json().catch(() => null);
     return NextResponse.json({ persisted: true, via: "n8n", id: stored?.id ?? null, decision });
-  } catch {
-    return NextResponse.json({ persisted: false, mode: "offline", error: "webhook unreachable", decision });
+  } catch (e) {
+    const error = (e as Error).name === "TimeoutError"
+      ? "n8n did not confirm in 8s: the decision may still have been saved, check n8n before retrying"
+      : "webhook unreachable: decision not saved in n8n";
+    return NextResponse.json({ persisted: false, mode: "offline", error, decision });
   }
 }
