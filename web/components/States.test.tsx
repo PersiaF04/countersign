@@ -11,10 +11,12 @@ it("page skeleton is a labelled status with decorative blocks only", () => {
   expect(document.querySelectorAll(".skeleton").length).toBeGreaterThan(0);
 });
 
-it("load error is an alert with its title, detail and a retry", () => {
+it("load error is an alert with an h1, detail, retry and link back to the queue", () => {
   const retry = vi.fn();
   render(<LoadError title="Couldn't load the deal check" detail="Could not load deal.json (404)" retry={retry} />);
+  expect(screen.getByRole("heading", { level: 1, name: "Couldn't load the deal check" })).toBeTruthy();
   expect(screen.getByRole("alert").textContent).toContain("Could not load deal.json (404)");
+  expect(screen.getByRole("link", { name: "Back to queue" }).getAttribute("href")).toBe("/desk");
   screen.getByRole("button", { name: "Retry" }).click();
   expect(retry).toHaveBeenCalled();
 });

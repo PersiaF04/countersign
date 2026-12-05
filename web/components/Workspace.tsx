@@ -4,7 +4,7 @@
 // a black shell with a sticky sidebar and a grey working panel that holds the review screen.
 // Below lg the sidebar becomes a top bar with a drawer menu.
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { FIRM, REVIEWER } from "../lib/firm";
 
@@ -21,25 +21,31 @@ const ITEMS: Item[] = [
 ];
 
 const Brand = () => (
-  <div className="flex items-center gap-2">
+  <a href="/desk" className="flex min-h-11 items-center gap-2 text-shell-ink">
     <svg width="16" height="13" viewBox="0 0 16 13" fill="none" aria-hidden="true">
       <path d="M1 12L5.5 1.5L8.5 7.5L11.5 2.5L15 12" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
     <span className="font-display text-caption font-bold tracking-[1.2px]">Countersign</span>
-    <span className="font-mono text-caption text-shell-muted">review desk</span>
-  </div>
+    <span className="text-caption text-shell-muted">review desk</span>
+  </a>
 );
+
+function isActive(href: string, path: string | null) {
+  if (!path) return false;
+  if (href === "/desk") return path === "/desk" || path.startsWith("/desk/") || path === "/cases" || path.startsWith("/cases/");
+  return path === href || path.startsWith(`${href}/`);
+}
 
 function Nav({ onPick }: { onPick?: () => void }) {
   const path = usePathname();
   return (
     <ul className="flex flex-col gap-1">
       {ITEMS.map((it) => {
-        const active = it.href === "/desk" ? path === "/desk" : path?.startsWith(it.href);
+        const active = isActive(it.href, path);
         return (
           <li key={it.href}>
             <a href={it.href} onClick={onPick} aria-current={active ? "page" : undefined}
-              className={`flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-body font-medium transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink ${active ? "bg-shell-surface text-shell-ink" : "text-shell-muted"}`}>
+              className={`flex min-h-11 w-full items-center gap-3 rounded-[6px] px-3 py-2 text-body font-medium transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink ${active ? "bg-shell-surface text-shell-ink" : "text-shell-muted"}`}>
               {it.icon}
               {it.label}
             </a>
@@ -51,35 +57,43 @@ function Nav({ onPick }: { onPick?: () => void }) {
 }
 
 const Footer = () => (
-  <div className="flex flex-col gap-2 border-t border-shell-rule pt-4">
+  <div className="border-t border-shell-rule pt-4">
     <div className="rounded-[5px] bg-shell-surface px-3 py-2">
       <div className="text-caption font-medium text-shell-ink">{REVIEWER}</div>
       <div className="mt-1 text-caption text-shell-muted">{FIRM}</div>
-    </div>
-    <div className="flex items-center gap-2 px-2 font-mono text-caption text-shell-muted">
-      <span className="h-1.5 w-1.5 rounded-full bg-green" />
-      n8n · decision log + bank-change hold
     </div>
   </div>
 );
 
 export default function Workspace({ children }: { children: React.ReactNode }) {
   const [menu, setMenu] = useState(false);
+  const menuBtn = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMenu(false);
+      menuBtn.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menu]);
+
   return (
     <div className="min-h-screen bg-shell lg:p-3">
       <div className="mx-auto max-w-[1520px] lg:grid lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-3">
         {/* Phone and tablet: top bar with a drawer menu. */}
         <header className="sticky top-0 z-20 border-b border-shell-rule bg-shell text-shell-ink lg:hidden">
-          <div className="flex items-center justify-between px-4 py-3">
+          <div className="flex items-center justify-between gap-2 px-4 py-2">
             <Brand />
-            <div className="flex items-center gap-2">
-            <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="ws-menu"
-              className="rounded-[5px] border border-shell-rule px-3 py-2 text-caption font-medium">
+            <button ref={menuBtn} type="button" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="ws-menu"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[5px] border border-shell-rule px-4 text-body font-medium">
               {menu ? "Close" : "Menu"}
-            </button></div>
+            </button>
           </div>
           {menu && (
-            <nav id="ws-menu" aria-label="Workspace navigation" className="flex flex-col gap-4 px-3 pb-4">
+            <nav id="ws-menu" aria-label="Workspace navigation" className="flex flex-col gap-4 border-t border-shell-rule px-3 py-3">
               <Nav onPick={() => setMenu(false)} />
               <Footer />
             </nav>
@@ -89,7 +103,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
         {/* Desktop: sticky sidebar. */}
         <aside aria-label="Workspace navigation"
           className="sticky top-3 hidden h-[calc(100vh-24px)] flex-col rounded-[10px] border border-shell-rule bg-[#0a0c0f] px-3 py-4 text-shell-ink lg:flex">
-          <div className="mb-4 flex items-center justify-between border-b border-shell-rule px-2 pb-4"><Brand /></div>
+          <div className="mb-4 flex items-center justify-between border-b border-shell-rule px-2 pb-3"><Brand /></div>
           <Nav />
           <div className="mt-auto"><Footer /></div>
         </aside>
