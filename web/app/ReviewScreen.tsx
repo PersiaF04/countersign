@@ -9,6 +9,7 @@ import AgentRun from "../components/AgentRun";
 import ChatTrigger from "../components/ChatTrigger";
 import MobileMore from "../components/MobileMore";
 import CommandPalette from "../components/CommandPalette";
+import ScenarioGrid from "../components/ScenarioGrid";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
 
@@ -300,6 +301,7 @@ export default function ReviewScreen() {
               <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dashed border-[#777]" />Current books</span>
               <span className="flex items-center gap-2"><span className="h-3 w-6 shrink-0 bg-alert/15" /><span>Usual mid-month dip (<span className="num">{deal.figures.find((f) => f.id === "bank.mid_month_dip")?.display}</span>): below its top, overdrawn mid-month</span></span>
             </div>
+            <ScenarioGrid scenarios={scen} current={{ payment_days: days, roast_loss: curLoss }} onPick={(k) => { setDays(k.payment_days); setRoast(k.roast_loss); }} />
           </Section>
 
           <Section title="Key figures" code="B3">
