@@ -24,7 +24,7 @@ export default function ScenarioGrid({ scenarios, current, onPick }: { scenarios
 
   return (
     <div className="mt-4" data-testid="scenario-grid">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 font-mono text-[10px] uppercase text-[#777]">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 font-mono text-[10px] uppercase text-muted">
         <span>Lowest balance by scenario · precomputed by the engine</span>
         {onPick && <span className="normal-case">Highlight follows the D1 what-if</span>}
       </div>
