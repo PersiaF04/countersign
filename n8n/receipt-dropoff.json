@@ -14,34 +14,24 @@
       "parameters": {
         "width": 760,
         "height": 220,
-        "content": "## Receipt drop-off (inactive)\nClient sends a receipt photo/PDF to the bot; a narrow model read pulls {amount_pence, date}; code matches it to a missing receipt (exact pence AND date within 3 days); Fiona approves on Telegram before it is logged 'received'. No match or ambiguous: ask Fiona, never auto-file. MOCKED / NOT WIRED: media download is a placeholder; the model read posts to MODEL_READ_URL and needs a key; receipts come from PLACEHOLDER_BASE_URL (synthetic fallback list otherwise); the Chases table is a placeholder datastore. Test chats only (TEST_CHAT_ID). Imported inactive."
+        "content": "## Receipt drop-off (inactive)\nSub-workflow: the Telegram agent's router sends photo/document messages here. A narrow checked read (/api/receipt-read) pulls {amount_pence, date}; code matches it to a missing receipt (exact pence AND date within 3 days); Fiona approves on Telegram before it is logged 'received'. No match or ambiguous: ask Fiona, never auto-file. NOT WIRED YET: receipts come from PLACEHOLDER_BASE_URL (synthetic fallback list otherwise); the Chases table is a placeholder datastore. Test chats only (TEST_CHAT_ID). Imported inactive."
       }
     },
     {
       "id": "rd1",
-      "name": "Receipt in (photo/document)",
-      "type": "n8n-nodes-base.telegramTrigger",
-      "typeVersion": 1.2,
+      "name": "Receipt in (from router)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
       "position": [
         0,
         0
       ],
       "webhookId": "larkhall-receipt-dropoff",
-      "credentials": {
-        "telegramApi": {
-          "name": "Larkhall Telegram bot"
-        }
-      },
-      "parameters": {
-        "updates": [
-          "message"
-        ],
-        "additionalFields": {}
-      }
+      "parameters": {}
     },
     {
       "id": "rd2",
-      "name": "Download receipt (placeholder)",
+      "name": "Download receipt",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
@@ -55,7 +45,7 @@
       },
       "parameters": {
         "resource": "file",
-        "fileId": "={{ ($json.message.document || {}).file_id || (($json.message.photo || []).slice(-1)[0] || {}).file_id }}",
+        "fileId": "={{ .fileId || (.message.document || {}).file_id || ((.message.photo || []).slice(-1)[0] || {}).file_id }}",
         "download": true,
         "additionalFields": {}
       }
@@ -86,7 +76,7 @@
     },
     {
       "id": "rd3",
-      "name": "Model read (narrow, checked — needs key)",
+      "name": "Model read (narrow, checked)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -96,7 +86,7 @@
       "onError": "continueRegularOutput",
       "parameters": {
         "method": "POST",
-        "url": "https://MODEL_READ_URL/read-receipt",
+        "url": "https://larkhall-deal-check.vercel.app/api/receipt-read",
         "sendBody": true,
         "contentType": "multipart-form-data",
         "bodyParameters": {
@@ -295,22 +285,11 @@
     }
   ],
   "connections": {
-    "Receipt in (photo/document)": {
+    "Download receipt": {
       "main": [
         [
           {
-            "node": "Download receipt (placeholder)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Download receipt (placeholder)": {
-      "main": [
-        [
-          {
-            "node": "Model read (narrow, checked — needs key)",
+            "node": "Model read (narrow, checked)",
             "type": "main",
             "index": 0
           },
@@ -322,7 +301,7 @@
         ]
       ]
     },
-    "Model read (narrow, checked — needs key)": {
+    "Model read (narrow, checked)": {
       "main": [
         [
           {
@@ -394,6 +373,17 @@
           }
         ],
         []
+      ]
+    },
+    "Receipt in (from router)": {
+      "main": [
+        [
+          {
+            "node": "Download receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
