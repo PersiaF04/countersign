@@ -49,7 +49,7 @@ async function speak(text: string, key: string): Promise<string> {
     headers: { "xi-api-key": key, "content-type": "application/json", accept: "audio/mpeg" },
     body: JSON.stringify({ text, model_id: "eleven_multilingual_v2" }),
   });
-  if (!res.ok) throw new Error(`text-to-speech ${res.status}`);
+  if (!res.ok) throw new Error(`text-to-speech ${res.status}: ${(await res.text()).slice(0, 300)}`);
   return Buffer.from(await res.arrayBuffer()).toString("base64");
 }
 
@@ -75,8 +75,9 @@ export async function POST(req: Request) {
     }
     const answer = answerFor(scenario);
     if (!key) return Response.json({ voice: false, transcript, scenario, answer });
-    const audio = await speak(answer, key).catch((e: Error) => { console.error("tts", e.message); return null; });
-    return Response.json({ voice: audio !== null, transcript, scenario, answer, audio, ...(audio ? {} : { error: "Spoken answer unavailable (ElevenLabs refused text-to-speech); showing text." }) });
+    let ttsError = "";
+    const audio = await speak(answer, key).catch((e: Error) => { ttsError = e.message; console.error("tts", e.message); return null; });
+    return Response.json({ voice: audio !== null, transcript, scenario, answer, audio, ...(audio ? {} : { error: "Spoken answer unavailable (ElevenLabs refused text-to-speech); showing text.", detail: ttsError }) });
   } catch (e) {
     return Response.json({ error: (e as Error).message, transcript }, { status: 502 });
   }
