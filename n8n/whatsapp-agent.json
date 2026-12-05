@@ -6,18 +6,29 @@
       "name": "WhatsApp in (Twilio)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "larkhall-whatsapp",
-      "parameters": { "httpMethod": "POST", "path": "larkhall-whatsapp", "responseMode": "responseNode", "options": {} }
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "larkhall-whatsapp",
+        "responseMode": "responseNode",
+        "options": {}
+      }
     },
     {
       "id": "wa-route",
       "name": "Read message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [240, 0],
+      "position": [
+        240,
+        0
+      ],
       "parameters": {
-        "jsCode": "const b = $input.first().json.body || {};\nconst text = String(b.Body || '').trim();\nconst from = String(b.From || '');\nconst allowed = (() => { try { return String($env.WHATSAPP_ALLOWED || ''); } catch (e) { return ''; } })().split(',').map(s => s.trim()).filter(Boolean);\nconst ok = allowed.length === 0 || allowed.some(n => from.includes(n));\nconst asksDeal = /take it|steamline|deal|can i/i.test(text) && !/[0-9]+ *(days|%)|month/i.test(text);\nreturn [{ json: { text, from, ok, asksDeal } }];"
+        "jsCode": "const b = $input.first().json.body || {};\nconst text = String(b.Body || '').trim();\nconst from = String(b.From || '');\nconst toNumber = String(b.To || '').replace('whatsapp:', '');\nconst allowed = (() => { try { return String($env.WHATSAPP_ALLOWED || ''); } catch (e) { return ''; } })().split(',').map(s => s.trim()).filter(Boolean);\nconst ok = allowed.length === 0 || allowed.some(n => from.includes(n));\nconst asksDeal = /take it|steamline|deal|can i/i.test(text) && !/[0-9]+ *(days|%)|month/i.test(text);\nreturn [{ json: { text, from, toNumber, ok, asksDeal } }];"
       }
     },
     {
@@ -25,15 +36,25 @@
       "name": "Get checked deal",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, -120],
-      "parameters": { "method": "GET", "url": "https://larkhall-deal-check.vercel.app/data/deal.json", "options": {} }
+      "position": [
+        480,
+        -120
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://larkhall-deal-check.vercel.app/data/deal.json",
+        "options": {}
+      }
     },
     {
       "id": "wa-whatif",
       "name": "Ask the what-if engine",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 120],
+      "position": [
+        480,
+        120
+      ],
       "parameters": {
         "method": "POST",
         "url": "https://larkhall-deal-check.vercel.app/api/voice",
@@ -48,9 +69,12 @@
       "name": "Build reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [720, 0],
+      "position": [
+        720,
+        0
+      ],
       "parameters": {
-        "jsCode": "const m = $('Read message').first().json;\nlet msg;\nif (!m.ok) msg = 'This number is not set up for Larkhall. Ask Fiona at Keane & Keith.';\nelse if (m.asksDeal) {\n  const d = $input.first().json;\n  const a = (d.alerts || [])[0];\n  msg = 'Fiona agent (draft, Fiona reviews before anything is final): ' + d.verdict.headline + '.';\n  if (a) msg += ' Also: ' + a.title + ' ' + (a.amount ? a.amount.display + ' ' : '') + 'is on hold. ' + (a.action || '');\n  if (d.question_for_maya) msg += ' One question: ' + d.question_for_maya.text;\n} else {\n  const v = $input.first().json;\n  msg = v.answer ? v.answer + ' (Fiona will confirm before you reply to Steamline.)' : 'I will check with Fiona and come back to you.';\n}\nconst esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\nreturn [{ json: { twiml: '<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Message>' + esc(msg) + '</Message></Response>' } }];"
+        "jsCode": "const m = $('Read message').first().json;\nlet msg;\nif (!m.ok) msg = 'This number is not set up for Larkhall. Ask Fiona at Keane & Keith.';\nelse if (m.asksDeal) {\n  const d = $input.first().json;\n  const a = (d.alerts || [])[0];\n  msg = 'Fiona agent (draft, Fiona reviews before anything is final): ' + d.verdict.headline + '.';\n  if (a) msg += ' Also: ' + a.title + ' ' + (a.amount ? a.amount.display + ' ' : '') + 'is on hold. ' + (a.action || '');\n  if (d.question_for_maya) msg += ' One question: ' + d.question_for_maya.text;\n} else {\n  const v = $input.first().json;\n  msg = v.answer ? v.answer + ' (Fiona will confirm before you reply to Steamline.)' : 'I will check with Fiona and come back to you.';\n}\nconst esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\nconst text = msg;\nreturn [{ json: { text, to: m.from, twiml: '<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Message>' + esc(msg) + '</Message></Response>' } }];"
       }
     },
     {
@@ -58,11 +82,23 @@
       "name": "Reply on WhatsApp",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [960, 0],
+      "position": [
+        960,
+        0
+      ],
       "parameters": {
         "respondWith": "text",
-        "responseBody": "={{ $json.twiml }}",
-        "options": { "responseHeaders": { "entries": [{ "name": "Content-Type", "value": "text/xml" }] } }
+        "responseBody": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response></Response>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/xml"
+              }
+            ]
+          }
+        }
       }
     },
     {
@@ -70,24 +106,134 @@
       "name": "Deal question?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [360, 0],
+      "position": [
+        360,
+        0
+      ],
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "typeValidation": "loose" },
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
           "combinator": "and",
-          "conditions": [{ "id": "c1", "leftValue": "={{ $json.asksDeal }}", "rightValue": true, "operator": { "type": "boolean", "operation": "true", "singleValue": true } }]
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.asksDeal }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
         },
+        "options": {}
+      }
+    },
+    {
+      "id": "wa-send",
+      "name": "Send on WhatsApp (Twilio)",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "resource": "sms",
+        "operation": "send",
+        "from": "={{ $('Read message').first().json.toNumber || '+447460041934' }}",
+        "to": "={{ String($json.to || '').replace('whatsapp:', '') }}",
+        "toWhatsapp": true,
+        "message": "={{ $json.text }}",
         "options": {}
       }
     }
   ],
   "connections": {
-    "WhatsApp in (Twilio)": { "main": [[{ "node": "Read message", "type": "main", "index": 0 }]] },
-    "Read message": { "main": [[{ "node": "Deal question?", "type": "main", "index": 0 }]] },
-    "Deal question?": { "main": [[{ "node": "Get checked deal", "type": "main", "index": 0 }], [{ "node": "Ask the what-if engine", "type": "main", "index": 0 }]] },
-    "Get checked deal": { "main": [[{ "node": "Build reply", "type": "main", "index": 0 }]] },
-    "Ask the what-if engine": { "main": [[{ "node": "Build reply", "type": "main", "index": 0 }]] },
-    "Build reply": { "main": [[{ "node": "Reply on WhatsApp", "type": "main", "index": 0 }]] }
+    "WhatsApp in (Twilio)": {
+      "main": [
+        [
+          {
+            "node": "Read message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read message": {
+      "main": [
+        [
+          {
+            "node": "Deal question?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal question?": {
+      "main": [
+        [
+          {
+            "node": "Get checked deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask the what-if engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get checked deal": {
+      "main": [
+        [
+          {
+            "node": "Build reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the what-if engine": {
+      "main": [
+        [
+          {
+            "node": "Build reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build reply": {
+      "main": [
+        [
+          {
+            "node": "Reply on WhatsApp",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send on WhatsApp (Twilio)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
-  "settings": { "executionOrder": "v1" }
+  "settings": {
+    "executionOrder": "v1"
+  }
 }
