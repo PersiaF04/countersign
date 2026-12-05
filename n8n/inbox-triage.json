@@ -1,6 +1,6 @@
 {
   "name": "Countersign inbox triage",
-  "description": "Supplier inbox triage. Rules first (bank-detail phrases, sort code/IBAN, invoice/statement words and attachment names); only rules-\"other\" mail goes to the model, whose answer is clamped to bank-details-change | invoice | statement | other. MOCKED / NOT WIRED: the larkhall-bank-change URL is a placeholder host (YOUR_N8N_HOST), the model call needs an \"Anthropic API\" credential added by hand, and queue notes go only to the test Telegram chat TEST_CHAT_ID. No mail provider is connected: messages arrive by POST to the countersign-inbox webhook with synthetic data. Imported inactive.",
+  "description": "Supplier inbox triage. Rules first (bank-detail phrases, sort code/IBAN, invoice/statement words and attachment names); only rules-\"other\" mail goes to the model, whose answer is clamped to bank-details-change | invoice | statement | other. MOCKED / NOT WIRED: the larkhall-bank-change URL is a placeholder host (YOUR_N8N_HOST), the model call needs an \"Anthropic API\" credential and the webhook a \"Countersign inbox header\" header-auth credential, both added by hand, and queue notes go only to the test Telegram chat TEST_CHAT_ID. No mail provider is connected: messages arrive by POST to the countersign-inbox webhook with synthetic data. Imported inactive.",
   "active": false,
   "settings": {
     "executionOrder": "v1"
@@ -19,7 +19,7 @@
       "parameters": {
         "width": 520,
         "height": 220,
-        "content": "## Inbox triage\nSupplier inbox triage. Rules first (bank-detail phrases, sort code/IBAN, invoice/statement words and attachment names); only rules-\"other\" mail goes to the model, whose answer is clamped to bank-details-change | invoice | statement | other. MOCKED / NOT WIRED: the larkhall-bank-change URL is a placeholder host (YOUR_N8N_HOST), the model call needs an \"Anthropic API\" credential added by hand, and queue notes go only to the test Telegram chat TEST_CHAT_ID. No mail provider is connected: messages arrive by POST to the countersign-inbox webhook with synthetic data. Imported inactive."
+        "content": "## Inbox triage\nSupplier inbox triage. Rules first (bank-detail phrases, sort code/IBAN, invoice/statement words and attachment names); only rules-\"other\" mail goes to the model, whose answer is clamped to bank-details-change | invoice | statement | other. MOCKED / NOT WIRED: the larkhall-bank-change URL is a placeholder host (YOUR_N8N_HOST), the model call needs an \"Anthropic API\" credential and the webhook a \"Countersign inbox header\" header-auth credential, both added by hand, and queue notes go only to the test Telegram chat TEST_CHAT_ID. No mail provider is connected: messages arrive by POST to the countersign-inbox webhook with synthetic data. Imported inactive."
       }
     },
     {
@@ -32,9 +32,15 @@
         0
       ],
       "webhookId": "countersign-inbox",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Countersign inbox header"
+        }
+      },
       "parameters": {
         "httpMethod": "POST",
         "path": "countersign-inbox",
+        "authentication": "headerAuth",
         "responseMode": "responseNode",
         "options": {}
       }
