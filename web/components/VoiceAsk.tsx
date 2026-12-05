@@ -63,9 +63,9 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
           className={`rounded-md border px-3 py-1 ${rec ? "border-alert bg-alert text-paper" : "border-green bg-green text-paper"}`}>
           {rec ? "Listening… release to ask" : "Hold to talk"}
         </button>
-        <form className="flex flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }); }}>
+        <form className="flex min-w-0 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }); }}>
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="What if Steamline pays in 30 days at 18%?"
-            className="flex-1 rounded-md border border-line px-2 py-1" />
+            className="min-w-0 flex-1 rounded-md border border-line px-2 py-1" />
           <button disabled={busy} className="rounded-md border border-line px-3 py-1">Ask</button>
         </form>
       </div>
@@ -79,7 +79,7 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
           <p className="num text-muted">
             Scenario: {s.payment_days} days · {Math.round(s.roast_loss * 100)}% roast loss · lowest {gbp(s.low_pence)} on {s.low_date} · extra cash {gbp(s.extra_cash_pence)}
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button onClick={() => onConfirm(s)} className="rounded-md border border-green bg-green px-3 py-1 text-paper">Confirm: use this for the reply</button>
             <button onClick={() => { setReply(null); setText(""); }} className="rounded-md border border-line px-3 py-1">Try again</button>
           </div>
