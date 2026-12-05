@@ -4,8 +4,9 @@
 import type { Alert, Figure, Source } from "./deal";
 import deal from "../public/data/deal.json";
 import hughes from "../public/data/hughes.json";
+import carter from "../public/data/carter.json";
 
-export type CaseKind = "deal-check" | "cis-check";
+export type CaseKind = "deal-check" | "cis-check" | "tax-check";
 export type CaseStatus = "needs-review" | "on-hold" | "decided";
 
 export interface Client { id: string; name: string; contact: string }
@@ -67,6 +68,11 @@ export function fromCis(r: Raw): Case {
   return { ...c, modules: { cis: true } };
 }
 
-export const CASES: Case[] = [fromDeal(deal as Raw), fromCis(hughes as Raw)];
+export const CASES: Case[] = [fromDeal(deal as Raw), fromCis(hughes as Raw), fromTax(carter as Raw)];
 export const caseById = (id: string) => CASES.find((c) => c.id === id);
 export const casesFor = (clientId: string) => CASES.filter((c) => c.client.id === clientId);
+
+// Landlord tax set-aside (Carter): the standard case layout, no extra panels.
+export function fromTax(r: Raw): Case {
+  return base(r, { id: r.client, name: r.name, contact: r.contact }, "tax-check", r.trigger?.chat_line ?? "Tax set-aside");
+}
