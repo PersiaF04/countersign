@@ -42,3 +42,23 @@ it("deal case: review order, evidence collapsed, names from the case", async () 
   expect((document.getElementById("evidence") as HTMLDetailsElement).open).toBe(false);
   expect(screen.getAllByRole("button", { name: `Approve and save: deal check for ${deal.client.name}` })).toHaveLength(2);
 });
+
+it("two alerts share one STOP header, each keeps its own content, one sec-A0 anchor", async () => {
+  const jl = caseById("jordan-lee-tax-bill-check")!;
+  await act(async () => { render(<CaseView c={jl} />); });
+  expect(jl.alerts.length).toBeGreaterThan(1);
+  expect(screen.getAllByText(/^Stop:/)).toHaveLength(1);
+  const alerts = screen.getAllByRole("alert");
+  expect(alerts).toHaveLength(jl.alerts.length);
+  jl.alerts.forEach((a, i) => expect(within(alerts[i]).getByRole("heading", { name: a.title })).toBeTruthy());
+  expect(document.querySelectorAll("#sec-A0")).toHaveLength(1);
+});
+
+it("unrecognised modules render as nothing", async () => {
+  const h2s = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+  await act(async () => { render(<CaseView c={hughes} />); });
+  const plain = h2s();
+  cleanup();
+  await act(async () => { render(<CaseView c={{ ...hughes, modules: { ...hughes.modules, ledger: true } as typeof hughes.modules }} />); });
+  expect(h2s()).toEqual(plain);
+});
