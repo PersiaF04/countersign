@@ -1,0 +1,258 @@
+{
+ "client": "marram-moth",
+ "name": "Marram & Moth",
+ "contact": "Ellie Marsh",
+ "fixture": false,
+ "trigger": {
+  "chat_line": "Is Etsy worth it, or should I only sell on my own shop?",
+  "when": "2026-11-12T11:04:00",
+  "source": {
+   "file": "this-week/marram-moth/whatsapp/WhatsApp Chat with Ellie Marsh/WhatsApp Chat with Ellie Marsh.txt",
+   "line": 35,
+   "excerpt": "12/11/2026, 11:04 - Ellie Marsh: Quick question when you have a moment (sorry for the essay) - Is Etsy worth it, or should I only sell on my own shop? Feels like Etsy takes a huge chunk once you add Offsite Ads and everything, though it does bring orders in."
+  }
+ },
+ "alerts": [],
+ "verdict": {
+  "answer": "yes_only_if",
+  "headline": "Keep Etsy: it takes £14.16 of every £100 against £2.69 on Shopify, but it brought in £18,343 of sales",
+  "conditions": [
+   "Etsy cost £2,104.40 more than the same sales would on Shopify. That is only a saving if those buyers would have found and used the Shopify shop instead.",
+   "Ellie kept £15,744.88 from Etsy after its fees in September to November.",
+   "Judge the £3-a-day Etsy Ads trial (£54.00 from 13 Nov) on December's Etsy sales before keeping it."
+  ],
+  "figures": [
+   "etsy.per_100",
+   "shopify.per_100",
+   "etsy.extra_cost"
+  ]
+ },
+ "figures": [
+  {
+   "id": "etsy.per_100",
+   "label": "Etsy's cut of every £100 customers paid",
+   "pence": 1416,
+   "display": "£14.16",
+   "sources": [
+    {
+     "file": "clients/marram-moth/etsy/etsy_statement_2026_9.csv",
+     "row": 2,
+     "excerpt": "119 sales in 2026-09, rows 2 to 501"
+    },
+    {
+     "file": "clients/marram-moth/etsy/Etsy_VAT_Invoice_2026-09.pdf",
+     "page": 1,
+     "excerpt": "Total Net Seller Fees £645.70"
+    },
+    {
+     "file": "clients/marram-moth/etsy/etsy_statement_2026_10.csv",
+     "row": 2,
+     "excerpt": "159 sales in 2026-10, rows 2 to 671"
+    },
+    {
+     "file": "clients/marram-moth/etsy/Etsy_VAT_Invoice_2026-10.pdf",
+     "page": 1,
+     "excerpt": "Total Net Seller Fees £844.45"
+    },
+    {
+     "file": "clients/marram-moth/etsy/etsy_statement_2026_11.csv",
+     "row": 2,
+     "excerpt": "183 sales in 2026-11, rows 2 to 792"
+    },
+    {
+     "file": "clients/marram-moth/etsy/Etsy_VAT_Invoice_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Total Net Seller Fees £1,107.57"
+    }
+   ],
+   "how": "Etsy fees £2,597.72 ÷ Etsy sales after refunds £18,342.60 × £100. Processing, transaction, listing, regulatory, Offsite Ads and Etsy Ads, net of refund credits; the £12.40 July fee refunded on 14 Sep is left out"
+  },
+  {
+   "id": "shopify.per_100",
+   "label": "Shopify's cut of every £100 customers paid",
+   "pence": 269,
+   "display": "£2.69",
+   "sources": [
+    {
+     "file": "clients/marram-moth/shopify/payment_transactions_export_1.csv",
+     "row": 2,
+     "excerpt": "728 card sales Sep–Nov with Shopify's fee on each row"
+    },
+    {
+     "file": "clients/marram-moth/bills/Shopify_Basic_2026-09.pdf",
+     "page": 1,
+     "excerpt": "Shopify Basic (Monthly) £25.00, 0% reverse charge"
+    },
+    {
+     "file": "clients/marram-moth/bills/Shopify_Basic_2026-10.pdf",
+     "page": 1,
+     "excerpt": "Shopify Basic (Monthly) £25.00, 0% reverse charge"
+    },
+    {
+     "file": "clients/marram-moth/bills/Shopify_Basic_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Shopify Basic (Monthly) £25.00, 0% reverse charge"
+    },
+    {
+     "file": "clients/marram-moth/shopify/payment_transactions_export_1.csv",
+     "row": 385,
+     "excerpt": "2026-10-19 adjustment #MM-1342 -10.00"
+    },
+    {
+     "file": "clients/marram-moth/shopify/payment_transactions_export_1.csv",
+     "row": 386,
+     "excerpt": "2026-10-19 chargeback #MM-1342 -58.00"
+    }
+   ],
+   "how": "Card fees, the £10 chargeback fee and 3 × £25 Shopify Basic = £1,060.39 ÷ Shopify sales after refunds and the £58 chargeback £39,427.20 × £100"
+  },
+  {
+   "id": "etsy.sales_net",
+   "label": "Etsy sales Sep–Nov after refunds",
+   "pence": 1834260,
+   "display": "£18,342.60",
+   "sources": [
+    {
+     "file": "clients/marram-moth/etsy/etsy_statement_2026_9.csv",
+     "row": 2,
+     "excerpt": "119 sales in 2026-09, rows 2 to 501"
+    },
+    {
+     "file": "clients/marram-moth/etsy/etsy_statement_2026_10.csv",
+     "row": 2,
+     "excerpt": "159 sales in 2026-10, rows 2 to 671"
+    },
+    {
+     "file": "clients/marram-moth/etsy/etsy_statement_2026_11.csv",
+     "row": 2,
+     "excerpt": "183 sales in 2026-11, rows 2 to 792"
+    }
+   ],
+   "how": "Sale rows minus Refund rows, three statements"
+  },
+  {
+   "id": "etsy.kept",
+   "label": "What Ellie kept from Etsy after its fees",
+   "pence": 1574488,
+   "display": "£15,744.88",
+   "sources": [
+    {
+     "file": "clients/marram-moth/etsy/etsy_statement_2026_9.csv",
+     "row": 2,
+     "excerpt": "119 sales in 2026-09, rows 2 to 501"
+    },
+    {
+     "file": "clients/marram-moth/etsy/Etsy_VAT_Invoice_2026-09.pdf",
+     "page": 1,
+     "excerpt": "Total Net Seller Fees £645.70"
+    },
+    {
+     "file": "clients/marram-moth/etsy/etsy_statement_2026_10.csv",
+     "row": 2,
+     "excerpt": "159 sales in 2026-10, rows 2 to 671"
+    },
+    {
+     "file": "clients/marram-moth/etsy/Etsy_VAT_Invoice_2026-10.pdf",
+     "page": 1,
+     "excerpt": "Total Net Seller Fees £844.45"
+    },
+    {
+     "file": "clients/marram-moth/etsy/etsy_statement_2026_11.csv",
+     "row": 2,
+     "excerpt": "183 sales in 2026-11, rows 2 to 792"
+    },
+    {
+     "file": "clients/marram-moth/etsy/Etsy_VAT_Invoice_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Total Net Seller Fees £1,107.57"
+    }
+   ],
+   "how": "Etsy sales after refunds minus Etsy fees"
+  },
+  {
+   "id": "etsy.extra_cost",
+   "label": "Etsy fees above what the same sales would cost on Shopify",
+   "pence": 210440,
+   "display": "£2,104.40",
+   "sources": [
+    {
+     "file": "clients/marram-moth/etsy/etsy_statement_2026_9.csv",
+     "row": 2,
+     "excerpt": "119 sales in 2026-09, rows 2 to 501"
+    },
+    {
+     "file": "clients/marram-moth/etsy/Etsy_VAT_Invoice_2026-09.pdf",
+     "page": 1,
+     "excerpt": "Total Net Seller Fees £645.70"
+    },
+    {
+     "file": "clients/marram-moth/etsy/etsy_statement_2026_10.csv",
+     "row": 2,
+     "excerpt": "159 sales in 2026-10, rows 2 to 671"
+    },
+    {
+     "file": "clients/marram-moth/etsy/Etsy_VAT_Invoice_2026-10.pdf",
+     "page": 1,
+     "excerpt": "Total Net Seller Fees £844.45"
+    },
+    {
+     "file": "clients/marram-moth/etsy/etsy_statement_2026_11.csv",
+     "row": 2,
+     "excerpt": "183 sales in 2026-11, rows 2 to 792"
+    },
+    {
+     "file": "clients/marram-moth/etsy/Etsy_VAT_Invoice_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Total Net Seller Fees £1,107.57"
+    },
+    {
+     "file": "clients/marram-moth/shopify/payment_transactions_export_1.csv",
+     "row": 2,
+     "excerpt": "728 card sales Sep–Nov with Shopify's fee on each row"
+    }
+   ],
+   "how": "Etsy fees minus Etsy sales × Shopify's rate (£2.69 per £100)"
+  },
+  {
+   "id": "etsy.offsite_ads",
+   "label": "Offsite Ads fees (12% of each sale they bring)",
+   "pence": 34366,
+   "display": "£343.66",
+   "sources": [
+    {
+     "file": "clients/marram-moth/etsy/Etsy_VAT_Invoice_2026-09.pdf",
+     "page": 1,
+     "excerpt": "Total Net Seller Fees £645.70"
+    },
+    {
+     "file": "clients/marram-moth/etsy/Etsy_VAT_Invoice_2026-10.pdf",
+     "page": 1,
+     "excerpt": "Total Net Seller Fees £844.45"
+    },
+    {
+     "file": "clients/marram-moth/etsy/Etsy_VAT_Invoice_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Total Net Seller Fees £1,107.57"
+    }
+   ],
+   "how": "Offsite Ads rows on the three Etsy statements; matches the invoice lines"
+  }
+ ],
+ "cant_tell": [
+  "Whether Etsy buyers would have bought from the Shopify shop instead: the records don't link customers across channels",
+  "Postage and packaging per channel: Parcelwise and Kraftbox bill one monthly total for both",
+  "Whether prices differ between Etsy and Shopify for the same item",
+  "Whether the Etsy Ads trial brought extra sales (it ran 13 to 30 Nov only)"
+ ],
+ "question_for_ellie": {
+  "text": "Do your Etsy buyers come back to the Shopify shop afterwards, or are most of them new to you each time?",
+  "why": "Etsy's £2,104.40 extra cost is only worth cutting if those sales would move to Shopify."
+ },
+ "excluded": [
+  {
+   "file": "clients/marram-moth/etsy/etsy_statement_2026_9.csv",
+   "row": 212,
+   "excerpt": "14 September, 2026 Credit for duplicate transaction fee (Order #3841290412) £12.40"
+  }
+ ]
+}
