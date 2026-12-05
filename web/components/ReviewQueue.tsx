@@ -56,7 +56,7 @@ export default function ReviewQueue({ cases = CASES }: { cases?: Case[] }) {
                   </div>
                 </dl>
                 <span className={`pill ${tone}`}><span className="sr-only">Status: </span>{label}</span>
-                <a href={`/cases/${c.id}`} className="btn-ghost text-caption!" aria-label={`Open ${c.client.name}: ${c.title || c.ask.text}`}>Open</a>
+                <a href={`/cases/${c.id}`} className="btn-ghost text-caption!" aria-label={`Open ${c.client.name}: ${c.title || c.ask.text}`}>Open <span aria-hidden="true">→</span></a>
               </li>
             );
           })}
