@@ -11,7 +11,7 @@ const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numer
 // Scroll to the first target that is visible (the Z1 sign-off card is hidden below lg).
 const go = (...ids: string[]) => (e: React.MouseEvent) => {
   e.preventDefault();
-  ids.map((id) => document.getElementById(id)).find((el) => el?.offsetParent)?.scrollIntoView({ behavior: "smooth" });
+  ids.map((id) => document.getElementById(id)).find((el) => el?.offsetParent)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 };
 
 // ReviewScreen switches tab on hashchange; re-fire it when "#receipts" is already in the URL.
