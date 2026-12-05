@@ -29,7 +29,7 @@ type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed
 type Decided = { item: string; action: string; at: string; saved: string };
 type Drawer = { title: string; sources: Source[]; how?: string; display?: string };
 
-const REPO = "https://github.com/PersiaF04/larkhall-deal-check/blob/main/data/pack/";
+const REPO = "https://github.com/PersiaF04/countersign/blob/main/data/pack/";
 const srcUrl = (s: Source) => REPO + s.file + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
 const where = (s: Source) =>
   [s.row && `row ${s.row}`, s.page && `page ${s.page}`, s.line && `line ${s.line}`, s.message_id && `message ${s.message_id}`, s.cell && `cell ${s.cell}`]

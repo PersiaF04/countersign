@@ -6,7 +6,7 @@ import type { Deal, Source } from "../lib/deal";
 type Open = (d: { title: string; sources: Source[] }) => void;
 type Item = { status: string; asked?: { who: string; when: string } };
 
-const REPO = "https://github.com/PersiaF04/larkhall-deal-check/blob/main/data/pack/";
+const REPO = "https://github.com/PersiaF04/countersign/blob/main/data/pack/";
 const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 // Scroll to the first target that is visible (the Z1 sign-off card is hidden below lg).
 const go = (...ids: string[]) => (e: React.MouseEvent) => {

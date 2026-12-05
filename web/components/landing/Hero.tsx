@@ -14,7 +14,7 @@ export default function Hero({ steps, ask }: { steps: ReplayStep[]; ask: string 
           reply. Fiona, her accountant, reads it and decides.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/" className="btn-light min-h-11 px-5 text-sm">Open the deal check</Link>
+          <Link href="/" className="btn-light min-h-11 px-5 text-sm">Open the review desk</Link>
           <a href="https://t.me/larkhall_fiona_bot" target="_blank" rel="noopener noreferrer" className="btn-ghost min-h-11 px-5 text-sm">
             Try it on Telegram
           </a>

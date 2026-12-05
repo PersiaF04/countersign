@@ -1,8 +1,10 @@
 <div align="center">
 
-# Larkhall deal check
+# Countersign
 
-[![CI](https://github.com/PersiaF04/larkhall-deal-check/actions/workflows/ci.yml/badge.svg)](https://github.com/PersiaF04/larkhall-deal-check/actions/workflows/ci.yml)
+> An AI agent checks each client question against the books; the accountant countersigns. (Built at the ALFRD hackathon as "Larkhall deal check".)
+
+[![CI](https://github.com/PersiaF04/countersign/actions/workflows/ci.yml/badge.svg)](https://github.com/PersiaF04/countersign/actions/workflows/ci.yml)
 ![hack](https://img.shields.io/badge/kind-hack-orange)
 ![ALFRD Hackathon](https://img.shields.io/badge/event-ALFRD%20Hackathon%202026-black)
 ![Python 3.12](https://img.shields.io/badge/engine-Python%203.12-3776AB)
@@ -145,16 +147,16 @@ Dilan, Karthik, Persia.
 - **Devin Review reviewed our PRs.** Claude, Codex and Devin worked as a coordinated swarm on small PRs.
 
 ### Devin PRs
-- [#12](https://github.com/PersiaF04/larkhall-deal-check/pull/12) feat(web): receipts tab with per-row and bulk approve
-- [#13](https://github.com/PersiaF04/larkhall-deal-check/pull/13) feat(engine): receipts engine for Tom's Q3 queries (Tab 2)
-- [#14](https://github.com/PersiaF04/larkhall-deal-check/pull/14) feat(engine): supplier and evidence module
-- [#16](https://github.com/PersiaF04/larkhall-deal-check/pull/16) feat(engine): VAT check per sales line; reproduce £828 refund overstatement
-- [#20](https://github.com/PersiaF04/larkhall-deal-check/pull/20) feat(web): WhatsApp agent via Twilio Sandbox
-- [#24](https://github.com/PersiaF04/larkhall-deal-check/pull/24) chore(data): regenerate deal.json (VAT flag, richer phish alert)
-- [#26](https://github.com/PersiaF04/larkhall-deal-check/pull/26) feat(web): honest offline fallbacks and replay data for API routes
-- [#27](https://github.com/PersiaF04/larkhall-deal-check/pull/27) fix(web): anti-slop audit, remove hardcoded figures and dishonest labels
-- [#28](https://github.com/PersiaF04/larkhall-deal-check/pull/28) fix(web): say why the draft fell back to the recorded reply
-- [#37](https://github.com/PersiaF04/larkhall-deal-check/pull/37) style(web): restyle Fiona's approvals queue to a dark approvals language
+- [#12](https://github.com/PersiaF04/countersign/pull/12) feat(web): receipts tab with per-row and bulk approve
+- [#13](https://github.com/PersiaF04/countersign/pull/13) feat(engine): receipts engine for Tom's Q3 queries (Tab 2)
+- [#14](https://github.com/PersiaF04/countersign/pull/14) feat(engine): supplier and evidence module
+- [#16](https://github.com/PersiaF04/countersign/pull/16) feat(engine): VAT check per sales line; reproduce £828 refund overstatement
+- [#20](https://github.com/PersiaF04/countersign/pull/20) feat(web): WhatsApp agent via Twilio Sandbox
+- [#24](https://github.com/PersiaF04/countersign/pull/24) chore(data): regenerate deal.json (VAT flag, richer phish alert)
+- [#26](https://github.com/PersiaF04/countersign/pull/26) feat(web): honest offline fallbacks and replay data for API routes
+- [#27](https://github.com/PersiaF04/countersign/pull/27) fix(web): anti-slop audit, remove hardcoded figures and dishonest labels
+- [#28](https://github.com/PersiaF04/countersign/pull/28) fix(web): say why the draft fell back to the recorded reply
+- [#37](https://github.com/PersiaF04/countersign/pull/37) style(web): restyle Fiona's approvals queue to a dark approvals language
 
 ## One thing we'd change to support more clients
 Per-client readers behind one `Figure`/source contract. Today the readers know Larkhall's files. Each new client (Sam's CIS jobs, Ellie's Etsy shop) would get its own reader that emits the same `Figure` (value + file + row/page/message), so the forecast, verdict, checker and review screen work unchanged.
