@@ -51,21 +51,21 @@ function CaseMessages({ c, many }: { c: Case; many: boolean }) {
         <Title className="display-title text-[24px] leading-[1.2] text-ink">
           {ANSWER[c.verdict.answer] ?? c.verdict.answer.replace(/_/g, " ")}
         </Title>
-        {c.verdict.headline && <p className="mt-2.5 text-[15px] leading-relaxed text-muted"><Prose t={c.verdict.headline} />.</p>}
+        {c.verdict.headline && <p className="mt-2 text-[15px] leading-relaxed text-muted"><Prose t={c.verdict.headline} />.</p>}
         {c.ask.text && <p className="mt-4 border-t border-line pt-3 text-[14px] text-muted">You asked: <span className="break-words text-ink">&ldquo;{c.ask.text}&rdquo;</span></p>}
-        <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-[14px]">
+        <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-[14px]">
           {figs.map((f) => (
             <Fragment key={f.id}><dt className="text-muted">{f.label}</dt><dd className="num">{f.display}</dd></Fragment>
           ))}
           {c.due && <><dt className="text-muted">Reply by</dt><dd className="num">{fmtDate(c.due)}</dd></>}
         </dl>
         {c.verdict.conditions.length > 0 && (
-          <ol className="mt-4 flex flex-col gap-2.5 border-t border-line pt-3">
+          <ol className="mt-4 flex flex-col gap-2 border-t border-line pt-3">
             {c.verdict.conditions.map((t, i) => {
               const [head, ...rest] = t.split(": ");
               return (
-                <li key={i} className="flex gap-2.5 text-[15px] leading-relaxed">
-                  <span className="num mt-0.5 shrink-0 text-xs text-muted">{i + 1}.</span>
+                <li key={i} className="flex gap-2 text-[15px] leading-relaxed">
+                  <span className="num mt-1 shrink-0 text-xs text-muted">{i + 1}.</span>
                   <span className="min-w-0 break-words">
                     {rest.length ? (
                       <><strong className="font-semibold text-ink"><Prose t={head} /></strong>: <span className="text-muted"><Prose t={rest.join(": ")} /></span></>
@@ -90,7 +90,7 @@ function CaseMessages({ c, many }: { c: Case; many: boolean }) {
       {held.map((a) => (
         <Bubble key={a.id} label="Payment on hold">
           <p className="text-[15px] leading-relaxed text-ink">We&apos;re checking a change of bank details before paying. Nothing needed from you.</p>
-          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-line pt-2.5 text-[14px]">
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-line pt-2 text-[14px]">
             {typeof a.invoice === "string" && <><dt className="text-muted">Invoice</dt><dd className="num">{a.invoice}</dd></>}
             {a.amount && <><dt className="text-muted">Amount</dt><dd className="num">{a.amount.display}</dd></>}
             {typeof a.due === "string" && <><dt className="text-muted">Due</dt><dd className="num">{fmtDate(a.due)}</dd></>}
@@ -180,7 +180,7 @@ export default function ClientView({ cases }: { cases: Case[] }) {
                     value={reply}
                     onChange={(e) => setReply(e.target.value)}
                     rows={3}
-                    className="mt-1.5 w-full rounded-[12px] border border-line bg-paper p-3 text-[15px] text-ink"
+                    className="mt-1 w-full rounded-[12px] border border-line bg-paper p-3 text-[15px] text-ink"
                   />
                   <button
                     type="submit"

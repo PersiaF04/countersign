@@ -2,10 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Deal } from "../lib/deal";
-import { DECISION_EVENT } from "./ActivityLog";
 import MobileMore from "./MobileMore";
 import { record } from "../lib/notifications";
-import { publish } from "../lib/activity";
 
 type Status = "queued" | "running" | "done" | "person" | "blocked";
 type Step = { title: string; status: Status; result?: React.ReactNode; evidence?: number; to: string };
@@ -72,8 +70,6 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     const set = (i: number, s: Partial<Step>) => {
       if (!alive()) return;
       setSteps((p) => p.map((x, j) => (j === i ? { ...x, ...s } : x)));
-      if (s.status && s.status !== "queued" && s.status !== "running")
-        publish(`${TITLES[i][0]}${typeof s.result === "string" ? `: ${s.result}` : s.status === "done" ? " ✓" : s.status === "blocked" ? " ✕ blocked" : " · needs a person"}`, s.status === "done" ? "ok" : s.status === "blocked" ? "alert" : "pending");
     };
     setSteps(fresh()); setDraft(""); setTicks([]); setGate("");
     const step = async (i: number, s: Partial<Step>, ms = 800) => { set(i, { status: "running" }); await wait(ms); if (alive()) set(i, { status: "done", ...s }); };
@@ -83,7 +79,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     await step(0, {
       status: np.length ? "person" : "done", evidence: imp.length + np.length,
       result: <>Imported <b className="num">{imp.length}</b> files ({imp.map((f) => f.kind.replace("whatsapp_", "")).join(", ")}), <b className="num">{dup.length}</b> duplicates skipped, <b className="num">{np.length}</b> sent to &ldquo;needs a person&rdquo;
-        <MobileMore clamp="max-md:max-h-16"><span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num rounded-[3px] max-md:max-w-full max-md:truncate border px-1.5 text-[11px] max-md:text-xs ${imp.includes(f as never) ? "border-green text-green" : "border-amber-line text-amber"}`}>{f.file.split("/").pop()}</span>)}</span></MobileMore></>,
+        <MobileMore clamp="max-md:max-h-16"><span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num rounded-[3px] max-md:max-w-full max-md:truncate border px-1 text-caption ${imp.includes(f as never) ? "border-green text-green" : "border-amber-line text-amber"}`}>{f.file.split("/").pop()}</span>)}</span></MobileMore></>,
     });
 
     const checks = deal.offer.checks ?? [];
@@ -102,7 +98,6 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
       .then((r) => r.json()).catch(() => ({ logged: false, error: "request failed" }));
     record({ kind: "hold", logged: !!hold.logged, id: hold.id, error: hold.error, at: new Date().toISOString() });
     if (hold.logged && alive()) saved("hold", hold.id, hold.via);
-    if (alive()) publish(hold.logged ? `HOLD logged in n8n${hold.id ? ` #${hold.id}` : ""}` : `n8n not reached (${hold.error})`, hold.logged ? "alert" : "pending", "n8n");
     set(2, { result: <span className="font-semibold text-alert">{a?.amount?.display} payment HELD: {a?.title} · {hold.logged ? `n8n: HOLD logged${hold.id ? ` #${hold.id}` : ""}` : `n8n not reached (${hold.error})`}</span> });
 
     const dip = deal.figures.find((f) => f.id === "bank.mid_month_dip");
@@ -144,13 +139,11 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     const j = await fetch("/api/decisions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ item: "deal", action, by: "Fiona" }) })
       .then((r) => r.json()).catch(() => ({ persisted: false, error: "request failed" }));
     if (j.persisted) saved(action, j.id, j.via);
-    window.dispatchEvent(new Event(DECISION_EVENT));
     const msg = j.persisted ? `Saved via ${j.via}${j.id ? ` #${j.id}` : ""}` : `Not saved: ${j.error ?? "no decision store connected"}`;
     setGate(msg);
     setOpen((o) => ({ ...o, [FINAL]: true }));
     onDecided?.(action, msg);
     record({ kind: "decision", item: "deal", action, saved: msg, at: new Date().toISOString() });
-    publish(`Decision ${action}: ${msg}`, j.persisted ? "ok" : "pending", "decision");
     setSteps((p) => p.map((x, i) => (i === 8 ? { ...x, status: "done", evidence: 1, result: `Fiona chose ${action}. ${msg}` } : x)));
     requestAnimationFrame(() => { if (document.activeElement === document.body) head.current?.focus(); });
   }
@@ -160,8 +153,8 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     <section id="agent-run" className="on-dark card">
       <div className={`flex flex-wrap items-center justify-between gap-4 ${shown ? "mb-3" : ""}`}>
         <h2 ref={head} tabIndex={-1} className="card-title">
-          <button type="button" aria-expanded={shown} aria-controls="ar-steps" onClick={() => setShown((v) => !v)} className="flex items-center gap-1.5 text-left hover:text-green">
-            <span aria-hidden="true" className={`text-[10px] text-muted transition-transform duration-200 motion-reduce:transition-none ${shown ? "rotate-90" : ""}`}>▶</span>
+          <button type="button" aria-expanded={shown} aria-controls="ar-steps" onClick={() => setShown((v) => !v)} className="flex items-center gap-1 text-left hover:text-green">
+            <span aria-hidden="true" className={`text-caption text-muted transition-transform duration-200 motion-reduce:transition-none ${shown ? "rotate-90" : ""}`}>▶</span>
             <span className="sr-only">Agent run: </span>{steps.length} checks · {!steps.every((s) => settled(s.status)) ? "running" : `${people} ${people === 1 ? "needs" : "need"} a person`} — {shown ? "hide run" : "see run"}
           </button>
         </h2>
@@ -176,24 +169,24 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
           const expanded = open[i] ?? s.status !== "queued";
           const body = s.result || (i === 6 && draft) || (i === 7 && ticks.length > 0);
           return (
-          <li key={s.title} className={`grid grid-cols-[1.5rem_2rem_minmax(0,1fr)_auto] items-start gap-2 border-b border-line py-2 text-[13px] last:border-b-0 max-md:grid-cols-[1.25rem_1.5rem_minmax(0,1fr)_auto] max-md:text-sm ${s.status === "queued" ? "opacity-50" : "rise-in"} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""} ${last ? "bg-green-soft py-3" : ""}`}>
+          <li key={s.title} className={`grid grid-cols-[1.5rem_2rem_minmax(0,1fr)_auto] items-start gap-2 border-b border-line py-2 text-body last:border-b-0 max-md:grid-cols-[1.25rem_1.5rem_minmax(0,1fr)_auto] ${s.status === "queued" ? "opacity-50" : "rise-in"} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""} ${last ? "bg-green-soft py-3" : ""}`}>
             <span className="relative flex h-5 items-center justify-center">
               <span aria-hidden="true" className={`flex items-center justify-center ${last ? "scale-125" : ""}`}>{last && s.status === "person" ? <span className="ring-in h-3 w-3 rounded-full bg-green outline-2 outline-offset-2 outline-green/50" /> : ICON[s.status]}</span>
               <span className="sr-only">{STATUS_TEXT[s.status]}: </span>
             </span>
-            <span className="num pt-0.5 text-muted">{String(i + 1).padStart(2, "0")}</span>
+            <span className="num pt-1 text-muted">{String(i + 1).padStart(2, "0")}</span>
             <div className="min-w-0">
               <button type="button" aria-expanded={!!body && expanded} aria-controls={`ar-step-${i}`} disabled={!body}
                 onClick={() => setOpen((o) => ({ ...o, [i]: !expanded }))}
-                className={`-mx-1.5 flex max-w-full items-center gap-1.5 px-1.5 text-left break-words hover:bg-line disabled:hover:bg-transparent ${last ? "text-[15px] font-semibold text-green" : "font-medium"} ${active && !last ? "text-ink" : ""}`}>
-                {body && <span aria-hidden="true" className={`text-[10px] text-muted transition-transform motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}>▶</span>}
+                className={`-mx-1 flex max-w-full items-center gap-1 px-1 text-left break-words hover:bg-line disabled:hover:bg-transparent ${last ? "text-body-lg font-semibold text-green" : "font-medium"} ${active && !last ? "text-ink" : ""}`}>
+                {body && <span aria-hidden="true" className={`text-caption text-muted transition-transform motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}>▶</span>}
                 <span>{s.title}</span>{s.status === "person" && <span className="pill pending ml-1">needs a person</span>}
               </button>
               {body && expanded && (
                 <div id={`ar-step-${i}`} className="rise-in">
                   {s.result && <div className="text-muted">{s.result}</div>}
                   {i === 6 && draft && <MobileMore clamp="max-md:max-h-40"><p className="mt-1 whitespace-pre-wrap border-l-2 border-line pl-3 text-ink">{draft}</p></MobileMore>}
-                  {i === 7 && ticks.length > 0 && <span className="mt-1 flex flex-wrap gap-1 max-md:gap-1.5">{ticks.map((t, k) => <span key={k} className={`pill num ${t.ok ? "ok" : "missing"}`}>{t.text} <span aria-hidden="true">{t.ok ? "✓" : "✕"}</span><span className="sr-only">{t.ok ? "matches" : "does not match"}</span></span>)}</span>}
+                  {i === 7 && ticks.length > 0 && <span className="mt-1 flex flex-wrap gap-1 max-md:gap-1">{ticks.map((t, k) => <span key={k} className={`pill num ${t.ok ? "ok" : "missing"}`}>{t.text} <span aria-hidden="true">{t.ok ? "✓" : "✕"}</span><span className="sr-only">{t.ok ? "matches" : "does not match"}</span></span>)}</span>}
                 </div>
               )}
               {last && s.status === "person" && (
@@ -202,8 +195,8 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
                 </div>
               )}
             </div>
-            <span className="flex flex-col items-end gap-0.5 text-xs text-muted">
-              {s.evidence !== undefined && <span className="num text-[10px]">{s.evidence} evidence</span>}
+            <span className="flex flex-col items-end gap-1 text-caption text-muted">
+              {s.evidence !== undefined && <span className="num text-caption">{s.evidence} evidence</span>}
               <a href={`#${s.to}`} aria-label={`View ${s.title}`} onClick={(e) => { e.preventDefault(); document.getElementById(s.to)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }} className="pill hover:text-ink">view</a>
             </span>
           </li>

@@ -37,7 +37,7 @@ export default function SourceDrawer({ labelledBy, onClose, children }: { labell
   return (
     <div className="fixed inset-0 z-10 flex justify-end bg-black/45 max-md:z-30" onClick={onClose}>
       <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={labelledBy}
-        className="on-dark h-full w-full max-w-[440px] overflow-y-auto border-l border-[#333] p-5 max-md:overflow-x-hidden max-md:p-4" onClick={(e) => e.stopPropagation()}>
+        className="on-dark h-full w-full max-w-[440px] overflow-y-auto border-l border-[#333] p-4 max-md:overflow-x-hidden max-md:p-4" onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
     </div>

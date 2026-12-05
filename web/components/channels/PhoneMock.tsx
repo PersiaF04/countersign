@@ -22,7 +22,7 @@ export default function PhoneMock({ ask, reply }: { ask: string; reply: string }
   const [run, setRun] = useState(0);
   return (
     <figure className="flex w-full max-w-[300px] flex-col items-center gap-2">
-      <div className="w-full rounded-[28px] border border-line bg-[#06080a] p-2.5">
+      <div className="w-full rounded-[28px] border border-line bg-[#06080a] p-2">
         <div className="mx-auto mb-2 h-1.5 w-16 rounded-full bg-[#1d2229]" aria-hidden="true" />
         <div className="overflow-hidden rounded-[18px] bg-[#0e1621]">
           <div className="flex items-center gap-2 border-b border-line px-3 py-2">
@@ -40,7 +40,7 @@ export default function PhoneMock({ ask, reply }: { ask: string; reply: string }
       </div>
       <figcaption className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-muted">
         The reply n8n sends, built from the checked deal
-        <button type="button" className="btn-ghost min-h-7! px-2.5! text-[11px]!" onClick={() => setRun((r) => r + 1)}>Replay</button>
+        <button type="button" className="btn-ghost min-h-7! px-2! text-[11px]!" onClick={() => setRun((r) => r + 1)}>Replay</button>
       </figcaption>
     </figure>
   );

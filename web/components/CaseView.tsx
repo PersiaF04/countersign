@@ -9,19 +9,13 @@ import type { Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "./VoiceAsk";
 import ReceiptsTab from "./ReceiptsTab";
 import AgentRun from "./AgentRun";
-import ActivityLog, { DECISION_EVENT } from "./ActivityLog";
 import MobileMore from "./MobileMore";
 import SourceDrawer from "./SourceDrawer";
 import { Reveal } from "../lib/motion";
 import ExportNote from "./ExportNote";
-import CommandPalette from "./CommandPalette";
-import ShortcutSheet from "./ShortcutSheet";
-import ScenarioGrid from "./ScenarioGrid";
-import ActivityFeed from "./ActivityFeed";
 import SourcePeek from "./SourcePeek";
 import UndoToast from "./UndoToast";
 import { queueWithUndo, showToast } from "../lib/toast";
-import { publish } from "../lib/activity";
 import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
@@ -186,10 +180,8 @@ export default function CaseView({ c }: { c: Case }) {
       const j: Draft = await r.json();
       setDraft(j);
       if (j.draft !== undefined) { if (edited === undefined) { setTyping(true); typeOn(j.draft, setText, () => setTyping(false)); } else setText(j.draft); }
-      publish(`Draft ${j.status}${j.replayed ? " (replayed, no model key)" : ""}${j.unmatched?.length ? `: ${j.unmatched.length} figure(s) not matching` : ""}`, j.status === "ok" ? "ok" : j.status === "rejected" || j.status === "error" ? "alert" : "info", "draft");
     } catch (e) {
       setDraft({ status: "error", error: String(e) });
-      publish(`Draft failed: ${String(e)}`, "alert", "draft");
     }
   }
 
@@ -208,11 +200,9 @@ export default function CaseView({ c }: { c: Case }) {
       id = j.persisted ? j.id ?? null : null;
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
     } catch {}
-    publish(`${action} ${it}: ${saved}`, saved.startsWith("Saved") ? "ok" : "pending", "decision");
     const row = { item: it, action, at: new Date().toLocaleTimeString("en-GB"), saved };
     setDecided((d) => [row, ...d]);
     setFresh(row);
-    window.dispatchEvent(new Event(DECISION_EVENT));
     record({ kind: "decision", item: it, action, saved, at: new Date().toISOString() });
     setBusy(false);
     // Disabling the pressed button drops keyboard focus to <body>; put it back once re-enabled.
@@ -279,8 +269,6 @@ export default function CaseView({ c }: { c: Case }) {
               {t === "deal" ? kind : "Receipts"}
             </button>
           ))}
-          <CommandPalette deal={deal} open={open} closeDrawer={() => setDrawer(null)} setTab={setTab} decide={decide} busy={busy || queued} />
-          <ShortcutSheet setTab={setTab} />
           <a href={`/client/${c.client.id}`} className="self-center py-2 text-[13px] font-medium text-muted underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline max-md:min-h-11 max-md:content-center">{first}&apos;s view</a>
         </nav>}
       </header>
@@ -394,7 +382,6 @@ export default function CaseView({ c }: { c: Case }) {
                     <p className="text-muted">No engine scenario for this combination.</p>
                   )}
                   <VoiceAsk onConfirm={(s) => { setDays(s.payment_days); setRoast(s.roast_loss); }} />
-                  {c.modules.scenarios && <ScenarioGrid scenarios={scen} current={{ payment_days: days, roast_loss: curLoss }} onPick={(k) => { setDays(k.payment_days); setRoast(k.roast_loss); }} />}
                 </div>
               )}
             </Section>
@@ -492,7 +479,6 @@ export default function CaseView({ c }: { c: Case }) {
               </div>
             )}
           </Section>
-          <ActivityLog />
         </div>
 
         <aside className="min-w-0 space-y-3">
@@ -520,7 +506,6 @@ export default function CaseView({ c }: { c: Case }) {
                   ))}
                 </ul>
             </Section>}</div>
-            <ActivityFeed />
           </div>
         </aside>
       </main>}
