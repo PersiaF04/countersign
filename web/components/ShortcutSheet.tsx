@@ -73,7 +73,7 @@ export default function ShortcutSheet({ setTab }: { setTab: (t: Tab) => void }) 
               {SHORTCUTS.map(([keys, what]) => (
                 <div key={what} className="contents">
                   <dt className="flex gap-1 whitespace-nowrap">
-                    {keys.map((k) => <kbd key={k} className="num rounded-[3px] bg-ground px-1.5 text-[11px] text-ink">{k}</kbd>)}
+                    {keys.map((k) => <kbd key={k} className="num rounded-[3px] bg-ground px-1 text-[11px] text-ink">{k}</kbd>)}
                   </dt>
                   <dd className="text-[#ccc]">{what}</dd>
                 </div>

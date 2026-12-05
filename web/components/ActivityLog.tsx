@@ -40,7 +40,7 @@ export default function ActivityLog() {
       </div>
       {log?.note && !off && <p className="mb-2 font-mono text-caption text-muted">{log.note}</p>}
       {off ? (
-        <p className="rounded-[3px] bg-alert-soft px-2.5 py-2 font-mono text-caption text-alert">{off[0].toUpperCase() + off.slice(1)}</p>
+        <p className="rounded-[3px] bg-alert-soft px-2 py-2 font-mono text-caption text-alert">{off[0].toUpperCase() + off.slice(1)}</p>
       ) : (
         <ul className="text-body">
           {rows.map((d, i) => (

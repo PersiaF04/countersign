@@ -417,7 +417,7 @@ export default function ReviewScreen() {
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <Section title="What I can't tell" code="E1">
-              <ul className="list-disc space-y-1 pl-5 text-[13px] text-[#ccc] max-md:text-sm">
+              <ul className="list-disc space-y-1 pl-4 text-[13px] text-[#ccc] max-md:text-sm">
                 {(deal.cant_tell ?? []).map((c) => <li key={c}>{c}</li>)}
               </ul>
             </Section>
@@ -444,7 +444,7 @@ export default function ReviewScreen() {
                 {draft.status === "rejected" && (
                   <div className="rounded-[3px] bg-alert-soft px-3 py-2 font-mono text-[11px] text-alert">
                     <p>Not matching a computed figure:</p>
-                    <ul className="list-disc pl-5">{(draft.unmatched ?? []).map((u) => <li key={u.text}>{u.text}</li>)}</ul>
+                    <ul className="list-disc pl-4">{(draft.unmatched ?? []).map((u) => <li key={u.text}>{u.text}</li>)}</ul>
                   </div>
                 )}
                 {draft.status === "error" && <p className="text-sm text-alert">Draft failed: {draft.error}</p>}

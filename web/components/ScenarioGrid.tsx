@@ -52,7 +52,7 @@ export default function ScenarioGrid({ scenarios, current, onPick }: { scenarios
                         aria-current={cur ? "true" : undefined}
                         aria-label={`${d} days, ${pct(r)} roast loss: lowest ${pounds(s.low_pence)}`}
                         style={{ background: shade(s.low_pence) }}
-                        className={`num block w-full rounded-[3px] px-2 py-1.5 text-right text-ink max-md:min-h-11 ${cur ? "outline-2 -outline-offset-2 outline-white font-semibold" : "hover:outline hover:outline-white/40"}`}
+                        className={`num block w-full rounded-[3px] px-2 py-1 text-right text-ink max-md:min-h-11 ${cur ? "outline-2 -outline-offset-2 outline-white font-semibold" : "hover:outline hover:outline-white/40"}`}
                       >
                         {pounds(s.low_pence)}
                       </button>
