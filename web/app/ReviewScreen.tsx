@@ -18,6 +18,14 @@ const where = (s: Source) =>
     .join(", ");
 const gbp = (p: number) => (p < 0 ? "-" : "") + "£" + Math.round(Math.abs(p) / 100).toLocaleString("en-GB");
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+// Engine prose: show ISO dates as "9 Feb 2027" and keep money and dates from breaking across lines.
+const Prose = ({ t }: { t: string }) => (
+  <>
+    {t.split(/(-?£[\d,]+(?:\.\d+)?|\d{4}-\d{2}-\d{2})/).map((p, i) =>
+      i % 2 ? <span key={i} className="num whitespace-nowrap">{/^\d{4}-/.test(p) ? fmtDate(p) : p}</span> : p,
+    )}
+  </>
+);
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -32,35 +40,38 @@ function Chip({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
   return (
     <button
       onClick={() => open({ title: f.label, sources: f.sources, how: f.how, display: f.display })}
-      className="rounded-md border border-line bg-ground px-3 py-2 text-left transition hover:border-green"
+      className="shrink-0 rounded-md border border-line bg-ground px-3 py-2 text-left transition hover:border-green"
     >
-      <div className="text-xs text-muted">{f.label}</div>
+      <div className="text-xs text-muted"><Prose t={f.label} /></div>
       <div className={`num text-lg font-semibold ${f.pence < 0 ? "text-alert" : "text-ink"}`}>{f.display}</div>
     </button>
   );
 }
 
-function CashChart({ s }: { s: Deal["series"] }) {
-  const W = 880, H = 280, L = 70, R = 20, T = 16, B = 34;
-  const all = [...s.with_deal, ...s.without_deal, ...(s.with_deal_30 ?? []), 0];
+function CashChart({ s, dip }: { s: Deal["series"]; dip?: number }) {
+  const W = 880, H = 340, L = 78, R = 20, T = 16, B = 46;
+  const all = [...s.with_deal, ...s.without_deal, ...(s.with_deal_30 ?? []), 0, dip ?? 0];
   const min = Math.min(...all), max = Math.max(...all);
   const x = (i: number) => L + (i / (s.dates.length - 1)) * (W - L - R);
   const y = (v: number) => T + ((max - v) / (max - min)) * (H - T - B);
   const path = (vals: number[]) => vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
   const li = s.dates.indexOf(s.low_point.date);
-  const ticks = [min, (min + max) / 2, max];
+  const ticks = [...new Set([min, 0, max])];
   const months = s.dates.map((d, i) => [d, i] as const).filter(([d], i) => i === 0 || d.slice(5, 7) !== s.dates[i - 1].slice(5, 7));
+  const halo = { stroke: "#fffdf8", strokeWidth: 4, paintOrder: "stroke" } as const;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Cash balance with and without the deal">
+      {dip ? (
+        <rect x={L} width={W - L - R} y={y(dip)} height={y(0) - y(dip)} fill="#b42318" opacity="0.1" />
+      ) : null}
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#e3ddd0" />
-          <text x={L - 8} y={y(t) + 4} textAnchor="end" className="num" fontSize="11" fill="#5f6b63">{gbp(t)}</text>
+          <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#1f2a24" : "#e3ddd0"} />
+          <text x={L - 8} y={y(t) + 4} textAnchor="end" className="num" fontSize="13" fill="#5f6b63">{gbp(t)}</text>
         </g>
       ))}
-      <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke="#1f2a24" strokeWidth="1" />
       {months.map(([d, i]) => (
-        <text key={d} x={x(i)} y={H - 10} fontSize="11" fill="#5f6b63">
+        <text key={d} x={x(i)} y={H - 8} fontSize="13" fill="#5f6b63">
           {new Date(d).toLocaleDateString("en-GB", { month: "short" })}
         </text>
       ))}
@@ -69,8 +80,8 @@ function CashChart({ s }: { s: Deal["series"] }) {
       <path d={path(s.with_deal)} fill="none" stroke="#1d5b43" strokeWidth="2.5" />
       {li >= 0 && (
         <g>
-          <circle cx={x(li)} cy={y(s.low_point.pence)} r="5" fill="#fffdf8" stroke="#1d5b43" strokeWidth="2.5" />
-          <text x={x(li) + 10} y={y(s.low_point.pence) + 4} fontSize="12" fontWeight="600" fill="#1f2a24" className="num">
+          <circle cx={x(li)} cy={y(s.low_point.pence)} r="6" fill="#b42318" stroke="#fffdf8" strokeWidth="2" />
+          <text x={x(li) + 12} y={y(s.low_point.pence) + 20} fontSize="14" fontWeight="600" fill="#b42318" className="num" {...halo}>
             Low {gbp(s.low_point.pence)} on {fmtDate(s.low_point.date)}
           </text>
         </g>
@@ -124,7 +135,7 @@ export default function ReviewScreen() {
         body: JSON.stringify({ item, action, by: "Fiona", at: new Date().toISOString() }),
       });
       const j = await r.json();
-      saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no store configured";
+      saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
     } catch {}
     setDecided((d) => [{ item, action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d]);
     setBusy(false);
@@ -149,8 +160,18 @@ export default function ReviewScreen() {
       <header className="border-b border-line bg-paper">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-8 py-4">
           <div>
-            <div className="text-xs uppercase tracking-wider text-muted">Deal check</div>
-            <h1 className="text-xl font-semibold">Larkhall Coffee Roasters</h1>
+            {tab === "deal" ? (
+              <>
+                <div className="text-xs uppercase tracking-wider text-muted">Deal check · Larkhall Coffee Roasters</div>
+                <h1 className="text-xl font-semibold">Can Maya take Steamline&apos;s {deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month order?</h1>
+                <p className="text-sm text-muted">Every figure is checked against the books. Clear the red alert, read the verdict, then approve, edit or hold.</p>
+              </>
+            ) : (
+              <>
+                <div className="text-xs uppercase tracking-wider text-muted">Receipts</div>
+                <h1 className="text-xl font-semibold">Larkhall Coffee Roasters</h1>
+              </>
+            )}
           </div>
           <div className="text-right text-sm text-muted">
             Reviewer <span className="font-medium text-ink">Fiona</span>
@@ -169,7 +190,7 @@ export default function ReviewScreen() {
       </header>
 
       {tab === "receipts" ? <ReceiptsTab open={open} /> : <main className="mx-auto grid max-w-6xl grid-cols-[1fr_300px] gap-6 px-8 py-8">
-        <div className="space-y-6">
+        <div className="flex flex-col gap-6">
           <div className="max-w-md rounded-2xl rounded-tl-sm bg-green-soft p-4 shadow-sm">
             <div className="mb-1 text-xs font-semibold text-green">Maya · WhatsApp</div>
             <p className="text-base">{deal.trigger?.chat_line}</p>
@@ -184,12 +205,12 @@ export default function ReviewScreen() {
           </div>
 
           {deal.alerts.map((a) => (
-            <section key={a.id} className="rounded-lg border-2 border-alert bg-alert-soft p-6">
+            <section key={a.id} className="-order-1 rounded-lg border-2 border-alert bg-alert-soft p-6">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider text-alert">Stop: payment held</div>
                   <h2 className="mt-1 text-lg font-semibold">{a.title}</h2>
-                  <p className="mt-2 max-w-2xl text-sm">{a.detail}</p>
+                  <p className="mt-2 max-w-2xl text-sm"><Prose t={a.detail} /></p>
                   <p className="mt-3 text-sm font-semibold text-alert">{a.action}</p>
                 </div>
                 {a.amount && <Chip f={a.amount} open={open} />}
@@ -207,7 +228,7 @@ export default function ReviewScreen() {
               {deal.verdict.headline ?? (deal.verdict.answer === "yes_only_if" ? "Yes, only if…" : deal.verdict.answer)}
             </p>
             <ol className="mt-3 list-decimal space-y-1 pl-6">
-              {deal.verdict.conditions.map((c) => <li key={c}>{c}</li>)}
+              {deal.verdict.conditions.map((c) => <li key={c}><Prose t={c} /></li>)}
             </ol>
             <p className="num mt-4 text-sm text-muted">
               Offer: {deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month from {fmtDate(deal.offer.start)}, paid at {deal.offer.payment_days} days, {deal.offer.months} months, price {deal.offer.price_fixed ? "fixed" : "variable"}.
@@ -215,12 +236,13 @@ export default function ReviewScreen() {
           </Section>
 
           <Section title="Cash with and without the deal">
-            <div className="mb-2 flex gap-6 text-xs text-muted">
+            <div className="mb-2 flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted">
               <span className="flex items-center gap-2"><span className="h-0.5 w-6 bg-green" />With the deal (60 days)</span>
               {deal.series.with_deal_30 && <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dotted border-green" />With the deal at 30 days</span>}
               <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dashed border-[#9aa69e]" />Without</span>
+              <span className="flex items-center gap-2"><span className="h-3 w-6 bg-alert/10" /><span>Usual mid-month dip (<span className="num">{deal.figures.find((f) => f.id === "bank.mid_month_dip")?.display}</span>): below its top, overdrawn mid-month</span></span>
             </div>
-            <CashChart s={deal.series} />
+            <CashChart s={deal.series} dip={deal.figures.find((f) => f.id === "bank.mid_month_dip")?.pence} />
           </Section>
 
           <Section title="Key figures">
@@ -337,7 +359,7 @@ export default function ReviewScreen() {
                   {decided.map((d, i) => (
                     <li key={i} className="border-b border-line pb-2">
                       <span className="font-medium capitalize">{d.action}</span> {d.item} <span className="num text-muted">{d.at}</span>
-                      <div className={d.saved.startsWith("Saved") ? "text-green" : "text-muted"}>{d.saved}</div>
+                      <div className={d.saved.startsWith("Saved") ? "font-medium text-green" : "font-medium text-alert"}>{d.saved}</div>
                     </li>
                   ))}
                 </ul>
