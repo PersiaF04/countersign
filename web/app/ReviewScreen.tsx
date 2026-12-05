@@ -7,6 +7,7 @@ import VoiceAsk from "../components/VoiceAsk";
 import ReceiptsTab from "../components/ReceiptsTab";
 import AgentRun from "../components/AgentRun";
 import ChatTrigger from "../components/ChatTrigger";
+import MobileMore from "../components/MobileMore";
 import type { Unmatched } from "../lib/figureCheck";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; error?: string };
@@ -189,7 +190,7 @@ export default function ReviewScreen() {
   const email = deal.trigger?.email;
 
   return (
-    <div className="min-h-screen pb-24 lg:pb-0">
+    <div className="min-h-screen pb-24 lg:pb-0 max-md:[&_.btn-light]:min-h-11! max-md:[&_.btn-ghost]:min-h-11! max-md:[&_a.pill]:min-h-11! max-md:[&_button.pill]:min-h-11! max-md:[&_a.pill]:px-3! max-md:[&_button.pill]:px-3! max-md:[&_form_input]:min-h-11!">
       {deal.fixture && (
         <div className="bg-ink px-6 py-2 text-center text-sm text-paper">Sample data: engine output pending</div>
       )}
@@ -204,7 +205,7 @@ export default function ReviewScreen() {
             {tab === "deal" ? (
               <>
                 <h1 className="display-title text-[24px] sm:text-[28px]">Can Maya take Steamline&apos;s {deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month order?</h1>
-                <p className="mt-1.5 max-w-[700px] text-[13.5px] text-ink">Every figure is checked against the books. Clear the red alert, read the verdict, then approve, edit or hold.</p>
+                <p className="mt-1.5 max-w-[700px] text-[13.5px] text-ink max-md:text-sm">Every figure is checked against the books. Clear the red alert, read the verdict, then approve, edit or hold.</p>
               </>
             ) : (
               <h1 className="display-title text-[24px] sm:text-[28px]">Larkhall Coffee Roasters</h1>
@@ -219,7 +220,7 @@ export default function ReviewScreen() {
         <nav className="mt-3 flex gap-5 border-b border-line">
           {(["deal", "receipts"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)}
-              className={`-mb-px border-b-2 py-2 text-[13px] font-medium transition-colors duration-150 ${tab === t ? "border-amber text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+              className={`-mb-px border-b-2 py-2 text-[13px] font-medium max-md:min-h-11 max-md:text-sm transition-colors duration-150 ${tab === t ? "border-amber text-ink" : "border-transparent text-muted hover:text-ink"}`}>
               {t === "deal" ? "Deal check" : "Receipts"}
             </button>
           ))}
@@ -232,11 +233,11 @@ export default function ReviewScreen() {
             <div className="flex flex-wrap items-start gap-3">
               <div className="max-w-md rounded-[12px] rounded-tl-[3px] bg-[#1d2a20] px-4 py-3">
                 <div className="mb-1 text-xs font-medium text-green">Maya · WhatsApp <span className="num font-normal text-muted">{deal.trigger?.when ? new Date(deal.trigger.when).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : ""}</span></div>
-                <p className="text-[13px]">{deal.trigger?.chat_line}</p>
+                <p className="text-[13px] max-md:text-sm">{deal.trigger?.chat_line}</p>
               </div>
               {email && (
                 <a href={REPO + email.file} target="_blank" rel="noreferrer"
-                  className="flex min-w-0 max-w-full items-center gap-2 rounded-[3px] bg-ground px-2 py-1.5 font-mono text-[11px] text-[#ccc] hover:bg-paper hover:text-ink">
+                  className="flex min-w-0 max-w-full items-center gap-2 rounded-[3px] bg-ground px-2 py-1.5 max-md:min-h-11 font-mono text-[11px] text-[#ccc] hover:bg-paper hover:text-ink">
                   <span className="rounded-[3px] bg-[#f1f1f1] px-1.5 py-px text-[10px] text-black">EML</span>
                   <span className="min-w-0 break-all">{email.file.split("/").pop()}</span>
                 </a>
@@ -254,15 +255,15 @@ export default function ReviewScreen() {
               <div className="flex flex-wrap items-start justify-between gap-4 p-3.5 sm:gap-6">
                 <div className="min-w-0 flex-1">
                   <h2 className="display-title text-[20px] sm:text-[22px]">{a.title}</h2>
-                  <p className="mt-2 max-w-2xl text-[13px]"><Prose t={a.detail} /></p>
-                  <p className="mt-2 text-[13px] font-medium text-alert">{a.action}</p>
+                  <p className="mt-2 max-w-2xl text-[13px] max-md:text-sm"><Prose t={a.detail} /></p>
+                  <p className="mt-2 text-[13px] font-medium text-alert max-md:text-sm">{a.action}</p>
                 </div>
                 {a.amount && <div className="w-full sm:w-64"><Chip f={a.amount} open={open} /></div>}
               </div>
               <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-3.5 py-2.5 text-sm">
                 <button className="pill hover:text-ink" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
                 {a.rule && <a className="pill whitespace-normal hover:text-ink" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
-                <button disabled={busy} onClick={() => decide("hold", `alert:${a.id}`)} className="ml-auto min-h-8 rounded-[6px] bg-alert px-3.5 text-[13px] font-semibold text-white hover:opacity-90">Keep payment held</button>
+                <button disabled={busy} onClick={() => decide("hold", `alert:${a.id}`)} className="ml-auto min-h-8 rounded-[6px] bg-alert px-3.5 max-md:min-h-11 text-[13px] font-semibold text-white hover:opacity-90">Keep payment held</button>
               </div>
             </section>
           ))}
@@ -275,7 +276,7 @@ export default function ReviewScreen() {
             </p>
             <ol className="mt-4 border-t border-[#444]">
               {deal.verdict.conditions.map((c, i) => (
-                <li key={c} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-2.5 text-[13px] text-[#ddd]">
+                <li key={c} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-2.5 text-[13px] text-[#ddd] max-md:text-sm">
                   <span className="num text-muted">{String(i + 1).padStart(2, "0")}</span><span><Prose t={c} /></span>
                 </li>
               ))}
@@ -304,36 +305,36 @@ export default function ReviewScreen() {
           </Section>
 
           <Section title="Flags" code="C1">
-            <ul className="flex flex-col">
+            <MobileMore clamp="max-md:max-h-64"><ul className="flex flex-col">
               {(deal.flags ?? []).map((f) => (
                 <li key={f.id} className="flex flex-col gap-1 border-b border-line py-2.5 first:pt-0 last:border-b-0 last:pb-0">
-                  <div className="text-[13px] font-medium">{f.title}</div>
-                  <div className="text-xs leading-relaxed text-[#aaa]">{f.detail}</div>
-                  <div className="mt-1 flex flex-wrap gap-1.5">
+                  <div className="text-[13px] font-medium max-md:text-sm">{f.title}</div>
+                  <div className="text-xs leading-relaxed text-[#aaa] max-md:text-sm">{f.detail}</div>
+                  <div className="mt-1 flex flex-wrap gap-1.5 max-md:gap-2">
                     {f.rule && <a className="pill whitespace-normal hover:text-ink" href={f.rule.url} target="_blank" rel="noreferrer">{f.rule.name}</a>}
                     <button className="pill hover:text-ink" onClick={() => open({ title: f.title, sources: f.sources ?? [] })}>Sources</button>
                   </div>
                 </li>
               ))}
-            </ul>
+            </ul></MobileMore>
           </Section>
 
           <Section title="Assumptions" code="D1">
-            <ul className="flex flex-col">
+            <MobileMore clamp="max-md:max-h-52"><ul className="flex flex-col">
               {(deal.assumptions ?? []).map((a) => (
                 <li key={a.id} className="border-b border-line py-2.5 first:pt-0">
-                  <div className="text-[13px] font-medium">{a.label}{a.id === "roast_loss" ? `: ${Math.round(a.value * 100)}%` : ""}</div>
-                  <div className="text-xs text-[#aaa]">{a.note}{a.known ? "" : " · labelled, not known"}</div>
+                  <div className="text-[13px] font-medium max-md:text-sm">{a.label}{a.id === "roast_loss" ? `: ${Math.round(a.value * 100)}%` : ""}</div>
+                  <div className="text-xs text-[#aaa] max-md:text-sm">{a.note}{a.known ? "" : " · labelled, not known"}</div>
                 </li>
               ))}
-            </ul>
+            </ul></MobileMore>
             {losses.length > 0 && (
               <div className="mt-4 space-y-3 rounded-[5px] border border-line bg-ground p-4 text-sm">
                 <div className="font-mono text-[10px] uppercase text-[#777]">What if · from the engine&apos;s scenario table</div>
                 <label className="flex items-center gap-4">
                   Roast loss
                   <input type="range" min={0} max={losses.length - 1} step={1} value={Math.max(0, losses.indexOf(curLoss))}
-                    onChange={(e) => setRoast(losses[Number(e.target.value)])} className="flex-1 accent-green" />
+                    onChange={(e) => setRoast(losses[Number(e.target.value)])} className="flex-1 accent-green max-md:h-11" />
                   <span className="num w-10 font-semibold">{Math.round(curLoss * 100)}%</span>
                 </label>
                 <div className="flex flex-wrap items-center gap-2">
@@ -341,7 +342,7 @@ export default function ReviewScreen() {
                   <span className="inline-flex gap-0.5 rounded-[3px] border border-[#333] bg-ground p-0.5">
                     {[30, 60, 90].map((d) => (
                       <button key={d} onClick={() => setDays(d)}
-                        className={`num rounded-[2px] px-2.5 py-1 text-[11px] transition-colors duration-150 ${days === d ? "bg-white text-black" : "text-[#999] hover:text-ink"}`}>
+                        className={`num rounded-[2px] px-2.5 py-1 text-[11px] max-md:min-h-11 max-md:px-3 max-md:text-[13px] transition-colors duration-150 ${days === d ? "bg-white text-black" : "text-[#999] hover:text-ink"}`}>
                         {d} days
                       </button>
                     ))}
@@ -362,13 +363,13 @@ export default function ReviewScreen() {
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <Section title="What I can't tell" code="E1">
-              <ul className="list-disc space-y-1 pl-5 text-[13px] text-[#ccc]">
+              <ul className="list-disc space-y-1 pl-5 text-[13px] text-[#ccc] max-md:text-sm">
                 {(deal.cant_tell ?? []).map((c) => <li key={c}>{c}</li>)}
               </ul>
             </Section>
             <Section title="One question for Maya" code="E2">
-              <p className="text-[13px] font-medium">{deal.question_for_maya?.text}</p>
-              <p className="mt-2 text-xs text-[#aaa]">{deal.question_for_maya?.why}</p>
+              <p className="text-[13px] font-medium max-md:text-sm">{deal.question_for_maya?.text}</p>
+              <p className="mt-2 text-xs text-[#aaa] max-md:text-sm">{deal.question_for_maya?.why}</p>
             </Section>
           </div>
 
@@ -383,7 +384,7 @@ export default function ReviewScreen() {
                 <div className="rounded-[8px] border border-line bg-ground p-3 text-ink">
                   <span className="pill pending mb-1.5">Draft · editable</span>
                   <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label="Draft reply to Maya"
-                    className="block w-full resize-y bg-transparent text-[13px] leading-relaxed text-ink outline-none" />
+                    className="block w-full resize-y bg-transparent text-[13px] leading-relaxed text-ink outline-none max-md:text-base" />
                 </div>
                 {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-2.5 py-2 font-mono text-[10.5px] text-green">Every £ and date checked against computed figures.</p>}
                 {draft.status === "rejected" && (
@@ -445,8 +446,8 @@ export default function ReviewScreen() {
       )}
 
       {drawer && (
-        <div className="fixed inset-0 z-10 flex justify-end bg-black/45" onClick={() => setDrawer(null)}>
-          <div className="on-dark h-full w-full max-w-[440px] overflow-y-auto border-l border-[#333] p-5" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-10 flex justify-end bg-black/45 max-md:z-30" onClick={() => setDrawer(null)}>
+          <div className="on-dark h-full w-full max-w-[440px] overflow-y-auto border-l border-[#333] p-5 max-md:overflow-x-hidden max-md:p-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3 border-b border-[#333] pb-3">
               <div className="min-w-0">
                 <div className="font-mono text-[10px] uppercase text-[#777]">Source</div>
@@ -455,13 +456,13 @@ export default function ReviewScreen() {
               </div>
               <button onClick={() => setDrawer(null)} className="btn-ghost">Close</button>
             </div>
-            {drawer.how && <p className="mt-4 rounded-[5px] border border-line bg-ground p-3 text-[13px] text-[#ccc]"><span className="font-medium text-ink">How: </span>{drawer.how}</p>}
+            {drawer.how && <p className="mt-4 rounded-[5px] border border-line bg-ground p-3 text-[13px] text-[#ccc] max-md:text-sm max-md:[overflow-wrap:anywhere]"><span className="font-medium text-ink">How: </span>{drawer.how}</p>}
             <ul className="mt-4 space-y-4">
               {drawer.sources.map((s, i) => (
                 <li key={i} className="text-sm">
                   <a href={srcUrl(s)} target="_blank" rel="noreferrer" className="inline-block max-w-full break-all rounded-[3px] bg-[#242424] px-1.5 py-0.5 font-mono text-[11px] text-[#ccc] hover:bg-white hover:text-black">{s.file}</a>
-                  <div className="mt-1 font-mono text-[10.5px] text-muted">{where(s)}</div>
-                  {s.excerpt && <pre className="mt-1.5 whitespace-pre-wrap rounded-[5px] border border-line bg-ground p-3 font-mono text-[11.5px] leading-relaxed text-[#ccc]">{s.excerpt}</pre>}
+                  <div className="mt-1 font-mono text-[10.5px] text-muted max-md:break-all">{where(s)}</div>
+                  {s.excerpt && <pre className="mt-1.5 whitespace-pre-wrap max-md:[overflow-wrap:anywhere] rounded-[5px] border border-line bg-ground p-3 font-mono text-[11.5px] leading-relaxed text-[#ccc]">{s.excerpt}</pre>}
                 </li>
               ))}
             </ul>
