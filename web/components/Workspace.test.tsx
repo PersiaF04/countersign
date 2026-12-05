@@ -2,12 +2,12 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import Workspace from "./Workspace";
 
-const path = vi.hoisted(() => ({ now: "/" }));
+const path = vi.hoisted(() => ({ now: "/desk" }));
 vi.mock("next/navigation", () => ({ usePathname: () => path.now }));
 afterEach(() => { cleanup(); sessionStorage.clear(); });
 
 it("sidebar is Queue, Clients and Channels — no section codes or per-case nav", () => {
-  path.now = "/";
+  path.now = "/desk";
   render(<Workspace>page</Workspace>);
   const nav = screen.getByRole("complementary");
   expect(nav.textContent).not.toMatch(/\b[A-Z]\d\b/);

@@ -1,47 +1,6 @@
-import type { Metadata } from "next";
-import dealJson from "../../public/data/deal.json";
-import type { Alert, Deal, Figure } from "../../lib/deal";
-import Hero from "../../components/landing/Hero";
-import hughesJson from "../../public/data/hughes.json";
-import CaseFlow from "../../components/landing/CaseFlow";
-import Catches, { type Catch } from "../../components/landing/Catches";
-import SourceProof from "../../components/landing/SourceProof";
-import { replaySteps } from "../../components/landing/replaySteps";
-import "../../components/landing/landing.css";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Countersign: every figure checked before your client says yes",
-  description: "A review desk for accounting firms. Countersign checks each client question against the books, drafts the answer, and waits for the accountant's signature.",
-};
-
-type Inbox = { imported: unknown[]; needs_person: unknown[] };
-type Flag = { id: string; title: string; amount?: Figure };
-
-/** The three catches, read from the case data; any that's missing is left out rather than invented. */
-function catches(deal: Deal): Catch[] {
-  const phish = deal.alerts.find((a) => a.id === "phish.bluebell");
-  const cis = (hughesJson as unknown as { alerts: Alert[] }).alerts.find((a) => a.id === "cis.wrong_verification");
-  const vat = (deal.flags as Flag[] | undefined)?.find((f) => f.id === "vat.refund_overstated");
-  return [
-    phish?.amount && { kind: "Fake supplier bank change", client: "Coffee roaster", title: phish.title, amount: phish.amount, held: true },
-    cis?.amount && { kind: "CIS over-deducted", client: "Builder", title: cis.title, amount: cis.amount },
-    vat?.amount && { kind: "VAT refund overstated", client: "Coffee roaster", title: vat.title, amount: vat.amount },
-  ].filter((c): c is Catch => Boolean(c));
-}
-
-export default function ProductPage() {
-  const deal = dealJson as unknown as Deal & { inbox?: Inbox };
-  const sourced = deal.figures.find((f) => f.id === "bank.close_30nov");
-  const ask = deal.trigger?.chat_line.replace(/\s*\p{Extended_Pictographic}/gu, "") ?? "";
-  const files = (deal.inbox?.imported.length ?? 0) + (deal.inbox?.needs_person.length ?? 0);
-  return (
-    <main className="min-h-screen overflow-x-clip">
-      <div className="mx-auto max-w-6xl px-4 sm:px-8">
-        <Hero steps={replaySteps(deal)} ask={ask} />
-        <CaseFlow ask={ask} files={files} />
-        <Catches items={catches(deal)} />
-        {sourced && <SourceProof figure={sourced} />}
-      </div>
-    </main>
-  );
+// The landing page moved to "/"; keep old links working.
+export default function ProductRedirect() {
+  redirect("/");
 }

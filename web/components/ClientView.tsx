@@ -198,7 +198,7 @@ export default function ClientView({ cases }: { cases: Case[] }) {
                 </form>
               </details>
             )}
-            <a href="/" className="flex min-h-[44px] items-center justify-center text-caption text-muted hover:text-ink">
+            <a href="/desk" className="flex min-h-[44px] items-center justify-center text-caption text-muted hover:text-ink">
               {REVIEWER}&apos;s review screen
             </a>
           </div>
