@@ -1,0 +1,31 @@
+import { NextResponse } from "next/server";
+
+const ITEM = /^(deal|receipt:[\w.-]+|alert:[\w.-]+)$/;
+const ACTIONS = ["approve", "edit", "hold"];
+
+export async function POST(req: Request) {
+  const body = await req.json().catch(() => null);
+  if (!body || !ITEM.test(String(body.item)) || !ACTIONS.includes(body.action)) {
+    return NextResponse.json({ error: "item and action required" }, { status: 400 });
+  }
+  const decision = {
+    item: String(body.item),
+    action: String(body.action),
+    by: String(body.by ?? "Fiona"),
+    note: String(body.note ?? ""),
+    at: new Date().toISOString(),
+  };
+  const hook = process.env.N8N_DECISION_WEBHOOK;
+  if (!hook) return NextResponse.json({ persisted: false, decision });
+  try {
+    const res = await fetch(hook, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(decision),
+    });
+    if (!res.ok) return NextResponse.json({ persisted: false, error: `webhook ${res.status}`, decision });
+    return NextResponse.json({ persisted: true, via: "n8n", decision });
+  } catch {
+    return NextResponse.json({ persisted: false, error: "webhook unreachable", decision });
+  }
+}

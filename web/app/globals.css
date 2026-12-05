@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ground: #f6f3ec;
+  --color-paper: #fffdf8;
+  --color-ink: #1f2a24;
+  --color-muted: #5f6b63;
+  --color-line: #e3ddd0;
+  --color-green: #1d5b43;
+  --color-green-soft: #e3eee7;
+  --color-alert: #b42318;
+  --color-alert-soft: #fdf0ee;
+  --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
