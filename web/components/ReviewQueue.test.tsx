@@ -44,3 +44,12 @@ it("says so honestly when there are no cases", () => {
   expect(screen.getByText("No open cases.")).toBeTruthy();
   expect(screen.getByRole("link", { name: "See all clients" }).getAttribute("href")).toBe("/clients");
 });
+
+it("marks a case this tab decided, so the queue empties as you work", async () => {
+  sessionStorage.setItem("larkhall.notifications.events", JSON.stringify([{ kind: "decision", item: `case:${CASES[1].id}`, action: "approve", saved: "sent", at: "", key: "k" }]));
+  render(<ReviewQueue />);
+  const link = await screen.findByRole("link", { name: new RegExp(`^Open ${CASES[1].client.name}`) });
+  expect(within(link.closest("li")!).getByText("Decided")).toBeTruthy();
+  expect(screen.getByText(String(CASES.length - 1))).toBeTruthy();
+  sessionStorage.clear();
+});

@@ -189,9 +189,12 @@ export default function CaseView({ c }: { c: Case }) {
     setBusy(true);
     let saved = "Not saved: request failed";
     let id: string | number | null = null;
+    // Logged before the request so the queue still sees it if the page is closing (keepalive sends it anyway).
+    record({ kind: "decision", item: it, action, saved: "sent", at: new Date().toISOString() });
     try {
       const r = await fetch("/api/decisions", {
         method: "POST",
+        keepalive: true,
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           item: it, action, by: REVIEWER, at: new Date().toISOString(), case_id: c.id, client_id: c.client.id,
@@ -205,7 +208,6 @@ export default function CaseView({ c }: { c: Case }) {
     const row = { item: it, action, at: new Date().toLocaleTimeString("en-GB"), saved };
     setDecided((d) => [row, ...d]);
     setFresh(row);
-    record({ kind: "decision", item: it, action, saved, at: new Date().toISOString() });
     setBusy(false);
     // Disabling the pressed button drops keyboard focus to <body>; put it back once re-enabled.
     requestAnimationFrame(() => { if (from?.isConnected && document.activeElement === document.body) from.focus(); });

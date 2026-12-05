@@ -1,5 +1,9 @@
+"use client";
+
 // The reviewer's home: every case across clients, held money first, one action per row.
+import { useEffect, useState } from "react";
 import { CASES, type Case, type CaseStatus } from "../lib/cases";
+import { NOTIFY_EVENT, readEvents } from "../lib/notifications";
 import { gbp } from "../lib/scenario";
 
 // Every open row needs review, so only states that change the decision get a pill.
@@ -14,7 +18,26 @@ const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "n
 export const sortQueue = (cases: Case[]) =>
   [...cases].sort((a, b) => rank(a) - rank(b) || b.atRisk - a.atRisk || (a.due ?? "9").localeCompare(b.due ?? "9"));
 
-export default function ReviewQueue({ cases = CASES }: { cases?: Case[] }) {
+// This tab's decisions (newest first) override the engine status, so a decided case leaves the queue.
+export function withSessionDecisions(cases: Case[]): Case[] {
+  const status = new Map<string, CaseStatus>();
+  for (const e of readEvents()) {
+    if (e.kind !== "decision") continue;
+    const id = e.item === "deal" ? "larkhall-deal-check" : e.item.startsWith("case:") ? e.item.slice(5)
+      : cases.find((c) => c.alerts.some((a) => `alert:${a.id}` === e.item))?.id;
+    if (id && !status.has(id)) status.set(id, e.action === "hold" ? "on-hold" : "decided");
+  }
+  return cases.map((c) => (status.has(c.id) ? { ...c, status: status.get(c.id)! } : c));
+}
+
+export default function ReviewQueue({ cases: given = CASES }: { cases?: Case[] }) {
+  const [cases, setCases] = useState(given);
+  useEffect(() => {
+    const sync = () => setCases(withSessionDecisions(given));
+    sync();
+    window.addEventListener(NOTIFY_EVENT, sync);
+    return () => window.removeEventListener(NOTIFY_EVENT, sync);
+  }, [given]);
   const rows = sortQueue(cases);
   const open = cases.filter((c) => c.status !== "decided");
   const atRisk = open.reduce((n, c) => n + c.atRisk, 0);
