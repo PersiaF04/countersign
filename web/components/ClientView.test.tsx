@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CASES, casesFor } from "../lib/cases";
+import { REVIEWER } from "../lib/firm";
 import ClientView from "./ClientView";
 
 let decision: unknown = { persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" };
@@ -15,13 +16,13 @@ it("renders the reviewer's message with one Call CTA from real case data", () =>
   const c = larkhall[0];
   render(<ClientView cases={larkhall} />);
   expect(screen.getByText(c.question!.text)).toBeTruthy();
-  expect(screen.getAllByText("Fiona (via her agent)").length).toBeGreaterThan(0);
+  expect(screen.getAllByText(`${REVIEWER} (via her agent)`).length).toBeGreaterThan(0);
   expect(screen.getByText(new RegExp(c.client.name))).toBeTruthy();
   expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/Yes, only if these conditions are met/);
   expect(screen.getAllByRole("listitem")).toHaveLength(c.verdict.conditions.length);
   expect(screen.getByText(/checking a change of bank details/)).toBeTruthy();
   expect(screen.getAllByRole("button", { name: /^Call / })).toHaveLength(1);
-  expect(screen.getByRole("button", { name: "Call Fiona" }).getAttribute("href")).toMatch(/^tel:/);
+  expect(screen.getByRole("button", { name: `Call ${REVIEWER}` }).getAttribute("href")).toMatch(/^tel:/);
 });
 
 it("lists every case when a client has more than one, each linking to its section", () => {
@@ -38,12 +39,12 @@ it("posts the client's written reply to /api/decisions and reports honestly when
   render(<ClientView cases={larkhall} />);
   fireEvent.click(screen.getByText("Reply in writing instead"));
   fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "About 16%, 300 kg a week" } });
-  fireEvent.click(screen.getByRole("button", { name: "Send to Fiona" }));
+  fireEvent.click(screen.getByRole("button", { name: `Send to ${REVIEWER}` }));
   expect((await screen.findByRole("status")).textContent).toMatch(/^Not saved/);
   const [, init] = fetchMock.mock.calls.find(([u]) => u === "/api/decisions")!;
   expect(JSON.parse(String(init?.body))).toEqual({ item: "question:larkhall-deal-check", action: "edit", by: "Maya", note: "About 16%, 300 kg a week" });
 
   decision = { persisted: true, via: "n8n", id: 7 };
-  fireEvent.click(screen.getByRole("button", { name: "Send to Fiona" }));
-  expect(await screen.findByText("Saved for Fiona's team.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: `Send to ${REVIEWER}` }));
+  expect(await screen.findByText(`Saved for ${REVIEWER}'s team.`)).toBeTruthy();
 });
