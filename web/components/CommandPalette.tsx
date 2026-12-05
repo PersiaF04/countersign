@@ -17,7 +17,7 @@ type Props = { deal: Deal; open: Open; closeDrawer: () => void; setTab: (t: Tab)
 const SECTIONS: [string, string][] = [
   ["A0", "Bank holds"], ["agent-run", "Agent run"], ["R1", "What Maya asked"], ["B1", "Verdict"],
   ["B2", "Cash forecast by scenario"], ["B3", "Key figures"], ["C1", "Flags"], ["D1", "Assumptions"],
-  ["E1", "What I can't tell"], ["E2", "One question for Maya"], ["F1", "Draft reply to Maya"], ["Z1", "Sign-off"], ["Z2", "Just decided"],
+  ["E1", "What I can't tell"], ["E2", "One question for Maya"], ["F1", "Draft reply to Maya"], ["Z1", "Sign-off"],
 ];
 
 // Every query word must appear in the text, as a substring or failing that as letters in order.
