@@ -469,9 +469,9 @@ export default function ReviewScreen() {
                 <span className={`pill ${decided.find((d) => d.item === "deal")?.action === "approve" && decided.find((d) => d.item === "deal")?.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">Deal status: </span>{decided.find((d) => d.item === "deal")?.action ?? "pending"}</span>
               </div>
               <div className="mt-3 grid gap-2">
-                <button disabled={busy || queued} onClick={() => queue("approve")} aria-label="Approve Steamline deal" className="btn-light primary-action">Approve</button>
-                <button disabled={busy || queued} onClick={() => queue("edit")} aria-label="Edit Steamline deal" className="btn-ghost">Edit</button>
-                <button disabled={busy || queued} onClick={() => queue("hold")} aria-label="Hold Steamline deal" className="btn-ghost">Hold</button>
+                <button disabled={busy || queued} onClick={() => queue("approve")} aria-label="Approve and save the Steamline deal" className="btn-light primary-action">Approve and save</button>
+                <button disabled={busy || queued} onClick={() => queue("edit")} aria-label="Edit the Steamline deal" className="btn-ghost">Edit</button>
+                <button disabled={busy || queued} onClick={() => queue("hold")} aria-label="Hold payment on the Steamline deal" className="btn-ghost">Hold payment</button>
               </div>
             </Section></div>
             <div aria-live="polite">{decided.length > 0 && <Section title="Just decided" code="Z2">
@@ -490,10 +490,10 @@ export default function ReviewScreen() {
       </main>}
 
       {tab === "deal" && (
-        <div className="on-dark fixed inset-x-0 bottom-0 z-[5] grid grid-cols-3 gap-2 border-t border-line px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
-          <button disabled={busy || queued} onClick={() => queue("approve")} aria-label="Approve Steamline deal" className="btn-light primary-action min-h-11">Approve</button>
-          <button disabled={busy || queued} onClick={() => queue("edit")} aria-label="Edit Steamline deal" className="btn-ghost min-h-11">Edit</button>
-          <button disabled={busy || queued} onClick={() => queue("hold")} aria-label="Hold Steamline deal" className="btn-ghost min-h-11">Hold</button>
+        <div className="on-dark fixed inset-x-0 bottom-0 z-[5] flex gap-2 border-t border-line px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+          <button disabled={busy || queued} onClick={() => queue("approve")} aria-label="Approve and save the Steamline deal" className="btn-light primary-action min-h-11 flex-1">Approve and save</button>
+          <button disabled={busy || queued} onClick={() => queue("edit")} aria-label="Edit the Steamline deal" className="btn-ghost min-h-11 px-3">Edit</button>
+          <button disabled={busy || queued} onClick={() => queue("hold")} aria-label="Hold payment on the Steamline deal" className="btn-ghost min-h-11 px-3">Hold payment</button>
         </div>
       )}
 
