@@ -6,7 +6,7 @@ import { replaySteps } from "../../components/landing/replaySteps";
 import "../../components/landing/landing.css";
 
 export const metadata: Metadata = {
-  title: "Larkhall deal check: every figure checked",
+  title: "Countersign: every figure checked",
   description: "An agent that checks a client's deal against their own books, and an accountant who signs it off.",
 };
 

@@ -20,7 +20,7 @@ export type Hughes = {
 type Drawer = { title: string; sources: Source[]; how?: string; display?: string };
 type Status = "done" | "flag" | "person";
 
-const REPO = "https://github.com/PersiaF04/larkhall-deal-check/blob/main/data/pack/";
+const REPO = "https://github.com/PersiaF04/countersign/blob/main/data/pack/";
 const srcUrl = (s: Source) => REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
 const where = (s: Source) => [s.row && `row ${s.row}`, s.page && `page ${s.page}`, s.line && `line ${s.line}`].filter(Boolean).join(", ");
 const gbp = (p: number) => "£" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });

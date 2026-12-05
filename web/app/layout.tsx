@@ -9,7 +9,7 @@ const sans = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex-mono" });
 
 export const metadata: Metadata = {
-  title: "Larkhall deal check",
+  title: "Countersign",
   description: "Fiona's review screen for Larkhall Coffee Roasters",
 };
 

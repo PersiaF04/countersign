@@ -28,8 +28,8 @@ const Brand = () => (
     <svg width="16" height="13" viewBox="0 0 16 13" fill="none" aria-hidden="true">
       <path d="M1 12L5.5 1.5L8.5 7.5L11.5 2.5L15 12" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
-    <span className="font-display text-[11px] font-bold tracking-[1.2px]">LARKHALL</span>
-    <span className="font-mono text-[10px] text-shell-muted">deal check</span>
+    <span className="font-display text-[11px] font-bold tracking-[1.2px]">Countersign</span>
+    <span className="font-mono text-[10px] text-shell-muted">review desk</span>
   </div>
 );
 

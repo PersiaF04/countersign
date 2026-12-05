@@ -3,7 +3,7 @@ import { gbp } from "../lib/scenario";
 
 type Source = { file: string; row?: number; page?: number; line?: number };
 type Alert = { id: string; title: string; amount?: { label: string; pence: number; sources: Source[] } };
-const REPO = "https://github.com/PersiaF04/larkhall-deal-check/blob/main/data/pack/";
+const REPO = "https://github.com/PersiaF04/countersign/blob/main/data/pack/";
 const srcUrl = (s: Source) => REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
 export type Client = { name: string; contact: string; href: string; verdict: { answer: string; headline: string }; alerts: Alert[] };
 
