@@ -4,15 +4,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Deal } from "../lib/deal";
 import MobileMore from "./MobileMore";
 import { record } from "../lib/notifications";
+import { REVIEWER } from "../lib/firm";
 
 type Status = "queued" | "running" | "done" | "person" | "blocked";
 type Step = { title: string; status: Status; result?: React.ReactNode; evidence?: number; to: string };
 type Tick = { text: string; ok: boolean };
 
 const TITLES: [string, string][] = [
-  ["Read Maya's files", "sec-R1"], ["Extract Steamline's offer", "sec-R1"], ["Check supplier emails", "sec-A0"],
+  ["Read client files", "sec-R1"], ["Extract offer terms", "sec-R1"], ["Check supplier emails", "sec-A0"],
   ["Rebuild cash from the bank", "sec-B2"], ["Forecast the deal", "sec-B2"], ["Verdict", "sec-B1"],
-  ["Draft the reply to Maya", "sec-F1"], ["Figure checker", "sec-F1"], ["Fiona decides", "sec-Z1"],
+  ["Draft reply to client", "sec-F1"], ["Figure checker", "sec-F1"], ["Reviewer sign-off", "sec-Z1"],
 ];
 // From/Subject headers of the alert's source email (data/pack/clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml).
 const BANK_EMAIL = { from: "accounts@bluebell-coffee.test", subject: "URGENT: Updated Bank Details for Bluebell Coffee Imports Ltd", source: "clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml" };
@@ -121,7 +122,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     for (let k = 1; k <= all.length && alive(); k++) { await wait(140); setTicks(all.slice(0, k)); }
     set(7, { status: all.some((t) => !t.ok) ? "blocked" : "done", result: `${all.filter((t) => t.ok).length} of ${all.length} figures and dates match the books` });
 
-    set(8, { status: "person", result: "Waiting for Fiona" });
+    set(8, { status: "person", result: "Waiting for reviewer" });
   }, [deal]);
 
   // Auto-run once per page load; "Run again" re-runs on demand. Depending on [run] re-ran the
@@ -136,7 +137,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
 
   async function decide(action: string) {
     setGate("Saving…");
-    const j = await fetch("/api/decisions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ item: "deal", action, by: "Fiona" }) })
+    const j = await fetch("/api/decisions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ item: "deal", action, by: REVIEWER }) })
       .then((r) => r.json()).catch(() => ({ persisted: false, error: "request failed" }));
     if (j.persisted) saved(action, j.id, j.via);
     const msg = j.persisted ? `Saved via ${j.via}${j.id ? ` #${j.id}` : ""}` : `Not saved: ${j.error ?? "no decision store connected"}`;
@@ -144,7 +145,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     setOpen((o) => ({ ...o, [FINAL]: true }));
     onDecided?.(action, msg);
     record({ kind: "decision", item: "deal", action, saved: msg, at: new Date().toISOString() });
-    setSteps((p) => p.map((x, i) => (i === 8 ? { ...x, status: "done", evidence: 1, result: `Fiona chose ${action}. ${msg}` } : x)));
+    setSteps((p) => p.map((x, i) => (i === 8 ? { ...x, status: "done", evidence: 1, result: `${REVIEWER} chose ${action}. ${msg}` } : x)));
     requestAnimationFrame(() => { if (document.activeElement === document.body) head.current?.focus(); });
   }
 
@@ -191,7 +192,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
               )}
               {last && s.status === "person" && (
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {["approve", "edit", "hold"].map((a) => <button key={a} onClick={() => decide(a)} disabled={gate === "Saving…"} aria-label={`${a[0].toUpperCase()}${a.slice(1)} Steamline deal`} className={a === "approve" ? "btn-light" : "btn-ghost"}>{a[0].toUpperCase() + a.slice(1)}</button>)}
+                  {["approve", "edit", "hold"].map((a) => <button key={a} onClick={() => decide(a)} disabled={gate === "Saving…"} aria-label={`${a[0].toUpperCase()}${a.slice(1)} deal`} className={a === "approve" ? "btn-light" : "btn-ghost"}>{a[0].toUpperCase() + a.slice(1)}</button>)}
                 </div>
               )}
             </div>

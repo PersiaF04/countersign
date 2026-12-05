@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Deal } from "../lib/deal";
+import { fromDeal } from "../lib/cases";
+import { FIRM, REVIEWER } from "../lib/firm";
 
 export type Decision = { item: string; action: string; at: string; saved: string };
 
@@ -10,8 +12,9 @@ const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numer
 const dates = (t: string) => t.replace(/\d{4}-\d{2}-\d{2}/g, day);
 const said = (d?: Decision) => (d ? `${d.action} at ${d.at} (${d.saved})` : "none recorded yet");
 
-// Plain-text note Fiona can hand to Maya or put on file. Built from deal.json and this session's decisions.
+// Plain-text note the reviewer can hand to the client or put on file. Built from deal.json and this session's decisions.
 export function composeNote(deal: Deal, decided: Decision[], now = new Date()): string {
+  const { client } = fromDeal(deal);
   const o = deal.offer;
   const low = deal.series.low_point;
   const lowCase = { without_deal: "without the deal", with_deal: `with the deal on ${o.payment_days}-day terms`, with_deal_30: "with the deal on 30-day terms" }[low.series] ?? low.series;
@@ -22,18 +25,18 @@ export function composeNote(deal: Deal, decided: Decision[], now = new Date()): 
       `- ${a.title}`,
       `  ${a.invoice ?? a.amount!.label}: ${a.amount!.display}${due}. Payment held: ${a.payment_held ? "yes" : "no"}.`,
       a.action && `  Action: ${a.action}${phone}.`,
-      `  Fiona's decision: ${said(decided.find((d) => d.item === `alert:${a.id}`))}`,
+      `  Reviewer decision: ${said(decided.find((d) => d.item === `alert:${a.id}`))}`,
     ].filter(Boolean).join("\n");
   });
   const q = deal.question_for_maya;
   return [
-    `Steamline deal check: Larkhall Coffee Roasters`,
-    `Prepared for Maya by Fiona, Keane & Keith. Exported ${now.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}.`,
+    `Deal check: ${client.name}`,
+    `Prepared for ${client.contact} by ${REVIEWER}, ${FIRM}. Exported ${now.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}.`,
     `Offer: ${o.kg_per_month.toLocaleString("en-GB")} kg/month for ${o.months} months from ${day(o.start)}, paid in ${o.payment_days} days${o.price_fixed ? ", price fixed" : ""}. Reply by ${day(o.reply_by)}.`,
     `VERDICT\n${dates(deal.verdict.headline ?? deal.verdict.answer)}\n${deal.verdict.conditions.map((c) => `- ${dates(c)}`).join("\n")}`,
     holds.length ? `PAYMENT HOLD\n${holds.join("\n")}` : "",
     `LOWEST BALANCE\n${money(low.pence)} on ${day(low.date)}, ${lowCase}.`,
-    q ? `QUESTION FOR MAYA\n${q.text}\nWhy: ${q.why}` : "",
+    q ? `QUESTION FOR CLIENT\n${q.text}\nWhy: ${q.why}` : "",
     `DECISION\nDeal: ${said(decided.find((d) => d.item === "deal"))}`,
   ].filter(Boolean).join("\n\n") + "\n";
 }
@@ -81,7 +84,7 @@ export default function ExportNote({ deal, decided }: { deal: Deal; decided: Dec
 
   const download = () => {
     const url = URL.createObjectURL(new Blob([composeNote(deal, decided)], { type: "text/markdown;charset=utf-8" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: `steamline-deal-note-${new Date().toISOString().slice(0, 10)}.md` });
+    const a = Object.assign(document.createElement("a"), { href: url, download: `deal-note-${new Date().toISOString().slice(0, 10)}.md` });
     document.body.appendChild(a);
     a.click();
     a.remove();
