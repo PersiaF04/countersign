@@ -1,0 +1,49 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { CASES, casesFor } from "../lib/cases";
+import ClientView from "./ClientView";
+
+let decision: unknown = { persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" };
+const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(decision)));
+
+beforeEach(() => vi.stubGlobal("fetch", fetchMock));
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); fetchMock.mockClear(); });
+
+const larkhall = casesFor("larkhall");
+
+it("renders the reviewer's message with one Call CTA from real case data", () => {
+  const c = larkhall[0];
+  render(<ClientView cases={larkhall} />);
+  expect(screen.getByText(c.question!.text)).toBeTruthy();
+  expect(screen.getAllByText("Fiona (via her agent)").length).toBeGreaterThan(0);
+  expect(screen.getByText(new RegExp(c.client.name))).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/Yes, only if these conditions are met/);
+  expect(screen.getAllByRole("listitem")).toHaveLength(c.verdict.conditions.length);
+  expect(screen.getByText(/checking a change of bank details/)).toBeTruthy();
+  expect(screen.getAllByRole("button", { name: /^Call / })).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "Call Fiona" }).getAttribute("href")).toMatch(/^tel:/);
+});
+
+it("lists every case when a client has more than one, each linking to its section", () => {
+  const two = [CASES[1], { ...CASES[1], id: "hughes-second", title: "Second question" }];
+  render(<ClientView cases={two} />);
+  const nav = screen.getByRole("navigation");
+  const links = nav.querySelectorAll("a");
+  expect([...links].map((a) => a.getAttribute("href"))).toEqual(["#hughes-cis-check", "#hughes-second"]);
+  expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(2);
+  expect(screen.getByText(/Hughes Build & Renovate/)).toBeTruthy();
+});
+
+it("posts the client's written reply to /api/decisions and reports honestly when it is not saved", async () => {
+  render(<ClientView cases={larkhall} />);
+  fireEvent.click(screen.getByText("Reply in writing instead"));
+  fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "About 16%, 300 kg a week" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send to Fiona" }));
+  expect((await screen.findByRole("status")).textContent).toMatch(/^Not saved/);
+  const [, init] = fetchMock.mock.calls.find(([u]) => u === "/api/decisions")!;
+  expect(JSON.parse(String(init?.body))).toEqual({ item: "question:larkhall-deal-check", action: "edit", by: "Maya", note: "About 16%, 300 kg a week" });
+
+  decision = { persisted: true, via: "n8n", id: 7 };
+  fireEvent.click(screen.getByRole("button", { name: "Send to Fiona" }));
+  expect(await screen.findByText("Saved for Fiona's team.")).toBeTruthy();
+});

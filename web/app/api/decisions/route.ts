@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { kvConfigured, list, record, type Decision } from "../../../lib/decisionLog";
 
-const ITEM = /^(deal|question_for_maya|receipt:[\w.-]+|alert:[\w.-]+)$/;
+const ITEM = /^(deal|question_for_maya|question:[\w.-]+|receipt:[\w.-]+|alert:[\w.-]+)$/;
 const ACTIONS = ["approve", "edit", "hold"];
 
 type Out = { persisted: boolean; via?: string; id?: string | number | null; mode?: string; reason?: string; error?: string };

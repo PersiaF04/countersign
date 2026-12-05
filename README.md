@@ -24,7 +24,7 @@ Workspace layout (Karthik's sidebar design) is the main screen: https://larkhall
 
 > **Try it**
 > - Fiona's screen: **https://larkhall-deal-check.vercel.app** (mirror: https://harmony.tailb80b97.ts.net:10000)
-> - Maya's view of the same deal: https://larkhall-deal-check.vercel.app/maya
+> - Maya's view of the same deal: https://larkhall-deal-check.vercel.app/client/larkhall (`/maya` redirects here; any client: `/client/<id>`)
 > - Second client, Sam Hughes: https://larkhall-deal-check.vercel.app/hughes
 > - Ask the agent on Telegram: [@larkhall_fiona_bot](https://t.me/larkhall_fiona_bot). Type "can I take it?" or "what if 30 days", or send a voice note.
 >
@@ -37,7 +37,7 @@ Workspace layout (Karthik's sidebar design) is the main screen: https://larkhall
 4. **It forecasts her cash with and without the deal.** On 60-day terms her lowest balance is -£9,104.81 on 11 Mar 2027. On 30-day terms it is £10,335.33 on 9 Feb 2027. Staying on 60 days needs £19,506.90 of extra cash first.
 5. **It drafts Fiona's answer.** "Yes, only if Steamline pays in 30 days or Maya raises cash first, and the price can be reviewed", plus one question for Maya: how much weight Arch Rival loses in roasting, and how many kilos she can roast in a week. The model writes the draft; a checker rejects it if any £ amount or date doesn't match the engine.
 6. **Fiona decides.** She approves, edits or holds. Nothing reaches Maya until she does, and each decision is saved to the decision log (n8n, with a KV store behind it).
-7. **Maya sees the outcome** on her own page (`/maya`), or asks follow-ups ("what if 30 days?") on Telegram or WhatsApp, by text or voice.
+7. **Maya sees the outcome** on her own page (`/client/larkhall`, the generic client view), or asks follow-ups ("what if 30 days?") on Telegram or WhatsApp, by text or voice.
 
 ## Live features
 - **Live agent run on the deal screen** (`web/components/AgentRun.tsx`): reads Maya's files, extracts Steamline's offer, checks supplier emails, forecasts cash and drafts Fiona's reply step by step, each step showing its evidence and whether the draft was a live model call or a recorded replay.
