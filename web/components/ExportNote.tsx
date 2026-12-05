@@ -89,11 +89,11 @@ export default function ExportNote({ deal, decided }: { deal: Deal; decided: Dec
   };
 
   const run = async (act: () => void | Promise<void>) => { setOpen(false); trigger.current?.focus(); await act(); };
-  const item = "block w-full rounded-[8px] px-3 py-2 text-left text-[13px] text-ink hover:bg-ground focus-visible:bg-ground";
+  const item = "block w-full rounded-[8px] px-3 py-2 text-left text-body text-ink hover:bg-ground focus-visible:bg-ground";
 
   return (
     <div ref={box} onBlur={(e) => { if (e.relatedTarget && !box.current?.contains(e.relatedTarget)) setOpen(false); }} className="relative flex items-center gap-2">
-      <span role="status" aria-live="polite" className={`text-xs ${status === "failed" ? "text-alert" : "text-muted"}`}>
+      <span role="status" aria-live="polite" className={`text-caption ${status === "failed" ? "text-alert" : "text-muted"}`}>
         {status === "copied" ? "Copied" : status === "failed" ? "Copy failed: use Download .md" : ""}
       </span>
       <button ref={trigger} type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="note-actions" aria-label="Note actions" className="btn-ghost px-2.5!">…</button>

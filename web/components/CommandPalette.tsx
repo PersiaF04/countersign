@@ -148,7 +148,7 @@ export default function CommandPalette({ deal, open, closeDrawer, setTab, decide
     <>
       <button type="button" onClick={show} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"
         title="Jump to a figure, receipt or action. Press ? for every shortcut."
-        className="ml-auto self-center rounded-[12px] border border-line px-2.5 py-1 text-[12px] text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11">
+        className="ml-auto self-center rounded-[12px] border border-line px-2.5 py-1 text-caption text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11">
         <span className="md:sr-only">Jump to…</span><kbd className="font-sans max-md:hidden">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
       {shown && (
@@ -160,18 +160,18 @@ export default function CommandPalette({ deal, open, closeDrawer, setTab, decide
               aria-activedescendant={list[sel] ? `cmdk-${sel}` : undefined} autoComplete="off" spellCheck={false}
               value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} onKeyDown={onKeyDown}
               placeholder="Search or run an action…"
-              className="w-full border-b border-line bg-transparent px-4 py-3 text-[15px] text-ink outline-none placeholder:text-muted max-md:text-base" />
+              className="w-full border-b border-line bg-transparent px-4 py-3 text-body-lg text-ink outline-none placeholder:text-muted" />
             <ul id="cmdk-list" role="listbox" aria-label="Results" onMouseDown={(e) => e.preventDefault()} className="max-h-[50vh] overflow-y-auto py-1">
               {list.map((e, i) => (
                 <li key={e.id} id={`cmdk-${i}`} role="option" aria-selected={i === sel} aria-disabled={e.disabled || undefined}
                   onMouseMove={() => setSel(i)} onClick={() => pick(e)}
-                  className={`flex cursor-pointer items-baseline gap-3 px-4 py-2 text-[13px] max-md:min-h-11 max-md:text-sm ${i === sel ? "bg-green-soft text-ink" : "text-[#ccc]"} ${e.disabled ? "opacity-50" : ""}`}>
-                  <span className="w-16 shrink-0 font-mono text-[10px] uppercase text-muted">{e.kind}</span>
+                  className={`flex cursor-pointer items-baseline gap-3 px-4 py-2 text-body max-md:min-h-11 ${i === sel ? "bg-green-soft text-ink" : "text-[#ccc]"} ${e.disabled ? "opacity-50" : ""}`}>
+                  <span className="w-16 shrink-0 font-mono text-caption uppercase text-muted">{e.kind}</span>
                   <span className="min-w-0 flex-1 truncate">{e.label}</span>
-                  {e.hint && <span className="num max-w-[40%] truncate text-[11px] text-muted">{e.hint}</span>}
+                  {e.hint && <span className="num max-w-[40%] truncate text-caption text-muted">{e.hint}</span>}
                 </li>
               ))}
-              {list.length === 0 && <li className="px-4 py-3 text-sm text-muted">No matches.</li>}
+              {list.length === 0 && <li className="px-4 py-3 text-body text-muted">No matches.</li>}
             </ul>
             <p role="status" className="sr-only">{list.length ? `${list.length} results` : "No matches"}</p>
           </div>

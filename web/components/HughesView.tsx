@@ -32,9 +32,9 @@ function Tile({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
   return (
     <button aria-haspopup="dialog" disabled={none} onClick={() => open({ title: f.label, sources: f.sources, how: f.how, display: f.display })}
       className="group relative flex min-w-0 flex-col justify-between gap-2 rounded-[5px] border border-line bg-ground p-3 text-left transition-colors duration-150 hover:border-[#555] motion-reduce:transition-none">
-      <span className="break-words text-[11px] leading-snug text-muted">{f.label}</span>
-      <span className="num text-[20px] tracking-[-0.5px] text-ink">{f.display}</span>
-      <span className="text-[11px] text-muted">{none ? "No source in the pack" : `${f.sources.length} sources`}</span>
+      <span className="break-words text-caption leading-snug text-muted">{f.label}</span>
+      <span className="num text-title tracking-[-0.5px] text-ink">{f.display}</span>
+      <span className="text-caption text-muted">{none ? "No source in the pack" : `${f.sources.length} sources`}</span>
       <SourcePeek sources={f.sources} />
     </button>
   );
@@ -55,7 +55,7 @@ export default function HughesView({ data }: { data: Hughes }) {
     { title: "Work out the CIS rate per invoice", status: highRate.length ? "flag" : "done", result: <span className="num">{data.cis.map((c) => `${c.invoice} ${Math.round(c.rate * 100)}%`).join(", ")}</span>, sources: cisSources },
     ...(alert ? [{ title: "Check Sam's registered rate", status: "flag" as Status, result: <span className="text-alert">{alert.title}</span>, sources: alert.sources }] : []),
     { title: "Verdict", status: "done", result: data.verdict.headline, sources: uniq(heroFigs.flatMap((f) => f.sources)) },
-    { title: "Question for Sam", status: "person", result: <>{data.question_for_sam.text}<span className="mt-0.5 block text-[12px]">Why: {data.question_for_sam.why}</span></>, sources: uniq([data.question_for_sam.source, ...(alert?.sources ?? [])]) },
+    { title: "Question for Sam", status: "person", result: <>{data.question_for_sam.text}<span className="mt-0.5 block text-caption">Why: {data.question_for_sam.why}</span></>, sources: uniq([data.question_for_sam.source, ...(alert?.sources ?? [])]) },
   ];
 
   return (
@@ -69,14 +69,14 @@ export default function HughesView({ data }: { data: Hughes }) {
           <span className="pill pending"><span className="sr-only">Status: </span>verdict · {data.verdict.answer}</span>
           <span className="pill">B1</span>
         </div>
-        <h1 id="hughes-verdict" className="display-title text-[26px] sm:text-[32px]">{data.verdict.headline}</h1>
-        <p className="mt-2 text-[13px] text-muted max-md:text-sm">
+        <h1 id="hughes-verdict" className="display-title text-display">{data.verdict.headline}</h1>
+        <p className="mt-2 text-body text-muted">
           {data.contact} asked: &ldquo;{data.trigger.chat_line}&rdquo;{" "}
           <button className="underline hover:text-ink" aria-haspopup="dialog" onClick={() => open({ title: "Sam's question", sources: [data.trigger.source] })}>chat line {data.trigger.source.line}</button>
         </p>
         <ol className="mt-3 border-t border-[#444]">
           {data.verdict.conditions.map((c, i) => (
-            <li key={c} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-2.5 text-[13px] text-[#ddd] max-md:text-sm">
+            <li key={c} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-2.5 text-body text-[#ddd]">
               <span className="num text-muted">{String(i + 1).padStart(2, "0")}</span><span>{c}</span>
             </li>
           ))}
@@ -87,8 +87,8 @@ export default function HughesView({ data }: { data: Hughes }) {
       {alert && (
         <section className="on-dark card min-w-0 border-alert!">
           <div className="mb-2 flex flex-wrap items-center gap-2"><span className="pill missing">alert</span><h2 className="card-title">{alert.title}</h2></div>
-          <p className="text-[13px] max-md:text-sm">{alert.detail}</p>
-          <p className="mt-2 text-[13px] font-medium text-alert max-md:text-sm">{alert.action}</p>
+          <p className="text-body">{alert.detail}</p>
+          <p className="mt-2 text-body font-medium text-alert">{alert.action}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button className="pill hover:text-ink" aria-haspopup="dialog" onClick={() => open({ title: alert.title, sources: alert.sources })}>Sources ({alert.sources.length})</button>
             <a className="pill info whitespace-normal" href={alert.rule.url} target="_blank" rel="noreferrer">{alert.rule.name}</a>
@@ -98,10 +98,10 @@ export default function HughesView({ data }: { data: Hughes }) {
 
       <section aria-labelledby="hughes-run" className="on-dark card min-w-0">
         <h2 id="hughes-run" className="card-title mb-1">CIS check: Sam&apos;s question to the verdict</h2>
-        <p className="mb-2 text-[11px] text-muted">Steps read from the engine&apos;s hughes.json; this is the finished check, not a live run.</p>
+        <p className="mb-2 text-caption text-muted">Steps read from the engine&apos;s hughes.json; this is the finished check, not a live run.</p>
         <ol>
           {steps.map((s, i) => (
-            <li key={s.title} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-2 border-b border-line py-2 text-[13px] last:border-b-0 max-md:text-sm">
+            <li key={s.title} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-2 border-b border-line py-2 text-body last:border-b-0">
               <span className="num pt-0.5 text-muted">{String(i + 1).padStart(2, "0")}</span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 font-medium">{s.title}<span className={`pill ${STATUS[s.status][1]}`}><span className="sr-only">Status: </span>{STATUS[s.status][0]}</span></div>
@@ -119,9 +119,9 @@ export default function HughesView({ data }: { data: Hughes }) {
           <button key={c.invoice} aria-haspopup="dialog"
             onClick={() => open({ title: `${c.invoice}: CIS at ${Math.round(c.rate * 100)}%`, sources: c.sources, display: gbp(c.over) + " over 20%", how: `${gbp(c.gross)} invoiced, ${gbp(c.net_paid)} paid, ${gbp(c.cis_taken)} CIS on ${gbp(c.labour)} labour` })}
             className="group relative flex w-full flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-2.5 text-left hover:bg-green-soft">
-            <span className="num text-sm">{c.invoice}</span>
-            <span className="text-[12px] text-muted">paid <span className="num">{gbp(c.net_paid)}</span> of <span className="num">{gbp(c.gross)}</span> · CIS <span className="num">{Math.round(c.rate * 100)}%</span></span>
-            <span className={`num text-base ${c.over > 0 ? "text-alert" : "text-ink"}`}>{gbp(c.over)}</span>
+            <span className="num text-body">{c.invoice}</span>
+            <span className="text-caption text-muted">paid <span className="num">{gbp(c.net_paid)}</span> of <span className="num">{gbp(c.gross)}</span> · CIS <span className="num">{Math.round(c.rate * 100)}%</span></span>
+            <span className={`num text-body-lg ${c.over > 0 ? "text-alert" : "text-ink"}`}>{gbp(c.over)}</span>
             <SourcePeek sources={c.sources} />
           </button>
         ))}
@@ -129,27 +129,27 @@ export default function HughesView({ data }: { data: Hughes }) {
 
       <section className="on-dark card min-w-0">
         <h2 className="card-title mb-2">Not in the records</h2>
-        <ul className="list-disc space-y-1 pl-5 text-[13px] max-md:text-sm">{data.cant_tell.map((c) => <li key={c}>{c}</li>)}</ul>
-        <p className="mt-2 text-[11px] text-muted">No cash forecast or drafted reply for Hughes: the engine builds neither for this client.</p>
+        <ul className="list-disc space-y-1 pl-5 text-body">{data.cant_tell.map((c) => <li key={c}>{c}</li>)}</ul>
+        <p className="mt-2 text-caption text-muted">No cash forecast or drafted reply for Hughes: the engine builds neither for this client.</p>
       </section>
 
       {drawer && (
         <SourceDrawer labelledBy="drawer-title" onClose={() => setDrawer(null)}>
           <div className="flex items-start justify-between gap-3 border-b border-[#333] pb-3">
             <div className="min-w-0">
-              <div className="font-mono text-[10px] uppercase text-muted">Source</div>
+              <div className="font-mono text-caption uppercase text-muted">Source</div>
               <h3 id="drawer-title" className="card-title">{drawer.title}</h3>
-              {drawer.display && <div className="num mt-1 text-[22px] tracking-[-0.5px]">{drawer.display}</div>}
+              {drawer.display && <div className="num mt-1 text-title tracking-[-0.5px]">{drawer.display}</div>}
             </div>
             <button onClick={() => setDrawer(null)} className="btn-ghost">Close</button>
           </div>
-          {drawer.how && <p className="mt-4 rounded-[5px] border border-line bg-ground p-3 text-[13px] text-[#ccc]"><span className="font-medium text-ink">How: </span>{drawer.how}</p>}
+          {drawer.how && <p className="mt-4 rounded-[5px] border border-line bg-ground p-3 text-body text-[#ccc]"><span className="font-medium text-ink">How: </span>{drawer.how}</p>}
           <ul className="mt-4 space-y-4">
             {drawer.sources.map((s, i) => (
-              <li key={i} className="text-sm">
-                <a href={srcUrl(s)} target="_blank" rel="noreferrer" className="inline-block max-w-full break-all rounded-[3px] bg-[#242424] px-1.5 py-0.5 font-mono text-[11px] text-[#ccc] hover:bg-white hover:text-black">{s.file}</a>
-                <div className="mt-1 font-mono text-[11px] text-muted">{where(s)}</div>
-                {s.excerpt && <pre className="mt-1.5 whitespace-pre-wrap rounded-[5px] border border-line bg-ground p-3 font-mono text-[11px] leading-relaxed text-[#ccc] [overflow-wrap:anywhere]">{s.excerpt}</pre>}
+              <li key={i} className="text-body">
+                <a href={srcUrl(s)} target="_blank" rel="noreferrer" className="inline-block max-w-full break-all rounded-[3px] bg-[#242424] px-1.5 py-0.5 font-mono text-caption text-[#ccc] hover:bg-white hover:text-black">{s.file}</a>
+                <div className="mt-1 font-mono text-caption text-muted">{where(s)}</div>
+                {s.excerpt && <pre className="mt-1.5 whitespace-pre-wrap rounded-[5px] border border-line bg-ground p-3 font-mono text-caption leading-relaxed text-[#ccc] [overflow-wrap:anywhere]">{s.excerpt}</pre>}
               </li>
             ))}
           </ul>
