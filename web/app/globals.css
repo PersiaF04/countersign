@@ -1,3 +1,4 @@
+@import "./motion.css";
 @import "tailwindcss";
 
 /* Approvals language: dark-only near-black ground, slate cards with hairline borders and
@@ -190,6 +191,11 @@ main > div > .rise-in:nth-child(n + 4) { animation-delay: 180ms; }
 /* Agent run: the active step's ring draws in once and then holds still. */
 @keyframes ring-in { from { outline-offset: 8px; outline-color: transparent; } }
 .ring-in { outline-style: solid; animation: ring-in 900ms ease-out 1; }
+
+/* Loading skeletons: opacity-only pulse, no layout change; still under reduced motion. */
+@keyframes skeleton { 50% { opacity: 0.45; } }
+.skeleton { animation: skeleton 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none !important; } }
 
 .source-peek { opacity: 0; transform: translateY(4px); transition: opacity 140ms ease, transform 140ms ease; }
 .group:hover > .source-peek, .group:focus-visible > .source-peek { opacity: 1; transform: none; }
