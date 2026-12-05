@@ -28,6 +28,7 @@ export default function ActivityLog() {
   }, [load]);
 
   const rows = log?.decisions ?? [];
+  if (!off && rows.length === 0) return null;
   return (
     <section id="sec-Z3" className="on-dark card min-w-0 scroll-mt-16">
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -40,10 +41,6 @@ export default function ActivityLog() {
       {log?.note && !off && <p className="mb-2 font-mono text-[10.5px] text-muted">{log.note}</p>}
       {off ? (
         <p className="rounded-[3px] bg-alert-soft px-2.5 py-2 font-mono text-[10.5px] text-alert">{off[0].toUpperCase() + off.slice(1)}</p>
-      ) : !log ? (
-        <p className="font-mono text-[10.5px] text-muted">Loading decision log…</p>
-      ) : rows.length === 0 ? (
-        <p className="font-mono text-[10.5px] text-muted">{log.durable ? "No decisions recorded yet." : "No decisions recorded this session."}</p>
       ) : (
         <ul className="text-[13px]">
           {rows.map((d, i) => (
