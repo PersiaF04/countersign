@@ -26,7 +26,7 @@ async function draftWithClaude(deal: Deal, key: string): Promise<string> {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 600, messages: [{ role: "user", content: prompt(deal) }] }),
+    body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 2000, messages: [{ role: "user", content: prompt(deal) }] }),
   });
   if (!res.ok) throw new Error(`Anthropic API ${res.status}: ${await res.text()}`);
   const data = (await res.json()) as { content: { type: string; text?: string }[] };
@@ -43,7 +43,11 @@ export async function POST(req: Request): Promise<Response> {
     if (typeof body.draft === "string") {
       draft = body.draft;
     } else if (process.env.ANTHROPIC_API_KEY) {
-      draft = await draftWithClaude(deal, process.env.ANTHROPIC_API_KEY);
+      draft = await draftWithClaude(deal, process.env.ANTHROPIC_API_KEY).catch(() => "");
+      if (!draft) {
+        draft = (replayJson as { draft: string }).draft;
+        replayed = true;
+      }
     } else {
       draft = (replayJson as { draft: string }).draft;
       replayed = true;
