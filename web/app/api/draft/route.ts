@@ -39,24 +39,30 @@ export async function POST(req: Request): Promise<Response> {
 
   let draft: string;
   let replayed = false;
+  let replayReason: string | undefined;
   try {
     if (typeof body.draft === "string") {
       draft = body.draft;
     } else if (process.env.ANTHROPIC_API_KEY) {
-      draft = await draftWithClaude(deal, process.env.ANTHROPIC_API_KEY).catch(() => "");
+      draft = await draftWithClaude(deal, process.env.ANTHROPIC_API_KEY).catch((e) => {
+        replayReason = `model call failed: ${(e as Error).message.slice(0, 120)}`;
+        return "";
+      });
       if (!draft) {
         draft = (replayJson as { draft: string }).draft;
         replayed = true;
+        replayReason ??= "model returned no text";
       }
     } else {
       draft = (replayJson as { draft: string }).draft;
       replayed = true;
+      replayReason = "no API key";
     }
   } catch (err) {
     return Response.json({ status: "error", error: String(err) }, { status: 502 });
   }
 
   const check = checkDraft(draft, deal);
-  if (!check.ok) return Response.json({ status: "rejected", unmatched: check.unmatched, draft, replayed });
-  return Response.json({ status: "ok", draft, matched: check.matched, replayed });
+  if (!check.ok) return Response.json({ status: "rejected", unmatched: check.unmatched, draft, replayed, replay_reason: replayReason });
+  return Response.json({ status: "ok", draft, matched: check.matched, replayed, replay_reason: replayReason });
 }
