@@ -22,7 +22,13 @@ export default function ClientCard({ client, cases }: { client: Client; cases: C
   const [tone, label] = PILL[status];
   const atRisk = cases.reduce((t, c) => t + c.atRisk, 0);
   const open = cases.find((c) => c.status !== "decided") ?? cases[0];
-  const alerts = cases.flatMap((c) => c.alerts.filter((a) => a.amount));
+  // One row per sum in atRisk: held alerts, else the case's own sourced verdict figures.
+  const parts = cases.flatMap((c) => {
+    const held = c.alerts.filter((a) => a.amount);
+    if (held.length) return held.map((a) => ({ id: a.id, title: a.title, pence: a.amount!.pence, sources: a.amount!.sources }));
+    const sources = c.verdict.figures.flatMap((f) => (typeof f === "object" ? f.sources : []));
+    return c.atRisk ? [{ id: c.id, title: c.title, pence: c.atRisk, sources }] : [];
+  });
   return (
     <section className="on-dark card flex min-w-0 flex-col gap-3" aria-labelledby={`client-${client.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -43,15 +49,15 @@ export default function ClientCard({ client, cases }: { client: Client; cases: C
           <dd className="num text-title text-ink">{gbp(atRisk)}</dd>
         </div>
       </dl>
-      {alerts.length > 0 && (
+      {parts.length > 0 && (
         <details className="text-caption text-muted">
           <summary className="flex min-h-11 cursor-pointer items-center underline decoration-line underline-offset-4 hover:text-ink">Show where {gbp(atRisk)} comes from</summary>
           <ul className="flex flex-col gap-2 pb-1">
-            {alerts.map((a) => (
+            {parts.map((a) => (
               <li key={a.id}>
-                {a.title} · <span className="num">{gbp(a.amount!.pence)}</span>
+                {a.title} · <span className="num">{gbp(a.pence)}</span>
                 <div className="mt-1 flex flex-wrap gap-1">
-                  {a.amount!.sources.map((s, i) => (
+                  {a.sources.map((s, i) => (
                     <a key={i} className="pill num whitespace-normal break-all hover:text-ink" href={srcUrl(s)} target="_blank" rel="noreferrer">{s.file.split("/").pop()}</a>
                   ))}
                 </div>
