@@ -1,0 +1,396 @@
+{
+ "client": "hughes",
+ "name": "Hughes Build & Renovate",
+ "contact": "Sam Hughes",
+ "fixture": false,
+ "trigger": {
+  "chat_line": "Why did one contractor pay me less in October?",
+  "source": {
+   "file": "this-week/hughes/whatsapp/WhatsApp Chat - Sam Hughes/_chat.txt",
+   "line": 51,
+   "excerpt": "[03/11/2026, 21:14:08] Sam Hughes: evening fiona, quick one. Why did one contractor pay me less in October?"
+  }
+ },
+ "alerts": [
+  {
+   "id": "cis.wrong_verification",
+   "severity": "red",
+   "title": "Brixmoor is deducting CIS at 30% under the wrong verification number",
+   "detail": "Brixmoor's paper statement uses V9012345099 (higher rate 30%). Sam's number is V9012345001 at the standard 20%, on Brixmoor's own contract and its October statement.",
+   "amount": {
+    "id": "cis.over_deducted",
+    "label": "CIS taken above the 20% Sam is registered for",
+    "pence": 57800,
+    "display": "£578.00",
+    "sources": [
+     {
+      "file": "clients/hughes/sales-invoices/HB-0425.pdf",
+      "page": 1,
+      "excerpt": "HB-0425: total £1,600.00, CIS applies to labour £1,500.00 only"
+     },
+     {
+      "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+      "row": 17,
+      "excerpt": "2026-10-16 BRIXMOOR DEV LTD HB-0425 £1,150.00"
+     },
+     {
+      "file": "clients/hughes/sales-invoices/HB-0430.pdf",
+      "page": 1,
+      "excerpt": "HB-0430: total £1,420.00, CIS applies to labour £1,420.00 only"
+     },
+     {
+      "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+      "row": 23,
+      "excerpt": "2026-10-30 BRIXMOOR DEV LTD HB-0430 £994.00"
+     },
+     {
+      "file": "clients/hughes/sales-invoices/HB-0435.pdf",
+      "page": 1,
+      "excerpt": "HB-0435: total £1,560.00, CIS applies to labour £1,480.00 only"
+     },
+     {
+      "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+      "row": 30,
+      "excerpt": "2026-11-13 BRIXMOOR DEV LTD HB-0435 £1,116.00"
+     },
+     {
+      "file": "clients/hughes/sales-invoices/HB-0440.pdf",
+      "page": 1,
+      "excerpt": "HB-0440: total £1,380.00, CIS applies to labour £1,380.00 only"
+     },
+     {
+      "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+      "row": 35,
+      "excerpt": "2026-11-27 BRIXMOOR DEV LTD HB-0440 £966.00"
+     },
+     {
+      "file": "this-week/hughes/whatsapp/WhatsApp Chat - Sam Hughes/00000025-PHOTO-2026-11-14-20-18-33.jpg",
+      "page": 1,
+      "excerpt": "Verification Number: V9012345099 (Higher Rate 30%) · Total CIS Tax Deducted (30%): £876.00"
+     }
+    ],
+    "how": "For HB-0425, 0430, 0435, 0440: (invoice total − Thameside credit) − 20% of labour; each works out at 30%, so 10% of £1,500.00 + £1,420.00 + £1,480.00 + £1,380.00"
+   },
+   "action": "Ask Brixmoor to refund £578.00 and re-verify Sam as V9012345001",
+   "rule": {
+    "name": "GOV.UK: CIS deductions and paying subcontractors",
+    "url": "https://www.gov.uk/what-you-must-do-as-a-cis-contractor/make-deductions-and-pay-subcontractors"
+   },
+   "sources": [
+    {
+     "file": "this-week/hughes/whatsapp/WhatsApp Chat - Sam Hughes/00000025-PHOTO-2026-11-14-20-18-33.jpg",
+     "page": 1,
+     "excerpt": "Verification Number: V9012345099 (Higher Rate 30%) · Total CIS Tax Deducted (30%): £876.00"
+    },
+    {
+     "file": "clients/hughes/contracts/Brixmoor_Subcontract_Agreement_2024.pdf",
+     "page": 1,
+     "excerpt": "verified with HMRC under standard 20% CIS status (Verification Ref: V9012345001)"
+    },
+    {
+     "file": "clients/hughes/cis/Brixmoor_CIS_2026-10-05.pdf",
+     "page": 1,
+     "excerpt": "Verification Number V9012345001, HB-0420 at 20%"
+    },
+    {
+     "file": "clients/hughes/hmrc/HMRC_CIS_Registration_2022-03-14.pdf",
+     "page": 1,
+     "excerpt": "registered as a subcontractor ... at the standard rate of 20%"
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "answer": "act",
+  "headline": "Ask Brixmoor to refund £578 and fix the verification number",
+  "conditions": [
+   "Since HB-0425 Brixmoor has taken 30% of labour instead of 20%: £578.00 too much over four invoices.",
+   "Every payment from 2 Oct (£5,346.00) went to a Thameside account, not Foundry, so it is missing from the books."
+  ],
+  "figures": [
+   "cis.over_deducted",
+   "cis.taken_30",
+   "cis.due_20",
+   "income.thameside_only"
+  ]
+ },
+ "cis": [
+  {
+   "invoice": "HB-0425",
+   "gross": 160000,
+   "labour": 150000,
+   "net_paid": 115000,
+   "cis_taken": 45000,
+   "rate": 0.3,
+   "over": 15000,
+   "sources": [
+    {
+     "file": "clients/hughes/sales-invoices/HB-0425.pdf",
+     "page": 1,
+     "excerpt": "HB-0425: total £1,600.00, CIS applies to labour £1,500.00 only"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 17,
+     "excerpt": "2026-10-16 BRIXMOOR DEV LTD HB-0425 £1,150.00"
+    }
+   ]
+  },
+  {
+   "invoice": "HB-0430",
+   "gross": 142000,
+   "labour": 142000,
+   "net_paid": 99400,
+   "cis_taken": 42600,
+   "rate": 0.3,
+   "over": 14200,
+   "sources": [
+    {
+     "file": "clients/hughes/sales-invoices/HB-0430.pdf",
+     "page": 1,
+     "excerpt": "HB-0430: total £1,420.00, CIS applies to labour £1,420.00 only"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 23,
+     "excerpt": "2026-10-30 BRIXMOOR DEV LTD HB-0430 £994.00"
+    }
+   ]
+  },
+  {
+   "invoice": "HB-0435",
+   "gross": 156000,
+   "labour": 148000,
+   "net_paid": 111600,
+   "cis_taken": 44400,
+   "rate": 0.3,
+   "over": 14800,
+   "sources": [
+    {
+     "file": "clients/hughes/sales-invoices/HB-0435.pdf",
+     "page": 1,
+     "excerpt": "HB-0435: total £1,560.00, CIS applies to labour £1,480.00 only"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 30,
+     "excerpt": "2026-11-13 BRIXMOOR DEV LTD HB-0435 £1,116.00"
+    }
+   ]
+  },
+  {
+   "invoice": "HB-0440",
+   "gross": 138000,
+   "labour": 138000,
+   "net_paid": 96600,
+   "cis_taken": 41400,
+   "rate": 0.3,
+   "over": 13800,
+   "sources": [
+    {
+     "file": "clients/hughes/sales-invoices/HB-0440.pdf",
+     "page": 1,
+     "excerpt": "HB-0440: total £1,380.00, CIS applies to labour £1,380.00 only"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 35,
+     "excerpt": "2026-11-27 BRIXMOOR DEV LTD HB-0440 £966.00"
+    }
+   ]
+  }
+ ],
+ "figures": [
+  {
+   "id": "cis.over_deducted",
+   "label": "CIS taken above the 20% Sam is registered for",
+   "pence": 57800,
+   "display": "£578.00",
+   "sources": [
+    {
+     "file": "clients/hughes/sales-invoices/HB-0425.pdf",
+     "page": 1,
+     "excerpt": "HB-0425: total £1,600.00, CIS applies to labour £1,500.00 only"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 17,
+     "excerpt": "2026-10-16 BRIXMOOR DEV LTD HB-0425 £1,150.00"
+    },
+    {
+     "file": "clients/hughes/sales-invoices/HB-0430.pdf",
+     "page": 1,
+     "excerpt": "HB-0430: total £1,420.00, CIS applies to labour £1,420.00 only"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 23,
+     "excerpt": "2026-10-30 BRIXMOOR DEV LTD HB-0430 £994.00"
+    },
+    {
+     "file": "clients/hughes/sales-invoices/HB-0435.pdf",
+     "page": 1,
+     "excerpt": "HB-0435: total £1,560.00, CIS applies to labour £1,480.00 only"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 30,
+     "excerpt": "2026-11-13 BRIXMOOR DEV LTD HB-0435 £1,116.00"
+    },
+    {
+     "file": "clients/hughes/sales-invoices/HB-0440.pdf",
+     "page": 1,
+     "excerpt": "HB-0440: total £1,380.00, CIS applies to labour £1,380.00 only"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 35,
+     "excerpt": "2026-11-27 BRIXMOOR DEV LTD HB-0440 £966.00"
+    },
+    {
+     "file": "this-week/hughes/whatsapp/WhatsApp Chat - Sam Hughes/00000025-PHOTO-2026-11-14-20-18-33.jpg",
+     "page": 1,
+     "excerpt": "Verification Number: V9012345099 (Higher Rate 30%) · Total CIS Tax Deducted (30%): £876.00"
+    }
+   ],
+   "how": "For HB-0425, 0430, 0435, 0440: (invoice total − Thameside credit) − 20% of labour; each works out at 30%, so 10% of £1,500.00 + £1,420.00 + £1,480.00 + £1,380.00"
+  },
+  {
+   "id": "cis.taken_30",
+   "label": "CIS Brixmoor took on those four invoices",
+   "pence": 173400,
+   "display": "£1,734.00",
+   "sources": [
+    {
+     "file": "clients/hughes/sales-invoices/HB-0425.pdf",
+     "page": 1,
+     "excerpt": "HB-0425: total £1,600.00, CIS applies to labour £1,500.00 only"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 17,
+     "excerpt": "2026-10-16 BRIXMOOR DEV LTD HB-0425 £1,150.00"
+    },
+    {
+     "file": "clients/hughes/sales-invoices/HB-0430.pdf",
+     "page": 1,
+     "excerpt": "HB-0430: total £1,420.00, CIS applies to labour £1,420.00 only"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 23,
+     "excerpt": "2026-10-30 BRIXMOOR DEV LTD HB-0430 £994.00"
+    },
+    {
+     "file": "clients/hughes/sales-invoices/HB-0435.pdf",
+     "page": 1,
+     "excerpt": "HB-0435: total £1,560.00, CIS applies to labour £1,480.00 only"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 30,
+     "excerpt": "2026-11-13 BRIXMOOR DEV LTD HB-0435 £1,116.00"
+    },
+    {
+     "file": "clients/hughes/sales-invoices/HB-0440.pdf",
+     "page": 1,
+     "excerpt": "HB-0440: total £1,380.00, CIS applies to labour £1,380.00 only"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 35,
+     "excerpt": "2026-11-27 BRIXMOOR DEV LTD HB-0440 £966.00"
+    },
+    {
+     "file": "this-week/hughes/whatsapp/WhatsApp Chat - Sam Hughes/00000025-PHOTO-2026-11-14-20-18-33.jpg",
+     "page": 1,
+     "excerpt": "Verification Number: V9012345099 (Higher Rate 30%) · Total CIS Tax Deducted (30%): £876.00"
+    }
+   ],
+   "how": "Invoice total minus the amount paid into Thameside"
+  },
+  {
+   "id": "cis.due_20",
+   "label": "CIS Brixmoor should have taken (20% of labour)",
+   "pence": 115600,
+   "display": "£1,156.00",
+   "sources": [
+    {
+     "file": "clients/hughes/sales-invoices/HB-0425.pdf",
+     "page": 1,
+     "excerpt": "HB-0425: total £1,600.00, CIS applies to labour £1,500.00 only"
+    },
+    {
+     "file": "clients/hughes/sales-invoices/HB-0430.pdf",
+     "page": 1,
+     "excerpt": "HB-0430: total £1,420.00, CIS applies to labour £1,420.00 only"
+    },
+    {
+     "file": "clients/hughes/sales-invoices/HB-0435.pdf",
+     "page": 1,
+     "excerpt": "HB-0435: total £1,560.00, CIS applies to labour £1,480.00 only"
+    },
+    {
+     "file": "clients/hughes/sales-invoices/HB-0440.pdf",
+     "page": 1,
+     "excerpt": "HB-0440: total £1,380.00, CIS applies to labour £1,380.00 only"
+    },
+    {
+     "file": "clients/hughes/hmrc/HMRC_CIS_Registration_2022-03-14.pdf",
+     "page": 1,
+     "excerpt": "registered as a subcontractor ... at the standard rate of 20%"
+    }
+   ],
+   "how": "20% of the labour lines; materials are not liable"
+  },
+  {
+   "id": "income.thameside_only",
+   "label": "Brixmoor money only in the Thameside file",
+   "pence": 534600,
+   "display": "£5,346.00",
+   "sources": [
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 13,
+     "excerpt": "2026-10-02 BRIXMOOR DEV LTD HB-0420 £1,120.00"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 17,
+     "excerpt": "2026-10-16 BRIXMOOR DEV LTD HB-0425 £1,150.00"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 23,
+     "excerpt": "2026-10-30 BRIXMOOR DEV LTD HB-0430 £994.00"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 30,
+     "excerpt": "2026-11-13 BRIXMOOR DEV LTD HB-0435 £1,116.00"
+    },
+    {
+     "file": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv",
+     "row": 35,
+     "excerpt": "2026-11-27 BRIXMOOR DEV LTD HB-0440 £966.00"
+    }
+   ],
+   "how": "Brixmoor credits HB-0420, HB-0425, HB-0430, HB-0435, HB-0440 are in the Thameside CSV Sam sent on 2 Dec, not in the Foundry bank feed the books use"
+  }
+ ],
+ "cant_tell": [
+  "Whether Brixmoor has reported the 30% deductions to HMRC under Sam's UTR, so they count towards his tax bill",
+  "Whose name the Thameside account (12-34-59 45678123) is in and why Brixmoor pays there when the invoices say Foundry",
+  "Whether the MTD update to 5 Oct missed the HB-0420 payment of 2 Oct, which only shows in the Thameside file",
+  "Brixmoor's statement for the month to 5 Dec (HB-0435 and HB-0440 are worked out from the invoices and the bank)"
+ ],
+ "question_for_sam": {
+  "text": "Did Brixmoor ask you for new bank or CIS details in October, and is the Thameside account a business account in your name?",
+  "why": "Sam's own number V9012345001 gets Brixmoor back to 20%, and money paid into Thameside has to go in his books.",
+  "source": {
+   "file": "this-week/hughes/transcripts/00000026-AUDIO-2026-12-02-21-47-10.txt",
+   "line": 1,
+   "excerpt": "they pay into my other account now, since October I think. Their office changed something."
+  }
+ }
+}
