@@ -1,6 +1,6 @@
 "use client";
 
-// One case, any kind: question and verdict, alerts, key figures, the case's modules, evidence (collapsed),
+// One case, any kind: alerts (money first), question and verdict, key figures, the case's modules, evidence (collapsed),
 // draft reply, sign-off. Names and figures come from the Case (lib/cases.ts); deal-only panels read case.raw.
 import { useEffect, useState } from "react";
 
@@ -245,13 +245,13 @@ export default function CaseView({ c }: { c: Case }) {
         <div className="bg-ink px-6 py-2 text-center text-body text-paper">Sample data: engine output pending</div>
       )}
       <header className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4 max-md:gap-2 max-md:pb-2">
           <div className="min-w-0">
             <p className="mb-2 text-caption text-muted">{FIRM} · {tab === "deal" ? kind : "Receipts"} · {c.client.name}</p>
-            <h1 className="display-title text-display">{tab === "deal" ? c.title : c.client.name}</h1>
-            {tab === "deal" && <p className="mt-2 max-w-[700px] text-body text-ink max-md:hidden">Every figure is checked against the books. Read the verdict, clear any alert, then approve, edit or hold.</p>}
+            <h1 className="display-title text-display max-md:text-title">{tab === "deal" ? c.title : c.client.name}</h1>
+            {tab === "deal" && <p className="mt-2 max-w-[700px] text-body text-ink max-md:hidden">Every figure is checked against the books. Clear any alert first, read the verdict, then approve, edit or hold.</p>}
           </div>
-          <div className="flex flex-col items-start gap-3 md:items-end">
+          <div className="flex flex-col items-start gap-3 md:items-end max-md:w-full max-md:flex-row max-md:items-center max-md:justify-between">
           <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-caption max-md:flex max-md:flex-wrap">
             <dt className="text-muted">Prepared for</dt><dd className="font-medium">{c.client.contact}</dd>
             <dt className="text-muted">Reviewer</dt><dd className="font-medium">{REVIEWER}</dd>
@@ -273,6 +273,32 @@ export default function CaseView({ c }: { c: Case }) {
 
       {tab === "receipts" ? <ReceiptsTab open={open} /> : <main className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_288px]">
         <div className="flex min-w-0 flex-col gap-3">
+          {c.alerts.length > 0 && (
+            <div id="sec-A0" className="rise-in scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
+              <div className="bg-alert-strong px-4 py-2 text-caption font-bold uppercase tracking-[0.08em] text-white">
+                {c.alerts.length > 1 ? `Stop: ${c.alerts.length} checks before replying` : c.alerts[0].payment_held ? "Stop: payment held" : "Stop: check before replying"}
+              </div>
+              {c.alerts.map((a) => (
+                <section key={a.id} role="alert" className="border-alert/40 not-first-of-type:border-t">
+                  <span className="sr-only">Status: {a.payment_held ? "held" : "alert"}</span>
+                  <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:gap-6">
+                    <div className="min-w-0 flex-1">
+                      <h2 className="display-title text-title">{a.title}</h2>
+                      <p className="mt-2 max-w-2xl text-body"><Prose t={a.detail} /></p>
+                      <p className="mt-2 text-body font-medium text-alert">{a.action}</p>
+                    </div>
+                    {a.amount && <div className="w-full sm:w-64"><Chip f={a.amount} open={open} /></div>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-body">
+                    <button className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
+                    {a.rule && <a className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
+                    {a.payment_held ? <button disabled={busy || queued} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] border border-alert px-4 text-caption font-semibold text-white transition-colors duration-150 hover:bg-alert-strong max-md:min-h-11">Keep payment held</button> : null}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+
           <Section title={`What ${first} asked`} code="R1">
             <div className="flex flex-wrap items-start gap-3">
               <div className="max-w-md rounded-[12px] rounded-tl-[3px] bg-[#1d2a20] px-4 py-3">
@@ -311,32 +337,6 @@ export default function CaseView({ c }: { c: Case }) {
               </p>
             )}
           </Section>
-
-          {c.alerts.length > 0 && (
-            <div id="sec-A0" className="rise-in scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
-              <div className="bg-alert-strong px-4 py-2 text-caption font-bold uppercase tracking-[0.08em] text-white">
-                {c.alerts.length > 1 ? `Stop: ${c.alerts.length} checks before replying` : c.alerts[0].payment_held ? "Stop: payment held" : "Stop: check before replying"}
-              </div>
-              {c.alerts.map((a) => (
-                <section key={a.id} role="alert" className="border-alert/40 not-first-of-type:border-t">
-                  <span className="sr-only">Status: {a.payment_held ? "held" : "alert"}</span>
-                  <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:gap-6">
-                    <div className="min-w-0 flex-1">
-                      <h2 className="display-title text-title">{a.title}</h2>
-                      <p className="mt-2 max-w-2xl text-body"><Prose t={a.detail} /></p>
-                      <p className="mt-2 text-body font-medium text-alert">{a.action}</p>
-                    </div>
-                    {a.amount && <div className="w-full sm:w-64"><Chip f={a.amount} open={open} /></div>}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-body">
-                    <button className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
-                    {a.rule && <a className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
-                    {a.payment_held ? <button disabled={busy || queued} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] border border-alert px-4 text-caption font-semibold text-white transition-colors duration-150 hover:bg-alert-strong max-md:min-h-11">Keep payment held</button> : null}
-                  </div>
-                </section>
-              ))}
-            </div>
-          )}
 
           <Section title="Key figures" code="B3">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

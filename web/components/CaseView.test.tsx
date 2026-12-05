@@ -28,15 +28,15 @@ it("CIS case: engine verdict, key figures open their real sources, invoice table
   expect(screen.queryByText("Cash forecast by scenario")).toBeNull();
 });
 
-it("deal case: review order, evidence collapsed, names from the case", async () => {
+it("deal case: STOP alert first, then ask, verdict, figures; evidence collapsed, names from the case", async () => {
   const deal = caseById("larkhall-deal-check")!;
   await act(async () => { render(<CaseView c={deal} />); });
   const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
   const at = (t: string) => titles.findIndex((x) => x?.startsWith(t));
   const first = deal.client.contact.split(" ")[0];
+  expect(at(deal.alerts[0].title)).toBeLessThan(at(`What ${first} asked`));
   expect(at(`What ${first} asked`)).toBeLessThan(at("Verdict"));
-  expect(at("Verdict")).toBeLessThan(at(deal.alerts[0].title));
-  expect(at(deal.alerts[0].title)).toBeLessThan(at("Key figures"));
+  expect(at("Verdict")).toBeLessThan(at("Key figures"));
   expect(at("Key figures")).toBeLessThan(at(`Draft reply to ${first}`));
   expect(at(`Draft reply to ${first}`)).toBeLessThan(at("Sign-off"));
   expect((document.getElementById("evidence") as HTMLDetailsElement).open).toBe(false);
