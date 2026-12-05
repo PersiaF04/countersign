@@ -1,11 +1,10 @@
 // POST /api/draft: draft Fiona's WhatsApp reply to Maya (or check a human-edited one),
 // then reject it if any £ amount or date does not match a computed figure in deal.json.
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+import dealJson from "../../../public/data/deal.json";
+import replayJson from "../../../public/data/replay/draft.json";
 import { checkDraft } from "../../../lib/figureCheck";
 import type { Deal } from "../../../lib/deal";
 
-const DATA = path.join(process.cwd(), "public", "data");
 
 function prompt(deal: Deal): string {
   const figures = [...deal.figures, ...deal.verdict.figures, ...deal.alerts.flatMap((a) => (a.amount ? [a.amount] : []))]
@@ -36,7 +35,7 @@ async function draftWithClaude(deal: Deal, key: string): Promise<string> {
 
 export async function POST(req: Request): Promise<Response> {
   const body = (await req.json().catch(() => ({}))) as { deal?: Deal; draft?: string };
-  const deal = body.deal ?? (JSON.parse(await readFile(path.join(DATA, "deal.json"), "utf8")) as Deal);
+  const deal = body.deal ?? (dealJson as unknown as Deal);
 
   let draft: string;
   let replayed = false;
@@ -46,7 +45,7 @@ export async function POST(req: Request): Promise<Response> {
     } else if (process.env.ANTHROPIC_API_KEY) {
       draft = await draftWithClaude(deal, process.env.ANTHROPIC_API_KEY);
     } else {
-      draft = JSON.parse(await readFile(path.join(DATA, "replay", "draft.json"), "utf8")).draft;
+      draft = (replayJson as { draft: string }).draft;
       replayed = true;
     }
   } catch (err) {
