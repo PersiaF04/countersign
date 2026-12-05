@@ -6,11 +6,13 @@
 The accountant reviews the agent's answer and countersigns it. Nothing reaches the client until they do.
 The model never does money maths: code computes every figure, and a checker rejects any draft whose £ amounts or dates don't match.
 
-[![CI](https://github.com/PersiaF04/countersign/actions/workflows/ci.yml/badge.svg)](https://github.com/PersiaF04/countersign/actions/workflows/ci.yml)
-![hack](https://img.shields.io/badge/kind-hack-orange)
-![ALFRD Hackathon](https://img.shields.io/badge/event-ALFRD%20Hackathon%202026-black)
-![Python 3.12](https://img.shields.io/badge/engine-Python%203.12-3776AB)
-![Next.js](https://img.shields.io/badge/web-Next.js-000)
+<!-- badges:start -->
+<p align="center">
+
+[![CI](https://github.com/PersiaF04/countersign/actions/workflows/ci.yml/badge.svg)](https://github.com/PersiaF04/countersign/actions/workflows/ci.yml) ![hack](https://img.shields.io/badge/kind-hack-orange) ![ALFRD Hackathon](https://img.shields.io/badge/event-ALFRD%20Hackathon%202026-black) ![Python 3.12](https://img.shields.io/badge/engine-Python%203.12-3776AB) ![Next.js](https://img.shields.io/badge/web-Next.js-000)
+
+</p>
+<!-- badges:end -->
 
 </div>
 
