@@ -112,7 +112,15 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     set(8, { status: "person", result: "Waiting for Fiona" });
   }, [deal]);
 
-  useEffect(() => { run(); return () => { runId.current++; }; }, [run]);
+  // Auto-run once per page load; "Run again" re-runs on demand. Depending on [run] re-ran the
+  // whole pipeline (and posted a new n8n hold) every time the parent passed a new deal object.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    run();
+  }, [run]);
+  useEffect(() => () => { runId.current++; }, []);
 
   async function decide(action: string) {
     setGate("Saving…");
