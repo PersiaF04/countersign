@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { CASES, caseById } from "./cases";
 
 describe("cases", () => {
-  it("maps both clients onto one Case shape", () => {
-    expect(CASES.map((c) => c.id)).toEqual(["larkhall-deal-check", "hughes-cis-check", "larkhall-receipts-chase"]);
+  it("maps every client onto one Case shape", () => {
+    const ids = CASES.map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
     for (const c of CASES) {
+      expect(c.id).toBe(`${c.client.id}-${c.kind}`);
       expect(c.verdict.headline.length).toBeGreaterThan(0);
       expect(c.ask.text.length).toBeGreaterThan(0);
       expect(c.question?.text.length).toBeGreaterThan(0);
