@@ -26,7 +26,7 @@ export default function ActivityFeed() {
               </span>
             </li>
           ))}
-      </ol>
+        </ol>
     </section>
   );
 }

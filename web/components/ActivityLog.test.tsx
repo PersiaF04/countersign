@@ -7,11 +7,13 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const row = { item: "deal", action: "hold", by: "Fiona", note: "Phone Bluebell first", at: "2026-12-05T14:30:00.000Z" };
 
-it("renders no panel while the log is empty", async () => {
+it("renders nothing, not even a heading, while the decision log is empty", async () => {
   respond({ store: "memory", durable: false, decisions: [], note: "Session-only: not durable." });
   const { container } = render(<ActivityLog />);
-  await act(async () => {});
+  await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+  expect(fetch).toHaveBeenCalledWith("/api/decisions", { cache: "no-store" });
   expect(container.innerHTML).toBe("");
+  expect(screen.queryByText("Decision log")).toBeNull();
 });
 
 it("says the log store is not connected when the GET fails", async () => {

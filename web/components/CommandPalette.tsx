@@ -17,7 +17,7 @@ type Props = { deal: Deal; open: Open; closeDrawer: () => void; setTab: (t: Tab)
 const SECTIONS: [string, string][] = [
   ["A0", "Bank holds"], ["agent-run", "Agent run"], ["R1", "What Maya asked"], ["B1", "Verdict"],
   ["B2", "Cash forecast by scenario"], ["B3", "Key figures"], ["C1", "Flags"], ["D1", "Assumptions"],
-  ["E1", "What I can't tell"], ["E2", "One question for Maya"], ["F1", "Draft reply to Maya"], ["Z1", "Sign-off"], ["Z2", "Just decided"],
+  ["E1", "What I can't tell"], ["E2", "One question for Maya"], ["F1", "Draft reply to Maya"], ["Z1", "Sign-off"],
 ];
 
 // Every query word must appear in the text, as a substring or failing that as letters in order.
@@ -147,8 +147,9 @@ export default function CommandPalette({ deal, open, closeDrawer, setTab, decide
   return (
     <>
       <button type="button" onClick={show} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"
-        className="ml-auto flex items-center gap-2 self-center rounded-[6px] border border-line px-2.5 py-1 text-[12px] text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11">
-        Jump to…<kbd className="num rounded-[3px] bg-ground px-1.5 text-[10px] max-md:hidden">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        title="Jump to a figure, receipt or action. Press ? for every shortcut."
+        className="ml-auto self-center rounded-[12px] border border-line px-2.5 py-1 text-[12px] text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11">
+        <span className="md:sr-only">Jump to…</span><kbd className="font-sans max-md:hidden">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
       {shown && (
         <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/45 px-4 pt-[12vh]" onMouseDown={close}>
