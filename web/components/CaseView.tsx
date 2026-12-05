@@ -193,7 +193,10 @@ export default function CaseView({ c }: { c: Case }) {
       const r = await fetch("/api/decisions", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ item: it, action, by: REVIEWER, at: new Date().toISOString() }),
+        body: JSON.stringify({
+          item: it, action, by: REVIEWER, at: new Date().toISOString(), case_id: c.id, client_id: c.client.id,
+          ...((action === "approve" || action === "edit") && text.trim() && draft?.status === "ok" && text === draft.draft && { text }),
+        }),
       });
       const j = await r.json();
       id = j.persisted ? j.id ?? null : null;
