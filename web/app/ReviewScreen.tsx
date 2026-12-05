@@ -6,6 +6,7 @@ import type { Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "../components/VoiceAsk";
 import ReceiptsTab from "../components/ReceiptsTab";
 import AgentRun from "../components/AgentRun";
+import ChatTrigger from "../components/ChatTrigger";
 import type { Unmatched } from "../lib/figureCheck";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; error?: string };
@@ -243,6 +244,7 @@ export default function ReviewScreen() {
             </div>
           </Section>
 
+          <div className="-order-2 min-w-0"><ChatTrigger deal={deal} open={open} /></div>
           {deal.alerts.map((a) => (
             <section key={a.id} id="sec-A0" role="alert" className="-order-1 scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft shadow-[0_0_32px_-12px_rgba(229,72,58,0.6)]">
               <div className="flex items-center justify-between gap-4 bg-alert px-3.5 py-2 text-white">
