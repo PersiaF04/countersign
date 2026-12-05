@@ -64,7 +64,7 @@ export default function ShortcutSheet({ setTab }: { setTab: (t: Tab) => void }) 
         <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/45 px-4 pt-[12vh]" onMouseDown={close}>
           <div role="dialog" aria-modal="true" aria-labelledby="keys-title" onKeyDown={onKeyDown}
             onMouseDown={(e) => { e.stopPropagation(); if (e.target !== closeBtn.current) e.preventDefault(); }}
-            className="on-dark w-full max-w-[440px] rounded-[8px] border border-[#333] p-4 shadow-[0_16px_48px_rgba(0,0,0,0.6)] motion-safe:[animation:rise-in_180ms_ease-out_backwards]">
+            className="on-dark w-full max-w-[440px] rounded-[8px] border border-[#333] p-4 shadow-[0_16px_48px_rgba(0,0,0,0.6)] motion-safe:[animation:rise-in_var(--dur-enter)_var(--ease)_backwards]">
             <div className="mb-3 flex items-center justify-between">
               <h2 id="keys-title" className="font-mono text-[11px] uppercase text-muted">Keyboard shortcuts</h2>
               <button ref={closeBtn} type="button" onClick={close} className="rounded-[6px] border border-line px-2 py-1 text-[12px] text-[#ccc] hover:text-ink">Close</button>

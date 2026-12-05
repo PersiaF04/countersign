@@ -169,7 +169,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
       </div>
       <ol id="ar-steps" hidden={!shown} className="relative">
         <span aria-hidden="true" className="absolute top-4 bottom-4 left-3 w-px -translate-x-1/2 bg-line max-md:left-2.5">
-          <span className="block h-full origin-top bg-ink/50 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleY(${Math.min(1, steps.filter((s) => settled(s.status)).length / FINAL)})` }} />
+          <span className="block h-full origin-top bg-ink/50 transition-transform duration-(--dur-enter) motion-reduce:transition-none" style={{ transform: `scaleY(${Math.min(1, steps.filter((s) => settled(s.status)).length / FINAL)})` }} />
         </span>
         {steps.map((s, i) => {
           const last = i === FINAL, active = s.status === "running" || (last && s.status === "person");
@@ -186,7 +186,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
               <button type="button" aria-expanded={!!body && expanded} aria-controls={`ar-step-${i}`} disabled={!body}
                 onClick={() => setOpen((o) => ({ ...o, [i]: !expanded }))}
                 className={`-mx-1.5 flex max-w-full items-center gap-1.5 px-1.5 text-left break-words hover:bg-line disabled:hover:bg-transparent ${last ? "text-[15px] font-semibold text-green" : "font-medium"} ${active && !last ? "text-ink" : ""}`}>
-                {body && <span aria-hidden="true" className={`text-[10px] text-muted transition-transform duration-200 motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}>▶</span>}
+                {body && <span aria-hidden="true" className={`text-[10px] text-muted transition-transform motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}>▶</span>}
                 <span>{s.title}</span>{s.status === "person" && <span className="pill pending ml-1">needs a person</span>}
               </button>
               {body && expanded && (
