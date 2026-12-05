@@ -45,7 +45,9 @@ export async function POST(req: Request): Promise<Response> {
       draft = body.draft;
     } else if (process.env.ANTHROPIC_API_KEY) {
       draft = await draftWithClaude(deal, process.env.ANTHROPIC_API_KEY).catch((e) => {
-        replayReason = `model call failed: ${(e as Error).message.slice(0, 120)}`;
+        // Public response: status code only, never the raw error (it can echo the key).
+        const status = /^Anthropic API \d+/.exec((e as Error).message)?.[0];
+        replayReason = `model call failed${status ? ` (${status})` : ""}`;
         return "";
       });
       if (!draft) {
