@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import type { Deal, Figure, Source } from "../lib/deal";
+import VoiceAsk from "../components/VoiceAsk";
 
 type Draft = { status: string; draft?: string; unmatched?: string[]; replayed?: boolean; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
@@ -268,6 +269,7 @@ export default function ReviewScreen() {
                 ) : (
                   <p className="text-muted">No engine scenario for this combination.</p>
                 )}
+                <VoiceAsk onConfirm={(s) => { setDays(s.payment_days); setRoast(s.roast_loss); }} />
               </div>
             )}
           </Section>

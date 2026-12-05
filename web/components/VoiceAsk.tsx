@@ -1,0 +1,90 @@
+"use client";
+// Maya asks a what-if out loud (hold to talk) or types it; /api/voice answers from the engine's scenario table.
+import { useRef, useState } from "react";
+import type { Scenario } from "../lib/deal";
+
+interface Reply { voice?: boolean; transcript?: string; scenario?: Scenario | null; answer?: string; audio?: string; error?: string }
+
+const gbp = (p: number) =>
+  (p < 0 ? "-" : "") + "£" + (Math.abs(p) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => void }) {
+  const [reply, setReply] = useState<Reply | null>(null);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [rec, setRec] = useState(false);
+  const recorder = useRef<MediaRecorder | null>(null);
+
+  async function send(init: RequestInit) {
+    setBusy(true);
+    try {
+      const r = (await (await fetch("/api/voice", { method: "POST", ...init })).json()) as Reply;
+      setReply(r);
+      if (r.audio) void new Audio(`data:audio/mpeg;base64,${r.audio}`).play().catch(() => {});
+    } catch (e) {
+      setReply({ error: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function start() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      mr.ondataavailable = (e) => chunks.push(e.data);
+      mr.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const form = new FormData();
+        form.append("audio", new Blob(chunks, { type: mr.mimeType || "audio/webm" }), "question.webm");
+        void send({ body: form });
+      };
+      mr.start();
+      recorder.current = mr;
+      setRec(true);
+    } catch {
+      setReply({ error: "Microphone not available. Type the question instead." });
+    }
+  }
+
+  function stop() {
+    if (recorder.current?.state === "recording") recorder.current.stop();
+    recorder.current = null;
+    setRec(false);
+  }
+
+  const s = reply?.scenario;
+  return (
+    <div className="mt-4 space-y-3 rounded-md border border-line bg-paper p-4 text-sm">
+      <div className="font-medium">Ask it out loud</div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button onPointerDown={start} onPointerUp={stop} onPointerLeave={() => rec && stop()} disabled={busy}
+          className={`rounded-md border px-3 py-1 ${rec ? "border-alert bg-alert text-paper" : "border-green bg-green text-paper"}`}>
+          {rec ? "Listening… release to ask" : "Hold to talk"}
+        </button>
+        <form className="flex flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }); }}>
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="What if Steamline pays in 30 days at 18%?"
+            className="flex-1 rounded-md border border-line px-2 py-1" />
+          <button disabled={busy} className="rounded-md border border-line px-3 py-1">Ask</button>
+        </form>
+      </div>
+      {busy && <p className="text-muted">Working it out…</p>}
+      {reply?.voice === false && <p className="text-muted">Voice off: no ElevenLabs key</p>}
+      {reply?.error && <p className="text-alert">{reply.error}</p>}
+      {reply?.transcript && <p className="text-muted">You asked: &ldquo;{reply.transcript}&rdquo;</p>}
+      {reply?.answer && <p className="font-medium">{reply.answer}</p>}
+      {s && (
+        <>
+          <p className="num text-muted">
+            Scenario: {s.payment_days} days · {Math.round(s.roast_loss * 100)}% roast loss · lowest {gbp(s.low_pence)} on {s.low_date} · extra cash {gbp(s.extra_cash_pence)}
+          </p>
+          <div className="flex gap-2">
+            <button onClick={() => onConfirm(s)} className="rounded-md border border-green bg-green px-3 py-1 text-paper">Confirm: use this for the reply</button>
+            <button onClick={() => { setReply(null); setText(""); }} className="rounded-md border border-line px-3 py-1">Try again</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
