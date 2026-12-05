@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" font-family="Virgil, 'Segoe Print', 'Comic Sans MS', 'Bradley Hand', cursive">
+<title>Larkhall deal check: architecture overview</title>
+<rect width="1200" height="440" fill="#fdfbf5"/>
+<path d="M44 64 h192 v62 h-192 z" fill="#ffec99" opacity="0.8"/>
+<path d="M40.3 59.2 Q139.2 60.2 241.2 59.9 M240.4 60.0 Q241.8 95.7 240.0 130.6 M240.6 129.3 Q142.2 129.5 40.3 129.6 M40.9 131.1 Q39.2 94.5 38.8 61.0 M39.0 58.7 Q137.9 59.5 241.5 59.2 M239.9 60.3 Q240.7 93.2 238.9 131.3 M241.2 131.2 Q141.9 132.0 40.8 129.3 M38.7 128.5 Q37.6 93.7 40.4 59.2" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<text x="140" y="91.0" font-size="15" text-anchor="middle" fill="#1e1e1e">Maya</text>
+<text x="140" y="109.0" font-size="15" text-anchor="middle" fill="#1e1e1e">&quot;can I take it??&quot;</text>
+<path d="M44 304 h192 v82 h-192 z" fill="#e9ecef" opacity="0.8"/>
+<path d="M40.6 299.2 Q141.2 299.9 241.1 299.2 M238.9 300.0 Q239.4 347.0 238.5 391.2 M238.6 391.2 Q140.7 392.1 39.1 391.4 M39.3 389.2 Q40.3 345.9 39.1 300.2 M40.6 300.6 Q137.8 301.3 240.0 298.6 M238.9 300.6 Q238.1 347.1 241.2 388.6 M241.5 391.4 Q141.9 391.8 40.8 389.8 M41.1 389.7 Q38.7 346.1 39.2 299.7" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<text x="140" y="332.0" font-size="15" text-anchor="middle" fill="#1e1e1e">Keane &amp; Keith pack</text>
+<text x="140" y="350.0" font-size="15" text-anchor="middle" fill="#1e1e1e">bank, bills, price lists,</text>
+<text x="140" y="368.0" font-size="15" text-anchor="middle" fill="#1e1e1e">spreadsheet, emails</text>
+<path d="M334 294 h222 v102 h-222 z" fill="#d0ebff" opacity="0.8"/>
+<path d="M329.6 290.4 Q446.9 290.3 560.7 289.5 M559.1 289.4 Q561.1 344.6 561.5 401.5 M561.3 399.1 Q445.7 401.9 330.4 398.9 M330.8 401.3 Q330.0 345.3 329.9 289.1 M330.5 290.1 Q444.7 288.3 560.2 290.0 M560.8 288.6 Q561.3 344.3 559.4 400.1 M559.4 399.2 Q443.5 401.1 330.5 399.8 M331.0 401.2 Q327.9 346.4 331.2 290.5" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<text x="445" y="323.0" font-size="15" text-anchor="middle" fill="#1e1e1e">Python engine</text>
+<text x="445" y="341.0" font-size="15" text-anchor="middle" fill="#1e1e1e">money maths + sources</text>
+<text x="445" y="359.0" font-size="15" text-anchor="middle" fill="#1e1e1e">(+ supplier &amp; evidence</text>
+<text x="445" y="377.0" font-size="15" text-anchor="middle" fill="#1e1e1e">module, built by Devin)</text>
+<path d="M334 54 h222 v82 h-222 z" fill="#d3f9d8" opacity="0.8"/>
+<path d="M330.8 50.3 Q447.3 47.6 560.7 51.2 M558.7 48.8 Q557.7 93.2 558.8 138.5 M559.1 138.9 Q445.5 142.2 329.1 140.5 M331.5 139.8 Q328.7 94.8 330.5 50.8 M328.7 49.2 Q444.5 49.6 560.9 51.4 M560.0 48.9 Q558.3 97.1 559.1 140.3 M559.3 140.4 Q443.4 137.9 330.2 139.9 M329.7 139.4 Q332.5 92.9 328.5 48.5" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<text x="445" y="91.0" font-size="15" text-anchor="middle" fill="#1e1e1e">Fiona's review screen</text>
+<text x="445" y="109.0" font-size="15" text-anchor="middle" fill="#1e1e1e">Next.js on Vercel</text>
+<path d="M654 174 h212 v72 h-212 z" fill="#d3f9d8" opacity="0.8"/>
+<path d="M649.2 171.3 Q759.6 168.0 870.8 170.8 M871.4 170.9 Q869.7 211.8 870.5 250.2 M870.0 250.0 Q759.2 249.5 650.2 250.7 M650.7 251.2 Q650.8 210.7 651.0 171.5 M651.4 171.4 Q759.7 169.9 869.6 168.7 M870.6 170.7 Q869.2 211.9 871.4 250.9 M870.9 248.8 Q758.5 248.7 651.2 250.9 M650.1 249.8 Q650.7 211.1 651.1 170.2" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<text x="760" y="206.0" font-size="15" text-anchor="middle" fill="#1e1e1e">/api/draft +</text>
+<text x="760" y="224.0" font-size="15" text-anchor="middle" fill="#1e1e1e">/api/decisions</text>
+<path d="M964 64 h192 v72 h-192 z" fill="#f3d9fa" opacity="0.8"/>
+<path d="M960.6 59.8 Q1061.9 58.9 1159.7 59.1 M1161.2 61.0 Q1160.4 98.7 1159.5 140.5 M1159.4 141.3 Q1061.9 138.1 958.5 138.9 M960.6 141.2 Q959.5 97.6 959.0 59.1 M959.0 58.9 Q1062.2 61.0 1160.4 58.5 M1160.8 58.9 Q1161.6 100.5 1159.5 140.6 M1160.3 140.8 Q1062.3 140.2 960.6 140.7 M958.6 140.3 Q960.5 98.0 959.2 60.2" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<text x="1060" y="96.0" font-size="15" text-anchor="middle" fill="#1e1e1e">LLM (Claude)</text>
+<text x="1060" y="114.0" font-size="15" text-anchor="middle" fill="#1e1e1e">drafts the reply</text>
+<path d="M654 334 h192 v62 h-192 z" fill="#ffec99" opacity="0.8"/>
+<path d="M650.4 330.4 Q748.8 328.6 850.9 329.2 M850.6 329.7 Q852.0 362.8 850.9 400.5 M851.3 400.0 Q751.5 398.0 651.0 399.8 M650.7 401.2 Q651.8 366.5 651.1 329.1 M648.9 331.3 Q751.1 328.3 851.4 328.7 M851.3 331.1 Q847.9 363.8 851.4 399.3 M849.9 400.2 Q748.5 397.6 648.9 399.5 M648.7 398.6 Q649.9 363.6 648.8 330.4" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<text x="750" y="361.0" font-size="15" text-anchor="middle" fill="#1e1e1e">Fiona</text>
+<text x="750" y="379.0" font-size="15" text-anchor="middle" fill="#1e1e1e">approves</text>
+<path d="M964 284 h192 v72 h-192 z" fill="#ffe8cc" opacity="0.8"/>
+<path d="M960.7 280.0 Q1059.8 281.5 1160.6 279.7 M1160.8 281.4 Q1160.6 322.3 1160.6 360.3 M1158.7 360.7 Q1061.5 358.4 960.4 359.8 M960.0 358.9 Q960.2 319.4 958.7 278.7 M959.1 280.4 Q1059.3 279.2 1158.9 278.7 M1161.1 278.6 Q1157.5 321.7 1160.8 359.5 M1160.9 358.5 Q1059.5 362.0 961.5 359.1 M958.6 359.0 Q960.7 319.6 960.8 280.8" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<text x="1060" y="316.0" font-size="15" text-anchor="middle" fill="#1e1e1e">n8n Cloud</text>
+<text x="1060" y="334.0" font-size="15" text-anchor="middle" fill="#1e1e1e">save decision + notify</text>
+<path d="M240.9 94.5 Q283.7 96.8 329.9 94.4" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M319.2 100.2 L330 95 L319.2 89.8" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="189.0" y="83.0" width="192" height="18" fill="#fdfbf5" opacity="0.9"/>
+<text x="285.0" y="97.0" font-size="13" text-anchor="middle" fill="#495057">WhatsApp + Steamline email</text>
+<path d="M331.1 345.5 Q283.8 346.9 240.0 346.1" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M250.8 339.8 L240 345 L250.8 350.2" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="224.0" y="333.0" width="122" height="18" fill="#fdfbf5" opacity="0.9"/>
+<text x="285.0" y="347.0" font-size="13" text-anchor="middle" fill="#495057">reads every file</text>
+<path d="M445.8 291.4 Q446.6 216.6 445.6 139.4" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M450.2 150.8 L445 140 L439.8 150.8" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="363.0" y="203.0" width="164" height="18" fill="#fdfbf5" opacity="0.9"/>
+<text x="445.0" y="217.0" font-size="13" text-anchor="middle" fill="#495057">deal.json with sources</text>
+<path d="M561.1 119.0 Q606.1 154.1 651.0 190.5" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M638.3 187.5 L650 190 L644.7 179.2" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="551.0" y="143.0" width="108" height="18" fill="#fdfbf5" opacity="0.9"/>
+<text x="605.0" y="157.0" font-size="13" text-anchor="middle" fill="#495057">draft / decide</text>
+<path d="M870.9 191.0 Q916.6 149.8 958.6 109.2" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M955.4 121.1 L960 110 L948.5 113.3" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="822.5" y="138.0" width="185" height="18" fill="#fdfbf5" opacity="0.9"/>
+<text x="915.0" y="152.0" font-size="13" text-anchor="middle" fill="#495057">draft, checked vs figures</text>
+<path d="M750.2 330.9 Q748.5 287.6 750.4 251.1" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M755.2 260.8 L750 250 L744.8 260.8" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="671.5" y="278.0" width="157" height="18" fill="#fdfbf5" opacity="0.9"/>
+<text x="750.0" y="292.0" font-size="13" text-anchor="middle" fill="#495057">Approve / Edit / Hold</text>
+<path d="M869.1 230.2 Q916.8 271.6 959.9 309.7" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M948.5 306.7 L960 310 L955.4 298.9" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="864.5" y="258.0" width="101" height="18" fill="#fdfbf5" opacity="0.9"/>
+<text x="915.0" y="272.0" font-size="13" text-anchor="middle" fill="#495057">save + notify</text>
+</svg>
