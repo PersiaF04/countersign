@@ -99,7 +99,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
         <section className="on-dark card">
           <h2 className="card-title">No receipts data — run the engine</h2>
           <p className="mt-1 text-sm text-muted"><span className="font-mono">receipts.json</span> has not been built yet. No sample data is shown.</p>
-          <code className="mt-3 block rounded-md border border-line px-3 py-2 font-mono text-[12px]">python -m engine.receipts</code>
+          <code className="mt-3 block rounded-md border border-line px-3 py-2 font-mono text-caption">python -m engine.receipts</code>
         </section>
       </main>
     );
@@ -114,8 +114,8 @@ export default function ReceiptsTab({ open }: { open: Open }) {
     <li key={i.id} id={`receipt-${i.id}`} className="aprow scroll-mt-16 sm:flex-nowrap">
       <span className="avatar" aria-hidden="true">{i.supplier.slice(0, 2).toUpperCase()}</span>
       <div className="min-w-0 flex-1 basis-[calc(100%-46px)] sm:basis-auto">
-        <div className="text-[14px] font-semibold">{i.supplier}</div>
-        <div className="num text-[11px] text-muted max-md:text-[13px]">
+        <div className="text-body font-semibold">{i.supplier}</div>
+        <div className="num text-caption text-muted max-md:text-body">
           {fmtDate(i.date)} · {i.channel}
           {i.asked && <> · asked by {i.asked.who} {fmtDate(i.asked.when)} ({i.asked.channel})</>}
         </div>
@@ -127,7 +127,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
         <span className="pill missing"><span className="sr-only">Status: </span>No receipt</span>
       )}
       <button aria-haspopup="dialog" aria-label={`${i.amount.display}: sources for ${i.supplier}`} onClick={() => open({ title: i.amount.label, sources: i.amount.sources, how: i.amount.how, display: i.amount.display })}
-        className="num w-28 rounded-[6px] px-2 py-1 text-right max-md:min-h-11 text-[15px] font-semibold hover:bg-ground">
+        className="num w-28 rounded-[6px] px-2 py-1 text-right max-md:min-h-11 text-body-lg font-semibold hover:bg-ground">
         {i.amount.display}
       </button>
       <div className="min-w-0 flex-1 text-right text-xs sm:w-56 sm:flex-none">{action}</div>
@@ -148,7 +148,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
     <main className="mx-auto max-w-6xl space-y-3 px-4 py-4 sm:px-6">
       <p className="sr-only" aria-live="polite">{said}</p>
       {data.checks && (
-        <p className="num text-[11px] text-muted">
+        <p className="num text-caption text-muted">
           {Object.entries(data.checks).map(([k, [x, y]]) => `${k.replace(/_/g, " ")}: ${x}/${y}`).join(" · ")}
         </p>
       )}
