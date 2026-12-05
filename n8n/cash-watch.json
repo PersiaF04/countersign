@@ -1,0 +1,181 @@
+{
+  "name": "Larkhall: daily cash watch (alerts Fiona)",
+  "nodes": [
+    {
+      "id": "every-day-07-30",
+      "name": "Every day 07:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "get-deal-json",
+      "name": "Get deal.json",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "url": "https://larkhall-deal-check.vercel.app/data/deal.json",
+        "options": {}
+      }
+    },
+    {
+      "id": "check-next-30-days",
+      "name": "Check next 30 days",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Money maths here, never in a model. Balances are pence.\nconst s = $input.first().json.series;\nconst key = s.with_deal ? 'with_deal' : 'without_deal';\nconst bal = s[key];\nconst today = $now.toISODate();\nlet start = s.dates.findIndex((d) => d >= today);\nif (start < 0) return [];\nconst end = Math.min(start + 30, s.dates.length);\n// Usual mid-month dip: median of each month's lowest balance between the 10th and 20th.\nconst lows = {};\ns.dates.forEach((d, i) => { const day = +d.slice(8); if (day >= 10 && day <= 20) {\n  const m = d.slice(0, 7); lows[m] = Math.min(lows[m] ?? Infinity, bal[i]); } });\nconst sorted = Object.values(lows).sort((a, b) => a - b);\nconst usualDip = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;\nlet low = { i: start, pence: bal[start] };\nfor (let i = start; i < end; i++) if (bal[i] < low.pence) low = { i, pence: bal[i] };\nconst gbp = (p) => (p < 0 ? '-£' : '£') + (Math.abs(p) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\nconst reasons = [];\nif (low.pence < 0) reasons.push('below the £0 floor');\nif (low.pence < usualDip) reasons.push('deeper than the usual mid-month dip of ' + gbp(usualDip));\nreturn [{ json: { breach: reasons.length > 0, series: key, date: s.dates[low.i], pence: low.pence,\n  amount: gbp(low.pence), usualDip: gbp(usualDip), reasons: reasons.join(' and '), link: 'https://larkhall-deal-check.vercel.app' } }];"
+      }
+    },
+    {
+      "id": "breach-",
+      "name": "Breach?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "breach",
+              "leftValue": "={{ $json.breach }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "alert-fiona",
+      "name": "Alert Fiona",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        -100
+      ],
+      "parameters": {
+        "fromEmail": "TEST_SENDER",
+        "toEmail": "TEST_RECIPIENT",
+        "emailFormat": "text",
+        "subject": "=Larkhall cash alert: {{ $json.amount }} on {{ $json.date }}",
+        "text": "=Larkhall's {{ $json.series }} forecast drops to {{ $json.amount }} on {{ $json.date }}, {{ $json.reasons }}.\n\nCheck it in the app: {{ $json.link }}",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "id": "PLACEHOLDER",
+          "name": "TEST SMTP (placeholder)"
+        }
+      }
+    },
+    {
+      "id": "no-breach-stop",
+      "name": "No breach: stop",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        100
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Every day 07:30": {
+      "main": [
+        [
+          {
+            "node": "Get deal.json",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get deal.json": {
+      "main": [
+        [
+          {
+            "node": "Check next 30 days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check next 30 days": {
+      "main": [
+        [
+          {
+            "node": "Breach?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Breach?": {
+      "main": [
+        [
+          {
+            "node": "Alert Fiona",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No breach: stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/London"
+  },
+  "pinData": {},
+  "active": false
+}
