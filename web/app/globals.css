@@ -240,6 +240,10 @@ main > div > .rise-in:nth-child(n + 4) { animation-delay: 180ms; }
 @keyframes feed-in { from { opacity: 0; transform: translateX(-6px); background: rgba(79, 209, 165, 0.14); } }
 .feed-in { animation: feed-in 500ms ease-out both; }
 
+/* Agent run: the active step's ring draws in once and then holds still. */
+@keyframes ring-in { from { outline-offset: 8px; outline-color: transparent; } }
+.ring-in { outline-style: solid; animation: ring-in 900ms ease-out 1; }
+
 /* Loading skeletons: opacity-only pulse, no layout change; still under reduced motion. */
 @keyframes skeleton { 50% { opacity: 0.45; } }
 .skeleton { animation: skeleton 1.6s ease-in-out infinite; }
