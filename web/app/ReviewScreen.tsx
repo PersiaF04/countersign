@@ -270,7 +270,7 @@ export default function ReviewScreen() {
             </section>
           ))}
           {/* The Bluebell alert stays first; the agent run follows it, above Maya's message. */}
-          <div className="-order-1 min-w-0"><AgentRun deal={deal} /></div>
+          <div className="-order-1 min-w-0"><AgentRun deal={deal} onDecided={(action, saved) => setDecided((d) => [{ item: "deal", action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d])} /></div>
 
           <Section title="Verdict" code="B1">
             <p className="display-title text-[24px] text-green sm:text-[28px]">
