@@ -6,8 +6,6 @@
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-import NotificationBell from "./NotificationBell";
-
 type Item = { label: string; href: string; code?: string; alert?: boolean; icon: React.ReactNode };
 
 const svg = (d: React.ReactNode) => (
@@ -28,8 +26,8 @@ const Brand = () => (
     <svg width="16" height="13" viewBox="0 0 16 13" fill="none" aria-hidden="true">
       <path d="M1 12L5.5 1.5L8.5 7.5L11.5 2.5L15 12" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
-    <span className="font-display text-[11px] font-bold tracking-[1.2px]">LARKHALL</span>
-    <span className="font-mono text-[10px] text-shell-muted">deal check</span>
+    <span className="font-display text-[11px] font-bold tracking-[1.2px]">Countersign</span>
+    <span className="font-mono text-[10px] text-shell-muted">review desk</span>
   </div>
 );
 
@@ -109,7 +107,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-20 border-b border-shell-rule bg-shell text-shell-ink lg:hidden">
           <div className="flex items-center justify-between px-4 py-3">
             <Brand />
-            <div className="flex items-center gap-2"><NotificationBell />
+            <div className="flex items-center gap-2">
             <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="ws-menu"
               className="rounded-[5px] border border-shell-rule px-3 py-2 text-xs font-medium">
               {menu ? "Close" : "Menu"}
@@ -127,7 +125,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
         {/* Desktop: sticky sidebar. */}
         <aside aria-label="Workspace navigation"
           className="sticky top-3 hidden h-[calc(100vh-24px)] flex-col rounded-[10px] border border-shell-rule bg-[#0a0c0f] px-3 py-4 text-shell-ink lg:flex">
-          <div className="mb-4 flex items-center justify-between border-b border-shell-rule px-2 pb-4"><Brand /><NotificationBell align="left" /></div>
+          <div className="mb-4 flex items-center justify-between border-b border-shell-rule px-2 pb-4"><Brand /></div>
           <Clients />
           {path === "/" && <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Case file</div>}
           <Nav />

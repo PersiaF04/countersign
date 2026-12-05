@@ -1,4 +1,4 @@
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Deal } from "../lib/deal";
 import dealJson from "../public/data/deal.json";
@@ -29,4 +29,15 @@ it("posts /api/hold exactly once per mount, not on an interval or re-render", as
     await act(() => vi.advanceTimersByTimeAsync(9_000));
   }
   expect(calls("/api/hold")).toBe(1);
+});
+
+it("starts collapsed to one summary line and expands the steps in place", async () => {
+  render(<AgentRun deal={deal()} />);
+  await act(() => vi.advanceTimersByTimeAsync(9_000));
+  const toggle = screen.getByRole("button", { name: /^Agent run: 9 checks · \d+ needs? a person — see run$/ });
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  expect(document.getElementById("ar-steps")?.hidden).toBe(true);
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  expect(document.getElementById("ar-steps")?.hidden).toBe(false);
 });

@@ -1,5 +1,5 @@
-// Session-scoped event log for the notification bell: real /api/hold and /api/decisions responses
-// from this tab. Kept in sessionStorage, so it survives a reload but not a new tab. Not durable.
+// Session-scoped event log of this tab's real /api/hold and /api/decisions responses.
+// Kept in sessionStorage, so it survives a reload but not a new tab. Not durable.
 export type SessionEvent =
   | { kind: "hold"; at: string; logged: boolean; id?: unknown; error?: string }
   | { kind: "decision"; at: string; item: string; action: string; saved: string };

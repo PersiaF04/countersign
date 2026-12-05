@@ -3,7 +3,7 @@ import type { Case, CaseKind, CaseStatus, Client } from "../lib/cases";
 import type { Source } from "../lib/deal";
 import { gbp } from "../lib/scenario";
 
-const REPO = "https://github.com/PersiaF04/larkhall-deal-check/blob/main/data/pack/";
+const REPO = "https://github.com/PersiaF04/countersign/blob/main/data/pack/";
 const srcUrl = (s: Source) => REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
 
 // Worst first: a held case outranks one waiting for review.
