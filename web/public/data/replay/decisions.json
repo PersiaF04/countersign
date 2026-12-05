@@ -1,0 +1,17 @@
+{
+  "replayed": true,
+  "note": "Example /api/decisions exchange recorded for offline demos. With N8N_DECISION_WEBHOOK unset the route returns persisted:false and the UI shows 'not saved'; it never fakes a save.",
+  "request": { "item": "deal", "action": "approve", "by": "Fiona", "note": "Yes only if Steamline moves to 30-day terms; hold Bluebell £4,324.00 until phoned." },
+  "response_offline": {
+    "persisted": false,
+    "mode": "offline",
+    "reason": "N8N_DECISION_WEBHOOK not set: decision not saved",
+    "decision": { "item": "deal", "action": "approve", "by": "Fiona", "note": "Yes only if Steamline moves to 30-day terms; hold Bluebell £4,324.00 until phoned.", "at": "2026-12-05T14:30:00.000Z" }
+  },
+  "response_online": {
+    "persisted": true,
+    "via": "n8n",
+    "id": "replay-0001",
+    "decision": { "item": "deal", "action": "approve", "by": "Fiona", "note": "Yes only if Steamline moves to 30-day terms; hold Bluebell £4,324.00 until phoned.", "at": "2026-12-05T14:30:00.000Z" }
+  }
+}

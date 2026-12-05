@@ -18,6 +18,7 @@ export async function POST(req: Request): Promise<Response> {
       method: "POST",
       headers: { authorization: basicAuth(sid, token), "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ From: from, To: to.startsWith("whatsapp:") ? to : `whatsapp:${to}`, Body: body }),
+      signal: AbortSignal.timeout(10_000),
     });
     const data = (await res.json().catch(() => ({}))) as { sid?: string; message?: string };
     if (!res.ok) return Response.json({ status: "error", error: `twilio ${res.status}: ${data.message ?? ""}` }, { status: 502 });

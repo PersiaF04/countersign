@@ -27,6 +27,7 @@ async function draftWithClaude(deal: Deal, key: string): Promise<string> {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 2000, messages: [{ role: "user", content: prompt(deal) }] }),
+    signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`Anthropic API ${res.status}: ${await res.text()}`);
   const data = (await res.json()) as { content: { type: string; text?: string }[] };
@@ -39,24 +40,27 @@ export async function POST(req: Request): Promise<Response> {
 
   let draft: string;
   let replayed = false;
-  try {
-    if (typeof body.draft === "string") {
-      draft = body.draft;
-    } else if (process.env.ANTHROPIC_API_KEY) {
-      draft = await draftWithClaude(deal, process.env.ANTHROPIC_API_KEY).catch(() => "");
-      if (!draft) {
-        draft = (replayJson as { draft: string }).draft;
-        replayed = true;
-      }
-    } else {
-      draft = (replayJson as { draft: string }).draft;
+  let reason: string | undefined;
+  if (typeof body.draft === "string") {
+    draft = body.draft;
+  } else {
+    const key = process.env.ANTHROPIC_API_KEY;
+    draft = key ? await draftWithClaude(deal, key).catch((e: Error) => ((reason = `model call failed: ${e.message.slice(0, 200)}`), "")) : "";
+    if (!key) reason = "ANTHROPIC_API_KEY not set";
+    if (!draft) {
+      draft = replayJson.draft;
       replayed = true;
+      reason ??= "model returned no text";
     }
-  } catch (err) {
-    return Response.json({ status: "error", error: String(err) }, { status: 502 });
   }
+  const extra = replayed ? { replayed, source: "replay/draft.json", reason } : { replayed };
 
-  const check = checkDraft(draft, deal);
-  if (!check.ok) return Response.json({ status: "rejected", unmatched: check.unmatched, draft, replayed });
-  return Response.json({ status: "ok", draft, matched: check.matched, replayed });
+  let check: ReturnType<typeof checkDraft>;
+  try {
+    check = checkDraft(draft, deal);
+  } catch (err) {
+    return Response.json({ status: "error", error: `bad deal payload: ${String(err)}` }, { status: 400 });
+  }
+  if (!check.ok) return Response.json({ status: "rejected", unmatched: check.unmatched, draft, ...extra });
+  return Response.json({ status: "ok", draft, matched: check.matched, ...extra });
 }

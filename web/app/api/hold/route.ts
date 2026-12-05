@@ -11,6 +11,7 @@ export async function POST(req: Request) {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(8_000),
     });
     const j = await res.json().catch(() => null);
     if (!res.ok) return NextResponse.json({ logged: false, error: `webhook ${res.status}` });
@@ -18,6 +19,6 @@ export async function POST(req: Request) {
     const id = first?.log_id ?? first?.id ?? first?.executionId ?? null;
     return NextResponse.json({ logged: true, via: "n8n", id });
   } catch {
-    return NextResponse.json({ logged: false, error: "webhook unreachable" });
+    return NextResponse.json({ logged: false, mode: "offline", error: "webhook unreachable: hold not logged in n8n" });
   }
 }

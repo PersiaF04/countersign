@@ -16,17 +16,18 @@ export async function POST(req: Request) {
     at: new Date().toISOString(),
   };
   const hook = process.env.N8N_DECISION_WEBHOOK;
-  if (!hook) return NextResponse.json({ persisted: false, decision });
+  if (!hook) return NextResponse.json({ persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved", decision });
   try {
     const res = await fetch(hook, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(decision),
+      signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) return NextResponse.json({ persisted: false, error: `webhook ${res.status}`, decision });
     const stored = await res.json().catch(() => null);
     return NextResponse.json({ persisted: true, via: "n8n", id: stored?.id ?? null, decision });
   } catch {
-    return NextResponse.json({ persisted: false, error: "webhook unreachable", decision });
+    return NextResponse.json({ persisted: false, mode: "offline", error: "webhook unreachable", decision });
   }
 }
