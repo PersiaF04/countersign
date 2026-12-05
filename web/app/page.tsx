@@ -1,10 +1,6 @@
-import ReviewScreen from "./ReviewScreen";
-import Workspace from "../components/Workspace";
+import { redirect } from "next/navigation";
 
+// The deal check moved to the generic case view; keep the old URL working.
 export default function Page() {
-  return (
-    <Workspace>
-      <ReviewScreen />
-    </Workspace>
-  );
+  redirect("/cases/larkhall-deal-check");
 }

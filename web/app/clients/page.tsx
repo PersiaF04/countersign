@@ -7,8 +7,8 @@ import Workspace from "../../components/Workspace";
 export const metadata = { title: "Clients · Keane & Keith" };
 
 const CLIENTS: Client[] = [
-  { name: "Larkhall Coffee Roasters", contact: "Maya Fernandes", href: "/", verdict: deal.verdict, alerts: deal.alerts },
-  { name: hughes.name, contact: hughes.contact, href: "/hughes", verdict: hughes.verdict, alerts: hughes.alerts },
+  { name: "Larkhall Coffee Roasters", contact: "Maya Fernandes", href: "/cases/larkhall-deal-check", verdict: deal.verdict, alerts: deal.alerts },
+  { name: hughes.name, contact: hughes.contact, href: "/cases/hughes-cis-check", verdict: hughes.verdict, alerts: hughes.alerts },
 ];
 
 export default function ClientsPage() {

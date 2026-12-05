@@ -85,7 +85,7 @@ export default function NotificationBell({ align = "right" }: { align?: "left" |
   const go = (n: Note) => {
     markRead([n.key]);
     setOpen(false);
-    // Same hash twice fires no hashchange; re-dispatch so ReviewScreen still switches tab and scrolls.
+    // Same hash twice fires no hashchange; re-dispatch so CaseView still switches tab and scrolls.
     if (window.location.hash === "#" + n.href.split("#")[1]) window.dispatchEvent(new HashChangeEvent("hashchange"));
   };
 
@@ -111,7 +111,7 @@ export default function NotificationBell({ align = "right" }: { align?: "left" |
             <ul className="max-h-[60vh] overflow-y-auto">
               {notes.map((n) => (
                 <li key={n.key}>
-                  <a href={"/" + n.href} onClick={() => go(n)} className="flex gap-2.5 border-b border-line px-3.5 py-2.5 text-left hover:bg-ground">
+                  <a href={"/cases/larkhall-deal-check" + n.href.slice(1)} onClick={() => go(n)} className="flex gap-2.5 border-b border-line px-3.5 py-2.5 text-left hover:bg-ground">
                     <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${n.quiet || read.includes(n.key) ? "bg-transparent" : "bg-amber"}`} aria-hidden="true" />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">

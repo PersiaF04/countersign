@@ -46,7 +46,7 @@ export function match(query: string, text: string): number | null {
 // Tab switches and the receipts fetch render asynchronously, so retry briefly until the target exists.
 function reveal(id: string, then?: (el: HTMLElement) => void, block: ScrollLogicalPosition = "start", tries = 30) {
   const el = document.getElementById(id);
-  if (el) { el.scrollIntoView?.({ behavior: "smooth", block }); then?.(el); }
+  if (el) { const box = el.closest("details"); if (box) box.open = true; el.scrollIntoView?.({ behavior: "smooth", block }); then?.(el); }
   else if (tries > 0) setTimeout(() => reveal(id, then, block, tries - 1), 100);
 }
 

@@ -14,12 +14,14 @@ const svg = (d: React.ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="h-[15px] w-[15px] shrink-0" aria-hidden="true">{d}</svg>
 );
 
+const DEAL = "/cases/larkhall-deal-check";
+
 const ITEMS: Item[] = [
-  { label: "Deal check", href: "/#sec-B1", code: "B1", icon: svg(<><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></>) },
-  { label: "Bank holds", href: "/#sec-A0", code: "A0", alert: true, icon: svg(<><path d="M12 3l9 16H3L12 3z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="16" x2="12.01" y2="16" /></>) },
-  { label: "Assumptions", href: "/#sec-D1", code: "D1", icon: svg(<><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></>) },
-  { label: "Receipts", href: "/#receipts", icon: svg(<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></>) },
-  { label: "WhatsApp bot", href: "/#sec-R1", code: "R1", icon: svg(<path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8v.5z" />) },
+  { label: "Deal check", href: `${DEAL}#sec-B1`, code: "B1", icon: svg(<><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></>) },
+  { label: "Bank holds", href: `${DEAL}#sec-A0`, code: "A0", alert: true, icon: svg(<><path d="M12 3l9 16H3L12 3z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="16" x2="12.01" y2="16" /></>) },
+  { label: "Assumptions", href: `${DEAL}#sec-D1`, code: "D1", icon: svg(<><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></>) },
+  { label: "Receipts", href: `${DEAL}#receipts`, icon: svg(<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></>) },
+  { label: "WhatsApp bot", href: `${DEAL}#sec-R1`, code: "R1", icon: svg(<path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8v.5z" />) },
   { label: "Channels", href: "/channels", icon: svg(<><rect x="7" y="2" width="10" height="20" rx="2" /><line x1="11" y1="18" x2="13" y2="18" /></>) },
 ];
 
@@ -35,12 +37,12 @@ const Brand = () => (
 
 // Same engine, another client: each client opens its own page.
 const CLIENTS = [
-  { label: "Larkhall", href: "/", who: "Maya Fernandes", firm: "Larkhall Coffee Roasters" },
-  { label: "Hughes Build & Renovate", href: "/hughes", who: "Sam Hughes", firm: "Hughes Build & Renovate" },
+  { label: "Larkhall", href: DEAL, who: "Maya Fernandes", firm: "Larkhall Coffee Roasters" },
+  { label: "Hughes Build & Renovate", href: "/cases/hughes-cis-check", who: "Sam Hughes", firm: "Hughes Build & Renovate" },
 ];
 const useClient = () => {
   const path = usePathname();
-  return CLIENTS.find((c) => c.href !== "/" && path?.startsWith(c.href)) ?? CLIENTS[0];
+  return CLIENTS.find((c) => path?.startsWith(c.href)) ?? CLIENTS[0];
 };
 
 function Clients({ onPick }: { onPick?: () => void }) {
@@ -64,7 +66,7 @@ function Clients({ onPick }: { onPick?: () => void }) {
 }
 
 function Nav({ onPick }: { onPick?: () => void }) {
-  if (usePathname() !== "/") return null;
+  if (usePathname() !== DEAL) return null;
   return (
     <ul className="flex flex-col gap-1">
       {ITEMS.map((it) => (
@@ -129,7 +131,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
           className="sticky top-3 hidden h-[calc(100vh-24px)] flex-col rounded-[10px] border border-shell-rule bg-[#0a0c0f] px-3 py-4 text-shell-ink lg:flex">
           <div className="mb-4 flex items-center justify-between border-b border-shell-rule px-2 pb-4"><Brand /><NotificationBell align="left" /></div>
           <Clients />
-          {path === "/" && <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Case file</div>}
+          {path === DEAL && <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Case file</div>}
           <Nav />
           <div className="mt-auto"><Footer /></div>
         </aside>
