@@ -13,6 +13,10 @@ import SourceDrawer from "../components/SourceDrawer";
 import ExportNote from "../components/ExportNote";
 import CommandPalette from "../components/CommandPalette";
 import ScenarioGrid from "../components/ScenarioGrid";
+import ActivityFeed from "../components/ActivityFeed";
+import SourcePeek from "../components/SourcePeek";
+import { publish } from "../lib/activity";
+import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
 
@@ -42,7 +46,7 @@ const Prose = ({ t }: { t: string }) => (
 // A black card (Karthik's design): Arimo title left, the section code as a mono badge right.
 function Section({ title, code, children }: { title: string; code?: string; children: React.ReactNode }) {
   return (
-    <section id={code && `sec-${code}`} className="on-dark card min-w-0 scroll-mt-16">
+    <section id={code && `sec-${code}`} className="on-dark card rise-in min-w-0 scroll-mt-16">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="card-title">{title}</h2>
         {code && <span className="pill">{code}</span>}
@@ -57,10 +61,11 @@ function Chip({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
   return (
     <button aria-haspopup="dialog"
       onClick={() => open({ title: f.label, sources: f.sources, how: f.how, display: f.display })}
-      className="group flex w-full items-baseline justify-between gap-4 border-b border-line py-2.5 text-left transition-colors duration-150 hover:bg-green-soft"
+      className="group relative flex w-full items-baseline justify-between gap-4 border-b border-line py-2.5 text-left transition-colors duration-150 hover:bg-green-soft"
     >
       <span className="min-w-0 break-words text-sm text-muted group-hover:text-ink"><Prose t={f.label} /></span>
       <span className={`num shrink-0 text-lg ${f.pence < 0 ? "text-alert" : "text-ink"}`}>{f.display}</span>
+      <SourcePeek sources={f.sources} />
     </button>
   );
 }
@@ -70,10 +75,11 @@ function Tile({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
   return (
     <button aria-haspopup="dialog"
       onClick={() => open({ title: f.label, sources: f.sources, how: f.how, display: f.display })}
-      className="flex min-w-0 flex-col justify-between gap-2 rounded-[5px] border border-line bg-ground p-3 text-left transition-colors duration-150 hover:border-[#555]"
+      className="group relative flex min-w-0 flex-col justify-between gap-2 rounded-[5px] border border-line bg-ground p-3 text-left transition-colors duration-150 hover:border-[#555]"
     >
       <span className="break-words text-[11px] leading-snug text-muted"><Prose t={f.label} /></span>
       <span className={`num text-[20px] tracking-[-0.5px] ${f.pence < 0 ? "text-alert" : "text-ink"}`}>{f.display}</span>
+      <SourcePeek sources={f.sources} />
     </button>
   );
 }
@@ -107,7 +113,7 @@ function CashChart({ s, dip }: { s: Deal["series"]; dip?: number }) {
       ))}
       <path d={path(s.without_deal)} fill="none" stroke="#777777" strokeWidth="2" strokeDasharray="5 4" />
       {s.with_deal_30 && <path d={path(s.with_deal_30)} fill="none" stroke="var(--color-green)" strokeWidth="2" strokeDasharray="2 4" />}
-      <path d={path(s.with_deal)} fill="none" stroke="var(--color-green)" strokeWidth="2.5" />
+      <path d={path(s.with_deal)} pathLength={1} className="draw-line" fill="none" stroke="var(--color-green)" strokeWidth="2.5" />
       {li >= 0 && (
         <g>
           <circle cx={x(li)} cy={y(s.low_point.pence)} r="6" fill="var(--color-alert)" stroke="var(--color-ground)" strokeWidth="2" />
@@ -157,9 +163,11 @@ export default function ReviewScreen() {
       });
       const j: Draft = await r.json();
       setDraft(j);
-      if (j.draft !== undefined) setText(j.draft);
+      if (j.draft !== undefined) { if (edited === undefined) typeOn(j.draft, setText); else setText(j.draft); }
+      publish(`Draft ${j.status}${j.replayed ? " (replayed, no model key)" : ""}${j.unmatched?.length ? `: ${j.unmatched.length} figure(s) not matching` : ""}`, j.status === "ok" ? "ok" : j.status === "rejected" || j.status === "error" ? "alert" : "info", "draft");
     } catch (e) {
       setDraft({ status: "error", error: String(e) });
+      publish(`Draft failed: ${String(e)}`, "alert", "draft");
     }
   }
 
@@ -183,6 +191,7 @@ export default function ReviewScreen() {
       const j = await r.json();
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
     } catch {}
+    publish(`${action} ${item}: ${saved}`, saved.startsWith("Saved") ? "ok" : "pending", "decision");
     setDecided((d) => [{ item, action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d]);
     window.dispatchEvent(new Event(DECISION_EVENT));
     record({ kind: "decision", item, action, saved, at: new Date().toISOString() });
@@ -265,7 +274,7 @@ export default function ReviewScreen() {
 
           <div className="-order-2 min-w-0"><ChatTrigger deal={deal} open={open} /></div>
           {deal.alerts.map((a) => (
-            <section key={a.id} id="sec-A0" role="alert" className="-order-1 scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft shadow-[0_0_32px_-12px_rgba(229,72,58,0.6)]">
+            <section key={a.id} id="sec-A0" role="alert" className="alert-pulse rise-in -order-1 scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft shadow-[0_0_32px_-12px_rgba(229,72,58,0.6)]">
               <div className="flex items-center justify-between gap-4 bg-alert-strong px-3.5 py-2 text-white">
                 <span className="flex items-center gap-2"><span className="avatar h-6 w-6 rounded-[5px] border-white/30 bg-white/15 text-[10px] text-white" aria-hidden="true">BC</span><span className="text-[11px] font-bold uppercase tracking-[0.08em]">Stop: payment held</span></span>
                 <span className="pill held border-white/40"><span className="sr-only">Status: </span>held · A0</span>
@@ -453,6 +462,7 @@ export default function ReviewScreen() {
                 </ul>
               )}</div>
             </Section>
+            <ActivityFeed />
           </div>
         </aside>
       </main>}

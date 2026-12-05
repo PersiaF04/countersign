@@ -5,6 +5,7 @@ import type { Deal } from "../lib/deal";
 import { DECISION_EVENT } from "./ActivityLog";
 import MobileMore from "./MobileMore";
 import { record } from "../lib/notifications";
+import { publish } from "../lib/activity";
 
 type Status = "queued" | "running" | "done" | "person" | "blocked";
 type Step = { title: string; status: Status; result?: React.ReactNode; evidence?: number; to: string };
@@ -64,7 +65,12 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     motion.current = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const wait = (ms: number) => new Promise((r) => setTimeout(r, motion.current ? ms : 0));
     const alive = () => runId.current === id;
-    const set = (i: number, s: Partial<Step>) => alive() && setSteps((p) => p.map((x, j) => (j === i ? { ...x, ...s } : x)));
+    const set = (i: number, s: Partial<Step>) => {
+      if (!alive()) return;
+      setSteps((p) => p.map((x, j) => (j === i ? { ...x, ...s } : x)));
+      if (s.status && s.status !== "queued" && s.status !== "running")
+        publish(`${TITLES[i][0]}${typeof s.result === "string" ? `: ${s.result}` : s.status === "done" ? " ✓" : s.status === "blocked" ? " ✕ blocked" : " · needs a person"}`, s.status === "done" ? "ok" : s.status === "blocked" ? "alert" : "pending");
+    };
     setSteps(fresh()); setDraft(""); setTicks([]); setGate("");
     const step = async (i: number, s: Partial<Step>, ms = 800) => { set(i, { status: "running" }); await wait(ms); if (alive()) set(i, { status: "done", ...s }); };
 
@@ -92,6 +98,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
       .then((r) => r.json()).catch(() => ({ logged: false, error: "request failed" }));
     record({ kind: "hold", logged: !!hold.logged, id: hold.id, error: hold.error, at: new Date().toISOString() });
     if (hold.logged && alive()) saved("hold", hold.id, hold.via);
+    if (alive()) publish(hold.logged ? `HOLD logged in n8n${hold.id ? ` #${hold.id}` : ""}` : `n8n not reached (${hold.error})`, hold.logged ? "alert" : "pending", "n8n");
     set(2, { result: <span className="font-semibold text-alert">{a?.amount?.display} payment HELD: {a?.title} · {hold.logged ? `n8n: HOLD logged${hold.id ? ` #${hold.id}` : ""}` : `n8n not reached (${hold.error})`}</span> });
 
     const dip = deal.figures.find((f) => f.id === "bank.mid_month_dip");
@@ -138,6 +145,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     setGate(msg);
     onDecided?.(action, msg);
     record({ kind: "decision", item: "deal", action, saved: msg, at: new Date().toISOString() });
+    publish(`Decision ${action}: ${msg}`, j.persisted ? "ok" : "pending", "decision");
     setSteps((p) => p.map((x, i) => (i === 8 ? { ...x, status: "done", evidence: 1, result: `Fiona chose ${action}. ${msg}` } : x)));
     requestAnimationFrame(() => { if (document.activeElement === document.body) head.current?.focus(); });
   }
