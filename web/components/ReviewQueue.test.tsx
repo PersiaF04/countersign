@@ -27,11 +27,20 @@ it("shows money at risk in pounds and the due date", () => {
 
 it("sorts held money first, then needs review, then decided", () => {
   const mk = (id: string, status: Case["status"], atRisk: number) => ({ ...CASES[0], id, status, atRisk });
-  const order = sortQueue([mk("d", "decided", 0), mk("r", "needs-review", 0), mk("h", "on-hold", 100), mk("big", "on-hold", 900)]);
+  const order = sortQueue([mk("d", "decided", 0), mk("r", "needs-review", 5000), mk("h", "on-hold", 100), mk("big", "on-hold", 900)]);
   expect(order.map((c) => c.id)).toEqual(["big", "h", "r", "d"]);
+});
+
+it("pills only held and decided cases", () => {
+  const mk = (id: string, status: Case["status"]) => ({ ...CASES[0], id, status });
+  render(<ReviewQueue cases={[mk("h", "on-hold"), mk("r", "needs-review"), mk("d", "decided")]} />);
+  expect(screen.getByText("On hold")).toBeTruthy();
+  expect(screen.getByText("Decided")).toBeTruthy();
+  expect(screen.queryByText("Needs review")).toBeNull();
 });
 
 it("says so honestly when there are no cases", () => {
   render(<ReviewQueue cases={[]} />);
   expect(screen.getByText("No open cases.")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "See all clients" }).getAttribute("href")).toBe("/clients");
 });

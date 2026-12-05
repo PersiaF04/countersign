@@ -157,7 +157,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     <section id="agent-run" className="on-dark card">
       <div className={`flex flex-wrap items-center justify-between gap-4 ${shown ? "mb-3" : ""}`}>
         <h2 ref={head} tabIndex={-1} className="card-title">
-          <button type="button" aria-expanded={shown} aria-controls="ar-steps" onClick={() => setShown((v) => !v)} className="flex items-center gap-1 text-left hover:text-green">
+          <button type="button" aria-expanded={shown} aria-controls="ar-steps" onClick={() => setShown((v) => !v)} className="flex items-center gap-1 text-left hover:text-green max-md:min-h-11">
             <span aria-hidden="true" className={`text-caption text-muted transition-transform duration-200 motion-reduce:transition-none ${shown ? "rotate-90" : ""}`}>▶</span>
             <span className="sr-only">Agent run: </span>{steps.length} checks · {!steps.every((s) => settled(s.status)) ? "running" : `${people} ${people === 1 ? "needs" : "need"} a person`} — {shown ? "hide run" : "see run"}
           </button>
@@ -174,7 +174,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
           <li key={s.title} className={`border-b border-line py-2 text-body last:border-b-0 max-md:text-body ${s.status === "queued" ? "opacity-50" : ""} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""}`}>
             <button type="button" aria-expanded={expanded} aria-controls={`ar-step-${i}`} disabled={s.status === "queued"}
               onClick={() => setOpen((o) => ({ ...o, [i]: !expanded }))}
-              className="flex w-full items-start gap-2 rounded-[12px] text-left hover:bg-line disabled:hover:bg-transparent">
+              className="flex w-full items-start gap-2 rounded-[12px] text-left hover:bg-line disabled:hover:bg-transparent max-md:min-h-11 max-md:items-center">
               <span aria-hidden="true" className="flex h-5 w-5 flex-none items-center justify-center">{last && s.status === "person" ? ICON.running : ICON[s.status]}</span>
               <span className="sr-only">{STATUS_TEXT[s.status]}: </span>
               <span className="min-w-0 break-words"><span className={`font-medium ${last ? "text-green" : "text-ink"}`}>{s.title}</span>{s.result && <span className="text-muted"> · {s.result}</span>}</span>

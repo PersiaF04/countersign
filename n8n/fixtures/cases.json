@@ -1,0 +1,9 @@
+{
+  "provenance": "Synthetic, written for n8n/build.test.mjs. Names follow the Keane & Keith synthetic data pack (Alfrd, CC BY 4.0); no real people or figures.",
+  "now": "2026-12-05T09:00:00Z",
+  "cases": [
+    { "id": "bank-change-bluebell", "status": "open", "question_at": "2026-12-01T09:00:00Z", "source": { "file": "emails/bluebell.eml", "message_id": "BCI-5549" } },
+    { "id": "vat-check-q3", "status": "open", "source": { "file": "ledger.csv", "row": 12 } },
+    { "id": "channel-check-marram", "status": "resolved", "question_at": "2026-11-20T09:00:00Z", "source": { "file": "sales.csv", "row": 3 } }
+  ]
+}

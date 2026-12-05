@@ -47,12 +47,16 @@ function CaseMessages({ c, many }: { c: Case; many: boolean }) {
   const held = c.alerts.filter((a) => a.payment_held === true);
   return (
     <section id={c.id} aria-label={c.title} className="flex scroll-mt-20 flex-col gap-3">
+      {c.ask.text && (
+        <p className="ml-8 self-end rounded-[16px] rounded-tr-[4px] bg-paper/60 px-4 py-3 text-body-lg break-words text-ink">
+          <span className="sr-only">You asked: </span>{c.ask.text}
+        </p>
+      )}
       <Bubble label={AGENT}>
         <Title className="display-title text-display leading-[1.2] text-ink">
           {ANSWER[c.verdict.answer] ?? c.verdict.answer.replace(/_/g, " ")}
         </Title>
         {c.verdict.headline && <p className="mt-2 text-body-lg leading-relaxed text-muted"><Prose t={c.verdict.headline} />.</p>}
-        {c.ask.text && <p className="mt-4 border-t border-line pt-3 text-body text-muted">You asked: <span className="break-words text-ink">&ldquo;{c.ask.text}&rdquo;</span></p>}
         <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-body">
           {figs.map((f) => (
             <Fragment key={f.id}><dt className="text-muted">{f.label}</dt><dd className="num">{f.display}</dd></Fragment>
@@ -116,7 +120,7 @@ export default function ClientView({ cases }: { cases: Case[] }) {
     e.preventDefault();
     if (!asked || !reply.trim() || busy) return;
     setBusy(true);
-    let s: Saved = { ok: false, text: `Not sent: we couldn't reach ${FIRM}. Please try again.` };
+    let s: Saved = { ok: false, text: `Not saved: we couldn't reach ${FIRM}. Please try again.` };
     try {
       const r = await fetch("/api/decisions", {
         method: "POST",
@@ -161,47 +165,45 @@ export default function ClientView({ cases }: { cases: Case[] }) {
             </nav>
           )}
           {cases.map((c) => <CaseMessages key={c.id} c={c} many={many} />)}
+          <a href="/desk" className="mt-auto flex min-h-[44px] items-center justify-center text-caption text-muted hover:text-ink">
+            {REVIEWER}&apos;s review screen
+          </a>
         </main>
 
-        <footer className="border-t border-line bg-ground px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <footer className="sticky bottom-0 z-10 max-h-[70dvh] overflow-y-auto border-t border-line bg-ground px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <a href={REVIEWER_TEL} role="button" className="btn-light min-h-12! w-full text-body-lg">
             {`Call ${REVIEWER}`}
           </a>
-          <div className="mt-2 flex flex-col gap-1">
-            {asked && (
-              <details className="text-body">
-                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-center text-muted underline decoration-line underline-offset-4 hover:text-ink">
-                  Reply in writing instead
-                </summary>
-                <form onSubmit={send} className="pb-2 pt-1">
-                  <label htmlFor="client-reply" className="block text-caption text-muted">Your answer</label>
-                  <textarea
-                    id="client-reply"
-                    value={reply}
-                    onChange={(e) => setReply(e.target.value)}
-                    rows={3}
-                    className="mt-1 w-full rounded-[12px] border border-line bg-paper p-3 text-body-lg text-ink"
-                  />
-                  <button
-                    type="submit"
-                    disabled={busy || !reply.trim()}
-                    className="mt-1 inline-flex min-h-[44px] items-center bg-transparent px-1 text-body font-medium text-ink underline underline-offset-4 disabled:text-muted"
-                  >
-                    {busy ? "Sending…" : `Send to ${REVIEWER}`}
-                  </button>
-                  {saved && (
-                    <div role="status" className={`mt-2 text-body ${saved.ok ? "text-green" : "text-alert"}`}>
-                      {saved.text}
-                      {saved.reason && <details className="mt-1 text-caption text-muted"><summary>Details</summary>{saved.reason}</details>}
-                    </div>
-                  )}
-                </form>
-              </details>
-            )}
-            <a href="/desk" className="flex min-h-[44px] items-center justify-center text-caption text-muted hover:text-ink">
-              {REVIEWER}&apos;s review screen
-            </a>
-          </div>
+          {asked && (
+            <details className="text-body">
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-center text-muted underline decoration-line underline-offset-4 hover:text-ink">
+                Reply in writing instead
+              </summary>
+              <form onSubmit={send} className="pb-2 pt-1">
+                <label htmlFor="client-reply" className="block text-caption text-muted">Your answer</label>
+                <textarea
+                  id="client-reply"
+                  value={reply}
+                  onChange={(e) => setReply(e.target.value)}
+                  rows={3}
+                  className="mt-1 w-full rounded-[12px] border border-line bg-paper p-3 text-body-lg text-ink"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !reply.trim()}
+                  className="mt-1 inline-flex min-h-[44px] items-center bg-transparent px-1 text-body font-medium text-ink underline underline-offset-4 disabled:text-muted"
+                >
+                  {busy ? "Sending…" : `Send to ${REVIEWER}`}
+                </button>
+                {saved && (
+                  <div role="status" className={`mt-2 text-body ${saved.ok ? "text-green" : "text-alert"}`}>
+                    {saved.text}
+                    {saved.reason && <details className="text-caption text-muted"><summary className="flex min-h-[44px] cursor-pointer items-center">Details</summary>{saved.reason}</details>}
+                  </div>
+                )}
+              </form>
+            </details>
+          )}
         </footer>
       </div>
     </div>

@@ -1,6 +1,6 @@
 # n8n workflows
 
-Six workflows run beside the app on n8n Cloud. They read the same JSON the live site serves, keep money maths in Code nodes or the engine, and leave every decision with Fiona.
+Thirteen workflows run beside the app on n8n Cloud. They read the same JSON the live site serves, keep money maths in Code nodes or the engine, and leave every decision with Fiona.
 
 | Workflow | File | Trigger | Credentials to set | Setup |
 | --- | --- | --- | --- | --- |
@@ -10,6 +10,13 @@ Six workflows run beside the app on n8n Cloud. They read the same JSON the live 
 | WhatsApp agent | `n8n/whatsapp-agent.json` | Webhook `larkhall-whatsapp` | Twilio API ("Twilio account") | [WhatsApp agent](#whatsapp-agent) |
 | Daily cash watch | `n8n/cash-watch.json` | Daily 07:30 | SMTP | [n8n-more.md](n8n-more.md) |
 | Weekly receipt chase | `n8n/receipt-chase.json` | Mondays 09:00 | SMTP, Telegram API | [n8n-more.md](n8n-more.md) |
+| Receipt drop-off | `n8n/receipt-dropoff.json` | Telegram photo/document | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
+| Supplier inbox triage | `n8n/inbox-triage.json` | Webhook `countersign-inbox` | Countersign inbox header, Anthropic API, Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
+| Injection guard | `n8n/injection-guard.json` | Called by inbound message workflows | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
+| Fiona bot commands | `n8n/fiona-commands.json` | Called by the Telegram router | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
+| VAT quarter reminders | `n8n/vat-reminders.json` | Daily 08:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
+| Weekly audit pack | `n8n/weekly-audit-pack.json` | Fridays 17:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
+| Friday client round-up | `n8n/friday-roundup.json` | Fridays 16:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 
 ## Importing a workflow
 

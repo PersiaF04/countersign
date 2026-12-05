@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { caseById } from "../../../lib/cases";
 import { kvConfigured, list, record, type Decision } from "../../../lib/decisionLog";
 import { REVIEWER } from "../../../lib/firm";
 
@@ -7,6 +8,17 @@ const ITEM = /^(deal|question_for_maya|question:[\w.-]+|receipt:[\w.-]+|alert:[\
 const ACTIONS = ["approve", "edit", "hold"];
 
 type Out = { persisted: boolean; via?: string; id?: string | number | null; mode?: string; reason?: string; error?: string };
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined);
+
+// The signed reply and its case/client ride along to n8n; keys are left out when unknown, never guessed.
+function context(body: Record<string, unknown>, item: string) {
+  const derived = item === "deal" ? "larkhall-deal-check" : /^(case|question):(.+)$/.exec(item)?.[2];
+  const case_id = str(body.case_id) ?? derived;
+  const client_id = str(body.client_id) ?? (case_id ? caseById(case_id)?.client.id : undefined);
+  const text = str(body.text);
+  return { ...(case_id && { case_id }), ...(client_id && { client_id }), ...(text && { text }) };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +54,7 @@ export async function POST(req: Request) {
     const res = await fetch(hook, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(decision),
+      body: JSON.stringify({ ...decision, ...context(body, decision.item) }),
       signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) return reply({ persisted: false, error: `webhook ${res.status}` }, decision);
