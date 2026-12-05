@@ -8,7 +8,8 @@ test('toCsv escapes commas, quotes and newlines', () => {
 });
 
 test('toCsv neutralises formula-like cells', () => {
-  assert.equal(toCsv([{ a: '=SUM(A1)' }, { a: '@x,y' }], ['a']), "a\r\n'=SUM(A1)\r\n\"'@x,y\"\r\n");
+  assert.equal(toCsv([{ a: '=SUM(A1)' }, { a: '@x,y' }, { a: ' -1' }], ['a']), "a\r\n'=SUM(A1)\r\n\"'@x,y\"\r\n' -1\r\n");
+  assert.equal(toCsv([{ a: '\n=1' }], ['a']), 'a\r\n"\'\n=1"\r\n');
 });
 
 test('summarise counts approved, edited, held and delivered', () => {
@@ -37,6 +38,10 @@ test('inWeek keeps the 7 days up to now; auditRows merges in time order', () => 
   const now = new Date('2026-12-04T17:00:00Z');
   const rows = [{ at: '2026-11-27T16:59:00Z' }, { at: '2026-11-28T09:00:00Z' }, { at: '2026-12-04T18:00:00Z' }, { at: 'bad' }];
   assert.deepEqual(inWeek(rows, now, 'at'), [{ at: '2026-11-28T09:00:00Z' }]);
+  const autumn = [{ at: '2026-10-23T15:59:00Z' }, { at: '2026-10-23T16:30:00Z' }];
+  assert.deepEqual(inWeek(autumn, new Date('2026-10-30T17:00:00Z'), 'at'), [{ at: '2026-10-23T16:30:00Z' }]);
+  const spring = [{ at: '2026-03-27T17:30:00Z' }, { at: '2026-03-27T16:30:00Z' }];
+  assert.deepEqual(inWeek(spring, new Date('2026-04-03T16:00:00Z'), 'at'), [{ at: '2026-03-27T17:30:00Z' }]);
   const merged = auditRows([{ at: '2026-12-02T10:00:00Z', item: 'deal', action: 'approve', by: 'Fiona' }],
     [{ sent_at: '2026-12-01T09:00:00Z', to: 'Maya', outcome: 'sent', approved_by: 'Fiona', count: 4, total: '£403.20' }]);
   assert.deepEqual(merged.map((r) => r.item), ['chase:Maya', 'deal']);

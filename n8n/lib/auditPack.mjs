@@ -2,16 +2,22 @@
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 export const COLUMNS = ['type', 'at', 'item', 'action', 'by', 'note'];
 
+function london(t) {
+  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hourCycle: 'h23', weekday: 'short',
+    year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+  return Object.fromEntries(fmt.formatToParts(t).map((x) => [x.type, x.value]));
+}
+const londonOffset = (t) => { const p = london(t); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(t / 1000) * 1000; };
+
 export function isFridayFivePm(now) {
-  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', hour: '2-digit', hourCycle: 'h23' });
-  const p = Object.fromEntries(fmt.formatToParts(now).map((x) => [x.type, x.value]));
+  const p = london(now);
   return p.weekday === 'Fri' && p.hour === '17';
 }
 
 // RFC 4180 quoting, plus a leading ' on formula-like cells so a spreadsheet never evaluates them.
 function cell(v) {
   let s = v == null ? '' : String(v);
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  if (/^\s*[=+\-@]|^[\t\r\n]/.test(s)) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
@@ -19,11 +25,13 @@ export function toCsv(rows, columns = COLUMNS) {
   return [columns, ...rows.map((r) => columns.map((c) => r[c]))].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 
+// Same London wall-clock time a week earlier, so weeks that cross a clock change are 167 or 169 hours long.
 export function inWeek(rows, now, key) {
   const end = now.getTime();
+  const start = end - WEEK_MS + londonOffset(end) - londonOffset(end - WEEK_MS);
   return rows.filter((r) => {
     const t = Date.parse(r[key]);
-    return t > end - WEEK_MS && t <= end;
+    return t > start && t <= end;
   });
 }
 
