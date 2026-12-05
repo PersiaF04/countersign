@@ -114,7 +114,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
       <span className="avatar" aria-hidden="true">{i.supplier.slice(0, 2).toUpperCase()}</span>
       <div className="min-w-0 flex-1 basis-[calc(100%-46px)] sm:basis-auto">
         <div className="text-[14px] font-semibold">{i.supplier}</div>
-        <div className="num text-[11px] text-muted max-md:text-[13px]">
+        <div className="text-[11px] text-muted tabular-nums max-md:text-[13px]">
           {fmtDate(i.date)} · {i.channel}
           {i.asked && <> · asked by {i.asked.who} {fmtDate(i.asked.when)} ({i.asked.channel})</>}
         </div>
@@ -126,7 +126,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
         <span className="pill missing"><span className="sr-only">Status: </span>No receipt</span>
       )}
       <button aria-haspopup="dialog" aria-label={`${i.amount.display}: sources for ${i.supplier}`} onClick={() => open({ title: i.amount.label, sources: i.amount.sources, how: i.amount.how, display: i.amount.display })}
-        className="num w-28 rounded-[6px] px-2 py-1 text-right max-md:min-h-11 text-[15px] font-semibold hover:bg-ground">
+        className="num w-28 rounded-[6px] px-2 py-1 text-right max-md:min-h-11 text-base font-semibold hover:bg-ground">
         {i.amount.display}
       </button>
       <div className="min-w-0 flex-1 text-right text-xs sm:w-56 sm:flex-none">{action}</div>
@@ -147,7 +147,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
     <main className="mx-auto max-w-6xl space-y-3 px-4 py-4 sm:px-6">
       <p className="sr-only" aria-live="polite">{said}</p>
       {data.checks && (
-        <p className="num text-[11px] text-muted">
+        <p className="text-[11px] text-muted tabular-nums">
           {Object.entries(data.checks).map(([k, [x, y]]) => `${k.replace(/_/g, " ")}: ${x}/${y}`).join(" · ")}
         </p>
       )}

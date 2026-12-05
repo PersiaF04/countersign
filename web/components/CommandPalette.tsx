@@ -160,13 +160,13 @@ export default function CommandPalette({ deal, open, closeDrawer, setTab, decide
               aria-activedescendant={list[sel] ? `cmdk-${sel}` : undefined} autoComplete="off" spellCheck={false}
               value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} onKeyDown={onKeyDown}
               placeholder="Search or run an action…"
-              className="w-full border-b border-line bg-transparent px-4 py-3 text-[15px] text-ink outline-none placeholder:text-[#666] max-md:text-base" />
+              className="w-full border-b border-line bg-transparent px-4 py-3 text-base text-ink outline-none placeholder:text-[#666] max-md:text-base" />
             <ul id="cmdk-list" role="listbox" aria-label="Results" onMouseDown={(e) => e.preventDefault()} className="max-h-[50vh] overflow-y-auto py-1">
               {list.map((e, i) => (
                 <li key={e.id} id={`cmdk-${i}`} role="option" aria-selected={i === sel} aria-disabled={e.disabled || undefined}
                   onMouseMove={() => setSel(i)} onClick={() => pick(e)}
                   className={`flex cursor-pointer items-baseline gap-3 px-4 py-2 text-[13px] max-md:min-h-11 max-md:text-sm ${i === sel ? "bg-green-soft text-ink" : "text-[#ccc]"} ${e.disabled ? "opacity-50" : ""}`}>
-                  <span className="w-16 shrink-0 font-mono text-[10px] uppercase text-muted">{e.kind}</span>
+                  <span className="w-16 shrink-0 text-[10px] text-muted">{e.kind}</span>
                   <span className="min-w-0 flex-1 truncate">{e.label}</span>
                   {e.hint && <span className="num max-w-[40%] truncate text-[11px] text-muted">{e.hint}</span>}
                 </li>

@@ -60,7 +60,7 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
   const s = reply?.scenario;
   return (
     <div className="mt-4 space-y-3 rounded-[10px] border border-line bg-ground p-3.5 text-sm">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber">Ask it out loud</div>
+      <div className="text-[11px] font-semibold text-amber">Ask it out loud</div>
       <div className="flex flex-wrap items-center gap-2">
         <button onPointerDown={start} onPointerUp={stop} onPointerLeave={() => rec && stop()} disabled={busy} aria-pressed={rec}
           onKeyDown={(e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); if (!rec) void start(); } }}
@@ -83,7 +83,7 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
       </div>
       {s && (
         <>
-          <p className="num text-[11px] text-muted">
+          <p className="text-[11px] text-muted tabular-nums">
             Scenario: {s.payment_days} days · {Math.round(s.roast_loss * 100)}% roast loss · lowest {gbp(s.low_pence)} on {s.low_date} · extra cash {gbp(s.extra_cash_pence)}
           </p>
           <div className="flex flex-wrap gap-2">

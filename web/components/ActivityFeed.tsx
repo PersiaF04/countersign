@@ -11,7 +11,7 @@ export default function ActivityFeed() {
     <div aria-live="polite">{items.length > 0 && <section className="on-dark card rise-in min-w-0" aria-label="Activity">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="card-title">Activity</h2>
-        <span className="flex items-center gap-1.5 font-mono text-[10px] text-muted">
+        <span className="flex items-center gap-1.5 text-[10px] text-muted">
           <span className="h-1.5 w-1.5 rounded-full bg-green" />live · {items.length}
         </span>
       </div>

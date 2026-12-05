@@ -72,8 +72,8 @@ export default function MayaView() {
     setBusy(false);
   }
 
-  if (err) return <main className="mx-auto max-w-[430px] p-6 text-[15px] text-muted">We couldn&apos;t load your deal check right now. Please try again shortly.</main>;
-  if (!deal) return <main className="mx-auto max-w-[430px] p-6 text-[15px] text-muted">Loading your message…</main>;
+  if (err) return <main className="mx-auto max-w-[430px] p-6 text-base text-muted">We couldn&apos;t load your deal check right now. Please try again shortly.</main>;
+  if (!deal) return <main className="mx-auto max-w-[430px] p-6 text-base text-muted">Loading your message…</main>;
 
   const { offer, verdict } = deal;
   const q = deal.question_for_maya;
@@ -89,7 +89,7 @@ export default function MayaView() {
             FK
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-semibold leading-tight text-ink">Fiona (via her agent)</p>
+            <p className="truncate text-base font-semibold leading-tight text-ink">Fiona (via her agent)</p>
             <p className="truncate text-xs text-muted">Keane &amp; Keith · Steamline deal</p>
           </div>
           {stamp && <time className="num shrink-0 text-xs text-muted">Asked {stamp}</time>}
@@ -100,7 +100,7 @@ export default function MayaView() {
             <h1 className="display-title text-[24px] leading-[1.2] text-ink">
               {ANSWER[verdict.answer] ?? verdict.answer.replace(/_/g, " ")}
             </h1>
-            {verdict.headline && <p className="mt-2.5 text-[15px] leading-relaxed text-muted">{verdict.headline}.</p>}
+            {verdict.headline && <p className="mt-2.5 text-base leading-relaxed text-muted">{verdict.headline}.</p>}
             <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-3 text-[14px]">
               <dt className="text-muted">Order</dt><dd className="num break-words">{offer.kg_per_month.toLocaleString("en-GB")} kg/month · {offer.months} months</dd>
               <dt className="text-muted">Starts</dt><dd className="num">{fmtDate(offer.start)}</dd>
@@ -112,7 +112,7 @@ export default function MayaView() {
                 {verdict.conditions.map((c, i) => {
                   const [head, ...rest] = c.split(": ");
                   return (
-                    <li key={i} className="flex gap-2.5 text-[15px] leading-relaxed">
+                    <li key={i} className="flex gap-2.5 text-base leading-relaxed">
                       <span className="num mt-0.5 shrink-0 text-xs text-muted">{i + 1}.</span>
                       <span className="min-w-0 break-words">
                         {rest.length ? (
@@ -137,7 +137,7 @@ export default function MayaView() {
 
           {held.map((a) => (
             <Bubble key={a.id} label="Payment on hold">
-              <p className="text-[15px] leading-relaxed text-ink">We&apos;re checking a change of bank details before paying. Nothing needed from you.</p>
+              <p className="text-base leading-relaxed text-ink">We&apos;re checking a change of bank details before paying. Nothing needed from you.</p>
               <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-line pt-2.5 text-[14px]">
                 {typeof a.invoice === "string" && <><dt className="text-muted">Invoice</dt><dd className="num">{a.invoice}</dd></>}
                 {a.amount && <><dt className="text-muted">Amount</dt><dd className="num">{a.amount.display}</dd></>}
@@ -148,7 +148,7 @@ export default function MayaView() {
         </main>
 
         <footer className="border-t border-line bg-ground px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <a href={FIONA_TEL} role="button" className="btn-light min-h-[48px] w-full text-[15px]">
+          <a href={FIONA_TEL} role="button" className="btn-light min-h-[48px] w-full text-base">
             Call Fiona
           </a>
           <div className="mt-2 flex flex-col gap-1">
@@ -164,7 +164,7 @@ export default function MayaView() {
                     value={reply}
                     onChange={(e) => setReply(e.target.value)}
                     rows={3}
-                    className="mt-1.5 w-full rounded-[12px] border border-line bg-paper p-3 text-[15px] text-ink"
+                    className="mt-1.5 w-full rounded-[12px] border border-line bg-paper p-3 text-base text-ink"
                   />
                   <button
                     type="submit"

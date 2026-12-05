@@ -307,7 +307,7 @@ export default function ReviewScreen() {
               </div>
               <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:gap-6">
                 <div className="min-w-0 flex-1">
-                  <h2 className="display-title text-[20px] sm:text-[22px]">{a.title}</h2>
+                  <h2 className="display-title text-[20px]">{a.title}</h2>
                   <p className="mt-2 max-w-2xl text-[13px] max-md:text-sm"><Prose t={a.detail} /></p>
                   <p className="mt-2 text-[13px] font-medium text-alert max-md:text-sm">{a.action}</p>
                 </div>
@@ -334,7 +334,7 @@ export default function ReviewScreen() {
                 </li>
               ))}
             </ol>
-            <p className="num mt-3 text-[11px] text-muted">
+            <p className="mt-3 text-[11px] text-muted tabular-nums">
               Offer: {deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month from {fmtDate(deal.offer.start)}, paid at {deal.offer.payment_days} days, {deal.offer.months} months, price {deal.offer.price_fixed ? "fixed" : "variable"}.
             </p>
           </Section>
@@ -343,7 +343,7 @@ export default function ReviewScreen() {
             <div className="rounded-[4px] border border-line bg-ground px-3 pb-2 pt-3">
               <CashChart s={deal.series} dip={deal.figures.find((f) => f.id === "bank.mid_month_dip")?.pence} />
             </div>
-            <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 font-mono text-[10px] text-[#888]">
+            <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[10px] text-[#888]">
               <span className="flex items-center gap-2"><span className="h-0.5 w-6 bg-green" />With the deal (60 days)</span>
               {deal.series.with_deal_30 && <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dotted border-green" />With the deal at 30 days</span>}
               <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dashed border-[#777]" />Current books</span>
@@ -383,7 +383,7 @@ export default function ReviewScreen() {
             </ul></MobileMore>
             {losses.length > 0 && (
               <div className="mt-4 space-y-3 rounded-[5px] border border-line bg-ground p-4 text-sm">
-                <div className="font-mono text-[10px] uppercase text-[#777]">What if · from the engine&apos;s scenario table</div>
+                <div className="text-[10px] text-[#777]">What if · from the engine&apos;s scenario table</div>
                 <label className="flex items-center gap-4">
                   Roast loss
                   <input type="range" min={0} max={losses.length - 1} step={1} value={Math.max(0, losses.indexOf(curLoss))}
@@ -402,7 +402,7 @@ export default function ReviewScreen() {
                   </span>
                 </div>
                 {pick ? (
-                  <p className="num">
+                  <p className="tabular-nums">
                     Lowest balance <span className={`font-semibold ${pick.low_pence < 0 ? "text-alert" : "text-green"}`}>{gbp(pick.low_pence)}</span> on {fmtDate(pick.low_date)}
                     {pick.extra_cash_pence > 0 && <> · extra cash needed <span className="font-semibold">{gbp(pick.extra_cash_pence)}</span></>}
                   </p>
@@ -434,15 +434,15 @@ export default function ReviewScreen() {
               <p className="text-muted">Drafting and checking…</p>
             ) : (
               <div className="space-y-3">
-                {draft.replayed && <p className="font-mono text-[11px] text-muted">Replayed draft: no model key configured.</p>}
+                {draft.replayed && <p className="text-[11px] text-muted">Replayed draft: no model key configured.</p>}
                 <div className="rounded-[8px] border border-line bg-ground p-3 text-ink">
                   <span className="pill pending mb-2">Draft · editable</span>
                   <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label="Draft reply to Maya" readOnly={typing}
                     className="block w-full resize-y bg-transparent text-[13px] leading-relaxed text-ink outline-none max-md:text-base" />
                 </div>
-                {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-3 py-2 font-mono text-[11px] text-green">Every £ and date checked against computed figures.</p>}
+                {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-3 py-2 text-[11px] text-green">Every £ and date checked against computed figures.</p>}
                 {draft.status === "rejected" && (
-                  <div className="rounded-[3px] bg-alert-soft px-3 py-2 font-mono text-[11px] text-alert">
+                  <div className="rounded-[3px] bg-alert-soft px-3 py-2 text-[11px] text-alert">
                     <p>Not matching a computed figure:</p>
                     <ul className="list-disc pl-5">{(draft.unmatched ?? []).map((u) => <li key={u.text}>{u.text}</li>)}</ul>
                   </div>
@@ -503,9 +503,9 @@ export default function ReviewScreen() {
         <SourceDrawer labelledBy="drawer-title" onClose={() => setDrawer(null)}>
             <div className="flex items-start justify-between gap-3 border-b border-[#333] pb-3">
               <div className="min-w-0">
-                <div className="font-mono text-[10px] uppercase text-[#777]">Source</div>
+                <div className="text-[10px] text-[#777]">Source</div>
                 <h3 id="drawer-title" className="card-title">{drawer.title}</h3>
-                {drawer.display && <div className="num mt-1 text-[22px] tracking-[-0.5px]">{drawer.display}</div>}
+                {drawer.display && <div className="num mt-1 text-[20px] tracking-[-0.5px]">{drawer.display}</div>}
               </div>
               <button onClick={() => setDrawer(null)} className="btn-ghost">Close</button>
             </div>

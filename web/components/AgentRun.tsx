@@ -185,7 +185,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
             <div className="min-w-0">
               <button type="button" aria-expanded={!!body && expanded} aria-controls={`ar-step-${i}`} disabled={!body}
                 onClick={() => setOpen((o) => ({ ...o, [i]: !expanded }))}
-                className={`-mx-1.5 flex max-w-full items-center gap-1.5 px-1.5 text-left break-words hover:bg-line disabled:hover:bg-transparent ${last ? "text-[15px] font-semibold text-green" : "font-medium"} ${active && !last ? "text-ink" : ""}`}>
+                className={`-mx-1.5 flex max-w-full items-center gap-1.5 px-1.5 text-left break-words hover:bg-line disabled:hover:bg-transparent ${last ? "text-base font-semibold text-green" : "font-medium"} ${active && !last ? "text-ink" : ""}`}>
                 {body && <span aria-hidden="true" className={`text-[10px] text-muted transition-transform duration-200 motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}>▶</span>}
                 <span>{s.title}</span>{s.status === "person" && <span className="pill pending ml-1">needs a person</span>}
               </button>

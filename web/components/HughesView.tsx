@@ -69,7 +69,7 @@ export default function HughesView({ data }: { data: Hughes }) {
           <span className="pill pending"><span className="sr-only">Status: </span>verdict · {data.verdict.answer}</span>
           <span className="pill">B1</span>
         </div>
-        <h1 id="hughes-verdict" className="display-title text-[26px] sm:text-[32px]">{data.verdict.headline}</h1>
+        <h1 id="hughes-verdict" className="display-title text-[24px] sm:text-[28px]">{data.verdict.headline}</h1>
         <p className="mt-2 text-[13px] text-muted max-md:text-sm">
           {data.contact} asked: &ldquo;{data.trigger.chat_line}&rdquo;{" "}
           <button className="underline hover:text-ink" aria-haspopup="dialog" onClick={() => open({ title: "Sam's question", sources: [data.trigger.source] })}>chat line {data.trigger.source.line}</button>
@@ -137,9 +137,9 @@ export default function HughesView({ data }: { data: Hughes }) {
         <SourceDrawer labelledBy="drawer-title" onClose={() => setDrawer(null)}>
           <div className="flex items-start justify-between gap-3 border-b border-[#333] pb-3">
             <div className="min-w-0">
-              <div className="font-mono text-[10px] uppercase text-[#777]">Source</div>
+              <div className="text-[10px] text-[#777]">Source</div>
               <h3 id="drawer-title" className="card-title">{drawer.title}</h3>
-              {drawer.display && <div className="num mt-1 text-[22px] tracking-[-0.5px]">{drawer.display}</div>}
+              {drawer.display && <div className="num mt-1 text-[20px] tracking-[-0.5px]">{drawer.display}</div>}
             </div>
             <button onClick={() => setDrawer(null)} className="btn-ghost">Close</button>
           </div>

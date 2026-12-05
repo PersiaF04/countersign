@@ -46,7 +46,7 @@ function Clients({ onPick }: { onPick?: () => void }) {
   const active = usePathname() === "/clients" ? null : client;
   return (
     <div className="mb-4">
-      <a href="/clients" onClick={onPick} aria-current={active ? undefined : "page"} className="block px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted hover:text-shell-ink">Clients</a>
+      <a href="/clients" onClick={onPick} aria-current={active ? undefined : "page"} className="block px-2 pb-2 text-[10px] text-shell-muted hover:text-shell-ink">Clients</a>
       <ul className="flex flex-col gap-1">
         {CLIENTS.map((c) => (
           <li key={c.href}>
@@ -72,7 +72,7 @@ function Nav({ onPick }: { onPick?: () => void }) {
             {it.icon}
             {it.label}
             {it.code && (
-              <span className={`ml-auto rounded-[4px] px-2 py-px font-mono text-[10px] font-semibold ${it.alert ? "bg-amber text-[#241900]" : "bg-shell-rule text-shell-muted"}`}>{it.code}</span>
+              <span className={`ml-auto rounded-[4px] px-2 py-px text-[10px] font-semibold ${it.alert ? "bg-amber text-[#241900]" : "bg-shell-rule text-shell-muted"}`}>{it.code}</span>
             )}
           </a>
         </li>
@@ -89,7 +89,7 @@ const Footer = () => {
       <div className="text-xs font-medium text-shell-ink">{c.who}</div>
       <div className="mt-1 text-[11px] text-shell-muted">{c.firm}</div>
     </div>
-    <div className="flex items-center gap-2 px-2 font-mono text-[10px] text-shell-muted">
+    <div className="flex items-center gap-2 px-2 text-[10px] text-shell-muted">
       <span className="h-1.5 w-1.5 rounded-full bg-green" />
       n8n · decision log + bank-change hold
     </div>
@@ -127,7 +127,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
           className="sticky top-3 hidden h-[calc(100vh-24px)] flex-col rounded-[10px] border border-shell-rule bg-[#0a0c0f] px-3 py-4 text-shell-ink lg:flex">
           <div className="mb-4 flex items-center justify-between border-b border-shell-rule px-2 pb-4"><Brand /></div>
           <Clients />
-          {path === "/" && <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Case file</div>}
+          {path === "/" && <div className="px-2 pb-2 text-[10px] text-shell-muted">Case file</div>}
           <Nav />
           <div className="mt-auto"><Footer /></div>
         </aside>

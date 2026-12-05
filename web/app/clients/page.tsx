@@ -15,7 +15,7 @@ export default function ClientsPage() {
   return (
     <Workspace>
       <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-5">
-        <h1 className="display-title text-[26px] sm:text-[32px]">Clients</h1>
+        <h1 className="display-title text-[24px] sm:text-[28px]">Clients</h1>
         <div className="grid gap-3 md:grid-cols-2">
           {CLIENTS.map((c) => <ClientCard key={c.href} c={c} />)}
         </div>
