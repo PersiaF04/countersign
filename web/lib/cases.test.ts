@@ -3,11 +3,11 @@ import { CASES, caseById } from "./cases";
 
 describe("cases", () => {
   it("maps both clients onto one Case shape", () => {
-    expect(CASES.map((c) => c.id)).toEqual(["larkhall-deal-check", "hughes-cis-check", "larkhall-receipts-chase"]);
+    expect(CASES.map((c) => c.id)).toEqual(["larkhall-deal-check", "hughes-cis-check", "larkhall-vat-check", "larkhall-receipts-chase"]);
     for (const c of CASES) {
       expect(c.verdict.headline.length).toBeGreaterThan(0);
       expect(c.ask.text.length).toBeGreaterThan(0);
-      expect(c.question?.text.length).toBeGreaterThan(0);
+      if (c.kind !== "vat-check") expect(c.question?.text.length).toBeGreaterThan(0);  // the VAT fix needs no client answer
     }
   });
   it("keeps the checked money figures", () => {
@@ -23,5 +23,14 @@ describe("cases", () => {
     expect(c.verdict.conditions.filter((x) => x.endsWith("ready to approve"))).toHaveLength(2);
     expect(c.modules).toEqual({ receipts: true });
     expect(c.ask.source?.message_id).toBe("<kk-ql-lar-20261127@keane-keith.test>");
+  });
+  it("makes the VAT refund overstatement its own case with the engine's £828.13", () => {
+    const c = caseById("larkhall-vat-check")!;
+    expect(c.title).toBe("VAT return: refund overstated by at least £828.13");
+    expect(c.atRisk).toBe(82813);
+    expect([c.kind, c.status, c.alerts.length]).toEqual(["vat-check", "needs-review", 0]);
+    expect(c.ask.text).toBe("Output VAT - Saturday Market 0 (All coffee 0%?)");
+    expect(c.ask.source?.cell).toBe("VAT!B5");
+    expect(c.figures[0].sources.length).toBeGreaterThan(0);
   });
 });

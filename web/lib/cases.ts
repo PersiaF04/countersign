@@ -7,7 +7,7 @@ import hughes from "../public/data/hughes.json";
 import receipts from "../public/data/receipts.json";
 import { gbp } from "./scenario";
 
-export type CaseKind = "deal-check" | "cis-check" | "receipts-chase";
+export type CaseKind = "deal-check" | "cis-check" | "receipts-chase" | "vat-check";
 export type CaseStatus = "needs-review" | "on-hold" | "decided";
 
 export interface Client { id: string; name: string; contact: string }
@@ -58,8 +58,10 @@ function base(r: Raw, client: Client, kind: CaseKind, title: string): Case {
   };
 }
 
+const LARKHALL: Client = { id: "larkhall", name: "Larkhall Coffee Roasters", contact: "Maya Fernandes" };
+
 export function fromDeal(r: Raw): Case {
-  const c = base(r, { id: "larkhall", name: "Larkhall Coffee Roasters", contact: "Maya Fernandes" }, "deal-check",
+  const c = base(r, LARKHALL, "deal-check",
     `Can Larkhall take Steamline's ${Number(r.offer.kg_per_month).toLocaleString("en-GB")} kg/month order?`);
   return { ...c, due: r.offer.reply_by, modules: { cash: true, scenarios: true } };
 }
@@ -67,6 +69,34 @@ export function fromDeal(r: Raw): Case {
 export function fromCis(r: Raw): Case {
   const c = base(r, { id: r.client, name: r.name, contact: r.contact }, "cis-check", r.trigger?.chat_line ?? "CIS check");
   return { ...c, modules: { cis: true } };
+}
+
+// The deal check's VAT flag has its own computed amount and sources, so it is its own case.
+type Flag = { id: string; title: string; detail: string; rule?: { name: string }; sources: Source[]; amount?: Figure };
+export function fromVatFlag(r: Raw): Case | undefined {
+  const f = ((r.flags ?? []) as Flag[]).find((x) => x.id === "vat.refund_overstated");
+  if (!f?.amount) return undefined;
+  const asked = f.sources.find((s) => s.excerpt?.includes("?")) ?? f.sources[0];
+  return {
+    id: `${LARKHALL.id}-vat-check`,
+    kind: "vat-check",
+    client: LARKHALL,
+    title: `VAT return: refund overstated by at least ${f.amount.display}`,
+    ask: { text: asked.excerpt ?? f.title, source: asked },
+    status: "needs-review",
+    verdict: {
+      answer: "act",
+      headline: `Add at least ${f.amount.display} of output VAT on market hot drinks before the return is filed`,
+      conditions: [f.detail, ...(f.rule ? [`Rule: ${f.rule.name}`] : [])],
+      figures: [f.amount],
+    },
+    alerts: [],
+    figures: [f.amount],
+    cantTell: [],
+    atRisk: f.amount.pence,
+    modules: {},
+    raw: f,
+  };
 }
 
 // Tom's receipt queries: chase what is missing, approve what has a matching receipt.
@@ -111,6 +141,8 @@ const byUrgency = (a: Case, b: Case) =>
   (a.due ?? "9999").localeCompare(b.due ?? "9999") ||
   b.atRisk - a.atRisk;
 
-export const CASES: Case[] = [fromDeal(deal as Raw), fromCis(hughes as Raw), fromReceipts(receipts as Raw)].sort(byUrgency);
+export const CASES: Case[] = [fromDeal(deal as Raw), fromCis(hughes as Raw), fromReceipts(receipts as Raw), fromVatFlag(deal as Raw)]
+  .filter((c): c is Case => !!c)
+  .sort(byUrgency);
 export const caseById = (id: string) => CASES.find((c) => c.id === id);
 export const casesFor = (clientId: string) => CASES.filter((c) => c.client.id === clientId);
