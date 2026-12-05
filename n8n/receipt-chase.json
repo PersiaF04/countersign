@@ -1,0 +1,255 @@
+{
+  "name": "Larkhall: weekly receipt chase (Fiona approves)",
+  "nodes": [
+    {
+      "id": "every-monday-09-00",
+      "name": "Every Monday 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "get-receipts-json",
+      "name": "Get receipts.json",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "url": "https://larkhall-deal-check.vercel.app/data/receipts.json",
+        "options": {}
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "build-chase-message",
+      "name": "Build chase message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Uses receipts.json when the app serves it; otherwise Tom's known missing items.\nconst FALLBACK = [\n  { date: '2026-10-03', pence: 8400 }, { date: '2026-10-16', pence: 8280 },\n  { date: '2026-11-11', pence: 14400 }, { date: '2026-11-18', pence: 9240 },\n];\nconst body = $input.first().json;\nconst fromApp = Array.isArray(body.items);\nconst missing = fromApp\n  ? body.items.filter((i) => i.status === 'missing').map((i) => ({ date: i.date, pence: i.amount?.pence ?? 0, supplier: i.supplier }))\n  : FALLBACK;\nif (!missing.length) return [];\nconst gbp = (p) => '£' + (p / 100).toFixed(2);\nconst day = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });\nconst lines = missing.map((m) => `- ${gbp(m.pence)} on ${day(m.date)}${m.supplier ? ' (' + m.supplier + ')' : ''}`);\nconst total = gbp(missing.reduce((s, m) => s + m.pence, 0));\nconst message = ['Hi Maya,', '', `We still need receipts for ${missing.length} card payments by Tom (${total} in total):`,\n  ...lines, '', 'Could Tom send a photo of each one this week? Thanks, Fiona'].join('\\n');\nreturn [{ json: { to: 'Maya', count: missing.length, total, message, source: fromApp ? 'receipts.json' : 'fallback list' } }];"
+      }
+    },
+    {
+      "id": "fiona-approves",
+      "name": "Fiona approves",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "operation": "sendAndWait",
+        "fromEmail": "TEST_SENDER",
+        "sendTo": "TEST_RECIPIENT",
+        "subject": "=Approve receipt chase to Maya ({{ $json.count }} missing, {{ $json.total }})",
+        "message": "=Send this to Maya?\n\n{{ $json.message }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Send it",
+            "disapproveLabel": "Hold"
+          }
+        },
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "id": "PLACEHOLDER",
+          "name": "TEST SMTP (placeholder)"
+        }
+      }
+    },
+    {
+      "id": "approved-",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "approved",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "send-to-test-channel",
+      "name": "Send to TEST channel",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        -100
+      ],
+      "parameters": {
+        "chatId": "TEST_CHAT_ID",
+        "text": "={{ $('Build chase message').item.json.message }}",
+        "additionalFields": {}
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "PLACEHOLDER",
+          "name": "TEST Telegram bot (placeholder)"
+        }
+      }
+    },
+    {
+      "id": "log-to-chases-table",
+      "name": "Log to Chases table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Chases"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sent_at": "={{ $now.toISO() }}",
+            "to": "Maya",
+            "count": "={{ $('Build chase message').item.json.count }}",
+            "total": "={{ $('Build chase message').item.json.total }}",
+            "approved_by": "Fiona",
+            "outcome": "={{ $('Fiona approves').item.json.data.approved ? 'sent' : 'held' }}",
+            "source": "={{ $('Build chase message').item.json.source }}"
+          }
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every Monday 09:00": {
+      "main": [
+        [
+          {
+            "node": "Get receipts.json",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get receipts.json": {
+      "main": [
+        [
+          {
+            "node": "Build chase message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build chase message": {
+      "main": [
+        [
+          {
+            "node": "Fiona approves",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fiona approves": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send to TEST channel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log to Chases table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to TEST channel": {
+      "main": [
+        [
+          {
+            "node": "Log to Chases table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/London"
+  },
+  "pinData": {},
+  "active": false
+}
