@@ -7,9 +7,8 @@ const PILL = { ok: "ok", alert: "missing", pending: "pending", info: "info" } as
 
 export default function ActivityFeed() {
   const items = useActivity();
-  if (items.length === 0) return null;
   return (
-    <section className="on-dark card rise-in min-w-0" aria-live="polite" aria-label="Activity">
+    <div aria-live="polite">{items.length > 0 && <section className="on-dark card rise-in min-w-0" aria-label="Activity">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="card-title">Activity</h2>
         <span className="flex items-center gap-1.5 font-mono text-[10px] text-muted">
@@ -27,6 +26,6 @@ export default function ActivityFeed() {
             </li>
           ))}
         </ol>
-    </section>
+    </section>}</div>
   );
 }
