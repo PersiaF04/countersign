@@ -6,9 +6,10 @@ import deal from "../public/data/deal.json";
 import hughes from "../public/data/hughes.json";
 import carter from "../public/data/carter.json";
 import receipts from "../public/data/receipts.json";
+import marramMoth from "../public/data/marram-moth.json";
 import { gbp } from "./scenario";
 
-export type CaseKind = "deal-check" | "cis-check" | "receipts-chase" | "tax-bill-check" | "tax-check";
+export type CaseKind = "deal-check" | "cis-check" | "receipts-chase" | "tax-bill-check" | "tax-check" | "channel-check";
 export type CaseStatus = "needs-review" | "on-hold" | "decided";
 
 export interface Client { id: string; name: string; contact: string }
@@ -112,7 +113,7 @@ const byUrgency = (a: Case, b: Case) =>
   (a.due ?? "9999").localeCompare(b.due ?? "9999") ||
   b.atRisk - a.atRisk;
 
-export const CASES: Case[] = [fromDeal(deal as Raw), fromCis(hughes as Raw), fromReceipts(receipts as Raw), fromTaxBill(jordanLee as Raw), fromTax(carter as Raw)].sort(byUrgency);
+export const CASES: Case[] = [fromDeal(deal as Raw), fromCis(hughes as Raw), fromReceipts(receipts as Raw), fromTaxBill(jordanLee as Raw), fromTax(carter as Raw), fromChannel(marramMoth as Raw)].sort(byUrgency);
 export const caseById = (id: string) => CASES.find((c) => c.id === id);
 export const casesFor = (clientId: string) => CASES.filter((c) => c.client.id === clientId);
 
@@ -124,4 +125,9 @@ export function fromTaxBill(r: Raw): Case {
 // Landlord tax set-aside (Carter): the standard case layout, no extra panels.
 export function fromTax(r: Raw): Case {
   return base(r, { id: r.client, name: r.name, contact: r.contact }, "tax-check", r.trigger?.chat_line ?? "Tax set-aside");
+}
+
+// Marram & Moth: how much of every £100 each sales channel (Etsy, Shopify) keeps.
+export function fromChannel(r: Raw): Case {
+  return base(r, { id: r.client, name: r.name, contact: r.contact }, "channel-check", r.trigger?.chat_line ?? "Channel check");
 }

@@ -21,6 +21,7 @@ The product is a review desk for an accounting firm, not a single client's page.
   | `deal-check` | `fromDeal` | `deal.json` | adapter | held payments in `alerts` |
   | `cis-check` | `fromCis` | `hughes.json` | `client`, `name`, `contact` | money owed back in `alerts` |
   | `receipts-chase` | `fromReceipts` | `receipts.json` | `client`, `name`, `contact` | sum of `missing` receipts |
+  | `channel-check` | `fromChannel` | `marram-moth.json` | `client`, `name`, `contact` | 0: no `alerts`, it weighs channel fees and holds no money |
 
   A receipts chase is always `needs-review` with no `alerts`. Its title counts the missing receipts ("4 receipts missing for Q3"), `verdict.conditions` has one line per queried item (missing, ready to approve or explained), `verdict.figures` holds the missing amounts and `figures` holds every queried amount. `ask` is the firm's query email.
 - **Queue order:** `CASES` is sorted: held money (`on-hold`) first, then the earliest `due`, then cases with no `due`, largest `atRisk` first.
