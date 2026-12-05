@@ -29,7 +29,9 @@ Every figure is a `Figure`:
 ```
 ## `receipts.json` (Tab 2, add-on)
 ```json
-{"items": [{"id": "q2", "supplier": "LONDON DIRECT ONLINE", "date": "2026-10-03", "channel": "bank|card", "amount": Figure,
+{"client": "larkhall", "name": "Larkhall Coffee Roasters", "contact": "Maya Fernandes",
+ "trigger": {"chat_line": "<query email subject>", "when": "2026-11-27T14:15:00", "source": {"file": "...", "message_id": "..."}},
+ "items": [{"id": "q2", "supplier": "LONDON DIRECT ONLINE", "date": "2026-10-03", "channel": "bank|card", "amount": Figure,
   "status": "ready|missing|explained|approved", "receipt": {"file": "...", "read": {...}} , "asked": {"who": "Tom", "when": "2026-11-27", "channel": "email"}}],
  "checks": {"receipt_attached": [x, y], "amount_match": [x, y], "date_match": [x, y]}}
 ```

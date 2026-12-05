@@ -3,6 +3,7 @@ import base64
 import json
 import re
 import zlib
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from engine.bank import PACK, read_bank
@@ -138,8 +139,12 @@ def build() -> dict:
         attached += bool(receipt)
         amt_ok += bool(line) and (not receipt or receipt["read"]["pence"] == line["pence"])
         date_ok += bool(line) and line["date"] == q["date"]
-    total = len(items)
-    return {"items": items, "missing": [i["amount"]["display"] for i in items if i["status"] == "missing"],
+    total, mail = len(items), read_eml(QUERY)
+    who = {"client": CLIENT.rsplit("/", 1)[1], "name": mail["subject"].split(" - ")[0],
+           "contact": CHAT.split("WhatsApp Chat - ")[1].split("/")[0],
+           "trigger": {"chat_line": mail["subject"], "source": mail["source"],
+                       "when": parsedate_to_datetime(mail["date"]).strftime("%Y-%m-%dT%H:%M:%S")}}
+    return {**who, "items": items, "missing": [i["amount"]["display"] for i in items if i["status"] == "missing"],
             "checks": {"receipt_attached": [attached, total], "amount_match": [amt_ok, total], "date_match": [date_ok, total]}}
 
 
