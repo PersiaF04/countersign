@@ -43,6 +43,7 @@ Workspace layout (Karthik's sidebar design) is the main screen: https://larkhall
 [![Architecture overview: Maya, the data pack, the Python engine, Fiona's review screen, the API, the LLM, Fiona and n8n](docs/architecture/overview.svg)](docs/architecture/overview.excalidraw)
 
 _Hand-drawn overview. Open [`docs/architecture/overview.excalidraw`](docs/architecture/overview.excalidraw) in [excalidraw.com](https://excalidraw.com) to edit it._
+_It was drawn at submission and doesn't yet show the Telegram and WhatsApp agents or the second client (Hughes). The model in [`architecture.yaml`](docs/architecture/architecture.yaml) and the diagram below are current; when they disagree with the drawing, they win._
 
 ```mermaid
 flowchart LR
@@ -53,6 +54,13 @@ flowchart LR
   Web -->|draft reply| Model[LLM, output checked<br/>against computed figures]
   Fiona([Fiona]) -->|Approve / Edit / Hold| Web
   Web -->|decision| N8N[n8n: save + notify test inbox]
+  Pack --> Hughes[Second client reader<br/>Sam Hughes, CIS] -->|hughes.json| Web
+  Maya -->|text or voice note| TG["Telegram bot<br/>@larkhall_fiona_bot"]
+  Maya -.->|sandbox numbers only| WA[WhatsApp via Twilio]
+  TG --> N8N
+  WA --> N8N
+  N8N -->|what-if, transcription| ChatAPI["/api/voice + /api/transcribe"]
+  ChatAPI --> Voice[ElevenLabs<br/>speech-to-text + spoken answer]
 ```
 
 ## The problem
