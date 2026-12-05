@@ -1,7 +1,10 @@
 // One client on the /clients dashboard: verdict, alerts and money at risk, all from the engine's JSON.
 import { gbp } from "../lib/scenario";
 
-type Alert = { id: string; title: string; amount?: { label: string; pence: number } };
+type Source = { file: string; row?: number; page?: number; line?: number };
+type Alert = { id: string; title: string; amount?: { label: string; pence: number; sources: Source[] } };
+const REPO = "https://github.com/PersiaF04/larkhall-deal-check/blob/main/data/pack/";
+const srcUrl = (s: Source) => REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
 export type Client = { name: string; contact: string; href: string; verdict: { answer: string; headline: string }; alerts: Alert[] };
 
 const STATUS: Record<string, [string, string]> = {
@@ -36,7 +39,16 @@ export default function ClientCard({ c }: { c: Client }) {
       </div>
       {c.alerts.length > 0 && (
         <ul className="space-y-1 text-xs text-muted">
-          {c.alerts.map((a) => <li key={a.id}>{a.title}{a.amount && ` · ${a.amount.label}`}</li>)}
+          {c.alerts.map((a) => (
+            <li key={a.id}>
+              {a.title}{a.amount && ` · ${a.amount.label}`}
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {a.amount?.sources.map((s, i) => (
+                  <a key={i} className="pill whitespace-normal break-all hover:text-ink" href={srcUrl(s)} target="_blank" rel="noreferrer">{s.file.split("/").pop()}</a>
+                ))}
+              </div>
+            </li>
+          ))}
         </ul>
       )}
       <a href={c.href} className="btn-ghost mt-auto self-start">Open {c.name}</a>

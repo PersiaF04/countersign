@@ -11,6 +11,7 @@ it("shows Larkhall's verdict, alert count and money at risk from deal.json", () 
   expect(screen.getByText(deal.verdict.headline)).toBeTruthy();
   expect(screen.getByText("£4,324.00")).toBeTruthy();
   expect(screen.getByText("Yes, only if")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "BCI-5549.xml" }).getAttribute("href")).toContain("clients/larkhall/bills/e-invoices/BCI-5549.xml#L94");
   expect(screen.getByRole("link", { name: "Open Larkhall Coffee Roasters" }).getAttribute("href")).toBe("/");
 });
 
