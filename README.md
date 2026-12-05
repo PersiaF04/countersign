@@ -2,7 +2,9 @@
 
 # Countersign
 
-> An AI agent checks each client question against the books; the accountant countersigns. (Built at the ALFRD hackathon as "Larkhall deal check".)
+**A review desk for accounting firms.** Clients ask questions ("Can we take this order?", "Why was I paid less?"); an AI agent checks each one against the client's own books, with every figure traced to its source file.
+The accountant reviews the agent's answer and countersigns it. Nothing reaches the client until they do.
+The model never does money maths: code computes every figure, and a checker rejects any draft whose £ amounts or dates don't match.
 
 [![CI](https://github.com/PersiaF04/countersign/actions/workflows/ci.yml/badge.svg)](https://github.com/PersiaF04/countersign/actions/workflows/ci.yml)
 ![hack](https://img.shields.io/badge/kind-hack-orange)
@@ -10,25 +12,25 @@
 ![Python 3.12](https://img.shields.io/badge/engine-Python%203.12-3776AB)
 ![Next.js](https://img.shields.io/badge/web-Next.js-000)
 
-**Before a small business says yes to a big deal, our agent reads its own records and tells the accountant: can they afford it, what makes it safe, and the one question to ask.**
-
 </div>
 
-Route: **Advise**, reached **Level 2** (voice what-if working)
-Clients: Larkhall Coffee Roasters (Keane & Keith pack)
-What it does: when Maya asks "can I take it??" about Steamline's 1,400 kg/month, 60-day order, it reads her bank, bills, price lists, spreadsheet and emails, catches a fake supplier bank-details email, forecasts her cash with and without the deal, and gives Fiona a "yes, only if …" with every number traced to its file, plus the one question to ask Maya.
-Already existed before 10:00: nothing of ours. We use the Keane & Keith data pack and its MIT starter.
-Showcase: yes
-Live demo: https://larkhall-deal-check.vercel.app
-Workspace layout (Karthik's sidebar design) is the main screen: https://larkhall-deal-check.vercel.app/
-
 > **Try it**
-> - Fiona's screen: **https://larkhall-deal-check.vercel.app** (mirror: https://harmony.tailb80b97.ts.net:10000)
-> - Maya's view of the same deal: https://larkhall-deal-check.vercel.app/client/larkhall (`/maya` redirects here; any client: `/client/<id>`)
-> - Second client, Sam Hughes: https://larkhall-deal-check.vercel.app/hughes
+> - Live site: **https://larkhall-deal-check.vercel.app** (mirror: https://harmony.tailb80b97.ts.net:10000)
 > - Ask the agent on Telegram: [@larkhall_fiona_bot](https://t.me/larkhall_fiona_bot). Type "can I take it?" or "what if 30 days", or send a voice note.
+> - The client's own view of a case: https://larkhall-deal-check.vercel.app/client/larkhall (`/maya` redirects here; any client: `/client/<id>`)
+> - Second example client, Sam Hughes: https://larkhall-deal-check.vercel.app/hughes
 >
 > All people, businesses and figures are synthetic.
+
+_Built at the ALFRD hackathon as Larkhall deal check._ The submission details are under [Hackathon submission](#hackathon-submission).
+
+## Cases
+A **case** is one client question that the agent checks and an accountant signs off. Larkhall and Hughes are two example clients from the Keane & Keith synthetic pack:
+
+- **Larkhall Coffee Roasters** (deal check): Maya asks whether she can take a big wholesale order. The walkthrough below follows this case.
+- **Hughes Build & Renovate** (CIS check): Sam Hughes asks why he was paid less; the agent finds CIS deducted at the wrong rate.
+
+Each kind of check maps onto one `Case` shape, so a new client or check needs a new adapter, not a new page. See [`docs/product/cases.md`](docs/product/cases.md).
 
 ## What it does in 60 seconds
 1. **Maya asks.** On 1 Dec at 18:34 she forwards Steamline's offer to Fiona on WhatsApp: "did you see the email?? can I take it??". Steamline wants 1,400 kg a month for 12 months from 11 Jan 2027, pays 60 days after invoice, and needs an answer by 11 Dec 2026.
@@ -73,7 +75,7 @@ Chat replies come from `deal.json` and the engine's precomputed scenarios, never
 
 ## At a glance
 
-[![Architecture overview: Maya, the data pack, the Python engine, Fiona's review screen, the API, the LLM, Fiona and n8n](docs/architecture/overview.svg)](docs/architecture/overview.excalidraw)
+[![Countersign architecture overview: Maya, the data pack, the Python engine, the review desk, the API, the LLM, Fiona and n8n](docs/architecture/overview.svg)](docs/architecture/overview.excalidraw)
 
 _Hand-drawn overview. Open [`docs/architecture/overview.excalidraw`](docs/architecture/overview.excalidraw) in [excalidraw.com](https://excalidraw.com) to edit it._
 _It was drawn at submission and doesn't yet show the Telegram and WhatsApp agents or the second client (Hughes). The model in [`architecture.yaml`](docs/architecture/architecture.yaml) and the diagram below are current; when they disagree with the drawing, they win._
@@ -82,7 +84,7 @@ _It was drawn at submission and doesn't yet show the Telegram and WhatsApp agent
 flowchart LR
   Maya(["Maya: #quot;can I take it??#quot;"]) -->|WhatsApp + Steamline email| Web
   Pack[(Keane & Keith pack<br/>bank, bills, price lists,<br/>spreadsheet, emails)] --> Engine
-  Engine[Python engine<br/>money maths + sources] -->|deal.json| Web[Fiona's review screen<br/>Next.js on Vercel]
+  Engine[Python engine<br/>money maths + sources] -->|deal.json| Web[Countersign review desk<br/>Next.js on Vercel]
   Devin[Supplier & evidence module<br/>built by Devin] --> Engine
   Web -->|draft reply| Model[LLM, output checked<br/>against computed figures]
   Fiona([Fiona]) -->|Approve / Edit / Hold| Web
@@ -139,14 +141,30 @@ Screens from the live site (https://larkhall-deal-check.vercel.app), taken with 
   - Packaging cost per kg assumes 10 kg per carton.
   - The Steamline delivery plan (weekly deliveries from 11 Jan, invoiced on delivery) is an assumption.
 
-## Team
+## Run it
+```bash
+python -m pytest engine/tests
+python -m engine.build
+cd web && npm ci && npm run dev
+```
+
+## Hackathon submission
+Route: **Advise**, reached **Level 2** (voice what-if working)
+Clients: Larkhall Coffee Roasters and Hughes Build & Renovate (Keane & Keith pack)
+What it does: when Maya asks "can I take it??" about Steamline's 1,400 kg/month, 60-day order, it reads her bank, bills, price lists, spreadsheet and emails, catches a fake supplier bank-details email, forecasts her cash with and without the deal, and gives Fiona a "yes, only if …" with every number traced to its file, plus the one question to ask Maya.
+Already existed before 10:00: nothing of ours. We use the Keane & Keith data pack and its MIT starter.
+Showcase: yes
+Live demo: https://larkhall-deal-check.vercel.app
+Workspace layout (Karthik's sidebar design) is the main screen: https://larkhall-deal-check.vercel.app/
+
+### Team
 Dilan, Karthik, Persia.
 
-## How we used Devin
+### How we used Devin
 - **Devin built the supplier and evidence module** (Bluebell PDF + e-invoice reconciliation without double counting, payee-change detection, price-list checks) **and the receipts check**, from written briefs, through PRs.
 - **Devin Review reviewed our PRs.** Claude, Codex and Devin worked as a coordinated swarm on small PRs.
 
-### Devin PRs
+#### Devin PRs
 - [#12](https://github.com/PersiaF04/countersign/pull/12) feat(web): receipts tab with per-row and bulk approve
 - [#13](https://github.com/PersiaF04/countersign/pull/13) feat(engine): receipts engine for Tom's Q3 queries (Tab 2)
 - [#14](https://github.com/PersiaF04/countersign/pull/14) feat(engine): supplier and evidence module
@@ -158,18 +176,11 @@ Dilan, Karthik, Persia.
 - [#28](https://github.com/PersiaF04/countersign/pull/28) fix(web): say why the draft fell back to the recorded reply
 - [#37](https://github.com/PersiaF04/countersign/pull/37) style(web): restyle Fiona's approvals queue to a dark approvals language
 
-## One thing we'd change to support more clients
+### One thing we'd change to support more clients
 Per-client readers behind one `Figure`/source contract. Today the readers know Larkhall's files. Each new client (Sam's CIS jobs, Ellie's Etsy shop) would get its own reader that emits the same `Figure` (value + file + row/page/message), so the forecast, verdict, checker and review screen work unchanged.
 
-## Level reached
+### Level reached
 Level reached: **Level 2**, with voice working (voice what-if on the deal screen, voice notes on WhatsApp).
-
-## Run it
-```bash
-python -m pytest engine/tests
-python -m engine.build
-cd web && npm ci && npm run dev
-```
 
 ## Credit
 Data: "Keane & Keith synthetic data, Alfrd" (CC BY 4.0). Starter code (`data/pack/starter`): MIT. All people, businesses and figures are fictional.

@@ -15,12 +15,22 @@ export const sortQueue = (cases: Case[]) =>
 
 export default function ReviewQueue({ cases = CASES }: { cases?: Case[] }) {
   const rows = sortQueue(cases);
-  const decided = cases.filter((c) => c.status === "decided").length;
+  const open = cases.filter((c) => c.status !== "decided");
+  const atRisk = open.reduce((n, c) => n + c.atRisk, 0);
+  const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   return (
     <section className="on-dark card min-w-0" aria-labelledby="queue-title">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h1 id="queue-title" className="card-title">Review queue</h1>
-        {rows.length > 0 && <p className="text-xs text-muted"><span className="num">{decided}</span> of <span className="num">{rows.length}</span> decided</p>}
+        <div>
+          <h1 id="queue-title" className="card-title">Review queue</h1>
+          <p className="mt-1 text-xs text-muted">{today}</p>
+        </div>
+        {rows.length > 0 && (
+          <p className="text-xs text-muted">
+            <span className="num">{open.length}</span> {open.length === 1 ? "case needs" : "cases need"} you
+            {atRisk > 0 && <> · <span className={`num ${atRisk > 0 ? "text-alert" : ""}`}>{gbp(atRisk)}</span> at risk</>}
+          </p>
+        )}
       </div>
       {rows.length === 0 ? (
         <p className="py-3 text-sm text-muted">No open cases.</p>

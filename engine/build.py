@@ -135,6 +135,8 @@ def main():
     OUT.write_text(json.dumps(build(), indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {OUT}")
     __import__("engine.clients.hughes", fromlist=["main"]).main()  # second client, same engine
+    __import__("engine.clients.carter", fromlist=["main"]).main()  # landlord tax set-aside
+    __import__("engine.clients.jordan_lee", fromlist=["main"]).main()  # 31 January tax bill
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@ import { CASES, type Case, type Client } from "../../lib/cases";
 import ClientCard from "../../components/ClientCard";
 import Workspace from "../../components/Workspace";
 
-export const metadata = { title: "Clients · Keane & Keith" };
+export const metadata = { title: "Clients · Countersign" };
 
 const byClient = (cases: Case[]) => {
   const groups = new Map<string, { client: Client; cases: Case[] }>();
