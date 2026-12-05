@@ -9,7 +9,7 @@
       "typeVersion": 1,
       "position": [
         -40,
-        -360
+        -560
       ],
       "parameters": {
         "width": 760,
@@ -67,7 +67,7 @@
       "typeVersion": 1.2,
       "position": [
         440,
-        200
+        -200
       ],
       "credentials": {
         "telegramApi": {
