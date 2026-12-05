@@ -124,7 +124,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
 
   return (
     <section className="border-t border-ink/80 bg-paper px-4 pb-5 pt-4 sm:px-6">
-      <div className="mb-3 flex items-center justify-between gap-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-base font-semibold">Agent run: Maya&apos;s files to Fiona&apos;s sign-off</h2>
         <button onClick={run} className="border border-ink px-3 py-1 text-sm font-medium hover:bg-green-soft">Run again</button>
       </div>
@@ -134,12 +134,12 @@ export default function AgentRun({ deal }: { deal: Deal }) {
             <span className="num pt-0.5 font-semibold text-muted">{String(i + 1).padStart(2, "0")}</span>
             <span className="flex h-5 items-center">{ICON[s.status]}</span>
             <div className="min-w-0">
-              <div className="font-medium">{s.title}{s.status === "person" && <span className="ml-2 text-xs font-semibold uppercase text-amber-700">needs a person</span>}</div>
+              <div className="break-words font-medium">{s.title}{s.status === "person" && <span className="ml-2 text-xs font-semibold uppercase text-amber-700">needs a person</span>}</div>
               {s.result && <div className="text-muted">{s.result}</div>}
               {i === 6 && draft && <p className="mt-1 whitespace-pre-wrap border-l-2 border-green pl-3 text-ink">{draft}</p>}
               {i === 7 && ticks.length > 0 && <span className="mt-1 flex flex-wrap gap-1">{ticks.map((t, k) => <span key={k} className={`num min-w-0 break-all px-1.5 text-xs ${t.ok ? "bg-green-soft text-green" : "bg-alert-soft text-alert"}`}>{t.text} {t.ok ? "✓" : "✕"}</span>)}</span>}
               {i === 8 && s.status === "person" && (
-                <div className="mt-2 flex gap-2">
+                <div className="mt-2 flex flex-wrap gap-2">
                   {["approve", "edit", "hold"].map((a) => <button key={a} onClick={() => decide(a)} disabled={gate === "Saving…"} className={`px-3 py-1 font-medium capitalize ${a === "approve" ? "bg-green text-paper" : "border border-ink"}`}>{a}</button>)}
                 </div>
               )}
