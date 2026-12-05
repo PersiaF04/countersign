@@ -6,6 +6,7 @@ import type { Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "../components/VoiceAsk";
 import ReceiptsTab from "../components/ReceiptsTab";
 import AgentRun from "../components/AgentRun";
+import ActivityLog, { DECISION_EVENT } from "../components/ActivityLog";
 import ChatTrigger from "../components/ChatTrigger";
 import MobileMore from "../components/MobileMore";
 import SourceDrawer from "../components/SourceDrawer";
@@ -182,6 +183,7 @@ export default function ReviewScreen() {
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
     } catch {}
     setDecided((d) => [{ item, action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d]);
+    window.dispatchEvent(new Event(DECISION_EVENT));
     record({ kind: "decision", item, action, saved, at: new Date().toISOString() });
     setBusy(false);
     // Disabling the pressed button drops keyboard focus to <body>; put it back once re-enabled.
@@ -413,6 +415,7 @@ export default function ReviewScreen() {
               </div>
             )}
           </Section>
+          <ActivityLog />
         </div>
 
         <aside className="min-w-0 space-y-3">
