@@ -26,7 +26,7 @@
   --color-shell-ink: #f2f5f7;
   --color-shell-muted: rgba(242, 245, 247, 0.6);
   --color-workspace: #060708;
-  --font-display: var(--font-plex-condensed), var(--font-plex-sans), sans-serif;
+  --font-display: var(--font-plex-sans), sans-serif;
 
   --font-sans: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
@@ -73,7 +73,7 @@
   --shadow-*: initial;
   --drop-shadow-*: initial;
 
-  --radius-button: 12px;
+  --radius-button: 6px;
   --radius-card: 14px;
   --radius-pill: 999px;
 
@@ -212,7 +212,7 @@ body {
 }
 
 .num {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
