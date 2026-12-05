@@ -8,6 +8,7 @@ import ReceiptsTab from "../components/ReceiptsTab";
 import AgentRun from "../components/AgentRun";
 import MobileMore from "../components/MobileMore";
 import type { Unmatched } from "../lib/figureCheck";
+import { record } from "../lib/notifications";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
@@ -174,6 +175,7 @@ export default function ReviewScreen() {
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
     } catch {}
     setDecided((d) => [{ item, action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d]);
+    record({ kind: "decision", item, action, saved, at: new Date().toISOString() });
     setBusy(false);
   }
 

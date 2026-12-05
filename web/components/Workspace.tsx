@@ -5,6 +5,8 @@
 // Below lg the sidebar becomes a top bar with a drawer menu.
 import { useState } from "react";
 
+import NotificationBell from "./NotificationBell";
+
 type Item = { label: string; href: string; code?: string; alert?: boolean; icon: React.ReactNode };
 
 const svg = (d: React.ReactNode) => (
@@ -70,10 +72,11 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-20 border-b border-shell-rule bg-shell text-shell-ink lg:hidden">
           <div className="flex items-center justify-between px-4 py-3">
             <Brand />
+            <div className="flex items-center gap-2"><NotificationBell />
             <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="ws-menu"
               className="rounded-[5px] border border-shell-rule px-3 py-1.5 text-xs font-medium">
               {menu ? "Close" : "Menu"}
-            </button>
+            </button></div>
           </div>
           {menu && (
             <nav id="ws-menu" aria-label="Workspace navigation" className="flex flex-col gap-4 px-3 pb-4">
@@ -86,7 +89,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
         {/* Desktop: sticky sidebar. */}
         <aside aria-label="Workspace navigation"
           className="sticky top-2.5 hidden h-[calc(100vh-20px)] flex-col rounded-[10px] border border-shell-rule bg-[#0a0c0f] px-3 py-4 text-shell-ink lg:flex">
-          <div className="mb-4 border-b border-shell-rule px-1.5 pb-4"><Brand /></div>
+          <div className="mb-4 flex items-center justify-between border-b border-shell-rule px-1.5 pb-4"><Brand /><NotificationBell align="left" /></div>
           <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Case file</div>
           <Nav />
           <div className="mt-auto"><Footer /></div>
