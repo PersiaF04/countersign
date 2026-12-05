@@ -13,7 +13,8 @@ const npx = (args, opts) => spawn("npx", ["--yes", `n8n@${N8N_VERSION}`, ...args
 
 export async function startRuntime({ port = PORT, timeoutMs = 240_000 } = {}) {
   const home = mkdtempSync(join(tmpdir(), "n8n-runtime-"));
-  const env = { ...process.env, N8N_USER_FOLDER: home, N8N_PORT: String(port), N8N_LISTEN_ADDRESS: "127.0.0.1",
+  const { NODE_TEST_CONTEXT, ...base } = process.env; // n8n must not run as a node:test child
+  const env = { ...base, N8N_USER_FOLDER: home, N8N_PORT: String(port), N8N_LISTEN_ADDRESS: "127.0.0.1",
     N8N_ENCRYPTION_KEY: randomBytes(24).toString("hex"), N8N_DIAGNOSTICS_ENABLED: "false",
     N8N_VERSION_NOTIFICATIONS_ENABLED: "false", N8N_PERSONALIZATION_ENABLED: "false", N8N_HIRING_BANNER_ENABLED: "false" };
   const child = npx(["start"], { env, detached: !win, stdio: ["ignore", "pipe", "pipe"] });
