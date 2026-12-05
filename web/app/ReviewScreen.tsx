@@ -17,6 +17,8 @@ import ShortcutSheet from "../components/ShortcutSheet";
 import ScenarioGrid from "../components/ScenarioGrid";
 import ActivityFeed from "../components/ActivityFeed";
 import SourcePeek from "../components/SourcePeek";
+import UndoToast from "../components/UndoToast";
+import { queueWithUndo, showToast } from "../lib/toast";
 import { publish } from "../lib/activity";
 import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
@@ -136,6 +138,8 @@ export default function ReviewScreen() {
   const [roast, setRoast] = useState<number | null>(null);
   const [decided, setDecided] = useState<Decided[]>([]);
   const [busy, setBusy] = useState(false);
+  const [queued, setQueued] = useState(false);
+  const [fresh, setFresh] = useState<Decided | null>(null);
   const [days, setDays] = useState(60);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [text, setText] = useState("");
@@ -186,6 +190,7 @@ export default function ReviewScreen() {
     const from = document.activeElement as HTMLElement | null;
     setBusy(true);
     let saved = "Not saved: request failed";
+    let id: string | number | null = null;
     try {
       const r = await fetch("/api/decisions", {
         method: "POST",
@@ -193,15 +198,31 @@ export default function ReviewScreen() {
         body: JSON.stringify({ item, action, by: "Fiona", at: new Date().toISOString() }),
       });
       const j = await r.json();
+      id = j.persisted ? j.id ?? null : null;
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
     } catch {}
     publish(`${action} ${item}: ${saved}`, saved.startsWith("Saved") ? "ok" : "pending", "decision");
-    setDecided((d) => [{ item, action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d]);
+    const row = { item, action, at: new Date().toLocaleTimeString("en-GB"), saved };
+    setDecided((d) => [row, ...d]);
+    setFresh(row);
     window.dispatchEvent(new Event(DECISION_EVENT));
     record({ kind: "decision", item, action, saved, at: new Date().toISOString() });
     setBusy(false);
     // Disabling the pressed button drops keyboard focus to <body>; put it back once re-enabled.
     requestAnimationFrame(() => { if (from?.isConnected && document.activeElement === document.body) from.focus(); });
+    return { saved, id };
+  }
+
+  function queue(action: string) {
+    const from = document.activeElement as HTMLElement | null;
+    const label = action[0].toUpperCase() + action.slice(1);
+    const done = () => { setQueued(false); requestAnimationFrame(() => { if (from?.isConnected && document.activeElement === document.body) from.focus(); }); };
+    setQueued(true);
+    queueWithUndo(label, async () => {
+      const { saved, id } = await decide(action);
+      showToast({ text: `${label}: ${saved}${id != null ? ` #${id}` : ""}`, tone: saved.startsWith("Saved") ? "ok" : "pending" });
+      done();
+    }, done);
   }
 
   if (err) return <LoadError title="Couldn't load the deal check" detail={err} />;
@@ -253,7 +274,7 @@ export default function ReviewScreen() {
               {t === "deal" ? "Deal check" : "Receipts"}
             </button>
           ))}
-          <CommandPalette deal={deal} open={open} closeDrawer={() => setDrawer(null)} setTab={setTab} decide={decide} busy={busy} />
+          <CommandPalette deal={deal} open={open} closeDrawer={() => setDrawer(null)} setTab={setTab} decide={decide} busy={busy || queued} />
           <ShortcutSheet setTab={setTab} />
           <a href="/maya" className="self-center py-2 text-[13px] font-medium text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11 max-md:content-center">Client view</a>
         </nav>
@@ -448,9 +469,9 @@ export default function ReviewScreen() {
                 <span className={`pill ${decided.find((d) => d.item === "deal")?.action === "approve" && decided.find((d) => d.item === "deal")?.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">Deal status: </span>{decided.find((d) => d.item === "deal")?.action ?? "pending"}</span>
               </div>
               <div className="mt-3 grid gap-2">
-                <button disabled={busy} onClick={() => decide("approve")} aria-label="Approve Steamline deal" className="btn-light primary-action">Approve</button>
-                <button disabled={busy} onClick={() => decide("edit")} aria-label="Edit Steamline deal" className="btn-ghost">Edit</button>
-                <button disabled={busy} onClick={() => decide("hold")} aria-label="Hold Steamline deal" className="btn-ghost">Hold</button>
+                <button disabled={busy || queued} onClick={() => queue("approve")} aria-label="Approve Steamline deal" className="btn-light primary-action">Approve</button>
+                <button disabled={busy || queued} onClick={() => queue("edit")} aria-label="Edit Steamline deal" className="btn-ghost">Edit</button>
+                <button disabled={busy || queued} onClick={() => queue("hold")} aria-label="Hold Steamline deal" className="btn-ghost">Hold</button>
               </div>
             </Section></div>
             <Section title="Just decided" code="Z2">
@@ -459,7 +480,7 @@ export default function ReviewScreen() {
               ) : (
                 <ul className="space-y-2 text-xs">
                   {decided.map((d, i) => (
-                    <li key={i} className="border-b border-line pb-2">
+                    <li key={i} onAnimationEnd={() => d === fresh && setFresh(null)} className={`border-b border-line pb-2 ${d === fresh ? "feed-in" : ""}`}>
                       <span className="font-medium capitalize">{d.action}</span> {d.item} <span className="num text-muted">{d.at}</span>
                       <div className={`pill mt-1 whitespace-normal ${d.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">Status: </span>{d.saved}</div>
                     </li>
@@ -474,11 +495,13 @@ export default function ReviewScreen() {
 
       {tab === "deal" && (
         <div className="on-dark fixed inset-x-0 bottom-0 z-[5] grid grid-cols-3 gap-2 border-t border-line px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
-          <button disabled={busy} onClick={() => decide("approve")} aria-label="Approve Steamline deal" className="btn-light primary-action min-h-11">Approve</button>
-          <button disabled={busy} onClick={() => decide("edit")} aria-label="Edit Steamline deal" className="btn-ghost min-h-11">Edit</button>
-          <button disabled={busy} onClick={() => decide("hold")} aria-label="Hold Steamline deal" className="btn-ghost min-h-11">Hold</button>
+          <button disabled={busy || queued} onClick={() => queue("approve")} aria-label="Approve Steamline deal" className="btn-light primary-action min-h-11">Approve</button>
+          <button disabled={busy || queued} onClick={() => queue("edit")} aria-label="Edit Steamline deal" className="btn-ghost min-h-11">Edit</button>
+          <button disabled={busy || queued} onClick={() => queue("hold")} aria-label="Hold Steamline deal" className="btn-ghost min-h-11">Hold</button>
         </div>
       )}
+
+      <UndoToast />
 
       {drawer && (
         <SourceDrawer labelledBy="drawer-title" onClose={() => setDrawer(null)}>
