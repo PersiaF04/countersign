@@ -24,7 +24,8 @@ export async function POST(req: Request) {
       body: JSON.stringify(decision),
     });
     if (!res.ok) return NextResponse.json({ persisted: false, error: `webhook ${res.status}`, decision });
-    return NextResponse.json({ persisted: true, via: "n8n", decision });
+    const stored = await res.json().catch(() => null);
+    return NextResponse.json({ persisted: true, via: "n8n", id: stored?.id ?? null, decision });
   } catch {
     return NextResponse.json({ persisted: false, error: "webhook unreachable", decision });
   }
