@@ -8,7 +8,7 @@ import carter from "../public/data/carter.json";
 import receipts from "../public/data/receipts.json";
 import { gbp } from "./scenario";
 
-export type CaseKind = "deal-check" | "cis-check" | "receipts-chase" | "tax-check";
+export type CaseKind = "deal-check" | "cis-check" | "receipts-chase" | "tax-bill-check" | "tax-check";
 export type CaseStatus = "needs-review" | "on-hold" | "decided";
 
 export interface Client { id: string; name: string; contact: string }
@@ -112,11 +112,11 @@ const byUrgency = (a: Case, b: Case) =>
   (a.due ?? "9999").localeCompare(b.due ?? "9999") ||
   b.atRisk - a.atRisk;
 
-export const CASES: Case[] = [fromDeal(deal as Raw), fromCis(hughes as Raw), fromReceipts(receipts as Raw), fromTax(carter as Raw)].sort(byUrgency);
+export const CASES: Case[] = [fromDeal(deal as Raw), fromCis(hughes as Raw), fromReceipts(receipts as Raw), fromTaxBill(jordanLee as Raw), fromTax(carter as Raw)].sort(byUrgency);
 export const caseById = (id: string) => CASES.find((c) => c.id === id);
 export const casesFor = (clientId: string) => CASES.filter((c) => c.client.id === clientId);
 
-// Landlord tax set-aside (Carter): the standard case layout, no extra panels.
-export function fromTax(r: Raw): Case {
-  return base(r, { id: r.client, name: r.name, contact: r.contact }, "tax-check", r.trigger?.chat_line ?? "Tax set-aside");
+import jordanLee from "../public/data/jordan-lee.json";
+export function fromTaxBill(r: Raw): Case {
+  return { ...base(r, { id: r.client, name: r.name, contact: r.contact }, "tax-bill-check", r.trigger?.chat_line ?? "Tax bill check"), due: "2027-01-31" };
 }

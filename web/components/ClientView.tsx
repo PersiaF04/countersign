@@ -48,12 +48,12 @@ function CaseMessages({ c, many }: { c: Case; many: boolean }) {
   return (
     <section id={c.id} aria-label={c.title} className="flex scroll-mt-20 flex-col gap-3">
       <Bubble label={AGENT}>
-        <Title className="display-title text-[24px] leading-[1.2] text-ink">
+        <Title className="display-title text-display leading-[1.2] text-ink">
           {ANSWER[c.verdict.answer] ?? c.verdict.answer.replace(/_/g, " ")}
         </Title>
-        {c.verdict.headline && <p className="mt-2 text-[15px] leading-relaxed text-muted"><Prose t={c.verdict.headline} />.</p>}
-        {c.ask.text && <p className="mt-4 border-t border-line pt-3 text-[14px] text-muted">You asked: <span className="break-words text-ink">&ldquo;{c.ask.text}&rdquo;</span></p>}
-        <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-[14px]">
+        {c.verdict.headline && <p className="mt-2 text-body-lg leading-relaxed text-muted"><Prose t={c.verdict.headline} />.</p>}
+        {c.ask.text && <p className="mt-4 border-t border-line pt-3 text-body text-muted">You asked: <span className="break-words text-ink">&ldquo;{c.ask.text}&rdquo;</span></p>}
+        <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-body">
           {figs.map((f) => (
             <Fragment key={f.id}><dt className="text-muted">{f.label}</dt><dd className="num">{f.display}</dd></Fragment>
           ))}
@@ -64,7 +64,7 @@ function CaseMessages({ c, many }: { c: Case; many: boolean }) {
             {c.verdict.conditions.map((t, i) => {
               const [head, ...rest] = t.split(": ");
               return (
-                <li key={i} className="flex gap-2 text-[15px] leading-relaxed">
+                <li key={i} className="flex gap-2 text-body-lg leading-relaxed">
                   <span className="num mt-1 shrink-0 text-xs text-muted">{i + 1}.</span>
                   <span className="min-w-0 break-words">
                     {rest.length ? (
@@ -82,15 +82,15 @@ function CaseMessages({ c, many }: { c: Case; many: boolean }) {
 
       {c.question && (
         <Bubble label="One question for you">
-          <p className="text-[16px] font-medium leading-snug text-ink">{c.question.text}</p>
-          {c.question.why && <p className="mt-2 text-[14px] leading-relaxed text-muted">{c.question.why}</p>}
+          <p className="text-body-lg font-medium leading-snug text-ink">{c.question.text}</p>
+          {c.question.why && <p className="mt-2 text-body leading-relaxed text-muted">{c.question.why}</p>}
         </Bubble>
       )}
 
       {held.map((a) => (
         <Bubble key={a.id} label="Payment on hold">
-          <p className="text-[15px] leading-relaxed text-ink">We&apos;re checking a change of bank details before paying. Nothing needed from you.</p>
-          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-line pt-2 text-[14px]">
+          <p className="text-body-lg leading-relaxed text-ink">We&apos;re checking a change of bank details before paying. Nothing needed from you.</p>
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-line pt-2 text-body">
             {typeof a.invoice === "string" && <><dt className="text-muted">Invoice</dt><dd className="num">{a.invoice}</dd></>}
             {a.amount && <><dt className="text-muted">Amount</dt><dd className="num">{a.amount.display}</dd></>}
             {typeof a.due === "string" && <><dt className="text-muted">Due</dt><dd className="num">{fmtDate(a.due)}</dd></>}
@@ -141,7 +141,7 @@ export default function ClientView({ cases }: { cases: Case[] }) {
             {REVIEWER[0]}{FIRM[0]}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-semibold leading-tight text-ink">{AGENT}</p>
+            <p className="truncate text-body-lg font-semibold leading-tight text-ink">{AGENT}</p>
             <p className="truncate text-xs text-muted">{FIRM} · {client.name}</p>
           </div>
           {!many && stamp && <time className="num shrink-0 text-xs text-muted">Asked {stamp}</time>}
@@ -154,7 +154,7 @@ export default function ClientView({ cases }: { cases: Case[] }) {
               <ul className="mt-1 flex flex-col">
                 {cases.map((c) => (
                   <li key={c.id}>
-                    <a href={`#${c.id}`} className="flex min-h-[44px] items-center text-[15px] text-ink underline decoration-line underline-offset-4">{c.title}</a>
+                    <a href={`#${c.id}`} className="flex min-h-[44px] items-center text-body-lg text-ink underline decoration-line underline-offset-4">{c.title}</a>
                   </li>
                 ))}
               </ul>
@@ -164,12 +164,12 @@ export default function ClientView({ cases }: { cases: Case[] }) {
         </main>
 
         <footer className="border-t border-line bg-ground px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <a href={REVIEWER_TEL} role="button" className="btn-light min-h-12! w-full text-[15px]">
+          <a href={REVIEWER_TEL} role="button" className="btn-light min-h-12! w-full text-body-lg">
             {`Call ${REVIEWER}`}
           </a>
           <div className="mt-2 flex flex-col gap-1">
             {asked && (
-              <details className="text-[14px]">
+              <details className="text-body">
                 <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-center text-muted underline decoration-line underline-offset-4 hover:text-ink">
                   Reply in writing instead
                 </summary>
@@ -180,17 +180,17 @@ export default function ClientView({ cases }: { cases: Case[] }) {
                     value={reply}
                     onChange={(e) => setReply(e.target.value)}
                     rows={3}
-                    className="mt-1 w-full rounded-[12px] border border-line bg-paper p-3 text-[15px] text-ink"
+                    className="mt-1 w-full rounded-[12px] border border-line bg-paper p-3 text-body-lg text-ink"
                   />
                   <button
                     type="submit"
                     disabled={busy || !reply.trim()}
-                    className="mt-1 inline-flex min-h-[44px] items-center bg-transparent px-1 text-[14px] font-medium text-ink underline underline-offset-4 disabled:text-muted"
+                    className="mt-1 inline-flex min-h-[44px] items-center bg-transparent px-1 text-body font-medium text-ink underline underline-offset-4 disabled:text-muted"
                   >
                     {busy ? "Sending…" : `Send to ${REVIEWER}`}
                   </button>
                   {saved && (
-                    <div role="status" className={`mt-2 text-[14px] ${saved.ok ? "text-green" : "text-alert"}`}>
+                    <div role="status" className={`mt-2 text-body ${saved.ok ? "text-green" : "text-alert"}`}>
                       {saved.text}
                       {saved.reason && <details className="mt-1 text-xs text-muted"><summary>Details</summary>{saved.reason}</details>}
                     </div>

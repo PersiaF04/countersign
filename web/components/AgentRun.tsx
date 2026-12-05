@@ -81,7 +81,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     await step(0, {
       status: np.length ? "person" : "done", evidence: imp.length + np.length,
       result: <>Imported <b className="num">{imp.length}</b> files, <b className="num">{dup.length}</b> duplicates skipped, <b className="num">{np.length}</b> sent to &ldquo;needs a person&rdquo;</>,
-      detail: <MobileMore clamp="max-md:max-h-16"><span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num rounded-[3px] max-md:max-w-full max-md:truncate border px-1.5 text-[11px] max-md:text-xs ${imp.includes(f as never) ? "border-green text-green" : "border-amber-line text-amber"}`}>{f.file.split("/").pop()}</span>)}</span></MobileMore>,
+      detail: <MobileMore clamp="max-md:max-h-16"><span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num rounded-[3px] max-md:max-w-full max-md:truncate border px-1.5 text-caption ${imp.includes(f as never) ? "border-green text-green" : "border-amber-line text-amber"}`}>{f.file.split("/").pop()}</span>)}</span></MobileMore>,
     });
 
     const checks = deal.offer.checks ?? [];
@@ -171,7 +171,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
         {steps.map((s, i) => {
           const last = i === FINAL, expanded = !!open[i];
           return (
-          <li key={s.title} className={`border-b border-line py-2 text-[13px] last:border-b-0 max-md:text-sm ${s.status === "queued" ? "opacity-50" : ""} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""}`}>
+          <li key={s.title} className={`border-b border-line py-2 text-body last:border-b-0 max-md:text-sm ${s.status === "queued" ? "opacity-50" : ""} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""}`}>
             <button type="button" aria-expanded={expanded} aria-controls={`ar-step-${i}`} disabled={s.status === "queued"}
               onClick={() => setOpen((o) => ({ ...o, [i]: !expanded }))}
               className="flex w-full items-start gap-2 rounded-[12px] text-left hover:bg-line disabled:hover:bg-transparent">
