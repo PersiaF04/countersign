@@ -1,0 +1,42 @@
+/* One 8s cycle: each step lights up in turn while a dot runs along the link after it.
+   The global prefers-reduced-motion rule stops both, leaving every step plainly drawn. */
+.step {
+  animation: lit 8s var(--ease-standard) infinite;
+}
+@keyframes lit {
+  0%, 22% { border-color: var(--color-amber); color: var(--color-ink); }
+  30%, 100% { border-color: rgba(232, 238, 242, 0.14); }
+}
+
+.link {
+  position: relative;
+  overflow: hidden;
+}
+.link::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-amber);
+  opacity: 0;
+  animation: run-down 8s linear infinite;
+  animation-delay: inherit;
+  left: calc(50% - 3px);
+  top: 0;
+}
+@keyframes run-down {
+  0%, 18% { opacity: 0; top: 0; }
+  20% { opacity: 1; top: 0; }
+  27% { opacity: 1; top: calc(100% - 6px); }
+  29%, 100% { opacity: 0; top: calc(100% - 6px); }
+}
+@media (min-width: 768px) {
+  .link::after { top: calc(50% - 3px); left: 0; animation-name: run-across; }
+}
+@keyframes run-across {
+  0%, 18% { opacity: 0; left: 0; }
+  20% { opacity: 1; left: 0; }
+  27% { opacity: 1; left: calc(100% - 6px); }
+  29%, 100% { opacity: 0; left: calc(100% - 6px); }
+}

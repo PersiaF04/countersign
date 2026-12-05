@@ -3,7 +3,13 @@ import Workspace from "../../components/Workspace";
 import TelegramCard from "../../components/channels/TelegramCard";
 import PhoneMock from "../../components/channels/PhoneMock";
 import { buildDealReply } from "../../components/channels/telegramReply";
+import VoiceCard from "../../components/channels/VoiceCard";
 import deal from "../../public/data/deal.json";
+import type { Deal } from "../../lib/deal";
+import { answerFor, findScenario, NO_SCENARIO } from "../../lib/scenario";
+
+const VOICE_ASK = "What if they pay in 60 days?";
+const voiceScenario = findScenario(deal as unknown as Deal, VOICE_ASK);
 
 export const metadata: Metadata = {
   title: "Channels · Larkhall deal check",
@@ -26,6 +32,7 @@ export default function ChannelsPage() {
         <TelegramCard>
           <PhoneMock ask="Can I take it?" reply={buildDealReply(deal)} />
         </TelegramCard>
+        <VoiceCard ask={VOICE_ASK} answer={voiceScenario ? answerFor(voiceScenario) : NO_SCENARIO} />
       </main>
     </Workspace>
   );
