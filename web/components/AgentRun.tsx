@@ -162,7 +162,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
       </div>
       <ol className="relative">
         <span aria-hidden="true" className="absolute top-4 bottom-4 left-3 w-px -translate-x-1/2 bg-line max-md:left-2.5">
-          <span className="block h-full origin-top bg-ink/50 transition-transform duration-700 ease-out motion-reduce:transition-none" style={{ transform: `scaleY(${Math.min(1, steps.filter((s) => settled(s.status)).length / FINAL)})` }} />
+          <span className="block h-full origin-top bg-ink/50 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleY(${Math.min(1, steps.filter((s) => settled(s.status)).length / FINAL)})` }} />
         </span>
         {steps.map((s, i) => {
           const last = i === FINAL, active = s.status === "running" || (last && s.status === "person");

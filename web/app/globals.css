@@ -75,9 +75,10 @@
   --radius-pill: 999px;
 
   /* Motion. */
-  --duration-fast: 140ms;
-  --duration-base: 220ms;
-  --duration-slow: 420ms;
+  /* Interactions <=300ms; --duration-slow is the one entrance. */
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 480ms;
   --duration-ambient: 48s;
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-emphasized: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -112,7 +113,7 @@ body {
 .card {
   border: 1px solid var(--color-edge-1);
   border-radius: var(--radius-card);
-  padding: 16px 20px;
+  padding: 16px;
   transition: border-color var(--duration-base) var(--ease-standard);
 }
 .card:focus-within { border-color: var(--color-edge-2); }
@@ -159,7 +160,7 @@ body {
 .pill.ok::before, .pill.pending::before, .pill.missing::before, .pill.info::before, .pill.held::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 
 /* Approval row: avatar, title + meta, status pill, amount, actions. Wraps on phones. */
-.aprow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 0; border-bottom: 1px solid rgba(232, 238, 242, 0.08); }
+.aprow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 0; border-bottom: 1px solid rgba(232, 238, 242, 0.08); }
 .aprow:last-child { border-bottom: 0; }
 .avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #171c22; border: 1px solid rgba(232, 238, 242, 0.08); font-size: 11px; font-weight: 600; color: rgba(242, 245, 247, 0.86); }
 }
@@ -169,9 +170,9 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   min-height: 32px;
-  padding: 0 14px;
+  padding: 0 16px;
   border-radius: var(--radius-button);
   font-size: var(--text-body);
   font-weight: 500;
@@ -228,21 +229,21 @@ main > div > .rise-in:nth-child(3) { animation-delay: 120ms; }
 main > div > .rise-in:nth-child(n + 4) { animation-delay: 180ms; }
 
 @keyframes draw-line { from { stroke-dashoffset: 1; } }
-.draw-line { stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw-line 1.6s cubic-bezier(0.4, 0, 0.2, 1) 250ms both; }
+.draw-line { stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw-line var(--duration-slow) var(--ease-standard) both; }
 
 @keyframes feed-in { from { opacity: 0; transform: translateX(-6px); background: rgba(79, 209, 165, 0.14); } }
-.feed-in { animation: feed-in 500ms ease-out both; }
+.feed-in { animation: feed-in var(--duration-slow) var(--ease-emphasized) both; }
 
 /* Agent run: the active step's ring draws in once and then holds still. */
 @keyframes ring-in { from { outline-offset: 8px; outline-color: transparent; } }
-.ring-in { outline-style: solid; animation: ring-in 900ms ease-out 1; }
+.ring-in { outline-style: solid; animation: ring-in var(--duration-base) var(--ease-standard) 1; }
 
 /* Loading skeletons: opacity-only pulse, no layout change; still under reduced motion. */
 @keyframes skeleton { 50% { opacity: 0.45; } }
 .skeleton { animation: skeleton 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none !important; } }
 
-.source-peek { opacity: 0; transform: translateY(4px); transition: opacity 140ms ease, transform 140ms ease; }
+.source-peek { opacity: 0; transform: translateY(4px); transition: opacity var(--duration-fast) ease, transform var(--duration-fast) ease; }
 .group:hover > .source-peek, .group:focus-visible > .source-peek { opacity: 1; transform: none; }
 
 /* Ambient ground: film grain plus a faint 48px ledger grid that drifts one cell per

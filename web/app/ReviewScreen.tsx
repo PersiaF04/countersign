@@ -66,7 +66,7 @@ function Chip({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
   return (
     <button aria-haspopup="dialog"
       onClick={() => open({ title: f.label, sources: f.sources, how: f.how, display: f.display })}
-      className="group relative flex w-full items-baseline justify-between gap-4 border-b border-line py-2.5 text-left transition-colors duration-150 hover:bg-green-soft"
+      className="group relative flex w-full items-baseline justify-between gap-4 border-b border-line py-3 text-left transition-colors duration-150 hover:bg-green-soft"
     >
       <span className="min-w-0 break-words text-sm text-muted group-hover:text-ink"><Prose t={f.label} /></span>
       <span className={`num shrink-0 text-lg ${f.pence < 0 ? "text-alert" : "text-ink"}`}>{f.display}</span>
@@ -241,10 +241,10 @@ export default function ReviewScreen() {
       {deal.fixture && (
         <div className="bg-ink px-6 py-2 text-center text-sm text-paper">Sample data: engine output pending</div>
       )}
-      <header className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-3.5">
+      <header className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
           <div className="min-w-0">
-            <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
               <span className="pill">Keane &amp; Keith</span>
               <span className="pill">{tab === "deal" ? "Deal check" : "Receipts"}</span>
               <span className="pill">Larkhall Coffee Roasters</span>
@@ -252,7 +252,7 @@ export default function ReviewScreen() {
             {tab === "deal" ? (
               <>
                 <h1 className="display-title text-[24px] sm:text-[28px]">Can Maya take Steamline&apos;s {deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month order?</h1>
-                <p className="mt-1.5 max-w-[700px] text-[13px] text-ink max-md:text-sm">Every figure is checked against the books. Clear the red alert, read the verdict, then approve, edit or hold.</p>
+                <p className="mt-2 max-w-[700px] text-[13px] text-ink max-md:text-sm">Every figure is checked against the books. Clear the red alert, read the verdict, then approve, edit or hold.</p>
               </>
             ) : (
               <h1 className="display-title text-[24px] sm:text-[28px]">Larkhall Coffee Roasters</h1>
@@ -267,7 +267,7 @@ export default function ReviewScreen() {
           {tab === "deal" && <ExportNote deal={deal} decided={decided} />}
           </div>
         </div>
-        <nav aria-label="Case views" className="mt-3 flex gap-5 border-b border-line">
+        <nav aria-label="Case views" className="mt-3 flex gap-6 border-b border-line">
           {(["deal", "receipts"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
               className={`-mb-px border-b-2 py-2 text-[13px] font-medium max-md:min-h-11 max-md:text-sm transition-colors duration-150 ${tab === t ? "border-amber text-ink" : "border-transparent text-muted hover:text-ink"}`}>
@@ -290,8 +290,8 @@ export default function ReviewScreen() {
               </div>
               {email && (
                 <a href={REPO + email.file} target="_blank" rel="noreferrer"
-                  className="flex min-w-0 max-w-full items-center gap-2 rounded-[3px] bg-ground px-2 py-1.5 max-md:min-h-11 font-mono text-[11px] text-[#ccc] hover:bg-paper hover:text-ink">
-                  <span className="rounded-[3px] bg-[#f1f1f1] px-1.5 py-px text-[10px] text-black">EML</span>
+                  className="flex min-w-0 max-w-full items-center gap-2 rounded-[3px] bg-ground px-2 py-2 max-md:min-h-11 font-mono text-[11px] text-[#ccc] hover:bg-paper hover:text-ink">
+                  <span className="rounded-[3px] bg-[#f1f1f1] px-2 py-px text-[10px] text-black">EML</span>
                   <span className="min-w-0 break-all">{email.file.split("/").pop()}</span>
                 </a>
               )}
@@ -301,11 +301,11 @@ export default function ReviewScreen() {
           <div className="-order-2 min-w-0"><ChatTrigger deal={deal} open={open} /></div>
           {deal.alerts.map((a) => (
             <section key={a.id} id="sec-A0" role="alert" className="rise-in -order-1 scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
-              <div className="flex items-center justify-between gap-4 bg-alert-strong px-3.5 py-2 text-white">
+              <div className="flex items-center justify-between gap-4 bg-alert-strong px-4 py-2 text-white">
                 <span className="flex items-center gap-2"><span className="avatar h-6 w-6 rounded-[5px] border-white/30 bg-white/15 text-[10px] text-white" aria-hidden="true">BC</span><span className="text-[11px] font-bold uppercase tracking-[0.08em]">Stop: payment held</span></span>
                 <span className="pill held border-white/40"><span className="sr-only">Status: </span>held · A0</span>
               </div>
-              <div className="flex flex-wrap items-start justify-between gap-4 p-3.5 sm:gap-6">
+              <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:gap-6">
                 <div className="min-w-0 flex-1">
                   <h2 className="display-title text-[20px] sm:text-[22px]">{a.title}</h2>
                   <p className="mt-2 max-w-2xl text-[13px] max-md:text-sm"><Prose t={a.detail} /></p>
@@ -313,10 +313,10 @@ export default function ReviewScreen() {
                 </div>
                 {a.amount && <div className="w-full sm:w-64"><Chip f={a.amount} open={open} /></div>}
               </div>
-              <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-3.5 py-2.5 text-sm">
+              <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-sm">
                 <button className="pill hover:text-ink" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
                 {a.rule && <a className="pill whitespace-normal hover:text-ink" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
-                <button disabled={busy} onClick={() => decide("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] bg-alert-strong px-3.5 max-md:min-h-11 text-[13px] font-semibold text-white hover:opacity-90">Keep payment held</button>
+                <button disabled={busy} onClick={() => decide("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] bg-alert-strong px-4 max-md:min-h-11 text-[13px] font-semibold text-white hover:opacity-90">Keep payment held</button>
               </div>
             </section>
           ))}
@@ -329,7 +329,7 @@ export default function ReviewScreen() {
             </Reveal>
             <ol className="mt-4 border-t border-[#444]">
               {deal.verdict.conditions.map((c, i) => (
-                <li key={c} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-2.5 text-[13px] text-[#ddd] max-md:text-sm">
+                <li key={c} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-3 text-[13px] text-[#ddd] max-md:text-sm">
                   <span className="num text-muted">{String(i + 1).padStart(2, "0")}</span><span><Prose t={c} /></span>
                 </li>
               ))}
@@ -343,7 +343,7 @@ export default function ReviewScreen() {
             <div className="rounded-[4px] border border-line bg-ground px-3 pb-2 pt-3">
               <CashChart s={deal.series} dip={deal.figures.find((f) => f.id === "bank.mid_month_dip")?.pence} />
             </div>
-            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[10px] text-[#888]">
+            <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 font-mono text-[10px] text-[#888]">
               <span className="flex items-center gap-2"><span className="h-0.5 w-6 bg-green" />With the deal (60 days)</span>
               {deal.series.with_deal_30 && <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dotted border-green" />With the deal at 30 days</span>}
               <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dashed border-[#777]" />Current books</span>
@@ -361,10 +361,10 @@ export default function ReviewScreen() {
           <Section title="Flags" code="C1">
             <MobileMore clamp="max-md:max-h-64"><ul className="flex flex-col">
               {(deal.flags ?? []).map((f) => (
-                <li key={f.id} className="flex flex-col gap-1 border-b border-line py-2.5 first:pt-0 last:border-b-0 last:pb-0">
+                <li key={f.id} className="flex flex-col gap-1 border-b border-line py-3 first:pt-0 last:border-b-0 last:pb-0">
                   <div className="text-[13px] font-medium max-md:text-sm">{f.title}</div>
                   <div className="text-xs leading-relaxed text-[#aaa] max-md:text-sm">{f.detail}</div>
-                  <div className="mt-1 flex flex-wrap gap-1.5 max-md:gap-2">
+                  <div className="mt-1 flex flex-wrap gap-2">
                     {f.rule && <a className="pill whitespace-normal hover:text-ink" href={f.rule.url} target="_blank" rel="noreferrer">{f.rule.name}</a>}
                     <button className="pill hover:text-ink" aria-haspopup="dialog" aria-label={`Sources: ${f.title}`} onClick={() => open({ title: f.title, sources: f.sources ?? [] })}>Sources</button>
                   </div>
@@ -376,7 +376,7 @@ export default function ReviewScreen() {
           <Section title="Assumptions" code="D1">
             <MobileMore clamp="max-md:max-h-52"><ul className="flex flex-col">
               {(deal.assumptions ?? []).map((a) => (
-                <li key={a.id} className="border-b border-line py-2.5 first:pt-0">
+                <li key={a.id} className="border-b border-line py-3 first:pt-0">
                   <div className="text-[13px] font-medium max-md:text-sm">{a.label}{a.id === "roast_loss" ? `: ${Math.round(a.value * 100)}%` : ""}</div>
                   <div className="text-xs text-[#aaa] max-md:text-sm">{a.note}{a.known ? "" : " · labelled assumption"}</div>
                 </li>
@@ -393,10 +393,10 @@ export default function ReviewScreen() {
                 </label>
                 <div className="flex flex-wrap items-center gap-2">
                   Steamline pays in
-                  <span className="inline-flex gap-0.5 rounded-[3px] border border-[#333] bg-ground p-0.5">
+                  <span className="inline-flex gap-1 rounded-[3px] border border-[#333] bg-ground p-1">
                     {[30, 60, 90].map((d) => (
                       <button key={d} onClick={() => setDays(d)} aria-pressed={days === d}
-                        className={`num rounded-[2px] px-2.5 py-1 text-[11px] max-md:min-h-11 max-md:px-3 max-md:text-[13px] transition-colors duration-150 ${days === d ? "bg-white text-black" : "text-[#999] hover:text-ink"}`}>
+                        className={`num rounded-[2px] px-3 py-1 text-[11px] max-md:min-h-11 max-md:text-[13px] transition-colors duration-150 ${days === d ? "bg-white text-black" : "text-[#999] hover:text-ink"}`}>
                         {d} days
                       </button>
                     ))}
@@ -436,13 +436,13 @@ export default function ReviewScreen() {
               <div className="space-y-3">
                 {draft.replayed && <p className="font-mono text-[11px] text-muted">Replayed draft: no model key configured.</p>}
                 <div className="rounded-[8px] border border-line bg-ground p-3 text-ink">
-                  <span className="pill pending mb-1.5">Draft · editable</span>
+                  <span className="pill pending mb-2">Draft · editable</span>
                   <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label="Draft reply to Maya" readOnly={typing}
                     className="block w-full resize-y bg-transparent text-[13px] leading-relaxed text-ink outline-none max-md:text-base" />
                 </div>
-                {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-2.5 py-2 font-mono text-[11px] text-green">Every £ and date checked against computed figures.</p>}
+                {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-3 py-2 font-mono text-[11px] text-green">Every £ and date checked against computed figures.</p>}
                 {draft.status === "rejected" && (
-                  <div className="rounded-[3px] bg-alert-soft px-2.5 py-2 font-mono text-[11px] text-alert">
+                  <div className="rounded-[3px] bg-alert-soft px-3 py-2 font-mono text-[11px] text-alert">
                     <p>Not matching a computed figure:</p>
                     <ul className="list-disc pl-5">{(draft.unmatched ?? []).map((u) => <li key={u.text}>{u.text}</li>)}</ul>
                   </div>
@@ -515,9 +515,9 @@ export default function ReviewScreen() {
             <ul className="mt-4 space-y-4">
               {drawer.sources.map((s, i) => (
                 <li key={i} className="text-sm">
-                  <a href={srcUrl(s)} target="_blank" rel="noreferrer" className="inline-block max-w-full break-all rounded-[3px] bg-[#242424] px-1.5 py-0.5 font-mono text-[11px] text-[#ccc] hover:bg-white hover:text-black">{s.file}</a>
+                  <a href={srcUrl(s)} target="_blank" rel="noreferrer" className="inline-block max-w-full break-all rounded-[3px] bg-[#242424] px-2 py-1 font-mono text-[11px] text-[#ccc] hover:bg-white hover:text-black">{s.file}</a>
                   <div className="mt-1 font-mono text-[11px] text-muted max-md:break-all">{where(s)}</div>
-                  {s.excerpt && <pre className="mt-1.5 whitespace-pre-wrap max-md:[overflow-wrap:anywhere] rounded-[5px] border border-line bg-ground p-3 font-mono text-[11px] leading-relaxed text-[#ccc]">{s.excerpt}</pre>}
+                  {s.excerpt && <pre className="mt-2 whitespace-pre-wrap max-md:[overflow-wrap:anywhere] rounded-[5px] border border-line bg-ground p-3 font-mono text-[11px] leading-relaxed text-[#ccc]">{s.excerpt}</pre>}
                 </li>
               ))}
             </ul>
