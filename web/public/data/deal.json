@@ -159,27 +159,10 @@
    "id": "phish.bluebell",
    "severity": "red",
    "title": "Possible fake supplier email: Bluebell bank details 'changed'",
-   "detail": "Sent from bluebell-coffee.test, but Bluebell's other emails come from bluebellcoffee.test. It asks for BCI-5549 (2026-12-09) to be paid to a new account; Bluebell's invoices name sort code 12-35-10 account 81002345.",
+   "detail": "Sent from bluebell-coffee.test, but Bluebell's bills name bluebellcoffee.test. It asks for BCI-5549 (2026-12-09) to be paid to sort code 12-39-99 account 99887766; Bluebell's invoices name sort code 12-35-10 account 81002345.",
    "invoice": "BCI-5549",
    "due": "2026-12-09",
    "payable_pence": 432400,
-   "known_accounts": [
-    "12-35-10 81002345"
-   ],
-   "action": "Payment on hold. Phone Bluebell on their known number (020 7946 0320) before paying.",
-   "rule": {
-    "name": "NCSC: business email compromise / payment diversion",
-    "url": "https://www.ncsc.gov.uk/guidance/business-email-compromise"
-   },
-   "sources": [
-    {
-     "file": "clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml",
-     "message_id": "<bank-update-20261120@bluebell-coffee.test>"
-    },
-    {
-     "file": "clients/larkhall/bills/e-invoices/BCI-5549.xml"
-    }
-   ],
    "amount": {
     "id": "alert.bci5549",
     "label": "BCI-5549 due 2026-12-09",
@@ -188,14 +171,58 @@
     "sources": [
      {
       "file": "clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml",
-      "message_id": "<bank-update-20261120@bluebell-coffee.test>"
+      "message_id": "<bank-update-20261120@bluebell-coffee.test>",
+      "line": 18,
+      "excerpt": "Sort Code: 12-39-99"
      },
      {
-      "file": "clients/larkhall/bills/e-invoices/BCI-5549.xml"
+      "file": "clients/larkhall/bills/e-invoices/BCI-5549.xml",
+      "line": 94,
+      "excerpt": "PayableAmount 4324.00"
+     },
+     {
+      "file": "clients/larkhall/bills/bluebell_coffee_imports_BCI-5549.pdf",
+      "page": 1,
+      "line": 42,
+      "excerpt": "£4,324.00"
      }
     ],
     "how": "Payable amount on the e-invoice"
-   }
+   },
+   "sender_domain": "bluebell-coffee.test",
+   "known_domains": [
+    "bluebellcoffee.test"
+   ],
+   "new_account": "12-39-99 99887766",
+   "known_accounts": [
+    "12-35-10 81002345"
+   ],
+   "action": "Phone Bluebell on their known number",
+   "known_phone": "020 7946 0320",
+   "payment_held": true,
+   "rule": {
+    "name": "NCSC: business email compromise / payment diversion",
+    "url": "https://www.ncsc.gov.uk/guidance/business-email-compromise"
+   },
+   "sources": [
+    {
+     "file": "clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml",
+     "message_id": "<bank-update-20261120@bluebell-coffee.test>",
+     "line": 18,
+     "excerpt": "Sort Code: 12-39-99"
+    },
+    {
+     "file": "clients/larkhall/bills/e-invoices/BCI-5549.xml",
+     "line": 94,
+     "excerpt": "PayableAmount 4324.00"
+    },
+    {
+     "file": "clients/larkhall/bills/bluebell_coffee_imports_BCI-5549.pdf",
+     "page": 1,
+     "line": 42,
+     "excerpt": "£4,324.00"
+    }
+   ]
   }
  ],
  "verdict": {
@@ -1520,6 +1547,76 @@
      "page": 1
     }
    ]
+  },
+  {
+   "id": "vat.refund_overstated",
+   "title": "VAT refund overstated by at least £828.13",
+   "detail": "Maya's VAT tab treats the Saturday market as 0%, but hot drinks are 20%. Card hot-drink takings £4,968.80 × 1/6 = £828.13 of output VAT missing (cash takings aren't itemised, so this is a floor). Wholesale invoice VAT is correct line by line.",
+   "rule": {
+    "name": "HMRC VFOOD4220: hot drinks are standard-rated (VAT Notice 701/14)",
+    "url": "https://www.gov.uk/hmrc-internal-manuals/vat-food/vfood4220"
+   },
+   "sources": [
+    {
+     "file": "clients/larkhall/till/items-2026-09-01-2026-09-30.csv",
+     "row": 2,
+     "excerpt": "72 Hot Drinks rows, Tax column blank"
+    },
+    {
+     "file": "clients/larkhall/till/items-2026-10-01-2026-10-31.csv",
+     "row": 2,
+     "excerpt": "90 Hot Drinks rows, Tax column blank"
+    },
+    {
+     "file": "clients/larkhall/till/items-2026-11-01-2026-11-30.csv",
+     "row": 2,
+     "excerpt": "72 Hot Drinks rows, Tax column blank"
+    },
+    {
+     "file": "clients/larkhall/spreadsheet/Larkhall accounts 2026-27.xlsx",
+     "cell": "VAT!B5",
+     "excerpt": "Output VAT - Saturday Market 0 (All coffee 0%?)"
+    },
+    {
+     "file": "clients/larkhall/spreadsheet/Larkhall accounts 2026-27.xlsx",
+     "cell": "Market!E18",
+     "excerpt": "Market VAT column total 0"
+    }
+   ],
+   "amount": {
+    "id": "vat.overstated",
+    "label": "Output VAT missing on market hot drinks (Sep–Nov)",
+    "pence": 82813,
+    "display": "£828.13",
+    "sources": [
+     {
+      "file": "clients/larkhall/till/items-2026-09-01-2026-09-30.csv",
+      "row": 2,
+      "excerpt": "72 Hot Drinks rows, Tax column blank"
+     },
+     {
+      "file": "clients/larkhall/till/items-2026-10-01-2026-10-31.csv",
+      "row": 2,
+      "excerpt": "90 Hot Drinks rows, Tax column blank"
+     },
+     {
+      "file": "clients/larkhall/till/items-2026-11-01-2026-11-30.csv",
+      "row": 2,
+      "excerpt": "72 Hot Drinks rows, Tax column blank"
+     },
+     {
+      "file": "clients/larkhall/spreadsheet/Larkhall accounts 2026-27.xlsx",
+      "cell": "VAT!B5",
+      "excerpt": "Output VAT - Saturday Market 0 (All coffee 0%?)"
+     },
+     {
+      "file": "clients/larkhall/spreadsheet/Larkhall accounts 2026-27.xlsx",
+      "cell": "Market!E18",
+      "excerpt": "Market VAT column total 0"
+     }
+    ],
+    "how": "TillPoint Hot Drinks gross × 1/6 minus VAT!B5"
+   }
   }
  ]
 }
