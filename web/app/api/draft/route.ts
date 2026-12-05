@@ -39,24 +39,32 @@ export async function POST(req: Request): Promise<Response> {
 
   let draft: string;
   let replayed = false;
+  let replayReason: string | undefined;
   try {
     if (typeof body.draft === "string") {
       draft = body.draft;
     } else if (process.env.ANTHROPIC_API_KEY) {
-      draft = await draftWithClaude(deal, process.env.ANTHROPIC_API_KEY).catch(() => "");
+      draft = await draftWithClaude(deal, process.env.ANTHROPIC_API_KEY).catch((e) => {
+        // Public response: status code only, never the raw error (it can echo the key).
+        const status = /^Anthropic API \d+/.exec((e as Error).message)?.[0];
+        replayReason = `model call failed${status ? ` (${status})` : ""}`;
+        return "";
+      });
       if (!draft) {
         draft = (replayJson as { draft: string }).draft;
         replayed = true;
+        replayReason ??= "model returned no text";
       }
     } else {
       draft = (replayJson as { draft: string }).draft;
       replayed = true;
+      replayReason = "no API key";
     }
   } catch (err) {
     return Response.json({ status: "error", error: String(err) }, { status: 502 });
   }
 
   const check = checkDraft(draft, deal);
-  if (!check.ok) return Response.json({ status: "rejected", unmatched: check.unmatched, draft, replayed });
-  return Response.json({ status: "ok", draft, matched: check.matched, replayed });
+  if (!check.ok) return Response.json({ status: "rejected", unmatched: check.unmatched, draft, replayed, replay_reason: replayReason });
+  return Response.json({ status: "ok", draft, matched: check.matched, replayed, replay_reason: replayReason });
 }

@@ -100,7 +100,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     for (let k = 0; k <= text.length && alive(); k += 6) { setDraft(text.slice(0, k)); await wait(16); }
     if (!alive()) return;
     setDraft(text);
-    set(6, { status: d.status === "error" ? "blocked" : "done", evidence: text.length ? 1 : 0, result: d.replayed ? "Drafted (recorded model reply, no API key)" : "Drafted live by the model" });
+    set(6, { status: d.status === "error" ? "blocked" : "done", evidence: text.length ? 1 : 0, result: d.replayed ? `Drafted (recorded model reply, ${d.replay_reason ?? "no API key"})` : "Drafted live by the model" });
 
     const all: Tick[] = [...(d.matched ?? []).map((t: string) => ({ text: t, ok: true })), ...(d.unmatched ?? []).map((u: { text: string }) => ({ text: u.text, ok: false }))];
     set(7, { status: "running", evidence: all.length });
