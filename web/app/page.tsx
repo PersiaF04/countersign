@@ -1,10 +1,14 @@
-import ReviewScreen from "./ReviewScreen";
+import ReviewQueue from "../components/ReviewQueue";
 import Workspace from "../components/Workspace";
+
+export const metadata = { title: "Review queue · Keane & Keith" };
 
 export default function Page() {
   return (
     <Workspace>
-      <ReviewScreen />
+      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-5">
+        <ReviewQueue />
+      </main>
     </Workspace>
   );
 }
