@@ -119,17 +119,13 @@ body {
   gap: 6px;
   min-height: 32px;
   padding: 0 14px;
-  border-radius: 6px;
+  border-radius: 12px;
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background 150ms ease, color 150ms ease, transform 120ms ease;
-}
-.btn-light:active,
-.btn-ghost:active {
-  transform: translateY(1px);
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 .btn-light:disabled,
 .btn-ghost:disabled {
@@ -137,17 +133,17 @@ body {
   cursor: default;
 }
 .btn-light {
-  background: linear-gradient(180deg, #ffd24a, #f2b705 55%, #d9a300);
+  background: #f2b705;
   color: #241900;
   border-color: #f2b705;
   font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 .btn-light:hover {
-  box-shadow: 0 0 18px -4px rgba(242, 183, 5, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  background: #f7c52e;
+  border-color: #f7c52e;
 }
 .btn-ghost {
-  background: rgba(255, 255, 255, 0.02);
+  background: transparent;
   color: rgba(242, 245, 247, 0.86);
   border-color: rgba(232, 238, 242, 0.14);
 }
@@ -171,4 +167,12 @@ body {
   * {
     transition: none !important;
   }
+}
+
+/* Buttons: flat (no shading) with soft, even rounding everywhere (Persia, 5 Dec). */
+button,
+a[role="button"] {
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  background-image: none !important;
 }

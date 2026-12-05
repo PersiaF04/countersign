@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import type { Figure, Source } from "../lib/deal";
+import { record } from "../lib/notifications";
 
 // Shape from engine/CONTRACT.md (receipts.json).
 type Status = "ready" | "missing" | "explained" | "approved";
@@ -55,6 +56,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
     for (const id of ids) {
       const s = await approve(id);
       setSaved((m) => ({ ...m, [id]: s }));
+      record({ kind: "decision", item: `receipt:${id}`, action: "approve", saved: s.text, at: new Date().toISOString() });
     }
     setBusy(false);
   }
@@ -74,11 +76,11 @@ export default function ReceiptsTab({ open }: { open: Open }) {
   const approved = items.filter((i) => i.status === "approved" || (i.status === "ready" && saved[i.id]));
 
   const row = (i: Item, action?: React.ReactNode) => (
-    <li key={i.id} className="aprow sm:flex-nowrap">
+    <li key={i.id} id={`receipt-${i.id}`} className="aprow scroll-mt-16 sm:flex-nowrap">
       <span className="avatar" aria-hidden="true">{i.supplier.slice(0, 2).toUpperCase()}</span>
       <div className="min-w-0 flex-1 basis-[calc(100%-46px)] sm:basis-auto">
         <div className="text-[14px] font-semibold">{i.supplier}</div>
-        <div className="num text-[11px] text-muted">
+        <div className="num text-[11px] text-muted max-md:text-[13px]">
           {fmtDate(i.date)} · {i.channel}
           {i.asked && <> · asked by {i.asked.who} {fmtDate(i.asked.when)} ({i.asked.channel})</>}
         </div>
@@ -90,7 +92,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
         <span className="pill missing">No receipt</span>
       )}
       <button onClick={() => open({ title: i.amount.label, sources: i.amount.sources, how: i.amount.how, display: i.amount.display })}
-        className="num w-28 rounded-[6px] px-2 py-1 text-right text-[15px] font-semibold hover:bg-ground">
+        className="num w-28 rounded-[6px] px-2 py-1 text-right max-md:min-h-11 text-[15px] font-semibold hover:bg-ground">
         {i.amount.display}
       </button>
       <div className="min-w-0 flex-1 text-right text-xs sm:w-56 sm:flex-none">{action}</div>
