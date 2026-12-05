@@ -1,0 +1,11 @@
+# n8n contract
+- **Pure modules.** Logic lives in self-contained ESM modules (no imports, no `$` globals, no clock reads): every input, including `now`, is an explicit argument. Unit-test them with `node --test`.
+- **Bindings.** `n8n/<workflow>.binding.mjs` maps a Code node name to `{ module, adapter }`; the adapter is the thin n8n glue (`$input`, `$now`). `node n8n/build.mjs [--workflow <name>]` inlines module + adapter into that node's `jsCode` and rewrites only exports whose code changed. `--check` fails on a stale export without writing.
+- **No unmanaged Code nodes.** `LEGACY` in `build.mjs` lists the 9 original Code nodes pending extraction; it may only shrink. A Code node that is neither bound nor listed fails `--check`.
+- **Activity records** carry `id`, `workflow`, `action`, `at`, `case_url`, `execution_url`. Log tables keep their existing columns (`Decisions log`: `item, action, by, note, at`; `Chases` per docs/n8n-more.md); new fields are added, never renamed or dropped.
+- **Cases.** `status` is `open` or `resolved`; only `open` cases are chased or aged. `question_at` is optional: a missing timestamp means the age is unknown (`null`), never zero or old.
+- **Exports** import inactive (`active: false` or absent), reference credentials by name only (no ids, no secrets) and keep each figure's `source`. Devin's extra workflows are left untouched.
+- **External integration (not edited here).** Devin's decision API currently drops `text`, `case_id` and `client_id`. It must forward the exact checked, signed text with those ids before any workflow relies on them.
+- **Telegram.** Review ingress (Fiona's approve/reject reaching n8n, from an authenticated chat id) is separate from delivery (sending to team-controlled test recipients). Deployment config (webhook secrets, chat ids, credential names) comes from authenticated n8n settings, never the repo.
+- **Publication gate.** Nothing reaches a client without a recorded human approval; activation and any change of recipient are human steps.
+- **Fixtures** in `n8n/fixtures/` are synthetic and state their provenance.
