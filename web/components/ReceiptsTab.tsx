@@ -74,7 +74,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
   const approved = items.filter((i) => i.status === "approved" || (i.status === "ready" && saved[i.id]));
 
   const row = (i: Item, action?: React.ReactNode) => (
-    <li key={i.id} className="aprow sm:flex-nowrap">
+    <li key={i.id} id={`receipt-${i.id}`} className="aprow scroll-mt-16 sm:flex-nowrap">
       <span className="avatar" aria-hidden="true">{i.supplier.slice(0, 2).toUpperCase()}</span>
       <div className="min-w-0 flex-1 basis-[calc(100%-46px)] sm:basis-auto">
         <div className="text-[14px] font-semibold">{i.supplier}</div>
