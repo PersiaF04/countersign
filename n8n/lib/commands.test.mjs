@@ -67,5 +67,8 @@ test("formatHeld shows only held cases and totals held pence in code", () => {
   assert.match(out, /Larkhall Coffee Roasters: Bluebell BCI-5549 bank change \(£4,324\.00\)/);
   assert.doesNotMatch(out, /Hughes|Jordan Lee/);
   assert.equal(formatHeld([CASES[0]]), "No held cases.");
+  const unpriced = { ...CASES[2], status: "on-hold", alerts: [{ title: "VAT threshold crossed", amount_pence: null }] };
+  assert.doesNotMatch(formatHeld([unpriced]), /£0\.00/);
+  assert.doesNotMatch(formatCase([unpriced], "jordan"), /£0\.00/);
   assert.equal(gbp(-910481), "-£9,104.81");
 });

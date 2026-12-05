@@ -21,6 +21,7 @@ export function isAllowed(chatId, allowed = ALLOWED_CHAT_ID) {
 }
 
 const isHeld = (c) => c.status === "on-hold" || (Array.isArray(c.alerts) && c.alerts.length > 0);
+const fmtAlert = (a) => (a.amount_pence != null ? `${a.title} (${gbp(a.amount_pence)})` : a.title);
 const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const byUrgency = (a, b) =>
   Number(isHeld(b)) - Number(isHeld(a)) ||
@@ -51,7 +52,7 @@ export function formatCase(cases = [], arg = "") {
   return matches.sort(byUrgency).map((c) => {
     const parts = [`${c.client.name} — ${c.title} [${c.status}]`];
     if (c.headline) parts.push(c.headline);
-    if (c.alerts?.length) parts.push(`Held: ${c.alerts.map((a) => `${a.title} (${gbp(a.amount_pence)})`).join("; ")}`);
+    if (c.alerts?.length) parts.push(`Held: ${c.alerts.map(fmtAlert).join("; ")}`);
     else if (c.atRisk_pence) parts.push(`At risk: ${gbp(c.atRisk_pence)}`);
     if (c.due) parts.push(`Due: ${c.due}`);
     if (c.url) parts.push(c.url);
@@ -66,9 +67,9 @@ export function formatHeld(cases = []) {
   const total = held.reduce((s, c) => s + casePence(c), 0);
   const lines = held.map((c) => {
     const detail = c.alerts?.length
-      ? c.alerts.map((a) => `${a.title} (${gbp(a.amount_pence)})`).join("; ")
-      : `${c.title} (${gbp(c.atRisk_pence ?? 0)})`;
+      ? c.alerts.map(fmtAlert).join("; ")
+      : c.atRisk_pence ? `${c.title} (${gbp(c.atRisk_pence)})` : c.title;
     return `- ${c.client.name}: ${detail}`;
   });
-  return [`Held (${held.length}, ${gbp(total)}):`, ...lines].join("\n");
+  return [`Held (${held.length}${total ? `, ${gbp(total)}` : ""}):`, ...lines].join("\n");
 }
