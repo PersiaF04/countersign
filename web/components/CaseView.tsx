@@ -201,10 +201,13 @@ export default function CaseView({ c }: { c: Case }) {
           ...((action === "approve" || action === "edit") && text.trim() && draft?.status === "ok" && text === draft.draft && { text }),
         }),
       });
+      if (!r.ok) throw new Error(String(r.status));
       const j = await r.json();
       id = j.persisted ? j.id ?? null : null;
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
-    } catch {}
+    } catch {
+      record({ kind: "decision", item: it, action, saved: "failed", at: new Date().toISOString() });
+    }
     const row = { item: it, action, at: new Date().toLocaleTimeString("en-GB"), saved };
     setDecided((d) => [row, ...d]);
     setFresh(row);

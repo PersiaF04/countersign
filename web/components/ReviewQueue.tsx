@@ -25,7 +25,10 @@ export function withSessionDecisions(cases: Case[]): Case[] {
     if (e.kind !== "decision") continue;
     const id = e.item === "deal" ? "larkhall-deal-check" : e.item.startsWith("case:") ? e.item.slice(5)
       : cases.find((c) => c.alerts.some((a) => `alert:${a.id}` === e.item))?.id;
-    if (id && !status.has(id)) status.set(id, e.action === "hold" ? "on-hold" : "decided");
+    const c = cases.find((x) => x.id === id);
+    if (!c || status.has(c.id)) continue;
+    // A failed request changes nothing; approving does not release a held payment.
+    status.set(c.id, e.saved === "failed" ? c.status : e.action === "hold" || c.alerts.some((a) => a.payment_held) ? "on-hold" : "decided");
   }
   return cases.map((c) => (status.has(c.id) ? { ...c, status: status.get(c.id)! } : c));
 }
