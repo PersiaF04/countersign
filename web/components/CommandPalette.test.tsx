@@ -6,7 +6,7 @@ import receiptsJson from "../public/data/receipts.json";
 import CommandPalette, { match } from "./CommandPalette";
 
 const deal = dealJson as unknown as Deal;
-const props = () => ({ deal, open: vi.fn(), setTab: vi.fn(), decide: vi.fn(), busy: false });
+const props = () => ({ deal, open: vi.fn(), closeDrawer: vi.fn(), setTab: vi.fn(), decide: vi.fn(), busy: false });
 const input = () => screen.getByRole("combobox", { name: /jump to a figure/i });
 const type = (q: string) => fireEvent.change(input(), { target: { value: q } });
 const key = (k: string) => fireEvent.keyDown(input(), { key: k });
@@ -49,6 +49,17 @@ it("runs actions through the same handlers the buttons use", async () => {
   expect(p.decide).toHaveBeenLastCalledWith("hold", "alert:phish.bluebell");
   await run("switch receipts");
   expect(p.setTab).toHaveBeenLastCalledWith("receipts");
+  expect(p.closeDrawer).toHaveBeenCalledTimes(3);
+});
+
+it("never records a decision from an empty or loose query", async () => {
+  const p = props();
+  render(<CommandPalette {...p} />);
+  for (const q of ["", "deal", "payment"]) {
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /jump to/i })); });
+    type(q); key("Enter");
+  }
+  expect(p.decide).not.toHaveBeenCalled();
 });
 
 it("lists figures, flags and receipts from the loaded data", async () => {
