@@ -222,6 +222,7 @@ export default function ReviewScreen() {
               {t === "deal" ? "Deal check" : "Receipts"}
             </button>
           ))}
+          <a href="/maya" className="ml-auto py-2 text-[13px] font-medium text-muted transition-colors duration-150 hover:text-ink">Client view</a>
         </nav>
       </header>
 
