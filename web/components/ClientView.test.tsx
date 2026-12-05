@@ -16,6 +16,8 @@ it("renders the reviewer's message with one Call CTA from real case data", () =>
   const c = larkhall.find((x) => x.id === "larkhall-deal-check")!;
   render(<ClientView cases={[c]} />);
   expect(screen.getByText(c.question!.text)).toBeTruthy();
+  expect(screen.getByText(c.ask.text).textContent).toBe(`You asked: ${c.ask.text}`);
+  expect(screen.getByRole("contentinfo").className).toMatch(/sticky bottom-0/);
   expect(screen.getAllByText(`${REVIEWER} (via her agent)`).length).toBeGreaterThan(0);
   expect(screen.getAllByText(new RegExp(c.client.name)).length).toBeGreaterThan(0);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/Yes, only if these conditions are met/);

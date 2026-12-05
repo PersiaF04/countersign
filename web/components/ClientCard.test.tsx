@@ -15,6 +15,8 @@ it("shows Larkhall's case count, money at risk summed from atRisk, and its sourc
   expect(screen.getByRole("heading", { name: "Larkhall Coffee Roasters" })).toBeTruthy();
   expect(screen.getAllByText("£4,324.00").length).toBeGreaterThan(0);
   expect(screen.getByText("On hold")).toBeTruthy();
+  expect(screen.getByText(casesFor("larkhall")[0].verdict.headline)).toBeTruthy();
+  expect(screen.getByText(/^Show where £5,555.33 comes from/)).toBeTruthy();
   expect(screen.getByRole("link", { name: "BCI-5549.xml" }).getAttribute("href")).toContain("clients/larkhall/bills/e-invoices/BCI-5549.xml#L94");
   expect(screen.getByRole("link", { name: "View client Larkhall Coffee Roasters" }).getAttribute("href")).toBe("/cases/larkhall-deal-check");
 });

@@ -28,10 +28,11 @@ export default function ClientCard({ client, cases }: { client: Client; cases: C
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 id={`client-${client.id}`} className="card-title">{client.name}</h2>
-          <p className="mt-1 text-caption text-muted">{client.contact}</p>
+          {client.contact !== client.name && <p className="mt-1 text-caption text-muted">{client.contact}</p>}
         </div>
         <span className={`pill ${tone}`}><span className="sr-only">Status: </span>{label}</span>
       </div>
+      {open?.verdict.headline && <p className="line-clamp-2 text-body text-ink">{open.verdict.headline}</p>}
       <dl className="grid grid-cols-2 gap-2">
         <div className="flex min-w-0 flex-col justify-between gap-2 rounded-[5px] border border-line bg-ground p-3">
           <dt className="text-caption text-muted">Cases</dt>
@@ -43,20 +44,23 @@ export default function ClientCard({ client, cases }: { client: Client; cases: C
         </div>
       </dl>
       {alerts.length > 0 && (
-        <ul className="space-y-1 text-caption text-muted" aria-label="Where the money at risk comes from">
-          {alerts.map((a) => (
-            <li key={a.id}>
-              {a.title} · <span className="num">{gbp(a.amount!.pence)}</span>
-              <div className="mt-1 flex flex-wrap gap-1">
-                {a.amount!.sources.map((s, i) => (
-                  <a key={i} className="pill num whitespace-normal break-all hover:text-ink" href={srcUrl(s)} target="_blank" rel="noreferrer">{s.file.split("/").pop()}</a>
-                ))}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <details className="text-caption text-muted">
+          <summary className="flex min-h-11 cursor-pointer items-center underline decoration-line underline-offset-4 hover:text-ink">Show where {gbp(atRisk)} comes from</summary>
+          <ul className="flex flex-col gap-2 pb-1">
+            {alerts.map((a) => (
+              <li key={a.id}>
+                {a.title} · <span className="num">{gbp(a.amount!.pence)}</span>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {a.amount!.sources.map((s, i) => (
+                    <a key={i} className="pill num whitespace-normal break-all hover:text-ink" href={srcUrl(s)} target="_blank" rel="noreferrer">{s.file.split("/").pop()}</a>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
-      {open && <a href={`/cases/${open.id}`} className="btn-ghost mt-auto self-start text-caption!" aria-label={`View client ${client.name}`}>View client</a>}
+      {open && <a href={`/cases/${open.id}`} className="btn-ghost mt-auto min-h-11! self-start text-body!" aria-label={`View client ${client.name}`}>View client</a>}
     </section>
   );
 }
