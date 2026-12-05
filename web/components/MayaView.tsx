@@ -109,7 +109,7 @@ export default function MayaView() {
             <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-3 text-[14px]">
               <dt className="text-muted">Order</dt><dd className="num break-words">{offer.kg_per_month.toLocaleString("en-GB")} kg/month · {offer.months} months</dd>
               <dt className="text-muted">Starts</dt><dd className="num">{fmtDate(offer.start)}</dd>
-              <dt className="text-muted">Terms</dt><dd className="num">{offer.payment_days} days</dd>
+              <dt className="text-muted">Terms</dt><dd className="num">{offer.payment_days} days after invoice</dd>
               <dt className="text-muted">Reply by</dt><dd className="num">{fmtDate(offer.reply_by)}</dd>
             </dl>
             {verdict.conditions.length > 0 && (
