@@ -3,6 +3,7 @@
 // One case, any kind: question and verdict, alerts, key figures, the case's modules, evidence (collapsed),
 // draft reply, sign-off. Names and figures come from the Case (lib/cases.ts); deal-only panels read case.raw.
 import { useEffect, useState } from "react";
+import { Drawer as Sheet } from "vaul";
 
 import type { Case } from "../lib/cases";
 import type { Deal, Figure, Source } from "../lib/deal";
@@ -152,6 +153,7 @@ export default function CaseView({ c }: { c: Case }) {
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
   const [tab, setTab] = useState<"deal" | "receipts">("deal");
+  const [editing, setEditing] = useState(false);
 
   // Workspace sidebar links: "#receipts" opens the Receipts tab, "#sec-XX" returns to the case.
   useEffect(() => {
@@ -234,11 +236,42 @@ export default function CaseView({ c }: { c: Case }) {
   const dip = c.figures.find((f) => f.id === "bank.mid_month_dip");
   const mine = decided.find((d) => d.item === item);
   const LABEL: Record<string, string> = { approve: "Approve and save", edit: "Edit", hold: "Hold payment" };
+  // With a draft to edit, Edit opens it in a bottom sheet; approving there signs the checked edit.
+  const edit = () => { setEditing(true); if (!draft) runDraft(); };
   const signOff = (extra = "") => ["approve", "edit", "hold"].map((a) => (
-    <button key={a} disabled={busy || queued} onClick={() => queue(a)} aria-label={`${LABEL[a]}: ${kind.toLowerCase()} for ${c.client.name}`}
+    <button key={a} disabled={busy || queued} onClick={() => (a === "edit" && deal ? edit() : queue(a))} aria-haspopup={a === "edit" && deal ? "dialog" : undefined} aria-label={`${LABEL[a]}: ${kind.toLowerCase()} for ${c.client.name}`}
       className={`${a === "approve" ? `btn-light primary-action ${extra && "flex-1"}` : `btn-ghost ${extra && "px-3"}`} text-caption! ${extra}`}>{LABEL[a]}</button>
   ));
 
+  const editor = (
+    <>
+      {!deal ? (
+        <p className="text-body text-muted">No drafted reply: the engine builds none for this case.</p>
+      ) : !draft ? (
+        <button onClick={() => runDraft()} className="btn-ghost text-caption! max-md:min-h-11!">Draft reply</button>
+      ) : draft.status === "working" ? (
+        <p className="text-muted">Drafting and checking…</p>
+      ) : (
+        <div className="space-y-3">
+          {draft.replayed && <p className="text-caption text-muted">Replayed draft: no model key configured.</p>}
+          <div className="rounded-[8px] border border-line bg-ground p-3 text-ink">
+            <p className="mb-2 text-caption text-muted">Draft · editable</p>
+            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label={`Draft reply to ${first}`} readOnly={typing}
+              className="block w-full resize-y bg-transparent text-body leading-relaxed text-ink outline-none max-md:text-body-lg" />
+          </div>
+          {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-3 py-2 text-caption text-green">Every £ and date checked against computed figures.</p>}
+          {draft.status === "rejected" && (
+            <div className="rounded-[3px] bg-alert-soft px-3 py-2 text-caption text-alert">
+              <p>Not matching a computed figure:</p>
+              <ul className="list-disc pl-5">{(draft.unmatched ?? []).map((u) => <li key={u.text} className="num">{u.text}</li>)}</ul>
+            </div>
+          )}
+          {draft.status === "error" && <p className="text-body text-alert">Draft failed: {draft.error}</p>}
+          <button onClick={() => runDraft(text)} disabled={typing} className="btn-ghost text-caption! max-md:min-h-11!">Re-check my edit</button>
+        </div>
+      )}
+    </>
+  );
   return (
     <div className="min-h-screen pb-24 lg:pb-0 max-md:[&_.btn-light]:min-h-11! max-md:[&_.btn-ghost]:min-h-11! max-md:[&_a.pill]:min-h-11! max-md:[&_button.pill]:min-h-11! max-md:[&_a.pill]:px-3! max-md:[&_button.pill]:px-3! max-md:[&_form_input]:min-h-11!">
       {deal?.fixture && (
@@ -455,31 +488,7 @@ export default function CaseView({ c }: { c: Case }) {
           )}
 
           <Section title={`Draft reply to ${first}`} code="F1">
-            {!deal ? (
-              <p className="text-body text-muted">No drafted reply: the engine builds none for this case.</p>
-            ) : !draft ? (
-              <button onClick={() => runDraft()} className="btn-ghost text-caption!">Draft reply</button>
-            ) : draft.status === "working" ? (
-              <p className="text-muted">Drafting and checking…</p>
-            ) : (
-              <div className="space-y-3">
-                {draft.replayed && <p className="text-caption text-muted">Replayed draft: no model key configured.</p>}
-                <div className="rounded-[8px] border border-line bg-ground p-3 text-ink">
-                  <p className="mb-2 text-caption text-muted">Draft · editable</p>
-                  <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label={`Draft reply to ${first}`} readOnly={typing}
-                    className="block w-full resize-y bg-transparent text-body leading-relaxed text-ink outline-none max-md:text-body-lg" />
-                </div>
-                {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-3 py-2 text-caption text-green">Every £ and date checked against computed figures.</p>}
-                {draft.status === "rejected" && (
-                  <div className="rounded-[3px] bg-alert-soft px-3 py-2 text-caption text-alert">
-                    <p>Not matching a computed figure:</p>
-                    <ul className="list-disc pl-5">{(draft.unmatched ?? []).map((u) => <li key={u.text} className="num">{u.text}</li>)}</ul>
-                  </div>
-                )}
-                {draft.status === "error" && <p className="text-body text-alert">Draft failed: {draft.error}</p>}
-                <button onClick={() => runDraft(text)} disabled={typing} className="btn-ghost text-caption!">Re-check my edit</button>
-              </div>
-            )}
+            {editing ? <p className="text-body text-muted">Open in the editor below.</p> : editor}
           </Section>
         </div>
 
@@ -519,6 +528,22 @@ export default function CaseView({ c }: { c: Case }) {
       )}
 
       <UndoToast />
+
+      <Sheet.Root open={editing} onOpenChange={setEditing} repositionInputs={false}>
+        <Sheet.Portal>
+          <Sheet.Overlay className="fixed inset-0 z-30 bg-black/45" />
+          <Sheet.Content aria-describedby={undefined} className="on-dark fixed inset-x-0 bottom-0 z-30 mx-auto flex max-h-[90dvh] max-w-[640px] flex-col rounded-t-[14px] border border-edge-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none">
+            <div aria-hidden="true" className="mx-auto my-3 h-1 w-10 shrink-0 rounded-full bg-edge-3" />
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <Sheet.Title className="card-title">Edit reply to {first}</Sheet.Title>
+              <Sheet.Close className="btn-ghost min-h-11! text-caption!">Close</Sheet.Close>
+            </div>
+            <div className="min-h-0 overflow-y-auto">{editor}</div>
+            <button disabled={busy || queued || draft?.status !== "ok" || text !== draft.draft} onClick={() => { setEditing(false); queue("edit"); }}
+              className="btn-light primary-action mt-3 min-h-11! w-full text-body!">Approve this reply</button>
+          </Sheet.Content>
+        </Sheet.Portal>
+      </Sheet.Root>
 
       {drawer && (
         <SourceDrawer labelledBy="drawer-title" onClose={() => setDrawer(null)}>
