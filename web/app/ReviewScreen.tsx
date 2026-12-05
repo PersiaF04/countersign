@@ -300,7 +300,7 @@ export default function ReviewScreen() {
 
           <div className="-order-2 min-w-0"><ChatTrigger deal={deal} open={open} /></div>
           {deal.alerts.map((a) => (
-            <section key={a.id} id="sec-A0" role="alert" className="alert-pulse rise-in -order-1 scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft shadow-[0_0_32px_-12px_rgba(229,72,58,0.6)]">
+            <section key={a.id} id="sec-A0" role="alert" className="rise-in -order-1 scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
               <div className="flex items-center justify-between gap-4 bg-alert-strong px-4 py-2 text-white">
                 <span className="flex items-center gap-2"><span className="avatar h-6 w-6 rounded-[5px] border-white/30 bg-white/15 text-[10px] text-white" aria-hidden="true">BC</span><span className="text-[11px] font-bold uppercase tracking-[0.08em]">Stop: payment held</span></span>
                 <span className="pill held border-white/40"><span className="sr-only">Status: </span>held · A0</span>
