@@ -49,11 +49,11 @@ function Clients({ onPick }: { onPick?: () => void }) {
   return (
     <div className="mb-4">
       <a href="/clients" onClick={onPick} aria-current={active ? undefined : "page"} className="block px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted hover:text-shell-ink">Clients</a>
-      <ul className="flex flex-col gap-0.5">
+      <ul className="flex flex-col gap-1">
         {CLIENTS.map((c) => (
           <li key={c.href}>
             <a href={c.href} onClick={onPick} aria-current={c === active ? "page" : undefined}
-              className={`flex w-full items-center rounded-[6px] px-2.5 py-2 text-[13px] font-medium transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink ${c === active ? "bg-shell-surface text-shell-ink" : "text-shell-muted"}`}>
+              className={`flex w-full items-center rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink ${c === active ? "bg-shell-surface text-shell-ink" : "text-shell-muted"}`}>
               {c.label}
             </a>
           </li>
@@ -66,15 +66,15 @@ function Clients({ onPick }: { onPick?: () => void }) {
 function Nav({ onPick }: { onPick?: () => void }) {
   if (usePathname() !== "/") return null;
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul className="flex flex-col gap-1">
       {ITEMS.map((it) => (
         <li key={it.href}>
           <a href={it.href} onClick={onPick}
-            className="flex w-full items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-[13px] font-medium text-shell-muted transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink">
+            className="flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-[13px] font-medium text-shell-muted transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink">
             {it.icon}
             {it.label}
             {it.code && (
-              <span className={`ml-auto rounded-[4px] px-1.5 py-px font-mono text-[10px] font-semibold ${it.alert ? "bg-amber text-[#241900]" : "bg-shell-rule text-shell-muted"}`}>{it.code}</span>
+              <span className={`ml-auto rounded-[4px] px-2 py-px font-mono text-[10px] font-semibold ${it.alert ? "bg-amber text-[#241900]" : "bg-shell-rule text-shell-muted"}`}>{it.code}</span>
             )}
           </a>
         </li>
@@ -86,12 +86,12 @@ function Nav({ onPick }: { onPick?: () => void }) {
 const Footer = () => {
   const c = useClient();
   return (
-  <div className="flex flex-col gap-2 border-t border-shell-rule pt-3.5">
-    <div className="rounded-[5px] bg-shell-surface px-2.5 py-2">
+  <div className="flex flex-col gap-2 border-t border-shell-rule pt-4">
+    <div className="rounded-[5px] bg-shell-surface px-3 py-2">
       <div className="text-xs font-medium text-shell-ink">{c.who}</div>
-      <div className="mt-0.5 text-[11px] text-shell-muted">{c.firm}</div>
+      <div className="mt-1 text-[11px] text-shell-muted">{c.firm}</div>
     </div>
-    <div className="flex items-center gap-1.5 px-1.5 font-mono text-[10px] text-shell-muted">
+    <div className="flex items-center gap-2 px-2 font-mono text-[10px] text-shell-muted">
       <span className="h-1.5 w-1.5 rounded-full bg-green" />
       n8n · decision log + bank-change hold
     </div>
@@ -103,15 +103,15 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
   const [menu, setMenu] = useState(false);
   const path = usePathname();
   return (
-    <div className="min-h-screen bg-shell lg:p-2.5">
-      <div className="mx-auto max-w-[1520px] lg:grid lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-2.5">
+    <div className="min-h-screen bg-shell lg:p-3">
+      <div className="mx-auto max-w-[1520px] lg:grid lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-3">
         {/* Phone and tablet: top bar with a drawer menu. */}
         <header className="sticky top-0 z-20 border-b border-shell-rule bg-shell text-shell-ink lg:hidden">
           <div className="flex items-center justify-between px-4 py-3">
             <Brand />
             <div className="flex items-center gap-2"><NotificationBell />
             <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="ws-menu"
-              className="rounded-[5px] border border-shell-rule px-3 py-1.5 text-xs font-medium">
+              className="rounded-[5px] border border-shell-rule px-3 py-2 text-xs font-medium">
               {menu ? "Close" : "Menu"}
             </button></div>
           </div>
@@ -126,8 +126,8 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
 
         {/* Desktop: sticky sidebar. */}
         <aside aria-label="Workspace navigation"
-          className="sticky top-2.5 hidden h-[calc(100vh-20px)] flex-col rounded-[10px] border border-shell-rule bg-[#0a0c0f] px-3 py-4 text-shell-ink lg:flex">
-          <div className="mb-4 flex items-center justify-between border-b border-shell-rule px-1.5 pb-4"><Brand /><NotificationBell align="left" /></div>
+          className="sticky top-3 hidden h-[calc(100vh-24px)] flex-col rounded-[10px] border border-shell-rule bg-[#0a0c0f] px-3 py-4 text-shell-ink lg:flex">
+          <div className="mb-4 flex items-center justify-between border-b border-shell-rule px-2 pb-4"><Brand /><NotificationBell align="left" /></div>
           <Clients />
           {path === "/" && <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Case file</div>}
           <Nav />
