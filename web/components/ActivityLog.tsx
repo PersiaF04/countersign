@@ -54,6 +54,7 @@ export default function ActivityLog() {
               <span className={`pill col-span-2 w-fit whitespace-normal ${d.persisted ? "ok" : "pending"}`}>
                 {d.persisted ? `Saved to ${d.via ?? "n8n"}${d.id ? ` #${d.id}` : ""}` : `Not saved to n8n${d.error ? `: ${d.error}` : ""}`}
               </span>
+              {d.logError && <span className="pill missing col-span-2 w-fit whitespace-normal">Not in the durable log: {d.logError}</span>}
             </li>
           ))}
         </ul>
