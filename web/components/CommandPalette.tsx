@@ -147,8 +147,9 @@ export default function CommandPalette({ deal, open, closeDrawer, setTab, decide
   return (
     <>
       <button type="button" onClick={show} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"
-        className="ml-auto flex items-center gap-2 self-center rounded-[6px] border border-line px-2.5 py-1 text-[12px] text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11">
-        Jump to…<kbd className="num rounded-[3px] bg-ground px-1.5 text-[10px] max-md:hidden">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        title="Jump to a figure, receipt or action. Press ? for every shortcut."
+        className="ml-auto self-center rounded-[12px] border border-line px-2.5 py-1 text-[12px] text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11">
+        <span className="md:sr-only">Jump to…</span><kbd className="font-sans max-md:hidden">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
       {shown && (
         <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/45 px-4 pt-[12vh]" onMouseDown={close}>
