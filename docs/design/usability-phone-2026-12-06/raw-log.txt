@@ -1,0 +1,213 @@
+# 360 / 390 / 1440 page metrics, then reviewer tasks at 360 and 390 (Playwright, touch emulation, next start)
+
+===== viewport 360 =====
+[360 /desk] overflow=0px height=1372px screens=1.9 small=0 tiny=0
+[360 /cases/larkhall-deal-check] overflow=0px height=3757px screens=5.1 small=1 tiny=14
+   small: button "Note actions" 30x44
+   tiny: 4.0px "-£9,105"
+   tiny: 4.0px "£0"
+   tiny: 4.0px "£59,454"
+   tiny: 4.0px "Dec"
+   tiny: 4.0px "Jan"
+   tiny: 4.0px "Feb"
+   tiny: 4.0px "Mar"
+   tiny: 4.0px "Apr"
+   tiny: 4.0px "May"
+   tiny: 4.0px "Jun"
+   tiny: 4.3px "Low"
+   tiny: 4.3px "-£9,105"
+   tiny: 4.3px "on"
+   tiny: 4.3px "11 Mar 2027"
+   verdict@648 alert@1252 draft@3535 (vh 740) → alert screen 2.7, draft screen 5.8
+   Approve 143x44 at y=688..732 (vh 740) thumb=yes
+[360 /cases/jordan-lee-tax-bill-check] overflow=0px height=2676px screens=3.6 small=0 tiny=0
+   verdict@443 alert@991 draft@2456 (vh 740) → alert screen 2.3, draft screen 4.3
+   Approve 143x44 at y=688..732 (vh 740) thumb=yes
+[360 /cases/carter-tax-check] overflow=0px height=2518px screens=3.4 small=0 tiny=0
+   verdict@443 alert@925 draft@2297 (vh 740) → alert screen 2.3, draft screen 4.1
+   Approve 143x44 at y=688..732 (vh 740) thumb=yes
+[360 /cases/hughes-cis-check] overflow=0px height=2504px screens=3.4 small=0 tiny=0
+   verdict@443 alert@795 draft@2283 (vh 740) → alert screen 2.1, draft screen 4.1
+   Approve 143x44 at y=688..732 (vh 740) thumb=yes
+[360 /cases/larkhall-vat-check] overflow=0px height=1404px screens=1.9 small=0 tiny=0
+   verdict@474 alert@null draft@1183 (vh 740) → alert screen -, draft screen 2.6
+   Approve 143x44 at y=688..732 (vh 740) thumb=yes
+[360 /cases/larkhall-receipts-chase] overflow=0px height=2104px screens=2.8 small=0 tiny=0
+   verdict@412 alert@null draft@1884 (vh 740) → alert screen -, draft screen 3.5
+   Approve 143x44 at y=688..732 (vh 740) thumb=yes
+[360 /cases/marram-moth-channel-check] overflow=0px height=1858px screens=2.5 small=0 tiny=0
+   verdict@443 alert@null draft@1637 (vh 740) → alert screen -, draft screen 3.2
+   Approve 143x44 at y=688..732 (vh 740) thumb=yes
+[360 /client/larkhall] overflow=0px height=3413px screens=4.6 small=0 tiny=0
+   Call CTA 328x48 at y=636
+[360 /client/hughes] overflow=0px height=1176px screens=1.6 small=0 tiny=0
+[360 /client/jordan-lee] overflow=0px height=1490px screens=2 small=0 tiny=0
+
+===== viewport 390 =====
+[390 /desk] overflow=0px height=1330px screens=1.6 small=0 tiny=0
+[390 /cases/larkhall-deal-check] overflow=0px height=3634px screens=4.3 small=1 tiny=14
+   small: button "Note actions" 30x44
+   tiny: 4.4px "-£9,105"
+   tiny: 4.4px "£0"
+   tiny: 4.4px "£59,454"
+   tiny: 4.4px "Dec"
+   tiny: 4.4px "Jan"
+   tiny: 4.4px "Feb"
+   tiny: 4.4px "Mar"
+   tiny: 4.4px "Apr"
+   tiny: 4.4px "May"
+   tiny: 4.4px "Jun"
+   tiny: 4.7px "Low"
+   tiny: 4.7px "-£9,105"
+   tiny: 4.7px "on"
+   tiny: 4.7px "11 Mar 2027"
+   verdict@618 alert@1200 draft@3411 (vh 844) → alert screen 2.4, draft screen 5.0
+   Approve 170x44 at y=792..836 (vh 844) thumb=yes
+[390 /cases/jordan-lee-tax-bill-check] overflow=0px height=2579px screens=3.1 small=0 tiny=0
+   verdict@443 alert@991 draft@2359 (vh 844) → alert screen 2.2, draft screen 3.8
+   Approve 170x44 at y=792..836 (vh 844) thumb=yes
+[390 /cases/carter-tax-check] overflow=0px height=2418px screens=2.9 small=0 tiny=0
+   verdict@443 alert@904 draft@2198 (vh 844) → alert screen 2.1, draft screen 3.6
+   Approve 170x44 at y=792..836 (vh 844) thumb=yes
+[390 /cases/hughes-cis-check] overflow=0px height=2449px screens=2.9 small=0 tiny=0
+   verdict@443 alert@795 draft@2229 (vh 844) → alert screen 1.9, draft screen 3.6
+   Approve 170x44 at y=792..836 (vh 844) thumb=yes
+[390 /cases/larkhall-vat-check] overflow=0px height=1352px screens=1.6 small=0 tiny=0
+   verdict@443 alert@null draft@1131 (vh 844) → alert screen -, draft screen 2.3
+   Approve 170x44 at y=792..836 (vh 844) thumb=yes
+[390 /cases/larkhall-receipts-chase] overflow=0px height=2050px screens=2.4 small=0 tiny=0
+   verdict@412 alert@null draft@1830 (vh 844) → alert screen -, draft screen 3.2
+   Approve 170x44 at y=792..836 (vh 844) thumb=yes
+[390 /cases/marram-moth-channel-check] overflow=0px height=1794px screens=2.1 small=0 tiny=0
+   verdict@443 alert@null draft@1573 (vh 844) → alert screen -, draft screen 2.9
+   Approve 170x44 at y=792..836 (vh 844) thumb=yes
+[390 /client/larkhall] overflow=0px height=3138px screens=3.7 small=0 tiny=0
+   Call CTA 358x48 at y=740
+[390 /client/hughes] overflow=0px height=1102px screens=1.3 small=0 tiny=0
+[390 /client/jordan-lee] overflow=0px height=1371px screens=1.6 small=0 tiny=0
+
+===== viewport 1440 =====
+[1440 /desk] overflow=0px height=900px screens=1 small=0 tiny=0
+[1440 /cases/larkhall-deal-check] overflow=0px height=2532px screens=2.8 small=20 tiny=14
+   small: button "Note actions" 30x32
+   small: button "Deal check" 72x39
+   small: button "Receipts" 58x39
+   small: a "Maya's view" 78x37
+   small: button "01/12/2026, 18:34" 117x17
+   small: a "EML2026-12-01_1830_fwd_steamline_supply.eml" 346x35
+   small: button "Sources (3)" 64x17
+   small: a "NCSC: business email compromise / payment divers" 312x17
+   small: button "Keep payment held: BCI-5549 — £4,324.00" 152x32
+   small: input "INPUT" 598x16
+   small: button "30 days" 72x25
+   small: button "60 days" 72x25
+   small: button "90 days" 72x25
+   small: button "Hold to talk" 111x32
+   small: input "Ask a what-if question" 525x32
+   small: button "Ask" 58x32
+   small: button "Draft reply" 96x32
+   small: button "Approve and save: deal check for Larkhall Coffee" 254x32
+   small: button "Edit: deal check for Larkhall Coffee Roasters" 254x32
+   small: button "Hold payment: deal check for Larkhall Coffee Roa" 254x32
+   tiny: 11.0px "-£9,105"
+   tiny: 11.0px "£0"
+   tiny: 11.0px "£59,454"
+   tiny: 11.0px "Dec"
+   tiny: 11.0px "Jan"
+   tiny: 11.0px "Feb"
+   tiny: 11.0px "Mar"
+   tiny: 11.0px "Apr"
+   tiny: 11.0px "May"
+   tiny: 11.0px "Jun"
+   tiny: 11.8px "Low"
+   tiny: 11.8px "-£9,105"
+   tiny: 11.8px "on"
+   tiny: 11.8px "11 Mar 2027"
+   verdict@380 alert@780 draft@2418 (vh 900) → alert screen 1.9, draft screen 3.7
+   Approve 254x32 at y=366..398 (vh 900) thumb=NO
+[1440 /cases/jordan-lee-tax-bill-check] overflow=0px height=1670px screens=1.9 small=8 tiny=0
+   small: button "Source" 41x17
+   small: button "Sources (2)" 64x17
+   small: a "GOV.UK: Register for VAT" 138x17
+   small: button "Sources (6)" 64x17
+   small: a "HMRC BIM31015: business receipts" 202x17
+   small: button "Approve and save: tax bill check for Jordan Lee" 254x32
+   small: button "Edit: tax bill check for Jordan Lee" 254x32
+   small: button "Hold payment: tax bill check for Jordan Lee" 254x32
+   verdict@311 alert@630 draft@1567 (vh 900) → alert screen 1.7, draft screen 2.7
+   Approve 254x32 at y=262..294 (vh 900) thumb=NO
+[1440 /cases/carter-tax-check] overflow=0px height=1575px screens=1.8 small=6 tiny=0
+   small: button "04/12/2026, 08:05" 117x17
+   small: button "Sources (4)" 64x17
+   small: a "GOV.UK: Deposit protection schemes and landlords" 286x17
+   small: button "Approve and save: tax set-aside for 27 Coppermil" 254x32
+   small: button "Edit: tax set-aside for 27 Coppermill Road" 254x32
+   small: button "Hold payment: tax set-aside for 27 Coppermill Ro" 254x32
+   verdict@311 alert@605 draft@1472 (vh 900) → alert screen 1.7, draft screen 2.6
+   Approve 254x32 at y=262..294 (vh 900) thumb=NO
+[1440 /cases/hughes-cis-check] overflow=0px height=1662px screens=1.8 small=6 tiny=0
+   small: button "Source" 41x17
+   small: button "Sources (4)" 64x17
+   small: a "GOV.UK: CIS deductions and paying subcontractors" 290x17
+   small: button "Approve and save: cis check for Hughes Build & R" 254x32
+   small: button "Edit: cis check for Hughes Build & Renovate" 254x32
+   small: button "Hold payment: cis check for Hughes Build & Renov" 254x32
+   verdict@311 alert@517 draft@1558 (vh 900) → alert screen 1.6, draft screen 2.7
+   Approve 254x32 at y=279..311 (vh 900) thumb=NO
+[1440 /cases/larkhall-vat-check] overflow=0px height=941px screens=1 small=4 tiny=0
+   small: button "Source" 41x17
+   small: button "Approve and save: vat check for Larkhall Coffee " 254x32
+   small: button "Edit: vat check for Larkhall Coffee Roasters" 254x32
+   small: button "Hold payment: vat check for Larkhall Coffee Roas" 254x32
+   verdict@311 alert@null draft@837 (vh 900) → alert screen -, draft screen 1.9
+   Approve 254x32 at y=279..311 (vh 900) thumb=NO
+[1440 /cases/larkhall-receipts-chase] overflow=0px height=1454px screens=1.6 small=4 tiny=0
+   small: button "27/11/2026, 14:15" 117x17
+   small: button "Approve and save: receipts chase for Larkhall Co" 254x32
+   small: button "Edit: receipts chase for Larkhall Coffee Roaster" 254x32
+   small: button "Hold payment: receipts chase for Larkhall Coffee" 254x32
+   verdict@311 alert@null draft@1350 (vh 900) → alert screen -, draft screen 2.5
+   Approve 254x32 at y=279..311 (vh 900) thumb=NO
+[1440 /cases/marram-moth-channel-check] overflow=0px height=1195px screens=1.3 small=4 tiny=0
+   small: button "12/11/2026, 11:04" 117x17
+   small: button "Approve and save: channel check for Marram & Mot" 254x32
+   small: button "Edit: channel check for Marram & Moth" 254x32
+   small: button "Hold payment: channel check for Marram & Moth" 254x32
+   verdict@311 alert@null draft@1091 (vh 900) → alert screen -, draft screen 2.2
+   Approve 254x32 at y=262..294 (vh 900) thumb=NO
+[1440 /client/larkhall] overflow=0px height=3005px screens=3.3 small=0 tiny=0
+   Call CTA 396x48 at y=796
+[1440 /client/hughes] overflow=0px height=1060px screens=1.2 small=0 tiny=0
+[1440 /client/jordan-lee] overflow=0px height=1329px screens=1.5 small=0 tiny=0
+T2 approve: taps=2 toast y=598..660 bar y=679..740 overlap=0px² gap=19px
+   Undo button 69x44 at y=607
+   sign-off buttons disabled while queued: true,true,true
+T3 undo: toast now "Approve undone: nothing was sent"
+T1 approve then Menu→Queue within 5 s: decisions before=2 after=2 → LOST (no warning)
+   first queue row after approving: "Larkhall Coffee Roasters Can Larkhall take Steamline's 1,400 kg/month order? Yes, only if Steamline pays in 30 days or M"
+   approve + wait 6.5 s: decisions=3 (saved); toast "Approve: Not saved: no decision store connected, shown here only"
+   next-case / back-to-queue link on case page: 0
+   queue row 1 after saved approve: "Larkhall Coffee Roasters Can Larkhall take Steamline's 1,400 kg/month order? Yes, only if "
+T4 tap sticky "Edit": focus→BODY ; toast "Edit queued — undo for 5 s Undo"
+   scroll to "Draft reply" button: 3017px = 4.1 screens
+   textarea 268x156 at y=622..778; bar at y=679
+   re-check result: "Every £ and date checked against computed figures."
+   T4 taps (excluding scroll/typing): 6
+T5 "Keep payment held": 152x44, scroll 1.8 screens; sticky bar also has "Hold payment" (two holds, different items)
+   toast "Hold queued — undo for 5 s Undo" overlap with bar=0; reason asked: no
+T2 approve: taps=2 toast y=702..764 bar y=783..844 overlap=0px² gap=19px
+   Undo button 69x44 at y=711
+   sign-off buttons disabled while queued: true,true,true
+T3 undo: toast now "Approve undone: nothing was sent"
+T1 approve then Menu→Queue within 5 s: decisions before=4 after=4 → LOST (no warning)
+   first queue row after approving: "Larkhall Coffee Roasters Can Larkhall take Steamline's 1,400 kg/month order? Yes, only if Steamline pays in 30 days or M"
+   approve + wait 6.5 s: decisions=5 (saved); toast "Approve: Not saved: no decision store connected, shown here only"
+   next-case / back-to-queue link on case page: 0
+   queue row 1 after saved approve: "Larkhall Coffee Roasters Can Larkhall take Steamline's 1,400 kg/month order? Yes, only if "
+T4 tap sticky "Edit": focus→BODY ; toast "Edit queued — undo for 5 s Undo"
+   scroll to "Draft reply" button: 2790px = 3.3 screens
+   textarea 298x156 at y=725..881; bar at y=783
+   re-check result: "Every £ and date checked against computed figures."
+   T4 taps (excluding scroll/typing): 6
+T5 "Keep payment held": 152x44, scroll 1.5 screens; sticky bar also has "Hold payment" (two holds, different items)
+   toast "Hold queued — undo for 5 s Undo" overlap with bar=0; reason asked: no
