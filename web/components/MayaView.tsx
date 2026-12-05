@@ -51,7 +51,7 @@ export default function MayaView() {
         body: JSON.stringify({ item: "question_for_maya", action: "edit", by: "Maya", note: reply.trim() }),
       });
       const j = await r.json();
-      if (j.persisted) s = { ok: true, text: "Sent. Fiona's team has your answer." };
+      if (j.persisted) s = { ok: true, text: "Saved for Fiona's team." };
       else if (/did not confirm/.test(j.error ?? "")) s = { ok: false, text: "We couldn't confirm it arrived. Please check with Fiona before sending again.", reason: j.error };
       else s = { ok: false, text: "Not saved: your answer hasn't reached Fiona's team yet.", reason: j.error ?? j.reason };
     } catch {}

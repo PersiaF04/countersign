@@ -28,5 +28,5 @@ it("posts Maya's reply to /api/decisions and reports honestly when it is not sav
 
   decision = { persisted: true, via: "n8n", id: 7 };
   fireEvent.click(screen.getByRole("button", { name: "Send to Fiona" }));
-  expect(await screen.findByText("Sent. Fiona's team has your answer.")).toBeTruthy();
+  expect(await screen.findByText("Saved for Fiona's team.")).toBeTruthy();
 });
