@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Workspace from "../../components/Workspace";
 import TelegramCard from "../../components/channels/TelegramCard";
+import PhoneMock from "../../components/channels/PhoneMock";
+import { buildDealReply } from "../../components/channels/telegramReply";
+import deal from "../../public/data/deal.json";
 
 export const metadata: Metadata = {
   title: "Channels · Larkhall deal check",
@@ -20,7 +23,9 @@ export default function ChannelsPage() {
           Maya asks from her phone. Every answer comes from the same checked figures Fiona sees here, and
           Fiona confirms before anything goes to Steamline.
         </p>
-        <TelegramCard />
+        <TelegramCard>
+          <PhoneMock ask="Can I take it?" reply={buildDealReply(deal)} />
+        </TelegramCard>
       </main>
     </Workspace>
   );
