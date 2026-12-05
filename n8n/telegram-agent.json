@@ -34,7 +34,7 @@
         200
       ],
       "parameters": {
-        "jsCode": "const m = $input.first().json.message || {};\nconst text = String(m.text || '').trim();\nconst voiceId = (m.voice || m.audio || {}).file_id || '';\nconst asksDeal = /take it|steamline|deal|can i|^.start/i.test(text) && !/[0-9]+ *(days|%)|month/i.test(text);\nreturn [{ json: { chatId: m.chat && m.chat.id, text, voiceId, isVoice: !!voiceId, asksDeal } }];"
+        "jsCode": "const m = .first().json.message || {};\nconst text = String(m.text || '').trim();\nconst voiceId = (m.voice || m.audio || {}).file_id || '';\nconst fileId = (m.document || {}).file_id || ((m.photo || []).slice(-1)[0] || {}).file_id || '';\nconst asksDeal = /take it|steamline|deal|can i|^.start/i.test(text) && !/[0-9]+ *(days|%)|month/i.test(text);\nreturn [{ json: { chatId: m.chat && m.chat.id, text, voiceId, fileId, isVoice: !!voiceId, hasDoc: !!fileId, isCommand: /^/(queue|case|held)\b/i.test(text), asksDeal, message: m } }];"
       }
     },
     {
@@ -319,6 +319,133 @@
           "appendAttribution": false
         }
       }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "r1",
+              "leftValue": "={{ .hasDoc }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "name": "Receipt photo/doc?",
+      "position": [
+        440,
+        200
+      ],
+      "id": "t15"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Larkhall: receipt drop-off (Fiona approves)",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "name": "Run receipt drop-off",
+      "position": [
+        680,
+        60
+      ],
+      "id": "t16"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ .isCommand }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "name": "Bot command?",
+      "position": [
+        680,
+        340
+      ],
+      "id": "t17"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Fiona Telegram commands (router sub-workflow)",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "name": "Run bot command",
+      "position": [
+        900,
+        340
+      ],
+      "id": "t18"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ .chatId }}",
+        "text": "={{ .text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "name": "Send command reply",
+      "position": [
+        1120,
+        340
+      ],
+      "id": "t19",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram bot"
+        }
+      }
     }
   ],
   "connections": {
@@ -337,7 +464,7 @@
       "main": [
         [
           {
-            "node": "Voice note?",
+            "node": "Receipt photo/doc?",
             "type": "main",
             "index": 0
           }
@@ -456,6 +583,53 @@
         [
           {
             "node": "Reply on Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receipt photo/doc?": {
+      "main": [
+        [
+          {
+            "node": "Run receipt drop-off",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bot command?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bot command?": {
+      "main": [
+        [
+          {
+            "node": "Run bot command",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Voice note?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run bot command": {
+      "main": [
+        [
+          {
+            "node": "Send command reply",
             "type": "main",
             "index": 0
           }
