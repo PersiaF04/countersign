@@ -29,7 +29,7 @@ export default function ScenarioGrid({ scenarios, current, onPick }: { scenarios
         {onPick && <span>Highlight follows the D1 what-if</span>}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[280px] border-separate border-spacing-0.5 text-[12px]">
+        <table className="w-full min-w-[280px] border-separate border-spacing-0.5 text-caption">
           <thead>
             <tr>
               <th scope="col" className="px-2 py-1 text-left text-caption font-normal text-muted">Roast loss</th>
@@ -65,7 +65,7 @@ export default function ScenarioGrid({ scenarios, current, onPick }: { scenarios
         </table>
       </div>
       {sel && (
-        <p className="mt-2 text-[12px] text-[#ddd] max-md:text-sm" role="status">
+        <p className="mt-2 text-caption text-[#ddd] max-md:text-body" role="status">
           At {sel.payment_days} days and {pct(sel.roast_loss)} roast loss the low is{" "}
           <span className={`num font-semibold ${sel.low_pence < 0 ? "text-alert" : "text-green"}`}>{gbp(sel.low_pence)}</span> on {day(sel.low_date)}.
         </p>

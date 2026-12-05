@@ -66,14 +66,14 @@ export default function ShortcutSheet({ setTab }: { setTab: (t: Tab) => void }) 
             onMouseDown={(e) => { e.stopPropagation(); if (e.target !== closeBtn.current) e.preventDefault(); }}
             className="on-dark w-full max-w-[440px] rounded-[8px] border border-[#333] p-4 shadow-[0_16px_48px_rgba(0,0,0,0.6)] motion-safe:[animation:rise-in_var(--dur-enter)_var(--ease)_backwards]">
             <div className="mb-3 flex items-center justify-between">
-              <h2 id="keys-title" className="font-mono text-[11px] uppercase text-muted">Keyboard shortcuts</h2>
-              <button ref={closeBtn} type="button" onClick={close} className="rounded-[6px] border border-line px-2 py-1 text-[12px] text-[#ccc] hover:text-ink">Close</button>
+              <h2 id="keys-title" className="font-mono text-caption uppercase text-muted">Keyboard shortcuts</h2>
+              <button ref={closeBtn} type="button" onClick={close} className="rounded-[6px] border border-line px-2 py-1 text-caption text-[#ccc] hover:text-ink">Close</button>
             </div>
-            <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2 text-[13px]">
+            <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2 text-body">
               {SHORTCUTS.map(([keys, what]) => (
                 <div key={what} className="contents">
                   <dt className="flex gap-1 whitespace-nowrap">
-                    {keys.map((k) => <kbd key={k} className="num rounded-[3px] bg-ground px-1.5 text-[11px] text-ink">{k}</kbd>)}
+                    {keys.map((k) => <kbd key={k} className="num rounded-[3px] bg-ground px-1.5 text-caption text-ink">{k}</kbd>)}
                   </dt>
                   <dd className="text-[#ccc]">{what}</dd>
                 </div>

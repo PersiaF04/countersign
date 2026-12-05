@@ -59,8 +59,8 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
 
   const s = reply?.scenario;
   return (
-    <div className="mt-4 space-y-3 rounded-[10px] border border-line bg-ground p-3.5 text-sm">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber">Ask it out loud</div>
+    <div className="mt-4 space-y-3 rounded-[10px] border border-line bg-ground p-3.5 text-body">
+      <div className="text-caption font-semibold uppercase tracking-[0.08em] text-amber">Ask it out loud</div>
       <div className="flex flex-wrap items-center gap-2">
         <button onPointerDown={start} onPointerUp={stop} onPointerLeave={() => rec && stop()} disabled={busy} aria-pressed={rec}
           onKeyDown={(e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); if (!rec) void start(); } }}
@@ -70,7 +70,7 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
         </button>
         <form className="flex min-w-0 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }); }}>
           <input id="voice-ask" aria-label="Ask a what-if question" value={text} onChange={(e) => setText(e.target.value)} placeholder="What if Steamline pays in 30 days at 18%?"
-            className="min-h-8 min-w-0 flex-1 rounded-[6px] border border-line bg-paper px-2.5 text-[13px] placeholder:text-muted" />
+            className="min-h-8 min-w-0 flex-1 rounded-[6px] border border-line bg-paper px-2.5 text-body placeholder:text-muted" />
           <button disabled={busy} className="btn-ghost">Ask</button>
         </form>
       </div>
@@ -83,7 +83,7 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
       </div>
       {s && (
         <>
-          <p className="num text-[11px] text-muted">
+          <p className="num text-caption text-muted">
             Scenario: {s.payment_days} days · {Math.round(s.roast_loss * 100)}% roast loss · lowest {gbp(s.low_pence)} on {s.low_date} · extra cash {gbp(s.extra_cash_pence)}
           </p>
           <div className="flex flex-wrap gap-2">

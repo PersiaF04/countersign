@@ -26,8 +26,8 @@ const Brand = () => (
     <svg width="16" height="13" viewBox="0 0 16 13" fill="none" aria-hidden="true">
       <path d="M1 12L5.5 1.5L8.5 7.5L11.5 2.5L15 12" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
-    <span className="font-display text-[11px] font-bold tracking-[1.2px]">Countersign</span>
-    <span className="font-mono text-[10px] text-shell-muted">review desk</span>
+    <span className="font-display text-caption font-bold tracking-[1.2px]">Countersign</span>
+    <span className="font-mono text-caption text-shell-muted">review desk</span>
   </div>
 );
 
@@ -46,12 +46,12 @@ function Clients({ onPick }: { onPick?: () => void }) {
   const active = usePathname() === "/clients" ? null : client;
   return (
     <div className="mb-4">
-      <a href="/clients" onClick={onPick} aria-current={active ? undefined : "page"} className="block px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted hover:text-shell-ink">Clients</a>
+      <a href="/clients" onClick={onPick} aria-current={active ? undefined : "page"} className="block px-2 pb-2 text-caption uppercase tracking-[0.8px] text-shell-muted hover:text-shell-ink">Clients</a>
       <ul className="flex flex-col gap-1">
         {CLIENTS.map((c) => (
           <li key={c.href}>
             <a href={c.href} onClick={onPick} aria-current={c === active ? "page" : undefined}
-              className={`flex w-full items-center rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink ${c === active ? "bg-shell-surface text-shell-ink" : "text-shell-muted"}`}>
+              className={`flex w-full items-center rounded-[6px] px-3 py-2 text-body font-medium transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink ${c === active ? "bg-shell-surface text-shell-ink" : "text-shell-muted"}`}>
               {c.label}
             </a>
           </li>
@@ -68,11 +68,11 @@ function Nav({ onPick }: { onPick?: () => void }) {
       {ITEMS.map((it) => (
         <li key={it.href}>
           <a href={it.href} onClick={onPick}
-            className="flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-[13px] font-medium text-shell-muted transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink">
+            className="flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-body font-medium text-shell-muted transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink">
             {it.icon}
             {it.label}
             {it.code && (
-              <span className={`ml-auto rounded-[4px] px-2 py-px font-mono text-[10px] font-semibold ${it.alert ? "bg-amber text-[#241900]" : "bg-shell-rule text-shell-muted"}`}>{it.code}</span>
+              <span className={`ml-auto rounded-[4px] px-2 py-px font-mono text-caption font-semibold ${it.alert ? "bg-amber text-[#241900]" : "bg-shell-rule text-shell-muted"}`}>{it.code}</span>
             )}
           </a>
         </li>
@@ -86,10 +86,10 @@ const Footer = () => {
   return (
   <div className="flex flex-col gap-2 border-t border-shell-rule pt-4">
     <div className="rounded-[5px] bg-shell-surface px-3 py-2">
-      <div className="text-xs font-medium text-shell-ink">{c.who}</div>
-      <div className="mt-1 text-[11px] text-shell-muted">{c.firm}</div>
+      <div className="text-caption font-medium text-shell-ink">{c.who}</div>
+      <div className="mt-1 text-caption text-shell-muted">{c.firm}</div>
     </div>
-    <div className="flex items-center gap-2 px-2 font-mono text-[10px] text-shell-muted">
+    <div className="flex items-center gap-2 px-2 font-mono text-caption text-shell-muted">
       <span className="h-1.5 w-1.5 rounded-full bg-green" />
       n8n · decision log + bank-change hold
     </div>
@@ -109,7 +109,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
             <Brand />
             <div className="flex items-center gap-2">
             <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="ws-menu"
-              className="rounded-[5px] border border-shell-rule px-3 py-2 text-xs font-medium">
+              className="rounded-[5px] border border-shell-rule px-3 py-2 text-caption font-medium">
               {menu ? "Close" : "Menu"}
             </button></div>
           </div>
@@ -127,7 +127,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
           className="sticky top-3 hidden h-[calc(100vh-24px)] flex-col rounded-[10px] border border-shell-rule bg-[#0a0c0f] px-3 py-4 text-shell-ink lg:flex">
           <div className="mb-4 flex items-center justify-between border-b border-shell-rule px-2 pb-4"><Brand /></div>
           <Clients />
-          {path === "/" && <div className="px-2 pb-2 text-[10px] uppercase tracking-[0.8px] text-shell-muted">Case file</div>}
+          {path === "/" && <div className="px-2 pb-2 text-caption uppercase tracking-[0.8px] text-shell-muted">Case file</div>}
           <Nav />
           <div className="mt-auto"><Footer /></div>
         </aside>

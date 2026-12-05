@@ -10,7 +10,7 @@ const rise = "rise-in";
 function Bubble({ from, delay, children }: { from: "maya" | "bot"; delay: number; children: React.ReactNode }) {
   const mine = from === "maya";
   return (
-    <div className={`${rise} max-w-[88%] rounded-[12px] px-3 py-2 text-[12.5px] leading-snug whitespace-pre-line break-words ${
+    <div className={`${rise} max-w-[88%] rounded-[12px] px-3 py-2 text-caption leading-snug whitespace-pre-line break-words ${
       mine ? "self-end rounded-br-[4px] bg-[#2b5278] text-white" : "self-start rounded-bl-[4px] bg-[#1d2733] text-ink"}`}
       style={{ animationDelay: `${delay}ms` }}>
       {children}
@@ -28,8 +28,8 @@ export default function PhoneMock({ ask, reply }: { ask: string; reply: string }
           <div className="flex items-center gap-2 border-b border-line px-3 py-2">
             <span className="avatar h-7! w-7! rounded-full!" aria-hidden="true">F</span>
             <div className="min-w-0">
-              <div className="truncate text-[12.5px] font-semibold">Fiona agent</div>
-              <div className="text-[10.5px] text-muted">bot</div>
+              <div className="truncate text-caption font-semibold">Fiona agent</div>
+              <div className="text-caption text-muted">bot</div>
             </div>
           </div>
           <div key={run} className="flex min-h-[340px] flex-col gap-2 p-3">
@@ -38,9 +38,9 @@ export default function PhoneMock({ ask, reply }: { ask: string; reply: string }
           </div>
         </div>
       </div>
-      <figcaption className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-muted">
+      <figcaption className="flex flex-wrap items-center justify-center gap-2 text-caption text-muted">
         The reply n8n sends, built from the checked deal
-        <button type="button" className="btn-ghost min-h-7! px-2.5! text-[11px]!" onClick={() => setRun((r) => r + 1)}>Replay</button>
+        <button type="button" className="btn-ghost min-h-7! px-2.5! text-caption!" onClick={() => setRun((r) => r + 1)}>Replay</button>
       </figcaption>
     </figure>
   );
