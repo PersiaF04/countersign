@@ -26,6 +26,14 @@ describe("GET /api/cases", () => {
     }
   });
 
+  it("reports question only when we asked the client something — never the ask", async () => {
+    for (const c of CASES) {
+      expect(caseJson(c, "http://localhost").question).toBe(c.question?.text ?? null);
+    }
+    const noAsk = { ...CASES[0], question: undefined };
+    expect(caseJson(noAsk, "http://localhost").question).toBeNull();
+  });
+
   it("uses NEXT_PUBLIC_SITE_URL for absolute urls when set", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://example.test/");
     const [row] = await (await GET(req("/api/cases"))).json();

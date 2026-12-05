@@ -12,7 +12,8 @@ export const caseJson = (c: Case, base: string) => ({
   due: c.due ?? null,
   atRisk_pence: c.atRisk,
   headline: c.verdict.headline,
-  question: c.question?.text ?? c.ask.text,
+  // question is "we asked the client something and are waiting" — never fall back to the ask, that's the client's own message.
+  question: c.question?.text ?? null,
   alerts: c.alerts.map((a) => ({ title: a.title, amount_pence: a.amount?.pence ?? null })),
   url: `${base}/cases/${c.id}`,
 });
