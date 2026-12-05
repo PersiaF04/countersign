@@ -49,9 +49,9 @@ const Prose = ({ t }: { t: string }) => (
 );
 
 // A black card (Karthik's design): Arimo title left, the section code as a mono badge right.
-function Section({ title, code, children }: { title: string; code?: string; children: React.ReactNode }) {
+function Section({ title, code, className = "", children }: { title: string; code?: string; className?: string; children: React.ReactNode }) {
   return (
-    <Reveal as="section" id={code && `sec-${code}`} className="on-dark card min-w-0 scroll-mt-16">
+    <Reveal as="section" id={code && `sec-${code}`} className={`on-dark card min-w-0 scroll-mt-16 ${className}`}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="card-title">{title}</h2>
         {code && <span className="pill">{code}</span>}
@@ -145,6 +145,9 @@ export default function ReviewScreen() {
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
   const [tab, setTab] = useState<"deal" | "receipts">("deal");
+  // Phones keep the working (chat, agent run, figures, scenarios) behind one toggle.
+  const [more, setMore] = useState(false);
+  const later = `order-1 ${more ? "" : "max-md:hidden"}`;
 
   // Workspace sidebar links: "#receipts" opens the Receipts tab, "#sec-XX" returns to the deal check.
   useEffect(() => {
@@ -153,7 +156,8 @@ export default function ReviewScreen() {
       if (h === "#receipts") setTab("receipts");
       else if (h.startsWith("#sec-")) {
         setTab("deal");
-        setTimeout(() => scrollTo(h.slice(1)), 0);
+        if (document.getElementById(h.slice(1))?.offsetParent === null) setMore(true);
+        setTimeout(() => scrollTo(h.slice(1)), 50);
       }
     };
     sync();
@@ -282,7 +286,7 @@ export default function ReviewScreen() {
 
       {tab === "receipts" ? <ReceiptsTab open={open} /> : <main className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_288px]">
         <div className="flex min-w-0 flex-col gap-3">
-          <Section title="What Maya asked" code="R1">
+          <Section title="What Maya asked" code="R1" className="-order-5">
             <div className="flex flex-wrap items-start gap-3">
               <div className="max-w-md rounded-[12px] rounded-tl-[3px] bg-[#1d2a20] px-4 py-3">
                 <div className="mb-1 text-xs font-medium text-green">Maya · WhatsApp <span className="num font-normal text-muted">{deal.trigger?.when ? new Date(deal.trigger.when).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : ""}</span></div>
@@ -298,9 +302,9 @@ export default function ReviewScreen() {
             </div>
           </Section>
 
-          <div className="-order-2 min-w-0"><ChatTrigger deal={deal} open={open} /></div>
+          <div className={`min-w-0 ${later}`}><ChatTrigger deal={deal} open={open} /></div>
           {deal.alerts.map((a) => (
-            <section key={a.id} id="sec-A0" role="alert" className="alert-pulse rise-in -order-1 scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft shadow-[0_0_32px_-12px_rgba(229,72,58,0.6)]">
+            <section key={a.id} id="sec-A0" role="alert" className="alert-pulse rise-in -order-3 scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft shadow-[0_0_32px_-12px_rgba(229,72,58,0.6)]">
               <div className="flex items-center justify-between gap-4 bg-alert-strong px-3.5 py-2 text-white">
                 <span className="flex items-center gap-2"><span className="avatar h-6 w-6 rounded-[5px] border-white/30 bg-white/15 text-[10px] text-white" aria-hidden="true">BC</span><span className="text-[11px] font-bold uppercase tracking-[0.08em]">Stop: payment held</span></span>
                 <span className="pill held border-white/40"><span className="sr-only">Status: </span>held · A0</span>
@@ -320,10 +324,10 @@ export default function ReviewScreen() {
               </div>
             </section>
           ))}
-          {/* The Bluebell alert stays first; the agent run follows it, above Maya's message. */}
-          <div className="-order-1 min-w-0"><AgentRun deal={deal} onDecided={(action, saved) => setDecided((d) => [{ item: "deal", action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d])} /></div>
+          {/* Order: question, verdict, alert, cash low, draft; the working follows (behind a toggle on phones). */}
+          <div className={`min-w-0 ${later}`}><AgentRun deal={deal} onDecided={(action, saved) => setDecided((d) => [{ item: "deal", action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d])} /></div>
 
-          <Section title="Verdict" code="B1">
+          <Section title="Verdict" code="B1" className="-order-4">
             <Reveal as="p" delay={160} className="display-title text-[24px] text-green sm:text-[28px]">
               {deal.verdict.headline ?? (deal.verdict.answer === "yes_only_if" ? "Yes, only if…" : deal.verdict.answer)}
             </Reveal>
@@ -339,7 +343,7 @@ export default function ReviewScreen() {
             </p>
           </Section>
 
-          <Section title="Cash forecast by scenario" code="B2">
+          <Section title="Cash forecast by scenario" code="B2" className="-order-2">
             <div className="rounded-[4px] border border-line bg-ground px-3 pb-2 pt-3">
               <CashChart s={deal.series} dip={deal.figures.find((f) => f.id === "bank.mid_month_dip")?.pence} />
             </div>
@@ -349,16 +353,15 @@ export default function ReviewScreen() {
               <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dashed border-[#777]" />Current books</span>
               <span className="flex items-center gap-2"><span className="h-3 w-6 shrink-0 bg-alert/15" /><span>Usual mid-month dip (<span className="num">{deal.figures.find((f) => f.id === "bank.mid_month_dip")?.display}</span>): below its top, overdrawn mid-month</span></span>
             </div>
-            <ScenarioGrid scenarios={scen} current={{ payment_days: days, roast_loss: curLoss }} onPick={(k) => { setDays(k.payment_days); setRoast(k.roast_loss); }} />
           </Section>
 
-          <Section title="Key figures" code="B3">
+          <Section title="Key figures" code="B3" className={later}>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {deal.figures.map((f) => <Tile key={f.id} f={f} open={open} />)}
             </div>
           </Section>
 
-          <Section title="Flags" code="C1">
+          <Section title="Flags" code="C1" className={later}>
             <MobileMore clamp="max-md:max-h-64"><ul className="flex flex-col">
               {(deal.flags ?? []).map((f) => (
                 <li key={f.id} className="flex flex-col gap-1 border-b border-line py-2.5 first:pt-0 last:border-b-0 last:pb-0">
@@ -373,7 +376,7 @@ export default function ReviewScreen() {
             </ul></MobileMore>
           </Section>
 
-          <Section title="Assumptions" code="D1">
+          <Section title="Assumptions" code="D1" className={later}>
             <MobileMore clamp="max-md:max-h-52"><ul className="flex flex-col">
               {(deal.assumptions ?? []).map((a) => (
                 <li key={a.id} className="border-b border-line py-2.5 first:pt-0">
@@ -382,6 +385,7 @@ export default function ReviewScreen() {
                 </li>
               ))}
             </ul></MobileMore>
+            <ScenarioGrid scenarios={scen} current={{ payment_days: days, roast_loss: curLoss }} onPick={(k) => { setDays(k.payment_days); setRoast(k.roast_loss); }} />
             {losses.length > 0 && (
               <div className="mt-4 space-y-3 rounded-[5px] border border-line bg-ground p-4 text-sm">
                 <div className="font-mono text-[10px] uppercase text-[#777]">What if · from the engine&apos;s scenario table</div>
@@ -415,7 +419,7 @@ export default function ReviewScreen() {
             )}
           </Section>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className={`grid grid-cols-1 gap-3 md:grid-cols-2 ${later}`}>
             <Section title="What I can't tell" code="E1">
               <ul className="list-disc space-y-1 pl-5 text-[13px] text-[#ccc] max-md:text-sm">
                 {(deal.cant_tell ?? []).map((c) => <li key={c}>{c}</li>)}
@@ -427,7 +431,7 @@ export default function ReviewScreen() {
             </Section>
           </div>
 
-          <Section title="Draft reply to Maya" code="F1">
+          <Section title="Draft reply to Maya" code="F1" className="-order-1">
             {!draft ? (
               <button onClick={() => runDraft()} className="btn-light">Draft reply</button>
             ) : draft.status === "working" ? (
@@ -452,7 +456,10 @@ export default function ReviewScreen() {
               </div>
             )}
           </Section>
-          <ActivityLog />
+          <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="btn-ghost text-[12px]! md:hidden">
+            {more ? "Hide the working" : "Show the working: chat, agent run, figures, scenarios"}
+          </button>
+          <div className={`min-w-0 ${later}`}><ActivityLog /></div>
         </div>
 
         <aside className="min-w-0 space-y-3">
