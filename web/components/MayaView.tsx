@@ -6,7 +6,8 @@ import type { Deal } from "../lib/deal";
 
 type Saved = { ok: boolean; text: string; reason?: string };
 
-const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+// Date-only ISO strings parse as UTC midnight; format in UTC so they never shift a day west of London.
+const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 // Engine prose: ISO dates read as "9 Feb 2027"; money and dates never break across lines.
 const Prose = ({ t }: { t: string }) => (
   <>
