@@ -65,7 +65,7 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
         <button onPointerDown={start} onPointerUp={stop} onPointerLeave={() => rec && stop()} disabled={busy} aria-pressed={rec}
           onKeyDown={(e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); if (!rec) void start(); } }}
           onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") stop(); }}
-          className={`${rec ? "btn-ghost border-alert! text-alert!" : "btn-light"}`}>
+          className={`btn-ghost${rec ? " border-alert! text-alert!" : ""}`}>
           {rec ? "Listening… release to ask" : "Hold to talk"}
         </button>
         <form className="flex min-w-0 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }); }}>
@@ -87,7 +87,7 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
             Scenario: {s.payment_days} days · {Math.round(s.roast_loss * 100)}% roast loss · lowest {gbp(s.low_pence)} on {s.low_date} · extra cash {gbp(s.extra_cash_pence)}
           </p>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => onConfirm(s)} className="btn-light">Confirm: use this for the reply</button>
+            <button onClick={() => onConfirm(s)} className="btn-ghost">Confirm: use this for the reply</button>
             <button onClick={() => { setReply(null); setText(""); }} className="btn-ghost">Try again</button>
           </div>
         </>

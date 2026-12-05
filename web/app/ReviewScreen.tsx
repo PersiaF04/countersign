@@ -429,7 +429,7 @@ export default function ReviewScreen() {
 
           <Section title="Draft reply to Maya" code="F1" className="-order-2">
             {!draft ? (
-              <button onClick={() => runDraft()} className="btn-light">Draft reply</button>
+              <button onClick={() => runDraft()} className="btn-ghost">Draft reply</button>
             ) : draft.status === "working" ? (
               <p className="text-muted">Drafting and checking…</p>
             ) : (
