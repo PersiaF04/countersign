@@ -146,6 +146,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     window.dispatchEvent(new Event(DECISION_EVENT));
     const msg = j.persisted ? `Saved via ${j.via}${j.id ? ` #${j.id}` : ""}` : `Not saved: ${j.error ?? "no decision store connected"}`;
     setGate(msg);
+    setOpen((o) => ({ ...o, [FINAL]: true }));
     onDecided?.(action, msg);
     record({ kind: "decision", item: "deal", action, saved: msg, at: new Date().toISOString() });
     publish(`Decision ${action}: ${msg}`, j.persisted ? "ok" : "pending", "decision");
