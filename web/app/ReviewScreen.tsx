@@ -6,8 +6,9 @@ import type { Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "../components/VoiceAsk";
 import ReceiptsTab from "../components/ReceiptsTab";
 import AgentRun from "../components/AgentRun";
+import type { Unmatched } from "../lib/figureCheck";
 
-type Draft = { status: string; draft?: string; unmatched?: string[]; replayed?: boolean; error?: string };
+type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
 type Drawer = { title: string; sources: Source[]; how?: string; display?: string };
 
@@ -353,7 +354,7 @@ export default function ReviewScreen() {
                 {draft.status === "rejected" && (
                   <div className="text-sm text-alert">
                     <p className="font-medium">Not matching a computed figure:</p>
-                    <ul className="list-disc pl-5">{(draft.unmatched ?? []).map((u) => <li key={u}>{u}</li>)}</ul>
+                    <ul className="list-disc pl-5">{(draft.unmatched ?? []).map((u) => <li key={u.text}>{u.text}</li>)}</ul>
                   </div>
                 )}
                 {draft.status === "error" && <p className="text-sm text-alert">Draft failed: {draft.error}</p>}
