@@ -7,18 +7,16 @@ const PILL = { ok: "ok", alert: "missing", pending: "pending", info: "info" } as
 
 export default function ActivityFeed() {
   const items = useActivity();
+  if (items.length === 0) return null;
   return (
     <section className="on-dark card rise-in min-w-0" aria-live="polite" aria-label="Activity">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="card-title">Activity</h2>
         <span className="flex items-center gap-1.5 font-mono text-[10px] text-muted">
-          <span className={`h-1.5 w-1.5 rounded-full ${items.length ? "bg-green" : "bg-line"}`} />live · {items.length}
+          <span className="h-1.5 w-1.5 rounded-full bg-green" />live · {items.length}
         </span>
       </div>
-      {items.length === 0 ? (
-        <p className="font-mono text-[10.5px] text-muted">Waiting for the agent run…</p>
-      ) : (
-        <ol className="max-h-72 space-y-1.5 overflow-y-auto pr-1 text-xs">
+      <ol className="max-h-72 space-y-1.5 overflow-y-auto pr-1 text-xs">
           {items.map((e) => (
             <li key={e.id} className="feed-in grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 border-b border-line pb-1.5 last:border-b-0">
               <span className={`pill ${PILL[e.tone]} h-fit px-1.5 text-[10px]`}>{e.kind}</span>
@@ -29,7 +27,6 @@ export default function ActivityFeed() {
             </li>
           ))}
         </ol>
-      )}
     </section>
   );
 }

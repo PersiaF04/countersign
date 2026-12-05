@@ -276,7 +276,7 @@ export default function ReviewScreen() {
           ))}
           <CommandPalette deal={deal} open={open} closeDrawer={() => setDrawer(null)} setTab={setTab} decide={decide} busy={busy || queued} />
           <ShortcutSheet setTab={setTab} />
-          <a href="/maya" className="self-center py-2 text-[13px] font-medium text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11 max-md:content-center">Client view</a>
+          <a href="/maya" className="self-center py-2 text-[13px] font-medium text-muted underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline max-md:min-h-11 max-md:content-center">Maya&apos;s view</a>
         </nav>
       </header>
 
@@ -474,10 +474,8 @@ export default function ReviewScreen() {
                 <button disabled={busy || queued} onClick={() => queue("hold")} aria-label="Hold Steamline deal" className="btn-ghost">Hold</button>
               </div>
             </Section></div>
-            <Section title="Just decided" code="Z2">
-              <div aria-live="polite">{decided.length === 0 ? (
-                <p className="rounded-md border border-dashed border-line px-3 py-3 font-mono text-[11px] text-muted">Nothing yet. Approve, edit or hold to log a decision.</p>
-              ) : (
+            {decided.length > 0 && <Section title="Just decided" code="Z2">
+              <div aria-live="polite">
                 <ul className="space-y-2 text-xs">
                   {decided.map((d, i) => (
                     <li key={i} onAnimationEnd={() => d === fresh && setFresh(null)} className={`border-b border-line pb-2 ${d === fresh ? "feed-in" : ""}`}>
@@ -486,8 +484,8 @@ export default function ReviewScreen() {
                     </li>
                   ))}
                 </ul>
-              )}</div>
-            </Section>
+              </div>
+            </Section>}
             <ActivityFeed />
           </div>
         </aside>
