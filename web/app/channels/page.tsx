@@ -18,8 +18,8 @@ export default function ChannelsPage() {
           <span className="pill">Keane &amp; Keith</span>
           <span className="pill">Larkhall</span>
         </div>
-        <h1 className="display-title text-[26px] sm:text-[32px]">How Maya reaches the agent</h1>
-        <p className="text-sm text-muted">
+        <h1 className="display-title text-display">How Maya reaches the agent</h1>
+        <p className="text-body text-muted">
           Maya asks from her phone. Every answer comes from the same checked figures Fiona sees here, and
           Fiona confirms before anything goes to Steamline.
         </p>

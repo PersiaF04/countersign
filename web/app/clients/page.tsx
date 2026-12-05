@@ -20,13 +20,13 @@ export default function ClientsPage() {
   return (
     <Workspace>
       <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-5">
-        <h1 className="display-title text-[26px] sm:text-[32px]">Clients</h1>
+        <h1 className="display-title text-display">Clients</h1>
         {groups.length ? (
           <div className="grid gap-3 md:grid-cols-2">
             {groups.map((g) => <ClientCard key={g.client.id} client={g.client} cases={g.cases} />)}
           </div>
         ) : (
-          <p className="on-dark card text-sm text-muted">No cases yet. A client appears here once the engine writes its first case.</p>
+          <p className="on-dark card text-body text-muted">No cases yet. A client appears here once the engine writes its first case.</p>
         )}
       </main>
     </Workspace>
