@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Deal } from "../lib/deal";
 
 export type Decision = { item: string; action: string; at: string; saved: string };
@@ -65,6 +65,20 @@ export default function ExportNote({ deal, decided }: { deal: Deal; decided: Dec
     return () => clearTimeout(t);
   }, [status]);
 
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent) { if (e.key === "Escape") { setOpen(false); trigger.current?.focus(); } }
+      else if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
+  }, [open]);
+
   const download = () => {
     const url = URL.createObjectURL(new Blob([composeNote(deal, decided)], { type: "text/markdown;charset=utf-8" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: `steamline-deal-note-${new Date().toISOString().slice(0, 10)}.md` });
@@ -74,13 +88,21 @@ export default function ExportNote({ deal, decided }: { deal: Deal; decided: Dec
     URL.revokeObjectURL(url);
   };
 
+  const run = async (act: () => void | Promise<void>) => { setOpen(false); trigger.current?.focus(); await act(); };
+  const item = "block w-full rounded-[8px] px-3 py-2 text-left text-[13px] text-ink hover:bg-ground focus-visible:bg-ground";
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <button type="button" onClick={async () => setStatus((await copy(composeNote(deal, decided))) ? "copied" : "failed")} className="btn-light">Copy note</button>
-      <button type="button" onClick={download} className="btn-ghost">Download .md</button>
+    <div ref={box} className="relative flex items-center gap-2">
       <span role="status" aria-live="polite" className={`text-xs ${status === "failed" ? "text-alert" : "text-muted"}`}>
         {status === "copied" ? "Copied" : status === "failed" ? "Copy failed: use Download .md" : ""}
       </span>
+      <button ref={trigger} type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Note actions" className="btn-ghost px-2.5!">…</button>
+      {open && (
+        <div role="menu" aria-label="Note actions" className="on-dark absolute right-0 top-full z-40 mt-1 w-40 rounded-[12px] border border-line p-1 shadow-xl">
+          <button type="button" role="menuitem" autoFocus onClick={() => run(async () => setStatus((await copy(composeNote(deal, decided))) ? "copied" : "failed"))} className={item}>Copy note</button>
+          <button type="button" role="menuitem" onClick={() => run(download)} className={item}>Download .md</button>
+        </div>
+      )}
     </div>
   );
 }
