@@ -6,20 +6,13 @@ import type { Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "../components/VoiceAsk";
 import ReceiptsTab from "../components/ReceiptsTab";
 import AgentRun from "../components/AgentRun";
-import ActivityLog, { DECISION_EVENT } from "../components/ActivityLog";
-import ChatTrigger from "../components/ChatTrigger";
 import MobileMore from "../components/MobileMore";
 import SourceDrawer from "../components/SourceDrawer";
 import { Reveal } from "../lib/motion";
 import ExportNote from "../components/ExportNote";
-import CommandPalette from "../components/CommandPalette";
-import ShortcutSheet from "../components/ShortcutSheet";
-import ScenarioGrid from "../components/ScenarioGrid";
-import ActivityFeed from "../components/ActivityFeed";
 import SourcePeek from "../components/SourcePeek";
 import UndoToast from "../components/UndoToast";
 import { queueWithUndo, showToast } from "../lib/toast";
-import { publish } from "../lib/activity";
 import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
@@ -172,10 +165,8 @@ export default function ReviewScreen() {
       const j: Draft = await r.json();
       setDraft(j);
       if (j.draft !== undefined) { if (edited === undefined) { setTyping(true); typeOn(j.draft, setText, () => setTyping(false)); } else setText(j.draft); }
-      publish(`Draft ${j.status}${j.replayed ? " (replayed, no model key)" : ""}${j.unmatched?.length ? `: ${j.unmatched.length} figure(s) not matching` : ""}`, j.status === "ok" ? "ok" : j.status === "rejected" || j.status === "error" ? "alert" : "info", "draft");
     } catch (e) {
       setDraft({ status: "error", error: String(e) });
-      publish(`Draft failed: ${String(e)}`, "alert", "draft");
     }
   }
 
@@ -201,11 +192,9 @@ export default function ReviewScreen() {
       id = j.persisted ? j.id ?? null : null;
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
     } catch {}
-    publish(`${action} ${item}: ${saved}`, saved.startsWith("Saved") ? "ok" : "pending", "decision");
     const row = { item, action, at: new Date().toLocaleTimeString("en-GB"), saved };
     setDecided((d) => [row, ...d]);
     setFresh(row);
-    window.dispatchEvent(new Event(DECISION_EVENT));
     record({ kind: "decision", item, action, saved, at: new Date().toISOString() });
     setBusy(false);
     // Disabling the pressed button drops keyboard focus to <body>; put it back once re-enabled.
@@ -274,8 +263,6 @@ export default function ReviewScreen() {
               {t === "deal" ? "Deal check" : "Receipts"}
             </button>
           ))}
-          <CommandPalette deal={deal} open={open} closeDrawer={() => setDrawer(null)} setTab={setTab} decide={decide} busy={busy || queued} />
-          <ShortcutSheet setTab={setTab} />
           <a href="/client/larkhall" className="self-center py-2 text-[13px] font-medium text-muted underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline max-md:min-h-11 max-md:content-center">Maya&apos;s view</a>
         </nav>
       </header>
@@ -298,7 +285,7 @@ export default function ReviewScreen() {
             </div>
           </Section>
 
-          <div className="min-w-0"><ChatTrigger deal={deal} open={open} /></div>
+
           {deal.alerts.map((a) => (
             <section key={a.id} id="sec-A0" role="alert" className="rise-in -order-4 scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
               <div className="flex items-center justify-between gap-4 bg-alert-strong px-4 py-2 text-white">
@@ -410,7 +397,6 @@ export default function ReviewScreen() {
                   <p className="text-muted">No engine scenario for this combination.</p>
                 )}
                 <VoiceAsk onConfirm={(s) => { setDays(s.payment_days); setRoast(s.roast_loss); }} />
-                <ScenarioGrid scenarios={scen} current={{ payment_days: days, roast_loss: curLoss }} onPick={(k) => { setDays(k.payment_days); setRoast(k.roast_loss); }} />
               </div>
             )}
           </Section>
@@ -452,7 +438,6 @@ export default function ReviewScreen() {
               </div>
             )}
           </Section>
-          <ActivityLog />
         </div>
 
         <aside className="min-w-0 space-y-3">
@@ -484,7 +469,6 @@ export default function ReviewScreen() {
                   ))}
                 </ul>
             </Section>}</div>
-            <ActivityFeed />
           </div>
         </aside>
       </main>}

@@ -2,10 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Deal } from "../lib/deal";
-import { DECISION_EVENT } from "./ActivityLog";
 import MobileMore from "./MobileMore";
 import { record } from "../lib/notifications";
-import { publish } from "../lib/activity";
 
 type Status = "queued" | "running" | "done" | "person" | "blocked";
 type Step = { title: string; status: Status; result?: React.ReactNode; evidence?: number; to: string };
@@ -72,8 +70,6 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     const set = (i: number, s: Partial<Step>) => {
       if (!alive()) return;
       setSteps((p) => p.map((x, j) => (j === i ? { ...x, ...s } : x)));
-      if (s.status && s.status !== "queued" && s.status !== "running")
-        publish(`${TITLES[i][0]}${typeof s.result === "string" ? `: ${s.result}` : s.status === "done" ? " ✓" : s.status === "blocked" ? " ✕ blocked" : " · needs a person"}`, s.status === "done" ? "ok" : s.status === "blocked" ? "alert" : "pending");
     };
     setSteps(fresh()); setDraft(""); setTicks([]); setGate("");
     const step = async (i: number, s: Partial<Step>, ms = 800) => { set(i, { status: "running" }); await wait(ms); if (alive()) set(i, { status: "done", ...s }); };
@@ -102,7 +98,6 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
       .then((r) => r.json()).catch(() => ({ logged: false, error: "request failed" }));
     record({ kind: "hold", logged: !!hold.logged, id: hold.id, error: hold.error, at: new Date().toISOString() });
     if (hold.logged && alive()) saved("hold", hold.id, hold.via);
-    if (alive()) publish(hold.logged ? `HOLD logged in n8n${hold.id ? ` #${hold.id}` : ""}` : `n8n not reached (${hold.error})`, hold.logged ? "alert" : "pending", "n8n");
     set(2, { result: <span className="font-semibold text-alert">{a?.amount?.display} payment HELD: {a?.title} · {hold.logged ? `n8n: HOLD logged${hold.id ? ` #${hold.id}` : ""}` : `n8n not reached (${hold.error})`}</span> });
 
     const dip = deal.figures.find((f) => f.id === "bank.mid_month_dip");
@@ -144,13 +139,11 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     const j = await fetch("/api/decisions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ item: "deal", action, by: "Fiona" }) })
       .then((r) => r.json()).catch(() => ({ persisted: false, error: "request failed" }));
     if (j.persisted) saved(action, j.id, j.via);
-    window.dispatchEvent(new Event(DECISION_EVENT));
     const msg = j.persisted ? `Saved via ${j.via}${j.id ? ` #${j.id}` : ""}` : `Not saved: ${j.error ?? "no decision store connected"}`;
     setGate(msg);
     setOpen((o) => ({ ...o, [FINAL]: true }));
     onDecided?.(action, msg);
     record({ kind: "decision", item: "deal", action, saved: msg, at: new Date().toISOString() });
-    publish(`Decision ${action}: ${msg}`, j.persisted ? "ok" : "pending", "decision");
     setSteps((p) => p.map((x, i) => (i === 8 ? { ...x, status: "done", evidence: 1, result: `Fiona chose ${action}. ${msg}` } : x)));
     requestAnimationFrame(() => { if (document.activeElement === document.body) head.current?.focus(); });
   }
