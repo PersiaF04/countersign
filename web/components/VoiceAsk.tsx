@@ -56,17 +56,17 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
 
   const s = reply?.scenario;
   return (
-    <div className="mt-4 space-y-3 rounded-md border border-line bg-paper p-4 text-sm">
-      <div className="font-medium">Ask it out loud</div>
+    <div className="mt-4 space-y-3 rounded-[5px] border border-[#333] bg-paper p-3.5 text-sm">
+      <div className="font-mono text-[10px] uppercase text-[#777]">Ask it out loud</div>
       <div className="flex flex-wrap items-center gap-2">
         <button onPointerDown={start} onPointerUp={stop} onPointerLeave={() => rec && stop()} disabled={busy}
-          className={`rounded-md border px-3 py-1 ${rec ? "border-alert bg-alert text-paper" : "border-green bg-green text-paper"}`}>
+          className={`${rec ? "btn-ghost border-alert! text-alert!" : "btn-light"}`}>
           {rec ? "Listening… release to ask" : "Hold to talk"}
         </button>
         <form className="flex min-w-0 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }); }}>
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="What if Steamline pays in 30 days at 18%?"
-            className="min-w-0 flex-1 rounded-md border border-line px-2 py-1" />
-          <button disabled={busy} className="rounded-md border border-line px-3 py-1">Ask</button>
+            className="min-h-8 min-w-0 flex-1 rounded-[5px] border border-[#2a2a2a] bg-[#0d0d0d] px-2.5 text-[13px] placeholder:text-[#666]" />
+          <button disabled={busy} className="btn-ghost">Ask</button>
         </form>
       </div>
       {busy && <p className="text-muted">Working it out…</p>}
@@ -76,12 +76,12 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
       {reply?.answer && <p className="font-medium">{reply.answer}</p>}
       {s && (
         <>
-          <p className="num text-muted">
+          <p className="num text-[11px] text-muted">
             Scenario: {s.payment_days} days · {Math.round(s.roast_loss * 100)}% roast loss · lowest {gbp(s.low_pence)} on {s.low_date} · extra cash {gbp(s.extra_cash_pence)}
           </p>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => onConfirm(s)} className="rounded-md border border-green bg-green px-3 py-1 text-paper">Confirm: use this for the reply</button>
-            <button onClick={() => { setReply(null); setText(""); }} className="rounded-md border border-line px-3 py-1">Try again</button>
+            <button onClick={() => onConfirm(s)} className="btn-light">Confirm: use this for the reply</button>
+            <button onClick={() => { setReply(null); setText(""); }} className="btn-ghost">Try again</button>
           </div>
         </>
       )}

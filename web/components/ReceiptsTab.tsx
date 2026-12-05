@@ -59,10 +59,10 @@ export default function ReceiptsTab({ open }: { open: Open }) {
     setBusy(false);
   }
 
-  if (state === "loading") return <p className="p-10 text-muted">Loading receipts…</p>;
+  if (state === "loading") return <p className="px-6 py-10 text-muted">Loading receipts…</p>;
   if (state === "absent" || !data)
     return (
-      <section className="mx-auto mt-8 max-w-6xl rounded-lg border border-line bg-paper p-6 text-sm text-muted">
+      <section className="on-dark card mx-4 mt-4 max-w-6xl text-sm text-muted sm:mx-6 xl:mx-auto">
         No receipts data yet: <span className="font-mono">receipts.json</span> has not been built by the engine. Nothing is shown rather than sample data.
       </section>
     );
@@ -76,30 +76,30 @@ export default function ReceiptsTab({ open }: { open: Open }) {
   const row = (i: Item, action?: React.ReactNode) => (
     <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 sm:flex-nowrap">
       <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
-        <div className="font-medium">{i.supplier}</div>
-        <div className="num text-sm text-muted">
+        <div className="text-[13px] font-medium">{i.supplier}</div>
+        <div className="num text-[11px] text-muted">
           {fmtDate(i.date)} · {i.channel}
           {i.asked && <> · asked by {i.asked.who} {fmtDate(i.asked.when)} ({i.asked.channel})</>}
         </div>
       </div>
       {i.receipt?.file ? (
         <button onClick={() => open({ title: `Receipt: ${i.supplier}`, sources: [{ file: i.receipt!.file }] })}
-          className="rounded bg-green-soft px-2 py-0.5 text-xs font-medium text-green">Receipt</button>
+          className="rounded-[3px] bg-[#242424] px-1.5 py-0.5 font-mono text-[10px] text-[#ccc] hover:bg-white hover:text-black">Receipt</button>
       ) : (
-        <span className="rounded bg-alert-soft px-2 py-0.5 text-xs font-medium text-alert">No receipt</span>
+        <span className="rounded-[3px] bg-alert-soft px-1.5 py-0.5 font-mono text-[10px] text-alert">No receipt</span>
       )}
       <button onClick={() => open({ title: i.amount.label, sources: i.amount.sources, how: i.amount.how, display: i.amount.display })}
-        className="num w-28 rounded-md border border-line bg-ground px-3 py-1 text-right font-semibold hover:border-green">
+        className="num w-28 rounded-[5px] border border-line bg-ground px-3 py-1 text-right text-[14px] hover:border-[#555]">
         {i.amount.display}
       </button>
-      <div className="min-w-0 flex-1 text-right text-sm sm:w-56 sm:flex-none">{action}</div>
+      <div className="min-w-0 flex-1 text-right text-xs sm:w-56 sm:flex-none">{action}</div>
     </li>
   );
 
   const group = (title: string, list: Item[], render: (i: Item) => React.ReactNode, extra?: React.ReactNode) => (
-    <section className="rounded-lg border border-line bg-paper p-4 sm:p-6">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">{title} ({list.length})</h2>
+    <section className="on-dark card">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="card-title">{title} <span className="pill ml-1 align-middle">{list.length}</span></h2>
         {extra}
       </div>
       {list.length === 0 ? <p className="text-sm text-muted">None.</p> : <ul className="divide-y divide-line">{list.map(render)}</ul>}
@@ -107,16 +107,16 @@ export default function ReceiptsTab({ open }: { open: Open }) {
   );
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-8">
+    <main className="mx-auto max-w-6xl space-y-3 px-4 py-4 sm:px-6">
       {data.checks && (
-        <p className="num text-sm text-muted">
+        <p className="num text-[11px] text-muted">
           {Object.entries(data.checks).map(([k, [x, y]]) => `${k.replace(/_/g, " ")}: ${x}/${y}`).join(" · ")}
         </p>
       )}
       {group("Ready for you", ready,
-        (i) => row(i, <button disabled={busy} onClick={() => run([i.id])} className="rounded-md bg-green px-3 py-1 font-medium text-paper hover:opacity-90">Approve</button>),
+        (i) => row(i, <button disabled={busy} onClick={() => run([i.id])} className="btn-light">Approve</button>),
         ready.length > 0 && (
-          <button disabled={busy} onClick={() => run(ready.map((i) => i.id))} className="rounded-md bg-green px-3 py-1 text-sm font-medium text-paper hover:opacity-90">Approve all</button>
+          <button disabled={busy} onClick={() => run(ready.map((i) => i.id))} className="btn-light">Approve all</button>
         ))}
       {group("Missing a receipt", missing, (i) => row(i, <span className="text-alert">Still needed</span>))}
       {explained.length > 0 && group("Explained, no receipt needed", explained, (i) => row(i, <span className="text-muted">Explained</span>))}

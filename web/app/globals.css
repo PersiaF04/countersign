@@ -1,21 +1,21 @@
 @import "tailwindcss";
 
-/* Direction: "working paper" (see docs/decisions.md, 2026-12-05 13:55).
-   The screen behaves like an accountant's audit working paper: cool neutral sheet,
-   hairline ledger rules, square corners, figures set in a mono column so they line up
-   like a schedule. Red is reserved for the Bluebell alert and negative cash. */
+/* Visual language after Karthik's workspace design (karthik-men0n, feat/workspace-design):
+   a black shell around a grey working panel, black cards with Arimo titles, figures in
+   IBM Plex Mono, small mono chips, 5px panels and 3px chips. Strong red is reserved for
+   the Bluebell alert; inside dark cards negative cash turns a soft pink instead. */
 @theme {
-  --color-ground: #eef0f2;
+  --color-ground: #ecebed;
   --color-paper: #ffffff;
-  --color-ink: #18212e;
-  --color-muted: #566173;
-  --color-line: #d5dae1;
-  --color-green: #1f5c46;
-  --color-green-soft: #e4efe9;
-  --color-alert: #b42318;
-  --color-alert-soft: #fdf0ee;
+  --color-ink: #080808;
+  --color-muted: #555555;
+  --color-line: #d6d6d6;
+  --color-green: #35793b;
+  --color-green-soft: #e2fbdc;
+  --color-alert: #b3261e;
+  --color-alert-soft: #faeded;
 
-  /* Workspace shell (Karthik's design): black chrome around a grey working panel. */
+  /* Workspace shell: black chrome around a grey working panel. */
   --color-shell: #000000;
   --color-shell-surface: #151515;
   --color-shell-rule: #222222;
@@ -27,11 +27,10 @@
   --font-sans: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
-  /* Ledger corners: near-square everywhere, the WhatsApp bubble keeps a little round. */
-  --radius-sm: 2px;
-  --radius: 2px;
-  --radius-md: 3px;
-  --radius-lg: 3px;
+  --radius-sm: 3px;
+  --radius: 3px;
+  --radius-md: 5px;
+  --radius-lg: 5px;
   --radius-2xl: 12px;
 }
 
@@ -41,6 +40,102 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Dark scope: re-points the palette so the same utilities (text-ink, border-line,
+   bg-ground, text-green...) read correctly on black. */
+.on-dark {
+  --color-paper: #000000;
+  --color-ink: #f5f5f5;
+  --color-muted: #999999;
+  --color-line: #262626;
+  --color-ground: #151515;
+  --color-green: #a3c4ac;
+  --color-green-soft: #18261c;
+  --color-alert: #f3b5b2;
+  --color-alert-soft: #2a1716;
+  background: #000000;
+  color: #f5f5f5;
+}
+
+.card {
+  border-radius: 5px;
+  padding: 16px;
+}
+
+.card-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: -0.4px;
+  line-height: 1.25;
+}
+
+.display-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.9px;
+  line-height: 1.15;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+.on-dark .pill {
+  background: #151515;
+  border-color: #333333;
+  color: #aaaaaa;
+}
+
+.btn-light,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, transform 120ms ease;
+}
+.btn-light:active,
+.btn-ghost:active {
+  transform: translateY(1px);
+}
+.btn-light:disabled,
+.btn-ghost:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn-light {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+}
+.btn-light:hover {
+  background: #e2e2e2;
+}
+.btn-ghost {
+  background: #151515;
+  color: #f5f5f5;
+  border-color: #444444;
+}
+.btn-ghost:hover {
+  background: #252525;
+}
+
 .num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -48,7 +143,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-green);
+  outline: 2px solid #258a32;
   outline-offset: 2px;
 }
 
