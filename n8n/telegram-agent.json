@@ -1,0 +1,469 @@
+{
+  "name": "Larkhall Telegram agent",
+  "nodes": [
+    {
+      "id": "t1",
+      "name": "Telegram in",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        200
+      ],
+      "webhookId": "larkhall-telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram bot"
+        }
+      },
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "t2",
+      "name": "Read message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const m = $input.first().json.message || {};\nconst text = String(m.text || '').trim();\nconst voiceId = (m.voice || m.audio || {}).file_id || '';\nconst asksDeal = /take it|steamline|deal|can i|^.start/i.test(text) && !/[0-9]+ *(days|%)|month/i.test(text);\nreturn [{ json: { chatId: m.chat && m.chat.id, text, voiceId, isVoice: !!voiceId, asksDeal } }];"
+      }
+    },
+    {
+      "id": "t3",
+      "name": "Voice note?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "t3c",
+              "leftValue": "={{ $json.isVoice }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "t4",
+      "name": "Download voice note",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram bot"
+        }
+      },
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.voiceId }}",
+        "download": true,
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "t5",
+      "name": "Ask out loud (ElevenLabs)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://larkhall-deal-check.vercel.app/api/voice",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "audio",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "t6",
+      "name": "Voice reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const v = $input.first().json;\nconst text = (v.transcript ? 'Heard: \"' + v.transcript + '\"\\n\\n' : '') + (v.answer || v.error || 'I could not hear that. Try typing it.') + '\\n\\n(Draft: Fiona confirms before you reply to Steamline.)';\nconst out = { json: { text } };\nif (v.audio) out.binary = { data: { data: v.audio, mimeType: 'audio/mpeg', fileName: 'fiona-agent.mp3' } };\nreturn [out];"
+      }
+    },
+    {
+      "id": "t7",
+      "name": "Send voice transcript + answer",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        -60
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram bot"
+        }
+      },
+      "parameters": {
+        "chatId": "={{ $('Read message').first().json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "t8",
+      "name": "Has spoken answer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "t8c",
+              "leftValue": "={{ !!$binary.data }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "t9",
+      "name": "Send spoken answer",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1540,
+        80
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram bot"
+        }
+      },
+      "parameters": {
+        "operation": "sendAudio",
+        "chatId": "={{ $('Read message').first().json.chatId }}",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {
+          "caption": "Spoken by ElevenLabs"
+        }
+      }
+    },
+    {
+      "id": "t10",
+      "name": "Deal question?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "t10c",
+              "leftValue": "={{ $json.asksDeal }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "t11",
+      "name": "Get checked deal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        220
+      ],
+      "parameters": {
+        "url": "https://larkhall-deal-check.vercel.app/data/deal.json",
+        "options": {}
+      }
+    },
+    {
+      "id": "t12",
+      "name": "Ask the what-if engine",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://larkhall-deal-check.vercel.app/api/voice",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $('Read message').first().json.text }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "t13",
+      "name": "Build reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const m = $('Read message').first().json;\nlet msg;\nif (m.asksDeal) {\n  const d = $input.first().json;\n  const a = (d.alerts || [])[0];\n  msg = 'Fiona agent (draft, Fiona reviews before anything is final):\\n\\n' + d.verdict.headline + '.';\n  if (a) msg += '\\n\\nAlso: ' + a.title + ' ' + (a.amount ? a.amount.display + ' ' : '') + 'is on hold. ' + (a.action || '');\n  if (d.question_for_maya) msg += '\\n\\nOne question: ' + d.question_for_maya.text;\n} else {\n  const v = $input.first().json;\n  msg = v.answer ? v.answer + '\\n\\n(Fiona will confirm before you reply to Steamline.)' : 'I will check with Fiona and come back to you.';\n}\nreturn [{ json: { text: msg } }];"
+      }
+    },
+    {
+      "id": "t14",
+      "name": "Reply on Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram bot"
+        }
+      },
+      "parameters": {
+        "chatId": "={{ $('Read message').first().json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram in": {
+      "main": [
+        [
+          {
+            "node": "Read message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read message": {
+      "main": [
+        [
+          {
+            "node": "Voice note?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice note?": {
+      "main": [
+        [
+          {
+            "node": "Download voice note",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Deal question?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download voice note": {
+      "main": [
+        [
+          {
+            "node": "Ask out loud (ElevenLabs)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask out loud (ElevenLabs)": {
+      "main": [
+        [
+          {
+            "node": "Voice reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice reply": {
+      "main": [
+        [
+          {
+            "node": "Send voice transcript + answer",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has spoken answer?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has spoken answer?": {
+      "main": [
+        [
+          {
+            "node": "Send spoken answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal question?": {
+      "main": [
+        [
+          {
+            "node": "Get checked deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask the what-if engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get checked deal": {
+      "main": [
+        [
+          {
+            "node": "Build reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the what-if engine": {
+      "main": [
+        [
+          {
+            "node": "Build reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build reply": {
+      "main": [
+        [
+          {
+            "node": "Reply on Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
