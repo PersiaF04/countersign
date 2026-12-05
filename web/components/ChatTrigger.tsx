@@ -8,7 +8,18 @@ type Item = { status: string; asked?: { who: string; when: string } };
 
 const REPO = "https://github.com/PersiaF04/larkhall-deal-check/blob/main/data/pack/";
 const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-const go = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
+// Scroll to the first target that is visible (the Z1 sign-off card is hidden below lg).
+const go = (...ids: string[]) => (e: React.MouseEvent) => {
+  e.preventDefault();
+  ids.map((id) => document.getElementById(id)).find((el) => el?.offsetParent)?.scrollIntoView({ behavior: "smooth" });
+};
+
+// ReviewScreen switches tab on hashchange; re-fire it when "#receipts" is already in the URL.
+const toReceipts = (e: React.MouseEvent) => {
+  e.preventDefault();
+  if (window.location.hash === "#receipts") window.dispatchEvent(new HashChangeEvent("hashchange"));
+  else window.location.hash = "receipts";
+};
 
 // The deal arrives as a chat: Maya's WhatsApp line + the forwarded Steamline email; the agent run and alerts below are the reply.
 export default function ChatTrigger({ deal, open }: { deal: Deal; open: Open }) {
@@ -25,10 +36,10 @@ export default function ChatTrigger({ deal, open }: { deal: Deal; open: Open }) 
   const imported = (deal as Deal & { inbox?: { imported: unknown[] } }).inbox?.imported.length;
   const tom = missing?.[0]?.asked;
   const waits = [
-    { from: "Fiona", arrow: "←", to: "Maya", what: "answer on the Steamline deal", pill: "pending", meta: `reply by ${day(deal.offer.reply_by)}`, href: "sec-Z1" },
+    { from: "Fiona", arrow: "←", to: "Maya", what: "answer on the Steamline deal", pill: "pending", meta: `reply by ${day(deal.offer.reply_by)}`, href: "sec-Z1", alt: "sec-B1" },
     a && { from: "Fiona", arrow: "→", to: "Bluebell", what: `phone call owed (${String(a.known_phone ?? "known number")})`, pill: "held", meta: `${a.invoice ?? ""} due ${a.due ? day(String(a.due)) : "—"}`, href: "sec-A0" },
     missing && missing.length > 0 && { from: tom?.who ?? "Accountant", arrow: "→", to: "Fiona", what: `${missing.length} missing receipts`, pill: "missing", meta: tom ? `asked ${day(tom.when)}` : "", href: "" },
-  ].filter(Boolean) as { from: string; arrow: string; to: string; what: string; pill: string; meta: string; href: string }[];
+  ].filter(Boolean) as { from: string; arrow: string; to: string; what: string; pill: string; meta: string; href: string; alt?: string }[];
 
   if (!t) return null;
   return (
@@ -66,7 +77,7 @@ export default function ChatTrigger({ deal, open }: { deal: Deal; open: Open }) 
         <ul aria-label="Who is waiting on what" className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
           {waits.map((w) => (
             <li key={w.to + w.what}>
-              <a href={w.href ? `#${w.href}` : "#receipts"} onClick={w.href ? go(w.href) : undefined}
+              <a href={w.href ? `#${w.href}` : "#receipts"} onClick={w.href ? go(w.href, ...(w.alt ? [w.alt] : [])) : toReceipts}
                 className="flex items-center gap-2 rounded-[6px] border border-line bg-ground px-2.5 py-1.5 text-[12px] hover:border-[#555]">
                 <span className="font-semibold">{w.from} <span className="text-muted">{w.arrow}</span> {w.to}</span>
                 <span className={`pill ${w.pill}`}>{w.what}</span>
