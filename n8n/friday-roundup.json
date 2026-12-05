@@ -1,6 +1,6 @@
 {
   "name": "Countersign: Friday client roundup (Fiona approves)",
-  "description": "Friday roundup: for each client with signed-off items this week, a summary built only from the signed text (no new figures). Fiona approves each one on Telegram (sendAndWait to TEST_CHAT_ID), then it goes to that client's TEST chat (TEST_CLIENT_CHAT_ID). MOCKED: 'Signed items this week (MOCK)' returns synthetic items; it is not wired to the decision log. Imported inactive. Test chats only.",
+  "description": "Friday roundup: for each client with signed-off items this week, a summary built only from the signed text (no new figures). The roundups are looped one at a time: Fiona approves each on Telegram (sendAndWait to TEST_CHAT_ID), then it goes to that client's own test chat (client.test_chat_id, placeholder TEST_CLIENT_CHAT_ID). MOCKED: 'Signed items this week (MOCK)' returns synthetic items; it is not wired to the decision log. Imported inactive. Test chats only.",
   "nodes": [
     {
       "id": "note",
@@ -12,7 +12,7 @@
         -260
       ],
       "parameters": {
-        "content": "Friday roundup: for each client with signed-off items this week, a summary built only from the signed text (no new figures). Fiona approves each one on Telegram (sendAndWait to TEST_CHAT_ID), then it goes to that client's TEST chat (TEST_CLIENT_CHAT_ID). MOCKED: 'Signed items this week (MOCK)' returns synthetic items; it is not wired to the decision log. Imported inactive. Test chats only.",
+        "content": "Friday roundup: for each client with signed-off items this week, a summary built only from the signed text (no new figures). The roundups are looped one at a time: Fiona approves each on Telegram (sendAndWait to TEST_CHAT_ID), then it goes to that client's own test chat (client.test_chat_id, placeholder TEST_CLIENT_CHAT_ID). MOCKED: 'Signed items this week (MOCK)' returns synthetic items; it is not wired to the decision log. Imported inactive. Test chats only.",
         "width": 520,
         "height": 200
       }
@@ -52,7 +52,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "// MOCK: synthetic signed-off items for this week. Replace with the decision history when it is readable.\nconst larkhall = { id: 'larkhall', name: 'Larkhall Coffee Roasters', contact: 'Maya Fernandes' };\nconst hughes = { id: 'hughes', name: 'Hughes Build & Renovate', contact: 'Sam Hughes' };\nreturn [\n  { client: larkhall, item: 'receipts.q1', text: 'Stall float (change tin), not spent', at: '2026-12-02' },\n  { client: larkhall, item: 'receipts.q2', at: '2026-12-03' },\n  { client: hughes, item: 'cis.review', text: 'Your October CIS return is checked and ready to file.', at: '2026-12-04' },\n].map((json) => ({ json }));"
+        "jsCode": "// MOCK: synthetic signed-off items for this week. Replace with the decision history when it is readable.\nconst larkhall = { id: 'larkhall', name: 'Larkhall Coffee Roasters', contact: 'Maya Fernandes', test_chat_id: 'TEST_CLIENT_CHAT_ID' };\nconst hughes = { id: 'hughes', name: 'Hughes Build & Renovate', contact: 'Sam Hughes', test_chat_id: 'TEST_CLIENT_CHAT_ID' };\nreturn [\n  { client: larkhall, item: 'receipts.q1', text: 'Stall float (change tin), not spent', at: '2026-12-02' },\n  { client: larkhall, item: 'receipts.q2', at: '2026-12-03' },\n  { client: hughes, item: 'cis.review', text: 'Your October CIS return is checked and ready to file.', at: '2026-12-04' },\n].map((json) => ({ json }));"
       }
     },
     {
@@ -65,8 +65,32 @@
         0
       ],
       "parameters": {
-        "jsCode": "// Same logic as n8n/lib/roundup.mjs (keep in sync). Only signed text is used; items without text are excluded.\n// Friday roundup: one summary per client, built only from the text Fiona signed. No new figures.\n\nconst hasText = (i) => typeof i?.text === \"string\" && i.text.trim() !== \"\";\n\n/** Group signed items by client id, first-seen order. Items with no client id are dropped. */\nfunction groupByClient(signedItems) {\n  const groups = new Map();\n  for (const item of signedItems ?? []) {\n    const id = item?.client?.id;\n    if (!id) continue;\n    if (!groups.has(id)) groups.set(id, { client: item.client, items: [] });\n    groups.get(id).items.push(item);\n  }\n  return [...groups.values()];\n}\n\n/** Compose the client's roundup from signed `text` fields verbatim; null if nothing signed has text. */\nfunction buildSummary(client, items) {\n  const signed = (items ?? []).filter(hasText);\n  if (!signed.length) return null;\n  const greeting = client.contact ? `Hi ${client.contact},` : \"Hi,\";\n  const message = [greeting, \"\", \"This week's signed-off items:\", ...signed.map((i) => `- ${i.text}`), \"\", \"Thanks, Fiona\"].join(\"\\n\");\n  return { client_id: client.id, name: client.name, contact: client.contact, count: signed.length, message };\n}\n\nconst signed = $input.all().map((i) => i.json);\nreturn groupByClient(signed)\n  .map((g) => buildSummary(g.client, g.items))\n  .filter(Boolean)\n  .map((json) => ({ json }));"
+        "jsCode": "// Same logic as n8n/lib/roundup.mjs (keep in sync). Only signed text is used; items without text are excluded.\n// Friday roundup: one summary per client, built only from the text Fiona signed. No new figures.\n\nconst hasText = (i) => typeof i?.text === \"string\" && i.text.trim() !== \"\";\n\n/** Group signed items by client id, first-seen order. Items with no client id are dropped. */\nfunction groupByClient(signedItems) {\n  const groups = new Map();\n  for (const item of signedItems ?? []) {\n    const id = item?.client?.id;\n    if (!id) continue;\n    if (!groups.has(id)) groups.set(id, { client: item.client, items: [] });\n    groups.get(id).items.push(item);\n  }\n  return [...groups.values()];\n}\n\n/** Compose the client's roundup from signed `text` fields verbatim; null if nothing signed has text.\n *  `chat_id` is the client's own test chat (`client.test_chat_id`), else the TEST_CLIENT_CHAT_ID placeholder. */\nfunction buildSummary(client, items) {\n  const signed = (items ?? []).filter(hasText);\n  if (!signed.length) return null;\n  const greeting = client.contact ? `Hi ${client.contact},` : \"Hi,\";\n  const message = [greeting, \"\", \"This week's signed-off items:\", ...signed.map((i) => `- ${i.text}`), \"\", \"Thanks, Fiona\"].join(\"\\n\");\n  const chat_id = client.test_chat_id ?? \"TEST_CLIENT_CHAT_ID\";\n  return { client_id: client.id, chat_id, name: client.name, contact: client.contact, count: signed.length, message };\n}\n\nconst signed = $input.all().map((i) => i.json);\nreturn groupByClient(signed)\n  .map((g) => buildSummary(g.client, g.items))\n  .filter(Boolean)\n  .map((json) => ({ json }));"
       }
+    },
+    {
+      "id": "loop-over-roundups",
+      "name": "Loop over roundups",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "options": {}
+      }
+    },
+    {
+      "id": "roundup-done",
+      "name": "All roundups handled",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -200
+      ],
+      "parameters": {}
     },
     {
       "id": "fiona-approves",
@@ -74,7 +98,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        660,
+        880,
         0
       ],
       "credentials": {
@@ -102,7 +126,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        880,
+        1100,
         0
       ],
       "parameters": {
@@ -135,7 +159,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1100,
+        1320,
         -100
       ],
       "credentials": {
@@ -144,8 +168,8 @@
         }
       },
       "parameters": {
-        "chatId": "TEST_CLIENT_CHAT_ID",
-        "text": "={{ $('Build client summaries').item.json.message }}",
+        "chatId": "={{ $('Loop over roundups').item.json.chat_id }}",
+        "text": "={{ $('Loop over roundups').item.json.message }}",
         "additionalFields": {
           "appendAttribution": false
         }
@@ -157,7 +181,7 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1100,
+        1320,
         100
       ],
       "parameters": {}
@@ -190,7 +214,47 @@
       "main": [
         [
           {
+            "node": "Loop over roundups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop over roundups": {
+      "main": [
+        [
+          {
+            "node": "All roundups handled",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Fiona approves",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to client TEST chat": {
+      "main": [
+        [
+          {
+            "node": "Loop over roundups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Held: not sent": {
+      "main": [
+        [
+          {
+            "node": "Loop over roundups",
             "type": "main",
             "index": 0
           }

@@ -28,6 +28,8 @@ test("two clients give two summaries", () => {
   assert.equal(summaries.length, 2);
   assert.deepEqual(summaries.map((s) => s.count), [2, 1]);
   assert.ok(summaries[1].message.startsWith("Hi Sam Hughes,"));
+  assert.deepEqual(summaries.map((s) => s.chat_id), ["TEST_CLIENT_CHAT_ID", "TEST_CLIENT_CHAT_ID"]);
+  assert.equal(buildSummary({ ...hughes, test_chat_id: "TEST_HUGHES_CHAT_ID" }, [{ text: "B" }]).chat_id, "TEST_HUGHES_CHAT_ID");
 });
 
 test("signed text appears verbatim", () => {

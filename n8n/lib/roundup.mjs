@@ -14,11 +14,13 @@ export function groupByClient(signedItems) {
   return [...groups.values()];
 }
 
-/** Compose the client's roundup from signed `text` fields verbatim; null if nothing signed has text. */
+/** Compose the client's roundup from signed `text` fields verbatim; null if nothing signed has text.
+ *  `chat_id` is the client's own test chat (`client.test_chat_id`), else the TEST_CLIENT_CHAT_ID placeholder. */
 export function buildSummary(client, items) {
   const signed = (items ?? []).filter(hasText);
   if (!signed.length) return null;
   const greeting = client.contact ? `Hi ${client.contact},` : "Hi,";
   const message = [greeting, "", "This week's signed-off items:", ...signed.map((i) => `- ${i.text}`), "", "Thanks, Fiona"].join("\n");
-  return { client_id: client.id, name: client.name, contact: client.contact, count: signed.length, message };
+  const chat_id = client.test_chat_id ?? "TEST_CLIENT_CHAT_ID";
+  return { client_id: client.id, chat_id, name: client.name, contact: client.contact, count: signed.length, message };
 }
