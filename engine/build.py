@@ -4,6 +4,7 @@ from pathlib import Path
 
 from engine.alerts import bluebell_phish
 from engine.forecast import BANK, PACKAGING, PRICE, green_cost_per_kg, history, simulate
+from engine.inbox import this_week
 from engine.offer import parse_offer
 
 OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "data" / "deal.json"
@@ -82,7 +83,7 @@ def build() -> dict:
                     "source": {"file": "clients/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/_chat.txt",
                                "excerpt": "[01/12/2026, 18:34:00] Maya Fernandes: did you see the email?? can I take it?? 😳"},
                     "email": offer["source"]},
-        "offer": offer,
+        "offer": offer, "inbox": this_week(),
         "alerts": alerts,
         "verdict": {"answer": "yes_only_if", "headline": "Yes, only if Steamline pays in 30 days or Maya raises cash first, and the price can be reviewed",
                     "conditions": [
