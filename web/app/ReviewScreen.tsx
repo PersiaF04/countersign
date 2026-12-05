@@ -227,7 +227,7 @@ export default function ReviewScreen() {
               {t === "deal" ? "Deal check" : "Receipts"}
             </button>
           ))}
-          <CommandPalette deal={deal} open={open} setTab={setTab} decide={decide} busy={busy} />
+          <CommandPalette deal={deal} open={open} closeDrawer={() => setDrawer(null)} setTab={setTab} decide={decide} busy={busy} />
         </nav>
       </header>
 

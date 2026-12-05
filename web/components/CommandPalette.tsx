@@ -9,9 +9,10 @@ import type { Deal, Figure, Source } from "../lib/deal";
 
 type Tab = "deal" | "receipts";
 type Open = (d: { title: string; sources: Source[]; how?: string; display?: string }) => void;
-type Entry = { id: string; kind: string; label: string; hint?: string; disabled?: boolean; run: () => void };
+// `commit` entries record a decision, so they only run when asked for by name (see `list`).
+type Entry = { id: string; kind: string; label: string; hint?: string; disabled?: boolean; commit?: boolean; run: () => void };
 type Receipt = { id: string; supplier: string; date: string; status: string; amount: Figure };
-type Props = { deal: Deal; open: Open; setTab: (t: Tab) => void; decide: (action: string, item?: string) => unknown; busy: boolean };
+type Props = { deal: Deal; open: Open; closeDrawer: () => void; setTab: (t: Tab) => void; decide: (action: string, item?: string) => unknown; busy: boolean };
 
 const SECTIONS: [string, string][] = [
   ["A0", "Bank holds"], ["agent-run", "Agent run"], ["R1", "What Maya asked"], ["B1", "Verdict"],
@@ -49,17 +50,22 @@ function reveal(id: string, then?: (el: HTMLElement) => void, block: ScrollLogic
   else if (tries > 0) setTimeout(() => reveal(id, then, block, tries - 1), 100);
 }
 
-export default function CommandPalette({ deal, open, setTab, decide, busy }: Props) {
+export default function CommandPalette({ deal, open, closeDrawer, setTab, decide, busy }: Props) {
   const [shown, setShown] = useState(false);
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const [mac, setMac] = useState(false);
+  const [wide, setWide] = useState(true);
   const [receipts, setReceipts] = useState<Receipt[] | null>(null);
   const back = useRef<HTMLElement | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const toggle = useRef(() => {});
 
-  const show = () => { back.current = document.activeElement as HTMLElement | null; setQ(""); setSel(0); setShown(true); };
+  const show = () => {
+    back.current = document.activeElement as HTMLElement | null;
+    setWide(window.matchMedia?.("(min-width: 64rem)").matches ?? true);
+    setQ(""); setSel(0); setShown(true);
+  };
   const close = () => { setShown(false); back.current?.focus?.(); };
   toggle.current = () => (shown ? close() : show());
 
@@ -87,15 +93,13 @@ export default function CommandPalette({ deal, open, setTab, decide, busy }: Pro
       setTimeout(() => reveal(id, then, block), 0);
     };
     const drawer = (f: Figure) => () => open({ title: f.label, sources: f.sources, how: f.how, display: f.display });
-    const act = (label: string, hint: string, run: () => void, disabled = false): Entry => ({ id: `act:${label}`, kind: "Action", label, hint, run, disabled });
+    const act = (label: string, hint: string, run: () => void, commit = false): Entry => ({ id: `act:${label}`, kind: "Action", label, hint, run, commit, disabled: commit && busy });
     return [
-      act("Approve deal", "Sign-off · Z1", () => { setTab("deal"); decide("approve"); }, busy),
-      ...deal.alerts.map((a) =>
-        act(deal.alerts.length > 1 ? `Hold payment: ${a.title}` : "Hold payment", `Keep payment held · ${a.amount?.display ?? "A0"}`, () => { setTab("deal"); decide("hold", `alert:${a.id}`); }, busy)),
       ...(deal.scenarios?.length ? [act("Ask via voice", "What if · D1", () => go("deal", "voice-ask", (el) => el.focus({ preventScroll: true }), "center"))] : []),
       act("Switch to Receipts", "Tab", () => setTab("receipts")),
       act("Switch to Deal check", "Tab", () => setTab("deal")),
-      ...SECTIONS.map(([code, title]): Entry => {
+      // Sign-off (Z1) is a desktop panel; on smaller screens its buttons are the bottom bar.
+      ...SECTIONS.filter(([code]) => wide || code !== "Z1").map(([code, title]): Entry => {
         const id = code.length === 2 ? `sec-${code}` : code;
         return { id: `sec:${code}`, kind: "Section", label: title, hint: code.length === 2 ? code : undefined, run: () => go("deal", id) };
       }),
@@ -104,12 +108,19 @@ export default function CommandPalette({ deal, open, setTab, decide, busy }: Pro
       ...deal.figures.map((f): Entry => ({ id: `fig:${f.id}`, kind: "Figure", label: f.label, hint: f.display, run: () => go("deal", "sec-B3", drawer(f)) })),
       ...(deal.flags ?? []).map((f): Entry => ({ id: `flag:${f.id}`, kind: "Flag", label: f.title, hint: "C1", run: () => go("deal", "sec-C1", () => open({ title: f.title, sources: f.sources ?? [] })) })),
       ...(receipts ?? []).map((r): Entry => ({ id: `receipt:${r.id}`, kind: "Receipt", label: `${r.supplier} · ${r.date}`, hint: `${r.amount.display} · ${r.status}`, run: () => go("receipts", `receipt-${r.id}`, drawer(r.amount)) })),
+      act("Approve deal", "Sign-off · Z1", () => { setTab("deal"); decide("approve"); }, true),
+      ...deal.alerts.map((a) =>
+        act(deal.alerts.length > 1 ? `Hold payment: ${a.title}` : "Hold payment", `Keep payment held · ${a.amount?.display ?? "A0"}`, () => { setTab("deal"); decide("hold", `alert:${a.id}`); }, true)),
     ];
-  }, [deal, receipts, busy, open, setTab, decide]);
+  }, [deal, receipts, busy, wide, open, setTab, decide]);
 
   const list = useMemo(() => {
-    if (!q.trim()) return entries;
+    // Decisions sit last when browsing, and a search only lists one when the query starts with its verb
+    // ("approve", "hold"), so Enter on an empty or loose query ("deal") can never record a decision.
+    const first = q.trim().toLowerCase().split(/\s+/)[0];
+    if (!first) return entries;
     return entries
+      .filter((e) => !e.commit || e.label.toLowerCase().startsWith(first))
       .map((e) => ({ e, s: match(q, `${e.label} ${e.kind} ${e.hint ?? ""}`) }))
       .filter((x): x is { e: Entry; s: number } => x.s !== null)
       .sort((a, b) => b.s - a.s)
@@ -118,7 +129,7 @@ export default function CommandPalette({ deal, open, setTab, decide, busy }: Pro
 
   useEffect(() => { document.getElementById(`cmdk-${sel}`)?.scrollIntoView?.({ block: "nearest" }); }, [sel]);
 
-  const pick = (e: Entry) => { if (e.disabled) return; close(); e.run(); };
+  const pick = (e: Entry) => { if (e.disabled) return; close(); closeDrawer(); e.run(); };
   const onKeyDown = (e: React.KeyboardEvent) => {
     const n = list.length;
     if (e.key === "Escape") { e.preventDefault(); close(); }
