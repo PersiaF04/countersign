@@ -3,14 +3,15 @@ import { expect, test, type Page } from "@playwright/test";
 // Smoke tests on behaviour that should survive UI restructures:
 // role and text selectors only, no CSS classes.
 
-test("home page loads and shows a case or the deal question", async ({ page }) => {
-  const res = await page.goto("/");
+test("review desk loads and shows a case", async ({ page }) => {
+  const res = await page.goto("/desk");
   expect(res?.status()).toBe(200);
   await expect(page.locator("body")).toContainText(/Larkhall|Hughes|can I take it/i);
 });
 
-test("product page renders its h1", async ({ page }) => {
-  await page.goto("/product");
+test("landing page renders its h1 and links to the desk", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /open the review desk/i }).first()).toHaveAttribute("href", "/desk");
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
 });
 
@@ -33,7 +34,7 @@ async function horizontalOverflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 }
 
-for (const path of ["/", "/product"]) {
+for (const path of ["/", "/desk"]) {
   test(`no horizontal scroll at 390px on ${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path);

@@ -15,7 +15,7 @@ const svg = (d: React.ReactNode) => (
 );
 
 const ITEMS: Item[] = [
-  { label: "Queue", href: "/", icon: svg(<><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></>) },
+  { label: "Queue", href: "/desk", icon: svg(<><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></>) },
   { label: "Clients", href: "/clients", icon: svg(<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>) },
   { label: "Channels", href: "/channels", icon: svg(<><rect x="7" y="2" width="10" height="20" rx="2" /><line x1="11" y1="18" x2="13" y2="18" /></>) },
 ];
@@ -35,7 +35,7 @@ function Nav({ onPick }: { onPick?: () => void }) {
   return (
     <ul className="flex flex-col gap-1">
       {ITEMS.map((it) => {
-        const active = it.href === "/" ? path === "/" : path?.startsWith(it.href);
+        const active = it.href === "/desk" ? path === "/desk" : path?.startsWith(it.href);
         return (
           <li key={it.href}>
             <a href={it.href} onClick={onPick} aria-current={active ? "page" : undefined}
