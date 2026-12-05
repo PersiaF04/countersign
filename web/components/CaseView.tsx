@@ -25,13 +25,14 @@ import { publish } from "../lib/activity";
 import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
+import { FIRM, REVIEWER } from "../lib/firm";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
 type Drawer = { title: string; sources: Source[]; how?: string; display?: string };
 type CisRow = { invoice: string; gross: number; labour: number; net_paid: number; cis_taken: number; rate: number; over: number; sources: Source[] };
 
-const REPO = "https://github.com/PersiaF04/larkhall-deal-check/blob/main/data/pack/";
+const REPO = "https://github.com/PersiaF04/countersign/blob/main/data/pack/";
 const srcUrl = (s: Source) => REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
 const where = (s: Source) =>
   [s.row && `row ${s.row}`, s.page && `page ${s.page}`, s.line && `line ${s.line}`, s.message_id && `message ${s.message_id}`, s.cell && `cell ${s.cell}`]
@@ -201,7 +202,7 @@ export default function CaseView({ c }: { c: Case }) {
       const r = await fetch("/api/decisions", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ item: it, action, at: new Date().toISOString() }),
+        body: JSON.stringify({ item: it, action, by: REVIEWER, at: new Date().toISOString() }),
       });
       const j = await r.json();
       id = j.persisted ? j.id ?? null : null;
@@ -240,9 +241,10 @@ export default function CaseView({ c }: { c: Case }) {
   const email = deal?.trigger?.email;
   const dip = c.figures.find((f) => f.id === "bank.mid_month_dip");
   const mine = decided.find((d) => d.item === item);
+  const LABEL: Record<string, string> = { approve: "Approve and save", edit: "Edit", hold: "Hold payment" };
   const signOff = (extra = "") => ["approve", "edit", "hold"].map((a) => (
-    <button key={a} disabled={busy || queued} onClick={() => queue(a)} aria-label={`${cap(a)} ${kind.toLowerCase()} for ${c.client.name}`}
-      className={`${a === "approve" ? "btn-light primary-action" : "btn-ghost"} text-[12px]! ${extra}`}>{cap(a)}</button>
+    <button key={a} disabled={busy || queued} onClick={() => queue(a)} aria-label={`${LABEL[a]}: ${kind.toLowerCase()} for ${c.client.name}`}
+      className={`${a === "approve" ? `btn-light primary-action ${extra && "flex-1"}` : `btn-ghost ${extra && "px-3"}`} text-[12px]! ${extra}`}>{LABEL[a]}</button>
   ));
 
   return (
@@ -254,7 +256,7 @@ export default function CaseView({ c }: { c: Case }) {
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="pill">Keane &amp; Keith</span>
+              <span className="pill">{FIRM}</span>
               <span className="pill">{tab === "deal" ? kind : "Receipts"}</span>
               <span className="pill">{c.client.name}</span>
             </div>
@@ -264,6 +266,7 @@ export default function CaseView({ c }: { c: Case }) {
           <div className="flex flex-col items-start gap-3 md:items-end">
           <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-xs">
             <dt className="text-muted">Prepared for</dt><dd className="font-medium">{c.client.contact}</dd>
+            <dt className="text-muted">Reviewer</dt><dd className="font-medium">{REVIEWER}</dd>
             {c.due && <><dt className="text-muted">Reply by</dt><dd className="num font-medium">{fmtDate(c.due)}</dd></>}
           </dl>
           {deal && tab === "deal" && <ExportNote deal={deal} decided={decided} />}
@@ -278,7 +281,7 @@ export default function CaseView({ c }: { c: Case }) {
           ))}
           <CommandPalette deal={deal} open={open} closeDrawer={() => setDrawer(null)} setTab={setTab} decide={decide} busy={busy || queued} />
           <ShortcutSheet setTab={setTab} />
-          <a href="/maya" className="self-center py-2 text-[13px] font-medium text-muted underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline max-md:min-h-11 max-md:content-center">{first}&apos;s view</a>
+          <a href={`/client/${c.client.id}`} className="self-center py-2 text-[13px] font-medium text-muted underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline max-md:min-h-11 max-md:content-center">{first}&apos;s view</a>
         </nav>}
       </header>
 
@@ -362,10 +365,9 @@ export default function CaseView({ c }: { c: Case }) {
                 <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dashed border-[#777]" />Current books</span>
                 <span className="flex items-center gap-2"><span className="h-3 w-6 shrink-0 bg-alert/15" /><span>Usual mid-month dip (<span className="num">{dip?.display}</span>): below its top, overdrawn mid-month</span></span>
               </div>
-              {c.modules.scenarios && <ScenarioGrid scenarios={scen} current={{ payment_days: days, roast_loss: curLoss }} onPick={(k) => { setDays(k.payment_days); setRoast(k.roast_loss); }} />}
               {losses.length > 0 && (
                 <div className="mt-4 space-y-3 rounded-[5px] border border-line bg-ground p-4 text-sm">
-                  <div className="text-[10px] uppercase text-[#777]">What if · from the engine&apos;s scenario table</div>
+                  <div className="text-[10px] uppercase text-muted">What if · from the engine&apos;s scenario table</div>
                   <label className="flex items-center gap-4">
                     Roast loss
                     <input type="range" min={0} max={losses.length - 1} step={1} value={Math.max(0, losses.indexOf(curLoss))}
@@ -392,6 +394,7 @@ export default function CaseView({ c }: { c: Case }) {
                     <p className="text-muted">No engine scenario for this combination.</p>
                   )}
                   <VoiceAsk onConfirm={(s) => { setDays(s.payment_days); setRoast(s.roast_loss); }} />
+                  {c.modules.scenarios && <ScenarioGrid scenarios={scen} current={{ payment_days: days, roast_loss: curLoss }} onPick={(k) => { setDays(k.payment_days); setRoast(k.roast_loss); }} />}
                 </div>
               )}
             </Section>
@@ -466,7 +469,7 @@ export default function CaseView({ c }: { c: Case }) {
             {!deal ? (
               <p className="text-[13px] text-muted">No drafted reply: the engine builds none for this case.</p>
             ) : !draft ? (
-              <button onClick={() => runDraft()} className="btn-light text-[12px]!">Draft reply</button>
+              <button onClick={() => runDraft()} className="btn-ghost text-[12px]!">Draft reply</button>
             ) : draft.status === "working" ? (
               <p className="text-muted">Drafting and checking…</p>
             ) : (
@@ -523,7 +526,7 @@ export default function CaseView({ c }: { c: Case }) {
       </main>}
 
       {tab === "deal" && (
-        <div className="on-dark fixed inset-x-0 bottom-0 z-[5] grid grid-cols-3 gap-2 border-t border-line px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="on-dark fixed inset-x-0 bottom-0 z-[5] flex gap-2 border-t border-line px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
           {signOff("min-h-11")}
         </div>
       )}
@@ -534,7 +537,7 @@ export default function CaseView({ c }: { c: Case }) {
         <SourceDrawer labelledBy="drawer-title" onClose={() => setDrawer(null)}>
             <div className="flex items-start justify-between gap-3 border-b border-[#333] pb-3">
               <div className="min-w-0">
-                <div className="text-[10px] uppercase text-[#777]">Source</div>
+                <div className="text-[10px] uppercase text-muted">Source</div>
                 <h3 id="drawer-title" className="card-title">{drawer.title}</h3>
                 {drawer.display && <div className="num mt-1 text-[22px] tracking-[-0.5px]">{drawer.display}</div>}
               </div>

@@ -13,7 +13,7 @@ containers:
   engine: {name: Python engine, tech: Python 3.12 stdlib, reads: pack, writes: "web/public/data/*.json"}
   suppliers: {name: Supplier & evidence module, tech: Python, owner: Devin, part_of: engine}
   hughes: {name: "Second client reader (Sam Hughes, CIS)", tech: Python, part_of: engine, writes: web/public/data/hughes.json}
-  web: {name: "Fiona's review screen", tech: Next.js on Vercel, reads: engine JSON, pages: "/ (Larkhall deal), /hughes, /maya"}
+  web: {name: "Fiona's review screen", tech: Next.js on Vercel, reads: engine JSON, pages: "/ (review queue), /cases/[id] (every case through one CaseView; /hughes redirects to /cases/hughes-cis-check), /client/[id] (client message view; /maya redirects to /client/larkhall)"}
   api: {name: /api/decisions and /api/draft, tech: Next.js route handlers}
   chat_api: {name: "/api/voice, /api/transcribe and /api/whatsapp", tech: Next.js route handlers, note: "what-if answers from precomputed scenarios"}
 flows:
@@ -24,7 +24,7 @@ flows:
   - {from: fiona, to: api, label: Approve / Edit / Hold}
   - {from: api, to: n8n, label: "save decision, notify test recipient"}
   - {from: hughes, to: pack, label: "reads Sam's invoices, CIS statement photo, contract, HMRC letter, Thameside and Foundry bank files"}
-  - {from: hughes, to: web, label: "hughes.json with sources, shown at /hughes"}
+  - {from: hughes, to: web, label: "hughes.json with sources, shown at /cases/hughes-cis-check"}
   - {from: maya, to: telegram, label: text or voice note}
   - {from: telegram, to: n8n, label: Telegram trigger}
   - {from: maya, to: twilio, label: WhatsApp text or voice note (sandbox numbers only)}

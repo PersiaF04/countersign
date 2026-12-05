@@ -6,7 +6,7 @@ import { buildDealReply } from "../../components/channels/telegramReply";
 import deal from "../../public/data/deal.json";
 
 export const metadata: Metadata = {
-  title: "Channels · Larkhall deal check",
+  title: "Channels · Countersign",
   description: "How Maya reaches Fiona's agent: Telegram, voice notes, WhatsApp and the n8n workflows behind them",
 };
 

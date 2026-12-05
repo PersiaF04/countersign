@@ -1,0 +1,37 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
+import { CASES, type Case } from "../lib/cases";
+import ReviewQueue, { sortQueue } from "./ReviewQueue";
+
+afterEach(cleanup);
+
+it("lists every case with one Open link to its case page", () => {
+  render(<ReviewQueue />);
+  const rows = screen.getAllByRole("listitem");
+  expect(rows).toHaveLength(CASES.length);
+  for (const c of CASES) {
+    const row = rows.find((r) => r.textContent?.includes(c.client.name))!;
+    expect(within(row).getByText(c.verdict.headline)).toBeTruthy();
+    const links = within(row).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute("href")).toBe(`/cases/${c.id}`);
+    expect(within(row).queryByRole("button")).toBeNull();
+  }
+});
+
+it("shows money at risk in pounds and the due date", () => {
+  render(<ReviewQueue />);
+  expect(screen.getByText("£578.00")).toBeTruthy();
+  expect(screen.getByText("11 Dec 2026")).toBeTruthy();
+});
+
+it("sorts held money first, then needs review, then decided", () => {
+  const mk = (id: string, status: Case["status"], atRisk: number) => ({ ...CASES[0], id, status, atRisk });
+  const order = sortQueue([mk("d", "decided", 0), mk("r", "needs-review", 0), mk("h", "on-hold", 100), mk("big", "on-hold", 900)]);
+  expect(order.map((c) => c.id)).toEqual(["big", "h", "r", "d"]);
+});
+
+it("says so honestly when there are no cases", () => {
+  render(<ReviewQueue cases={[]} />);
+  expect(screen.getByText("No open cases.")).toBeTruthy();
+});

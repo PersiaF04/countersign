@@ -1,6 +1,14 @@
-import { redirect } from "next/navigation";
+import ReviewQueue from "../components/ReviewQueue";
+import Workspace from "../components/Workspace";
 
-// The deal check moved to the generic case view; keep the old URL working.
+export const metadata = { title: "Review queue · Keane & Keith" };
+
 export default function Page() {
-  redirect("/cases/larkhall-deal-check");
+  return (
+    <Workspace>
+      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-5">
+        <ReviewQueue />
+      </main>
+    </Workspace>
+  );
 }

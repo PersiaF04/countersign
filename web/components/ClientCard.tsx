@@ -1,57 +1,62 @@
-// One client on the /clients dashboard: verdict, alerts and money at risk, all from the engine's JSON.
+// One client on /clients: its cases from lib/cases, worst status and money at risk summed from Case.atRisk.
+import type { Case, CaseStatus, Client } from "../lib/cases";
+import type { Source } from "../lib/deal";
 import { gbp } from "../lib/scenario";
 
-type Source = { file: string; row?: number; page?: number; line?: number };
-type Alert = { id: string; title: string; amount?: { label: string; pence: number; sources: Source[] } };
-const REPO = "https://github.com/PersiaF04/larkhall-deal-check/blob/main/data/pack/";
+const REPO = "https://github.com/PersiaF04/countersign/blob/main/data/pack/";
 const srcUrl = (s: Source) => REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
-export type Client = { name: string; contact: string; href: string; verdict: { answer: string; headline: string }; alerts: Alert[] };
 
-const STATUS: Record<string, [string, string]> = {
-  yes: ["ok", "Yes"],
-  yes_only_if: ["pending", "Yes, only if"],
-  no: ["missing", "No"],
-  act: ["missing", "Action needed"],
+// Worst first: a held case outranks one waiting for review.
+const RANK: CaseStatus[] = ["on-hold", "needs-review", "decided"];
+const PILL: Record<CaseStatus, [string, string]> = {
+  "on-hold": ["held", "On hold"],
+  "needs-review": ["pending", "Needs review"],
+  decided: ["ok", "Decided"],
 };
 
-export default function ClientCard({ c }: { c: Client }) {
-  const [tone, label] = STATUS[c.verdict.answer] ?? ["info", c.verdict.answer];
-  const atRisk = c.alerts.reduce((t, a) => t + (a.amount?.pence ?? 0), 0);
+export const worstStatus = (cases: Case[]): CaseStatus =>
+  RANK.find((s) => cases.some((c) => c.status === s)) ?? "decided";
+
+export default function ClientCard({ client, cases }: { client: Client; cases: Case[] }) {
+  const status = worstStatus(cases);
+  const [tone, label] = PILL[status];
+  const atRisk = cases.reduce((t, c) => t + c.atRisk, 0);
+  const open = cases.find((c) => c.status !== "decided") ?? cases[0];
+  const alerts = cases.flatMap((c) => c.alerts.filter((a) => a.amount));
   return (
-    <section className="on-dark card rise-in flex min-w-0 flex-col gap-3" aria-labelledby={`client-${c.href}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section className="on-dark card flex min-w-0 flex-col gap-3" aria-labelledby={`client-${client.id}`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 id={`client-${c.href}`} className="card-title">{c.name}</h2>
-          <p className="mt-0.5 text-xs text-muted">{c.contact}</p>
+          <h2 id={`client-${client.id}`} className="card-title">{client.name}</h2>
+          <p className="mt-1 text-xs text-muted">{client.contact}</p>
         </div>
         <span className={`pill ${tone}`}><span className="sr-only">Status: </span>{label}</span>
       </div>
-      <p className="text-sm">{c.verdict.headline}</p>
-      <div className="grid grid-cols-2 gap-2">
+      <dl className="grid grid-cols-2 gap-2">
         <div className="flex min-w-0 flex-col justify-between gap-2 rounded-[5px] border border-line bg-ground p-3">
-          <span className="text-[11px] leading-snug text-muted">Alerts</span>
-          <span className={`num text-[20px] tracking-[-0.5px] ${c.alerts.length ? "text-alert" : "text-ink"}`}>{c.alerts.length}</span>
+          <dt className="text-caption text-muted">Cases</dt>
+          <dd className="num text-[20px] text-ink">{cases.length}</dd>
         </div>
         <div className="flex min-w-0 flex-col justify-between gap-2 rounded-[5px] border border-line bg-ground p-3">
-          <span className="text-[11px] leading-snug text-muted">Money at risk</span>
-          <span className={`num text-[20px] tracking-[-0.5px] ${atRisk ? "text-alert" : "text-ink"}`}>{gbp(atRisk)}</span>
+          <dt className="text-caption text-muted">Money at risk</dt>
+          <dd className="num text-[20px] text-ink">{gbp(atRisk)}</dd>
         </div>
-      </div>
-      {c.alerts.length > 0 && (
-        <ul className="space-y-1 text-xs text-muted">
-          {c.alerts.map((a) => (
+      </dl>
+      {alerts.length > 0 && (
+        <ul className="space-y-1 text-xs text-muted" aria-label="Where the money at risk comes from">
+          {alerts.map((a) => (
             <li key={a.id}>
-              {a.title}{a.amount && ` · ${a.amount.label}`}
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                {a.amount?.sources.map((s, i) => (
-                  <a key={i} className="pill whitespace-normal break-all hover:text-ink" href={srcUrl(s)} target="_blank" rel="noreferrer">{s.file.split("/").pop()}</a>
+              {a.title} · <span className="num">{gbp(a.amount!.pence)}</span>
+              <div className="mt-1 flex flex-wrap gap-1">
+                {a.amount!.sources.map((s, i) => (
+                  <a key={i} className="pill num whitespace-normal break-all hover:text-ink" href={srcUrl(s)} target="_blank" rel="noreferrer">{s.file.split("/").pop()}</a>
                 ))}
               </div>
             </li>
           ))}
         </ul>
       )}
-      <a href={c.href} className="btn-ghost mt-auto self-start">Open {c.name}</a>
+      {open && <a href={`/cases/${open.id}`} className="btn-ghost mt-auto self-start text-xs!" aria-label={`View client ${client.name}`}>View client</a>}
     </section>
   );
 }

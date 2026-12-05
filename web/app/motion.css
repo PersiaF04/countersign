@@ -9,13 +9,13 @@
 
 .m-reveal:not([data-shown]),
 .m-stagger:not([data-shown]) .m-stagger-item { opacity: 0; }
-.m-reveal[data-shown] { animation: m-rise var(--duration-slow) var(--ease-emphasized) var(--reveal-delay, 0ms) backwards; }
+.m-reveal[data-shown] { animation: m-rise var(--dur-enter) var(--ease) var(--reveal-delay, 0ms) backwards; }
 .m-stagger[data-shown] .m-stagger-item {
-  animation: m-rise var(--duration-slow) var(--ease-emphasized) calc(var(--stagger-index, 0) * var(--stagger-step, 60ms)) backwards;
+  animation: m-rise var(--dur-enter) var(--ease) calc(var(--stagger-index, 0) * var(--stagger-step, 60ms)) backwards;
 }
 
-.draw-in { stroke-dasharray: 1; stroke-dashoffset: 0; animation: m-draw var(--duration-slow) var(--ease-standard) backwards; }
-.pulse-once { animation: m-pulse 1.2s ease-out 400ms 1; }
+.draw-in { stroke-dasharray: 1; stroke-dashoffset: 0; animation: m-draw var(--dur-enter) var(--ease) backwards; }
+.pulse-once { animation: m-pulse var(--dur-enter) var(--ease) 400ms 1; }
 
 @media print, (prefers-reduced-motion: reduce) {
   .m-reveal, .m-stagger-item, .draw-in, .pulse-once { opacity: 1 !important; animation: none !important; }

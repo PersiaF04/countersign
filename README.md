@@ -1,8 +1,10 @@
 <div align="center">
 
-# Larkhall deal check
+# Countersign
 
-[![CI](https://github.com/PersiaF04/larkhall-deal-check/actions/workflows/ci.yml/badge.svg)](https://github.com/PersiaF04/larkhall-deal-check/actions/workflows/ci.yml)
+> An AI agent checks each client question against the books; the accountant countersigns. (Built at the ALFRD hackathon as "Larkhall deal check".)
+
+[![CI](https://github.com/PersiaF04/countersign/actions/workflows/ci.yml/badge.svg)](https://github.com/PersiaF04/countersign/actions/workflows/ci.yml)
 ![hack](https://img.shields.io/badge/kind-hack-orange)
 ![ALFRD Hackathon](https://img.shields.io/badge/event-ALFRD%20Hackathon%202026-black)
 ![Python 3.12](https://img.shields.io/badge/engine-Python%203.12-3776AB)
@@ -22,7 +24,7 @@ Workspace layout (Karthik's sidebar design) is the main screen: https://larkhall
 
 > **Try it**
 > - Fiona's screen: **https://larkhall-deal-check.vercel.app** (mirror: https://harmony.tailb80b97.ts.net:10000)
-> - Maya's view of the same deal: https://larkhall-deal-check.vercel.app/maya
+> - Maya's view of the same deal: https://larkhall-deal-check.vercel.app/client/larkhall (`/maya` redirects here; any client: `/client/<id>`)
 > - Second client, Sam Hughes: https://larkhall-deal-check.vercel.app/hughes
 > - Ask the agent on Telegram: [@larkhall_fiona_bot](https://t.me/larkhall_fiona_bot). Type "can I take it?" or "what if 30 days", or send a voice note.
 >
@@ -35,7 +37,7 @@ Workspace layout (Karthik's sidebar design) is the main screen: https://larkhall
 4. **It forecasts her cash with and without the deal.** On 60-day terms her lowest balance is -£9,104.81 on 11 Mar 2027. On 30-day terms it is £10,335.33 on 9 Feb 2027. Staying on 60 days needs £19,506.90 of extra cash first.
 5. **It drafts Fiona's answer.** "Yes, only if Steamline pays in 30 days or Maya raises cash first, and the price can be reviewed", plus one question for Maya: how much weight Arch Rival loses in roasting, and how many kilos she can roast in a week. The model writes the draft; a checker rejects it if any £ amount or date doesn't match the engine.
 6. **Fiona decides.** She approves, edits or holds. Nothing reaches Maya until she does, and each decision is saved to the decision log (n8n, with a KV store behind it).
-7. **Maya sees the outcome** on her own page (`/maya`), or asks follow-ups ("what if 30 days?") on Telegram or WhatsApp, by text or voice.
+7. **Maya sees the outcome** on her own page (`/client/larkhall`, the generic client view), or asks follow-ups ("what if 30 days?") on Telegram or WhatsApp, by text or voice.
 
 ## Live features
 - **Live agent run on the deal screen** (`web/components/AgentRun.tsx`): reads Maya's files, extracts Steamline's offer, checks supplier emails, forecasts cash and drafts Fiona's reply step by step, each step showing its evidence and whether the draft was a live model call or a recorded replay.
@@ -145,16 +147,16 @@ Dilan, Karthik, Persia.
 - **Devin Review reviewed our PRs.** Claude, Codex and Devin worked as a coordinated swarm on small PRs.
 
 ### Devin PRs
-- [#12](https://github.com/PersiaF04/larkhall-deal-check/pull/12) feat(web): receipts tab with per-row and bulk approve
-- [#13](https://github.com/PersiaF04/larkhall-deal-check/pull/13) feat(engine): receipts engine for Tom's Q3 queries (Tab 2)
-- [#14](https://github.com/PersiaF04/larkhall-deal-check/pull/14) feat(engine): supplier and evidence module
-- [#16](https://github.com/PersiaF04/larkhall-deal-check/pull/16) feat(engine): VAT check per sales line; reproduce £828 refund overstatement
-- [#20](https://github.com/PersiaF04/larkhall-deal-check/pull/20) feat(web): WhatsApp agent via Twilio Sandbox
-- [#24](https://github.com/PersiaF04/larkhall-deal-check/pull/24) chore(data): regenerate deal.json (VAT flag, richer phish alert)
-- [#26](https://github.com/PersiaF04/larkhall-deal-check/pull/26) feat(web): honest offline fallbacks and replay data for API routes
-- [#27](https://github.com/PersiaF04/larkhall-deal-check/pull/27) fix(web): anti-slop audit, remove hardcoded figures and dishonest labels
-- [#28](https://github.com/PersiaF04/larkhall-deal-check/pull/28) fix(web): say why the draft fell back to the recorded reply
-- [#37](https://github.com/PersiaF04/larkhall-deal-check/pull/37) style(web): restyle Fiona's approvals queue to a dark approvals language
+- [#12](https://github.com/PersiaF04/countersign/pull/12) feat(web): receipts tab with per-row and bulk approve
+- [#13](https://github.com/PersiaF04/countersign/pull/13) feat(engine): receipts engine for Tom's Q3 queries (Tab 2)
+- [#14](https://github.com/PersiaF04/countersign/pull/14) feat(engine): supplier and evidence module
+- [#16](https://github.com/PersiaF04/countersign/pull/16) feat(engine): VAT check per sales line; reproduce £828 refund overstatement
+- [#20](https://github.com/PersiaF04/countersign/pull/20) feat(web): WhatsApp agent via Twilio Sandbox
+- [#24](https://github.com/PersiaF04/countersign/pull/24) chore(data): regenerate deal.json (VAT flag, richer phish alert)
+- [#26](https://github.com/PersiaF04/countersign/pull/26) feat(web): honest offline fallbacks and replay data for API routes
+- [#27](https://github.com/PersiaF04/countersign/pull/27) fix(web): anti-slop audit, remove hardcoded figures and dishonest labels
+- [#28](https://github.com/PersiaF04/countersign/pull/28) fix(web): say why the draft fell back to the recorded reply
+- [#37](https://github.com/PersiaF04/countersign/pull/37) style(web): restyle Fiona's approvals queue to a dark approvals language
 
 ## One thing we'd change to support more clients
 Per-client readers behind one `Figure`/source contract. Today the readers know Larkhall's files. Each new client (Sam's CIS jobs, Ellie's Etsy shop) would get its own reader that emits the same `Figure` (value + file + row/page/message), so the forecast, verdict, checker and review screen work unchanged.

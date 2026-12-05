@@ -1,24 +1,33 @@
-// Client switcher: one card per client, read from the engine's deal.json and hughes.json.
-import deal from "../../public/data/deal.json";
-import hughes from "../../public/data/hughes.json";
-import ClientCard, { type Client } from "../../components/ClientCard";
+// Client switcher: one card per client, grouped from the Case contract in lib/cases.
+import { CASES, type Case, type Client } from "../../lib/cases";
+import ClientCard from "../../components/ClientCard";
 import Workspace from "../../components/Workspace";
 
 export const metadata = { title: "Clients · Keane & Keith" };
 
-const CLIENTS: Client[] = [
-  { name: "Larkhall Coffee Roasters", contact: "Maya Fernandes", href: "/cases/larkhall-deal-check", verdict: deal.verdict, alerts: deal.alerts },
-  { name: hughes.name, contact: hughes.contact, href: "/cases/hughes-cis-check", verdict: hughes.verdict, alerts: hughes.alerts },
-];
+const byClient = (cases: Case[]) => {
+  const groups = new Map<string, { client: Client; cases: Case[] }>();
+  for (const c of cases) {
+    const g = groups.get(c.client.id) ?? { client: c.client, cases: [] };
+    g.cases.push(c);
+    groups.set(c.client.id, g);
+  }
+  return [...groups.values()];
+};
 
 export default function ClientsPage() {
+  const groups = byClient(CASES);
   return (
     <Workspace>
       <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-5">
         <h1 className="display-title text-[26px] sm:text-[32px]">Clients</h1>
-        <div className="grid gap-3 md:grid-cols-2">
-          {CLIENTS.map((c) => <ClientCard key={c.href} c={c} />)}
-        </div>
+        {groups.length ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            {groups.map((g) => <ClientCard key={g.client.id} client={g.client} cases={g.cases} />)}
+          </div>
+        ) : (
+          <p className="on-dark card text-sm text-muted">No cases yet. A client appears here once the engine writes its first case.</p>
+        )}
       </main>
     </Workspace>
   );

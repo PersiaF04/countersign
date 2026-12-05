@@ -40,5 +40,5 @@ it("deal case: review order, evidence collapsed, names from the case", async () 
   expect(at("Key figures")).toBeLessThan(at(`Draft reply to ${first}`));
   expect(at(`Draft reply to ${first}`)).toBeLessThan(at("Sign-off"));
   expect((document.getElementById("evidence") as HTMLDetailsElement).open).toBe(false);
-  expect(screen.getAllByRole("button", { name: `Approve deal check for ${deal.client.name}` })).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: `Approve and save: deal check for ${deal.client.name}` })).toHaveLength(2);
 });

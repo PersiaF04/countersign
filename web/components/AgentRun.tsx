@@ -62,6 +62,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
   const motion = useRef(true);
   const head = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState<Record<number, boolean>>({});
+  const [shown, setShown] = useState(false);
 
   const run = useCallback(async () => {
     const id = ++runId.current;
@@ -154,15 +155,21 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     requestAnimationFrame(() => { if (document.activeElement === document.body) head.current?.focus(); });
   }
 
+  const people = steps.filter((s) => s.status === "person").length;
   return (
     <section id="agent-run" className="on-dark card">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
-        <h2 ref={head} tabIndex={-1} className="card-title">Agent run: Maya&apos;s files to Fiona&apos;s sign-off</h2>
-        <button onClick={run} className="btn-ghost">Run again</button>
+      <div className={`flex flex-wrap items-center justify-between gap-4 ${shown ? "mb-3" : ""}`}>
+        <h2 ref={head} tabIndex={-1} className="card-title">
+          <button type="button" aria-expanded={shown} aria-controls="ar-steps" onClick={() => setShown((v) => !v)} className="flex items-center gap-1.5 text-left hover:text-green">
+            <span aria-hidden="true" className={`text-[10px] text-muted transition-transform duration-200 motion-reduce:transition-none ${shown ? "rotate-90" : ""}`}>▶</span>
+            <span className="sr-only">Agent run: </span>{steps.length} checks · {!steps.every((s) => settled(s.status)) ? "running" : `${people} ${people === 1 ? "needs" : "need"} a person`} — {shown ? "hide run" : "see run"}
+          </button>
+        </h2>
+        {shown && <button onClick={run} className="btn-ghost">Run again</button>}
       </div>
-      <ol className="relative">
+      <ol id="ar-steps" hidden={!shown} className="relative">
         <span aria-hidden="true" className="absolute top-4 bottom-4 left-3 w-px -translate-x-1/2 bg-line max-md:left-2.5">
-          <span className="block h-full origin-top bg-ink/50 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleY(${Math.min(1, steps.filter((s) => settled(s.status)).length / FINAL)})` }} />
+          <span className="block h-full origin-top bg-ink/50 transition-transform duration-(--dur-enter) motion-reduce:transition-none" style={{ transform: `scaleY(${Math.min(1, steps.filter((s) => settled(s.status)).length / FINAL)})` }} />
         </span>
         {steps.map((s, i) => {
           const last = i === FINAL, active = s.status === "running" || (last && s.status === "person");
@@ -179,7 +186,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
               <button type="button" aria-expanded={!!body && expanded} aria-controls={`ar-step-${i}`} disabled={!body}
                 onClick={() => setOpen((o) => ({ ...o, [i]: !expanded }))}
                 className={`-mx-1.5 flex max-w-full items-center gap-1.5 px-1.5 text-left break-words hover:bg-line disabled:hover:bg-transparent ${last ? "text-[15px] font-semibold text-green" : "font-medium"} ${active && !last ? "text-ink" : ""}`}>
-                {body && <span aria-hidden="true" className={`text-[10px] text-muted transition-transform duration-200 motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}>▶</span>}
+                {body && <span aria-hidden="true" className={`text-[10px] text-muted transition-transform motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}>▶</span>}
                 <span>{s.title}</span>{s.status === "person" && <span className="pill pending ml-1">needs a person</span>}
               </button>
               {body && expanded && (
