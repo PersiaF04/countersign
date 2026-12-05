@@ -15,6 +15,7 @@ Every figure is a `Figure`:
 {
   "client": "larkhall",
   "trigger": {"chat_line": "...can I take it??", "source": {...}, "email": {"file": "this-week/larkhall/email/2026-12-01_1830_fwd_steamline_supply.eml"}},
+  "inbox": {"imported": [{"file": "...", "kind": "bank_csv|ubl_invoice|email|whatsapp_chat|transcript", "records": 72, "source": {...}}], "duplicates": [{"file": "...", "reason": "already imported: <first path>"}], "needs_person": [{"file": "...", "reason": "..."}]},
   "offer": {"kg_per_month": 1400, "start": "2027-01-11", "payment_days": 60, "months": 12, "price_fixed": true, "reply_by": "2026-12-11", "checks": [{"field": "kg_per_month", "ok": true, "evidence": "..."}]},
   "alerts": [{"id": "phish.bluebell", "severity": "red", "title": "...", "detail": "...", "amount": Figure, "action": "Phone Bluebell on their known number", "rule": {"name": "...", "url": "..."}, "sources": [...]}],
   "verdict": {"answer": "yes_only_if", "conditions": ["..."], "figures": [Figure]},

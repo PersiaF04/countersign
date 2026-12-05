@@ -83,6 +83,77 @@
    "message_id": "<fwd-steamline-20261201@larkhallcoffee.test>"
   }
  },
+ "inbox": {
+  "imported": [
+   {
+    "file": "this-week/larkhall/email/2026-12-01_1830_fwd_steamline_supply.eml",
+    "kind": "email",
+    "records": 1,
+    "source": {
+     "file": "this-week/larkhall/email/2026-12-01_1830_fwd_steamline_supply.eml"
+    }
+   },
+   {
+    "file": "this-week/larkhall/transcripts/00000008-AUDIO-2026-12-02-07-41-00.txt",
+    "kind": "transcript",
+    "records": 1,
+    "source": {
+     "file": "this-week/larkhall/transcripts/00000008-AUDIO-2026-12-02-07-41-00.txt"
+    }
+   },
+   {
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/_chat.txt",
+    "kind": "whatsapp_chat",
+    "records": 72,
+    "source": {
+     "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/_chat.txt"
+    }
+   }
+  ],
+  "duplicates": [],
+  "needs_person": [
+   {
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/00000001-PHOTO-2026-08-18-08-42-48.jpg",
+    "reason": "photo (JPEG): no receipt reader yet"
+   },
+   {
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/00000002-PHOTO-2026-09-15-10-14-33.jpg",
+    "reason": "photo (JPEG): no receipt reader yet"
+   },
+   {
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/00000003-PHOTO-2026-10-09-11-28-14.jpg",
+    "reason": "photo (JPEG): no receipt reader yet"
+   },
+   {
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/00000004-PHOTO-2026-10-17-13-55-18.jpg",
+    "reason": "photo (JPEG): no receipt reader yet"
+   },
+   {
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/00000005-PHOTO-2026-11-01-11-30-15.jpg",
+    "reason": "photo (JPEG): no receipt reader yet"
+   },
+   {
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/00000006-PHOTO-2026-11-19-11-15-20.jpg",
+    "reason": "photo (JPEG): no receipt reader yet"
+   },
+   {
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/00000007-PHOTO-2026-11-19-16-40-12.jpg",
+    "reason": "photo (JPEG): no receipt reader yet"
+   },
+   {
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/00000008-AUDIO-2026-12-02-07-41-00.opus",
+    "reason": "voice note: needs a transcript"
+   },
+   {
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/00000009-PHOTO-2026-12-02-07-42-10.jpg",
+    "reason": "photo (JPEG): no receipt reader yet"
+   },
+   {
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/00000010-PHOTO-2026-12-02-07-42-35.jpg",
+    "reason": "photo (JPEG): no receipt reader yet"
+   }
+  ]
+ },
  "alerts": [
   {
    "id": "phish.bluebell",
