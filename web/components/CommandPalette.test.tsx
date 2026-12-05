@@ -32,6 +32,12 @@ it("opens on Ctrl+K and Cmd+K, navigates with arrows, closes on Esc and returns 
   expect(input().getAttribute("aria-activedescendant")).toBe("cmdk-1");
   key("ArrowUp"); key("ArrowUp");
   expect(screen.getAllByRole("option").at(-1)?.getAttribute("aria-selected")).toBe("true");
+  key("End");
+  expect(screen.getAllByRole("option").at(-1)?.getAttribute("aria-selected")).toBe("true");
+  key("Home");
+  expect(input().getAttribute("aria-activedescendant")).toBe("cmdk-0");
+  key("Tab");
+  expect(document.activeElement).toBe(input());
   key("Escape");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(trigger);

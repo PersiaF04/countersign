@@ -12,6 +12,7 @@ import MobileMore from "../components/MobileMore";
 import SourceDrawer from "../components/SourceDrawer";
 import ExportNote from "../components/ExportNote";
 import CommandPalette from "../components/CommandPalette";
+import ShortcutSheet from "../components/ShortcutSheet";
 import ScenarioGrid from "../components/ScenarioGrid";
 import ActivityFeed from "../components/ActivityFeed";
 import SourcePeek from "../components/SourcePeek";
@@ -251,6 +252,7 @@ export default function ReviewScreen() {
             </button>
           ))}
           <CommandPalette deal={deal} open={open} closeDrawer={() => setDrawer(null)} setTab={setTab} decide={decide} busy={busy} />
+          <ShortcutSheet setTab={setTab} />
           <a href="/maya" className="self-center py-2 text-[13px] font-medium text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11 max-md:content-center">Client view</a>
         </nav>
       </header>
