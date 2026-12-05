@@ -14,6 +14,13 @@ def test_seven_queries_and_exact_missing_list():
     assert data["missing"] == ["£84.00", "£82.80", "£144.00", "£92.40"]
 
 
+def test_client_and_trigger_come_from_the_pack():
+    data = build()
+    assert (data["client"], data["name"], data["contact"]) == ("larkhall", "Larkhall Coffee Roasters", "Maya Fernandes")
+    assert data["trigger"]["when"] == "2026-11-27T14:15:00"
+    assert data["trigger"]["source"]["message_id"] == "<kk-ql-lar-20261127@keane-keith.test>"
+
+
 def test_300_is_the_stall_float():
     q = items()[30000]
     assert q["status"] == "explained" and q["channel"] == "bank" and q["receipt"] is None

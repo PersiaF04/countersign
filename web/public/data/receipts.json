@@ -1,4 +1,15 @@
 {
+ "client": "larkhall",
+ "name": "Larkhall Coffee Roasters",
+ "contact": "Maya Fernandes",
+ "trigger": {
+  "chat_line": "Larkhall Coffee Roasters - Q3 queries (Sep to Nov 2026)",
+  "source": {
+   "file": "clients/larkhall/email/2026-11-27_1415_tom_query_list_q3.eml",
+   "message_id": "<kk-ql-lar-20261127@keane-keith.test>"
+  },
+  "when": "2026-11-27T14:15:00"
+ },
  "items": [
   {
    "id": "q1",
