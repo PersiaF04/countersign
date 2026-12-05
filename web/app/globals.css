@@ -83,11 +83,13 @@ body {
   line-height: 1.15;
 }
 
+@layer components {
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 22px;
+  min-height: 22px;
+  max-width: 100%;
   font-family: var(--font-sans);
   font-size: 11.5px;
   font-weight: 500;
@@ -110,6 +112,7 @@ body {
 .aprow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 0; border-bottom: 1px solid rgba(232, 238, 242, 0.08); }
 .aprow:last-child { border-bottom: 0; }
 .avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #171c22; border: 1px solid rgba(232, 238, 242, 0.08); font-size: 11px; font-weight: 600; color: rgba(242, 245, 247, 0.86); }
+}
 
 .btn-light,
 .btn-ghost {

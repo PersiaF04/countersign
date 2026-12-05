@@ -259,7 +259,7 @@ export default function ReviewScreen() {
               </div>
               <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-3.5 py-2.5 text-sm">
                 <button className="pill hover:text-ink" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
-                {a.rule && <a className="pill hover:text-ink" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
+                {a.rule && <a className="pill whitespace-normal hover:text-ink" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
                 <button disabled={busy} onClick={() => decide("hold", `alert:${a.id}`)} className="ml-auto min-h-8 rounded-[6px] bg-alert px-3.5 text-[13px] font-semibold text-white hover:opacity-90">Keep payment held</button>
               </div>
             </section>
@@ -308,7 +308,7 @@ export default function ReviewScreen() {
                   <div className="text-[13px] font-medium">{f.title}</div>
                   <div className="text-xs leading-relaxed text-[#aaa]">{f.detail}</div>
                   <div className="mt-1 flex flex-wrap gap-1.5">
-                    {f.rule && <a className="pill hover:text-ink" href={f.rule.url} target="_blank" rel="noreferrer">{f.rule.name}</a>}
+                    {f.rule && <a className="pill whitespace-normal hover:text-ink" href={f.rule.url} target="_blank" rel="noreferrer">{f.rule.name}</a>}
                     <button className="pill hover:text-ink" onClick={() => open({ title: f.title, sources: f.sources ?? [] })}>Sources</button>
                   </div>
                 </li>
@@ -404,9 +404,11 @@ export default function ReviewScreen() {
                 <span className="avatar" aria-hidden="true">SL</span>
                 <div className="min-w-0 flex-1">
                   <div className="text-[14px] font-semibold">Steamline deal</div>
-                  <div className="num text-[11.5px] text-muted">{deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month · reply by {fmtDate(deal.offer.reply_by)}</div>
+                  {email ? (
+                    <button onClick={() => open({ title: "Steamline offer", sources: [{ file: email.file }] })} className="num text-left text-[11.5px] text-muted underline decoration-dotted underline-offset-2 hover:text-ink">{deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month · reply by {fmtDate(deal.offer.reply_by)}</button>
+                  ) : <div className="text-[11.5px] text-muted">Deal check · verdict B1</div>}
                 </div>
-                <span className={`pill ${decided.find((d) => d.item === "deal")?.action === "approve" ? "ok" : "pending"}`}>{decided.find((d) => d.item === "deal")?.action ?? "pending"}</span>
+                <span className={`pill ${decided.find((d) => d.item === "deal")?.action === "approve" && decided.find((d) => d.item === "deal")?.saved.startsWith("Saved") ? "ok" : "pending"}`}>{decided.find((d) => d.item === "deal")?.action ?? "pending"}</span>
               </div>
               <div className="mt-3 grid gap-2">
                 <button disabled={busy} onClick={() => decide("approve")} className="btn-light">Approve</button>
