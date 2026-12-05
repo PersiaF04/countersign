@@ -1,14 +1,21 @@
 "use client";
 
-// Maya's (client) side of the deal check: plain language, read on a phone, everything from deal.json.
+// Maya's (client) side of the deal check: phone-first messaging view, real data from deal.json only.
 import { useEffect, useState } from "react";
 import type { Deal } from "../lib/deal";
 
 type Saved = { ok: boolean; text: string; reason?: string };
 
-// Date-only ISO strings parse as UTC midnight; format in UTC so they never shift a day west of London.
-const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-// Engine prose: ISO dates read as "9 Feb 2027"; money and dates never break across lines.
+const FIONA_TEL = "tel:+442079460190";
+const fmtDate = (d: string) =>
+  new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const fmtStamp = (iso?: string) => {
+  if (!iso) return "";
+  const d = new Date(iso.endsWith("Z") ? iso : `${iso}Z`);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}, ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" })}`;
+};
+// Engine prose: ISO dates read as "9 Feb 2027"; money and dates stay unbroken.
 const Prose = ({ t }: { t: string }) => (
   <>
     {t.split(/(-?£[\d,]+(?:\.\d+)?|\d{4}-\d{2}-\d{2})/).map((p, i) =>
@@ -16,14 +23,23 @@ const Prose = ({ t }: { t: string }) => (
     )}
   </>
 );
-const ANSWER: Record<string, string> = { yes: "yes", yes_only_if: "yes, only if these conditions are met", no: "no" };
+const ANSWER: Record<string, string> = {
+  yes: "Yes, you can take this deal.",
+  yes_only_if: "Yes, only if these conditions are met.",
+  no: "No, don't take this deal as offered.",
+};
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+function Bubble({ label, time, children }: { label?: string; time?: string; children: React.ReactNode }) {
   return (
-    <section className="on-dark card">
-      <h2 className="card-title mb-3">{title}</h2>
+    <article className="rise-in min-w-0 rounded-[16px] rounded-tl-[4px] border border-line bg-paper px-4 py-4">
+      {(label || time) && (
+        <div className="mb-2 flex items-baseline justify-between gap-2 text-xs text-muted">
+          <span className="font-medium text-ink">{label}</span>
+          {time && <time className="num shrink-0">{time}</time>}
+        </div>
+      )}
       {children}
-    </section>
+    </article>
   );
 }
 
@@ -41,7 +57,9 @@ export default function MayaView() {
       .catch(() => setErr(true));
   }, []);
 
-  async function send() {
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reply.trim() || busy) return;
     setBusy(true);
     let s: Saved = { ok: false, text: "Not sent: we couldn't reach Keane & Keith. Please try again." };
     try {
@@ -59,81 +77,122 @@ export default function MayaView() {
     setBusy(false);
   }
 
-  if (err) return <main className="p-6 text-muted">We couldn&apos;t load your deal check right now. Please try again shortly.</main>;
-  if (!deal) return <main className="p-6 text-muted">Loading your deal check…</main>;
+  if (err) return <main className="mx-auto max-w-[430px] p-6 text-[15px] text-muted">We couldn&apos;t load your deal check right now. Please try again shortly.</main>;
+  if (!deal) return <main className="mx-auto max-w-[430px] p-6 text-[15px] text-muted">Loading your message…</main>;
 
   const { offer, verdict } = deal;
   const q = deal.question_for_maya;
   const held = deal.alerts.filter((a) => a.payment_held === true);
+  const stamp = fmtStamp(deal.trigger?.when);
 
   return (
-    <div className="min-h-screen pb-10">
+    <div className="min-h-dvh w-full overflow-x-clip bg-ground">
       {deal.fixture && <div className="bg-ink px-4 py-2 text-center text-sm text-paper">Sample data</div>}
-      <main className="mx-auto flex max-w-xl flex-col gap-3 px-4 pt-5">
-        <header className="pb-1">
-          <span className="pill">Keane &amp; Keith</span>
-          <h1 className="display-title mt-2 text-[24px]">Your Steamline deal, checked by Keane &amp; Keith</h1>
+      <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col sm:border-x sm:border-line">
+        <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-ground px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-sm font-semibold text-green">
+            FK
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold leading-tight text-ink">Fiona (via her agent)</p>
+            <p className="truncate text-xs text-muted">Keane &amp; Keith · Steamline deal</p>
+          </div>
+          {stamp && <time className="num shrink-0 text-xs text-muted">{stamp}</time>}
         </header>
 
-        <Card title="Where things stand">
-          <p className="text-[15px] leading-snug">Fiona&apos;s agent has reviewed it: <strong className="text-green">{ANSWER[verdict.answer] ?? verdict.answer.replace(/_/g, " ")}</strong>.</p>
-          {verdict.headline && <p className="mt-2 text-[13.5px] text-muted">{verdict.headline}.</p>}
-          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-3 text-[13px]">
-            <dt className="text-muted">Order size</dt><dd className="num">{offer.kg_per_month.toLocaleString("en-GB")} kg a month</dd>
-            <dt className="text-muted">Length</dt><dd className="num">{offer.months} months from {fmtDate(offer.start)}</dd>
-            <dt className="text-muted">Steamline pays</dt><dd className="num">{offer.payment_days} days after invoice</dd>
-            <dt className="text-muted">Reply to Steamline by</dt><dd className="num">{fmtDate(offer.reply_by)}</dd>
-          </dl>
-        </Card>
-
-        {verdict.conditions.length > 0 && (
-          <Card title="The conditions">
-            <ol className="flex flex-col gap-3">
-              {verdict.conditions.map((c, i) => {
-                const [head, ...rest] = c.split(": ");
-                return (
-                  <li key={i} className="flex gap-3 text-[14px] leading-snug">
-                    <span className="num mt-px text-muted">{i + 1}</span>
-                    <span>{rest.length ? <><strong className="font-semibold"><Prose t={head} /></strong>: <span className="text-muted"><Prose t={rest.join(": ")} /></span></> : <Prose t={c} />}</span>
-                  </li>
-                );
-              })}
-            </ol>
-          </Card>
-        )}
-
-        {q && (
-          <Card title="One question for you">
-            <p className="text-[15px] font-medium leading-snug">{q.text}</p>
-            <p className="mt-2 text-[13px] text-muted">Why we&apos;re asking: {q.why}</p>
-            <label htmlFor="maya-reply" className="mt-4 block text-xs text-muted">Your answer</label>
-            <textarea id="maya-reply" value={reply} onChange={(e) => setReply(e.target.value)} rows={4}
-              className="mt-1 w-full rounded-[6px] border border-line bg-ground p-3 text-[15px] text-ink" />
-            <button onClick={send} disabled={busy || !reply.trim()} className="btn-light mt-2 w-full min-h-11!">
-              {busy ? "Sending…" : "Send to Fiona"}
-            </button>
-            {saved && (
-              <div role="status" className={`mt-3 text-[13px] ${saved.ok ? "text-green" : "text-alert"}`}>
-                {saved.text}
-                {saved.reason && <details className="mt-1 text-xs text-muted"><summary>Details</summary>{saved.reason}</details>}
-              </div>
-            )}
-          </Card>
-        )}
-
-        {held.map((a) => (
-          <Card key={a.id} title="A payment is on hold: nothing needed from you">
-            <p className="text-[14px] leading-snug">We&apos;re checking a change of bank details before paying. You don&apos;t need to do anything.</p>
-            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-3 text-[13px]">
-              {typeof a.invoice === "string" && <><dt className="text-muted">Invoice</dt><dd className="num">{a.invoice}</dd></>}
-              {a.amount && <><dt className="text-muted">Amount</dt><dd className="num">{a.amount.display}</dd></>}
-              {typeof a.due === "string" && <><dt className="text-muted">Due</dt><dd className="num">{fmtDate(a.due)}</dd></>}
+        <main className="flex flex-1 flex-col gap-3 px-4 py-4">
+          <Bubble label="Fiona (via her agent)" time={stamp}>
+            <h1 className="display-title text-[24px] leading-[1.2] text-ink">
+              {ANSWER[verdict.answer] ?? verdict.answer.replace(/_/g, " ")}
+            </h1>
+            {verdict.headline && <p className="mt-2.5 text-[15px] leading-relaxed text-muted">{verdict.headline}.</p>}
+            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-3 text-[14px]">
+              <dt className="text-muted">Order</dt><dd className="num break-words">{offer.kg_per_month.toLocaleString("en-GB")} kg/month · {offer.months} months</dd>
+              <dt className="text-muted">Starts</dt><dd className="num">{fmtDate(offer.start)}</dd>
+              <dt className="text-muted">Terms</dt><dd className="num">{offer.payment_days} days</dd>
+              <dt className="text-muted">Reply by</dt><dd className="num">{fmtDate(offer.reply_by)}</dd>
             </dl>
-          </Card>
-        ))}
+            {verdict.conditions.length > 0 && (
+              <ol className="mt-4 flex flex-col gap-2.5 border-t border-line pt-3">
+                {verdict.conditions.map((c, i) => {
+                  const [head, ...rest] = c.split(": ");
+                  return (
+                    <li key={i} className="flex gap-2.5 text-[15px] leading-relaxed">
+                      <span className="num mt-0.5 shrink-0 text-xs text-muted">{i + 1}.</span>
+                      <span className="min-w-0 break-words">
+                        {rest.length ? (
+                          <><strong className="font-semibold text-ink"><Prose t={head} /></strong>: <span className="text-muted"><Prose t={rest.join(": ")} /></span></>
+                        ) : (
+                          <Prose t={c} />
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </Bubble>
 
-        <a href="/" className="mt-2 text-center text-xs text-muted hover:text-ink">Fiona&apos;s review screen</a>
-      </main>
+          {q && (
+            <Bubble label="One question for you">
+              <p className="text-[16px] font-medium leading-snug text-ink">{q.text}</p>
+              <p className="mt-2 text-[14px] leading-relaxed text-muted">{q.why}</p>
+            </Bubble>
+          )}
+
+          {held.map((a) => (
+            <Bubble key={a.id} label="Payment on hold">
+              <p className="text-[15px] leading-relaxed text-ink">We&apos;re checking a change of bank details before paying. Nothing needed from you.</p>
+              <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-line pt-2.5 text-[14px]">
+                {typeof a.invoice === "string" && <><dt className="text-muted">Invoice</dt><dd className="num">{a.invoice}</dd></>}
+                {a.amount && <><dt className="text-muted">Amount</dt><dd className="num">{a.amount.display}</dd></>}
+                {typeof a.due === "string" && <><dt className="text-muted">Due</dt><dd className="num">{fmtDate(a.due)}</dd></>}
+              </dl>
+            </Bubble>
+          ))}
+        </main>
+
+        <footer className="border-t border-line bg-ground px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <a href={FIONA_TEL} role="button" className="btn-light min-h-[48px] w-full text-[15px]">
+            Call Fiona
+          </a>
+          <div className="mt-2 flex flex-col gap-1">
+            {q && (
+              <details className="text-[14px]">
+                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-center text-muted underline decoration-line underline-offset-4 hover:text-ink">
+                  Reply in writing instead
+                </summary>
+                <form onSubmit={send} className="pb-2 pt-1">
+                  <label htmlFor="maya-reply" className="block text-xs text-muted">Your answer</label>
+                  <textarea
+                    id="maya-reply"
+                    value={reply}
+                    onChange={(e) => setReply(e.target.value)}
+                    rows={3}
+                    className="mt-1.5 w-full rounded-[12px] border border-line bg-paper p-3 text-[15px] text-ink"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busy || !reply.trim()}
+                    className="mt-1 inline-flex min-h-[44px] items-center bg-transparent px-1 text-[14px] font-medium text-ink underline underline-offset-4 disabled:text-muted"
+                  >
+                    {busy ? "Sending…" : "Send to Fiona"}
+                  </button>
+                  {saved && (
+                    <div role="status" className={`mt-2 text-[14px] ${saved.ok ? "text-green" : "text-alert"}`}>
+                      {saved.text}
+                      {saved.reason && <details className="mt-1 text-xs text-muted"><summary>Details</summary>{saved.reason}</details>}
+                    </div>
+                  )}
+                </form>
+              </details>
+            )}
+            <a href="/" className="flex min-h-[44px] items-center justify-center text-xs text-muted hover:text-ink">
+              Fiona&apos;s review screen
+            </a>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }
