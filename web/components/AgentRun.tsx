@@ -171,7 +171,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
         {steps.map((s, i) => {
           const last = i === FINAL, expanded = !!open[i];
           return (
-          <li key={s.title} className={`border-b border-line py-2 text-body last:border-b-0 max-md:text-sm ${s.status === "queued" ? "opacity-50" : ""} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""}`}>
+          <li key={s.title} className={`border-b border-line py-2 text-body last:border-b-0 max-md:text-body ${s.status === "queued" ? "opacity-50" : ""} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""}`}>
             <button type="button" aria-expanded={expanded} aria-controls={`ar-step-${i}`} disabled={s.status === "queued"}
               onClick={() => setOpen((o) => ({ ...o, [i]: !expanded }))}
               className="flex w-full items-start gap-2 rounded-[12px] text-left hover:bg-line disabled:hover:bg-transparent">
@@ -184,7 +184,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
                 {s.detail && <div>{s.detail}</div>}
                 {i === 6 && draft && <MobileMore clamp="max-md:max-h-40"><p className="whitespace-pre-wrap border-l-2 border-line pl-3 text-ink">{draft}</p></MobileMore>}
                 {i === 7 && ticks.length > 0 && <span className="flex flex-wrap gap-1 max-md:gap-1.5">{ticks.map((t, k) => <span key={k} className={`pill num ${t.ok ? "ok" : "missing"}`}>{t.text} <span aria-hidden="true">{t.ok ? "✓" : "✕"}</span><span className="sr-only">{t.ok ? "matches" : "does not match"}</span></span>)}</span>}
-                <span className="flex items-center gap-2 text-xs">
+                <span className="flex items-center gap-2 text-caption">
                   {s.evidence !== undefined && <span><span className="num">{s.evidence}</span> evidence</span>}
                   <a href={`#${s.to}`} aria-label={`View ${s.title}`} onClick={(e) => { e.preventDefault(); document.getElementById(s.to)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }} className="pill hover:text-ink">view</a>
                 </span>

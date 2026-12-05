@@ -34,7 +34,7 @@ const AGENT = `${REVIEWER} (via her agent)`;
 function Bubble({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
     <article className="rise-in min-w-0 rounded-[16px] rounded-tl-[4px] border border-line bg-paper px-4 py-4">
-      {label && <p className="mb-2 text-xs font-medium text-ink">{label}</p>}
+      {label && <p className="mb-2 text-caption font-medium text-ink">{label}</p>}
       {children}
     </article>
   );
@@ -65,7 +65,7 @@ function CaseMessages({ c, many }: { c: Case; many: boolean }) {
               const [head, ...rest] = t.split(": ");
               return (
                 <li key={i} className="flex gap-2 text-body-lg leading-relaxed">
-                  <span className="num mt-1 shrink-0 text-xs text-muted">{i + 1}.</span>
+                  <span className="num mt-1 shrink-0 text-caption text-muted">{i + 1}.</span>
                   <span className="min-w-0 break-words">
                     {rest.length ? (
                       <><strong className="font-semibold text-ink"><Prose t={head} /></strong>: <span className="text-muted"><Prose t={rest.join(": ")} /></span></>
@@ -134,23 +134,23 @@ export default function ClientView({ cases }: { cases: Case[] }) {
 
   return (
     <div className="min-h-dvh w-full overflow-x-clip bg-ground">
-      {fixture && <div className="bg-ink px-4 py-2 text-center text-sm text-paper">Sample data</div>}
+      {fixture && <div className="bg-ink px-4 py-2 text-center text-body text-paper">Sample data</div>}
       <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col sm:border-x sm:border-line">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-ground px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-sm font-semibold text-green">
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-body font-semibold text-green">
             {REVIEWER[0]}{FIRM[0]}
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-body-lg font-semibold leading-tight text-ink">{AGENT}</p>
-            <p className="truncate text-xs text-muted">{FIRM} · {client.name}</p>
+            <p className="truncate text-caption text-muted">{FIRM} · {client.name}</p>
           </div>
-          {!many && stamp && <time className="num shrink-0 text-xs text-muted">Asked {stamp}</time>}
+          {!many && stamp && <time className="num shrink-0 text-caption text-muted">Asked {stamp}</time>}
         </header>
 
         <main className="flex flex-1 flex-col gap-3 px-4 py-4">
           {many && (
             <nav aria-labelledby="client-cases">
-              <h1 id="client-cases" className="text-xs font-medium text-muted">Your questions</h1>
+              <h1 id="client-cases" className="text-caption font-medium text-muted">Your questions</h1>
               <ul className="mt-1 flex flex-col">
                 {cases.map((c) => (
                   <li key={c.id}>
@@ -174,7 +174,7 @@ export default function ClientView({ cases }: { cases: Case[] }) {
                   Reply in writing instead
                 </summary>
                 <form onSubmit={send} className="pb-2 pt-1">
-                  <label htmlFor="client-reply" className="block text-xs text-muted">Your answer</label>
+                  <label htmlFor="client-reply" className="block text-caption text-muted">Your answer</label>
                   <textarea
                     id="client-reply"
                     value={reply}
@@ -192,13 +192,13 @@ export default function ClientView({ cases }: { cases: Case[] }) {
                   {saved && (
                     <div role="status" className={`mt-2 text-body ${saved.ok ? "text-green" : "text-alert"}`}>
                       {saved.text}
-                      {saved.reason && <details className="mt-1 text-xs text-muted"><summary>Details</summary>{saved.reason}</details>}
+                      {saved.reason && <details className="mt-1 text-caption text-muted"><summary>Details</summary>{saved.reason}</details>}
                     </div>
                   )}
                 </form>
               </details>
             )}
-            <a href="/" className="flex min-h-[44px] items-center justify-center text-xs text-muted hover:text-ink">
+            <a href="/" className="flex min-h-[44px] items-center justify-center text-caption text-muted hover:text-ink">
               {REVIEWER}&apos;s review screen
             </a>
           </div>
