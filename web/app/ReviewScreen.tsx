@@ -7,6 +7,7 @@ import VoiceAsk from "../components/VoiceAsk";
 import ReceiptsTab from "../components/ReceiptsTab";
 import AgentRun from "../components/AgentRun";
 import MobileMore from "../components/MobileMore";
+import ExportNote from "../components/ExportNote";
 import type { Unmatched } from "../lib/figureCheck";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; error?: string };
@@ -210,11 +211,14 @@ export default function ReviewScreen() {
               <h1 className="display-title text-[24px] sm:text-[28px]">Larkhall Coffee Roasters</h1>
             )}
           </div>
+          <div className="flex flex-col items-start gap-3 md:items-end">
           <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-xs">
             <dt className="text-muted">Prepared for</dt><dd className="font-medium">Maya, owner</dd>
             <dt className="text-muted">Reviewer</dt><dd className="font-medium">Fiona</dd>
             <dt className="text-muted">Reply to Steamline by</dt><dd className="num font-medium">{fmtDate(deal.offer.reply_by)}</dd>
           </dl>
+          {tab === "deal" && <ExportNote deal={deal} decided={decided} />}
+          </div>
         </div>
         <nav className="mt-3 flex gap-5 border-b border-line">
           {(["deal", "receipts"] as const).map((t) => (
