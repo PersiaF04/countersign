@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import type { Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "../components/VoiceAsk";
+import ReceiptsTab from "../components/ReceiptsTab";
 
 type Draft = { status: string; draft?: string; unmatched?: string[]; replayed?: boolean; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
@@ -88,6 +89,7 @@ export default function ReviewScreen() {
   const [days, setDays] = useState(60);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [text, setText] = useState("");
+  const [tab, setTab] = useState<"deal" | "receipts">("deal");
 
   async function runDraft(edited?: string) {
     setDraft({ status: "working" });
@@ -156,9 +158,17 @@ export default function ReviewScreen() {
             Reply to Steamline by <span className="num font-medium text-ink">{fmtDate(deal.offer.reply_by)}</span>
           </div>
         </div>
+        <nav className="mx-auto flex max-w-6xl gap-6 px-8 text-sm">
+          {(["deal", "receipts"] as const).map((t) => (
+            <button key={t} onClick={() => setTab(t)}
+              className={`border-b-2 py-2 font-medium ${tab === t ? "border-green text-green" : "border-transparent text-muted"}`}>
+              {t === "deal" ? "Deal check" : "Receipts"}
+            </button>
+          ))}
+        </nav>
       </header>
 
-      <main className="mx-auto grid max-w-6xl grid-cols-[1fr_300px] gap-6 px-8 py-8">
+      {tab === "receipts" ? <ReceiptsTab open={open} /> : <main className="mx-auto grid max-w-6xl grid-cols-[1fr_300px] gap-6 px-8 py-8">
         <div className="space-y-6">
           <div className="max-w-md rounded-2xl rounded-tl-sm bg-green-soft p-4 shadow-sm">
             <div className="mb-1 text-xs font-semibold text-green">Maya · WhatsApp</div>
@@ -335,7 +345,7 @@ export default function ReviewScreen() {
             </Section>
           </div>
         </aside>
-      </main>
+      </main>}
 
       {drawer && (
         <div className="fixed inset-0 z-10 flex justify-end bg-ink/20" onClick={() => setDrawer(null)}>
