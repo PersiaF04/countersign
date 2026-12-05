@@ -168,7 +168,8 @@ body {
 /* Motion: one-shot entrances only. Base styles are the end state, so disabling
    animation (reduced motion) leaves everything visible and still. */
 @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
-.rise-in { animation: rise-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+/* `backwards`, not `both`: a kept transform would trap source peeks under the next card. */
+.rise-in { animation: rise-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 main > div > .rise-in:nth-child(2) { animation-delay: 60ms; }
 main > div > .rise-in:nth-child(3) { animation-delay: 120ms; }
 main > div > .rise-in:nth-child(n + 4) { animation-delay: 180ms; }
@@ -178,7 +179,7 @@ main > div > .rise-in:nth-child(n + 4) { animation-delay: 180ms; }
   60% { box-shadow: 0 0 0 10px rgba(229, 72, 58, 0), 0 0 48px -8px rgba(229, 72, 58, 0.8); }
   100% { box-shadow: 0 0 0 0 rgba(229, 72, 58, 0), 0 0 32px -12px rgba(229, 72, 58, 0.6); }
 }
-.alert-pulse { animation: rise-in 420ms ease-out both, alert-pulse 1.4s ease-out 500ms 1; }
+.alert-pulse { animation: rise-in 420ms ease-out backwards, alert-pulse 1.4s ease-out 500ms 1; }
 
 @keyframes draw-line { from { stroke-dashoffset: 1; } }
 .draw-line { stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw-line 1.6s cubic-bezier(0.4, 0, 0.2, 1) 250ms both; }
