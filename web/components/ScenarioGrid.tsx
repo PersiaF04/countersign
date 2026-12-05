@@ -24,16 +24,16 @@ export default function ScenarioGrid({ scenarios, current, onPick }: { scenarios
 
   return (
     <div className="mt-4" data-testid="scenario-grid">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 font-mono text-[10px] uppercase text-muted">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-caption text-muted">
         <span>Lowest balance by scenario · precomputed by the engine</span>
-        {onPick && <span className="normal-case">Highlight follows the D1 what-if</span>}
+        {onPick && <span>Highlight follows the D1 what-if</span>}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[280px] border-separate border-spacing-0.5 text-[12px]">
           <thead>
             <tr>
-              <th scope="col" className="px-2 py-1 text-left font-mono text-[10px] font-normal text-[#888]">Roast loss</th>
-              {daysCols.map((d) => <th key={d} scope="col" className="num px-2 py-1 text-right font-normal text-[#888]">{d} days</th>)}
+              <th scope="col" className="px-2 py-1 text-left text-caption font-normal text-muted">Roast loss</th>
+              {daysCols.map((d) => <th key={d} scope="col" className="num px-2 py-1 text-right font-normal text-muted">{d} days</th>)}
             </tr>
           </thead>
           <tbody>
@@ -65,9 +65,9 @@ export default function ScenarioGrid({ scenarios, current, onPick }: { scenarios
         </table>
       </div>
       {sel && (
-        <p className="num mt-2 text-[12px] text-[#ddd] max-md:text-sm" role="status">
+        <p className="mt-2 text-[12px] text-[#ddd] max-md:text-sm" role="status">
           At {sel.payment_days} days and {pct(sel.roast_loss)} roast loss the low is{" "}
-          <span className={`font-semibold ${sel.low_pence < 0 ? "text-alert" : "text-green"}`}>{gbp(sel.low_pence)}</span> on {day(sel.low_date)}.
+          <span className={`num font-semibold ${sel.low_pence < 0 ? "text-alert" : "text-green"}`}>{gbp(sel.low_pence)}</span> on {day(sel.low_date)}.
         </p>
       )}
     </div>
