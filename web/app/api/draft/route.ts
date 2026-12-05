@@ -35,8 +35,9 @@ async function draftWithClaude(deal: Deal, key: string): Promise<string> {
 }
 
 export async function POST(req: Request): Promise<Response> {
-  const body = (await req.json().catch(() => ({}))) as { deal?: Deal; draft?: string };
-  const deal = body.deal ?? (dealJson as unknown as Deal);
+  // Always check against the server's deal.json; a client-supplied deal would let any figure pass.
+  const body = (await req.json().catch(() => ({}))) as { draft?: string };
+  const deal = dealJson as unknown as Deal;
 
   let draft: string;
   let replayed = false;
