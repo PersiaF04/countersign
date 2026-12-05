@@ -16,6 +16,8 @@ function allowedPence(deal: Deal): number[] {
   for (const f of deal.verdict?.figures ?? []) out.push(f.pence);
   for (const a of deal.alerts ?? []) if (a.amount) out.push(a.amount.pence);
   if (deal.series?.low_point) out.push(deal.series.low_point.pence);
+  for (const sc of (deal as { scenarios?: { low_pence: number; extra_cash_pence: number }[] }).scenarios ?? [])
+    out.push(sc.low_pence, sc.extra_cash_pence);
   return out.filter((p) => Number.isFinite(p)).map((p) => Math.abs(p));
 }
 
@@ -23,6 +25,8 @@ function allowedPence(deal: Deal): number[] {
 function collectDates(v: unknown, out: Set<string>): void {
   if (typeof v === "string") {
     for (const m of v.matchAll(ISO_RE)) out.add(m[0]);
+    for (const m of v.matchAll(DMY_RE))
+      if (m[3]) out.add(`${m[3]}-${String(MONTHS.indexOf(m[2].toLowerCase().slice(0, 3)) + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`);
   } else if (Array.isArray(v)) {
     for (const x of v) collectDates(x, out);
   } else if (v && typeof v === "object") {
@@ -34,6 +38,8 @@ function allowedDates(deal: Deal): Set<string> {
   const out = new Set<string>();
   collectDates(deal.offer, out);
   collectDates(deal.alerts, out);
+  collectDates((deal as { flags?: unknown }).flags, out);
+  collectDates((deal as { scenarios?: unknown }).scenarios, out);
   if (deal.series?.low_point?.date) out.add(deal.series.low_point.date);
   return out;
 }
