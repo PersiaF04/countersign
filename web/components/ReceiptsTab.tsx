@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Figure, Source } from "../lib/deal";
 import { record } from "../lib/notifications";
 import { CardSkeleton } from "./States";
+import { queueWithUndo, showToast } from "../lib/toast";
 
 // Shape from engine/CONTRACT.md (receipts.json).
 type Status = "ready" | "missing" | "explained" | "approved";
@@ -56,15 +57,28 @@ export default function ReceiptsTab({ open }: { open: Open }) {
 
   async function run(ids: string[]) {
     setBusy(true);
+    let ok = 0;
+    let last = "";
     for (const id of ids) {
       const s = await approve(id);
+      if (s.ok) ok++;
+      last = s.text;
       setSaved((m) => ({ ...m, [id]: s }));
       setSaid(`Receipt ${id}: ${s.text}`);
       record({ kind: "decision", item: `receipt:${id}`, action: "approve", saved: s.text, at: new Date().toISOString() });
     }
     setBusy(false);
+    showToast({ text: ids.length === 1 ? `Receipt ${ids[0]}: ${last}` : `${ok} of ${ids.length} receipts saved`, tone: ok === ids.length ? "ok" : "pending" });
     // The approved row's button unmounts; keep keyboard focus in the queue instead of dropping to <body>.
     requestAnimationFrame(() => { if (!document.activeElement || document.activeElement === document.body) readyHead.current?.focus(); });
+  }
+
+  function queue(ids: string[]) {
+    setBusy(true);
+    queueWithUndo(ids.length === 1 ? `Approve ${ids[0]}` : `Approve all ${ids.length}`, () => { void run(ids); }, () => {
+      setBusy(false);
+      requestAnimationFrame(() => readyHead.current?.focus());
+    });
   }
 
   if (state === "loading")
@@ -134,9 +148,9 @@ export default function ReceiptsTab({ open }: { open: Open }) {
         </p>
       )}
       {group("Ready for you", ready,
-        (i) => row(i, <button disabled={busy} onClick={() => run([i.id])} aria-label={`Approve receipt ${i.id} — ${i.amount.display}`} className="btn-light">Approve</button>),
+        (i) => row(i, <button disabled={busy} onClick={() => queue([i.id])} aria-label={`Approve receipt ${i.id} — ${i.amount.display}`} className="btn-light">Approve</button>),
         ready.length > 0 && (
-          <button disabled={busy} onClick={() => run(ready.map((i) => i.id))} aria-label={`Approve all ${ready.length} ready receipts`} className="btn-light">Approve all</button>
+          <button disabled={busy} onClick={() => queue(ready.map((i) => i.id))} aria-label={`Approve all ${ready.length} ready receipts`} className="btn-light">Approve all</button>
         ), readyHead)}
       {group("Missing a receipt", missing, (i) => row(i, <span className="pill missing"><span className="sr-only">Status: </span>Still needed</span>))}
       {explained.length > 0 && group("Explained, no receipt needed", explained, (i) => row(i, <span className="pill info"><span className="sr-only">Status: </span>Explained</span>))}
