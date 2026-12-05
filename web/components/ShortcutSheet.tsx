@@ -46,7 +46,9 @@ export default function ShortcutSheet({ setTab }: { setTab: (t: Tab) => void }) 
 
   // Close is the only focusable control, so Tab stays on it while the sheet is open.
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+    // Ctrl/⌘K: step aside so the palette (window listener, runs after this) opens on top with the right focus to return to.
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") close();
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
     else if (e.key === "Tab") { e.preventDefault(); closeBtn.current?.focus(); }
   };
 
