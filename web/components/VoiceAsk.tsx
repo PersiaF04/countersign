@@ -2,7 +2,6 @@
 // Maya asks a what-if out loud (hold to talk) or types it; /api/voice answers from the engine's scenario table.
 import { useRef, useState } from "react";
 import type { Scenario } from "../lib/deal";
-import { publish } from "../lib/activity";
 
 interface Reply { voice?: boolean; transcript?: string; scenario?: Scenario | null; answer?: string; audio?: string; error?: string }
 
@@ -21,11 +20,9 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
     try {
       const r = (await (await fetch("/api/voice", { method: "POST", ...init })).json()) as Reply;
       setReply(r);
-      publish(r.error ? `Voice error: ${r.error}` : `${r.transcript ? `"${r.transcript}" → ` : ""}${r.answer ?? "no answer"}${r.voice === false ? " (voice off)" : ""}`, r.error ? "alert" : "info", "voice");
       if (r.audio) void new Audio(`data:audio/mpeg;base64,${r.audio}`).play().catch(() => {});
     } catch (e) {
       setReply({ error: (e as Error).message });
-      publish(`Voice error: ${(e as Error).message}`, "alert", "voice");
     } finally {
       setBusy(false);
     }
