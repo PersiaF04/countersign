@@ -34,29 +34,36 @@ async function draftWithClaude(deal: Deal, key: string): Promise<string> {
 }
 
 export async function POST(req: Request): Promise<Response> {
-  const body = (await req.json().catch(() => ({}))) as { deal?: Deal; draft?: string };
-  const deal = body.deal ?? (dealJson as unknown as Deal);
+  // Always check against the server's deal.json; a client-supplied deal would let any figure pass.
+  const body = (await req.json().catch(() => ({}))) as { draft?: string };
+  const deal = dealJson as unknown as Deal;
 
   let draft: string;
   let replayed = false;
+  let replay_reason: string | undefined;
   try {
     if (typeof body.draft === "string") {
       draft = body.draft;
     } else if (process.env.ANTHROPIC_API_KEY) {
-      draft = await draftWithClaude(deal, process.env.ANTHROPIC_API_KEY).catch(() => "");
+      draft = await draftWithClaude(deal, process.env.ANTHROPIC_API_KEY).catch((e: Error) => {
+        replay_reason = `model call failed: ${e.message.slice(0, 120)}`;
+        return "";
+      });
       if (!draft) {
         draft = (replayJson as { draft: string }).draft;
         replayed = true;
+        replay_reason ??= "model returned no text";
       }
     } else {
       draft = (replayJson as { draft: string }).draft;
       replayed = true;
+      replay_reason = "ANTHROPIC_API_KEY not set";
     }
   } catch (err) {
     return Response.json({ status: "error", error: String(err) }, { status: 502 });
   }
 
   const check = checkDraft(draft, deal);
-  if (!check.ok) return Response.json({ status: "rejected", unmatched: check.unmatched, draft, replayed });
-  return Response.json({ status: "ok", draft, matched: check.matched, replayed });
+  if (!check.ok) return Response.json({ status: "rejected", unmatched: check.unmatched, draft, replayed, replay_reason });
+  return Response.json({ status: "ok", draft, matched: check.matched, replayed, replay_reason });
 }

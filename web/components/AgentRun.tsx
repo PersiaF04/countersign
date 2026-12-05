@@ -12,6 +12,8 @@ const TITLES: [string, string][] = [
   ["Rebuild cash from the bank", "sec-B2"], ["Forecast the deal", "sec-B2"], ["Verdict", "sec-B1"],
   ["Draft the reply to Maya", "sec-F1"], ["Figure checker", "sec-F1"], ["Fiona decides", "sec-Z1"],
 ];
+// From/Subject headers of the alert's source email (data/pack/clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml).
+const BANK_EMAIL = { from: "accounts@bluebell-coffee.test", subject: "URGENT: Updated Bank Details for Bluebell Coffee Imports Ltd", source: "clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml" };
 const fresh = (): Step[] => TITLES.map(([title, to]) => ({ title, to, status: "queued" }));
 const gbp = (p: number) => (p < 0 ? "-" : "") + "£" + (Math.abs(p) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const short = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -21,8 +23,8 @@ const LABEL: Record<string, (d: Deal) => string> = {
   price_fixed: () => "price fixed", reply_by: (d) => `reply by ${short(d.offer.reply_by)}`,
 };
 
-const saved = (action: string, id: unknown) =>
-  window.dispatchEvent(new CustomEvent("decision-saved", { detail: { action, id, via: "n8n" } }));
+const saved = (action: string, id: unknown, via: string) =>
+  window.dispatchEvent(new CustomEvent("decision-saved", { detail: { action, id, via } }));
 
 function CountUp({ to, run, ms = 700 }: { to: number; run: boolean; ms?: number }) {
   const [v, setV] = useState(run ? 0 : to);
@@ -79,12 +81,12 @@ export default function AgentRun({ deal }: { deal: Deal }) {
 
     const a = deal.alerts[0];
     set(2, { status: "running" }); await wait(900);
-    set(2, { status: "blocked", evidence: a?.sources?.length ?? 0, result: <span className="font-semibold text-alert">{a?.amount?.display ?? "£4,324.00"} payment HELD: look-alike Bluebell bank details · n8n: logging…</span> });
+    set(2, { status: "blocked", evidence: a?.sources?.length ?? 0, result: <span className="font-semibold text-alert">{a?.amount?.display} payment HELD: {a?.title} · n8n: logging…</span> });
     const hold = await fetch("/api/hold", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ from: "accounts@bluebell-coffee.test", subject: "Updated bank details", invoice_id: "BCI-5549", amount: "4324.00" }) })
+      body: JSON.stringify({ ...BANK_EMAIL, invoice_id: a?.invoice, amount: a?.amount ? (a.amount.pence / 100).toFixed(2) : undefined }) })
       .then((r) => r.json()).catch(() => ({ logged: false, error: "request failed" }));
-    if (hold.logged && alive()) saved("hold", hold.id);
-    set(2, { result: <span className="font-semibold text-alert">{a?.amount?.display ?? "£4,324.00"} payment HELD: look-alike Bluebell bank details · {hold.logged ? `n8n: HOLD logged${hold.id ? ` #${hold.id}` : ""}` : `n8n not reached (${hold.error})`}</span> });
+    if (hold.logged && alive()) saved("hold", hold.id, hold.via);
+    set(2, { result: <span className="font-semibold text-alert">{a?.amount?.display} payment HELD: {a?.title} · {hold.logged ? `n8n: HOLD logged${hold.id ? ` #${hold.id}` : ""}` : `n8n not reached (${hold.error})`}</span> });
 
     const dip = deal.figures.find((f) => f.id === "bank.mid_month_dip");
     await step(3, { evidence: deal.series.dates.length, result: <><b className="num">{deal.series.dates.length}</b> daily points rebuilt; mid-month dip <b className="num">{dip?.display}</b></> });
@@ -100,7 +102,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     for (let k = 0; k <= text.length && alive(); k += 6) { setDraft(text.slice(0, k)); await wait(16); }
     if (!alive()) return;
     setDraft(text);
-    set(6, { status: d.status === "error" ? "blocked" : "done", evidence: text.length ? 1 : 0, result: d.replayed ? "Drafted (recorded model reply, no API key)" : "Drafted live by the model" });
+    set(6, { status: d.status === "error" ? "blocked" : "done", evidence: text.length ? 1 : 0, result: d.status === "error" ? `Draft failed: ${d.error ?? "request failed"}` : d.replayed ? `Recorded replay, not a live model call (${d.replay_reason ?? "model not called"})` : "Drafted live by the model" });
 
     const all: Tick[] = [...(d.matched ?? []).map((t: string) => ({ text: t, ok: true })), ...(d.unmatched ?? []).map((u: { text: string }) => ({ text: u.text, ok: false }))];
     set(7, { status: "running", evidence: all.length });
@@ -116,7 +118,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     setGate("Saving…");
     const j = await fetch("/api/decisions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ item: "deal", action, by: "Fiona" }) })
       .then((r) => r.json()).catch(() => ({ persisted: false, error: "request failed" }));
-    if (j.persisted) saved(action, j.id);
+    if (j.persisted) saved(action, j.id, j.via);
     const msg = j.persisted ? `Saved via ${j.via}${j.id ? ` #${j.id}` : ""}` : `Not saved: ${j.error ?? "no decision store connected"}`;
     setGate(msg);
     setSteps((p) => p.map((x, i) => (i === 8 ? { ...x, status: "done", evidence: 1, result: `Fiona chose ${action}. ${msg}` } : x)));
