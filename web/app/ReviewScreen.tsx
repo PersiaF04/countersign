@@ -8,6 +8,7 @@ import ReceiptsTab from "../components/ReceiptsTab";
 import AgentRun from "../components/AgentRun";
 import ChatTrigger from "../components/ChatTrigger";
 import MobileMore from "../components/MobileMore";
+import ExportNote from "../components/ExportNote";
 import CommandPalette from "../components/CommandPalette";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
@@ -214,11 +215,14 @@ export default function ReviewScreen() {
               <h1 className="display-title text-[24px] sm:text-[28px]">Larkhall Coffee Roasters</h1>
             )}
           </div>
+          <div className="flex flex-col items-start gap-3 md:items-end">
           <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-xs">
             <dt className="text-muted">Prepared for</dt><dd className="font-medium">Maya, owner</dd>
             <dt className="text-muted">Reviewer</dt><dd className="font-medium">Fiona</dd>
             <dt className="text-muted">Reply to Steamline by</dt><dd className="num font-medium">{fmtDate(deal.offer.reply_by)}</dd>
           </dl>
+          {tab === "deal" && <ExportNote deal={deal} decided={decided} />}
+          </div>
         </div>
         <nav className="mt-3 flex gap-5 border-b border-line">
           {(["deal", "receipts"] as const).map((t) => (
@@ -272,7 +276,7 @@ export default function ReviewScreen() {
             </section>
           ))}
           {/* The Bluebell alert stays first; the agent run follows it, above Maya's message. */}
-          <div className="-order-1 min-w-0"><AgentRun deal={deal} /></div>
+          <div className="-order-1 min-w-0"><AgentRun deal={deal} onDecided={(action, saved) => setDecided((d) => [{ item: "deal", action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d])} /></div>
 
           <Section title="Verdict" code="B1">
             <p className="display-title text-[24px] text-green sm:text-[28px]">
