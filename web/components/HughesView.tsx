@@ -55,12 +55,12 @@ export default function HughesView({ data }: { data: Hughes }) {
     { title: "Work out the CIS rate per invoice", status: highRate.length ? "flag" : "done", result: <span className="num">{data.cis.map((c) => `${c.invoice} ${Math.round(c.rate * 100)}%`).join(", ")}</span>, sources: cisSources },
     ...(alert ? [{ title: "Check Sam's registered rate", status: "flag" as Status, result: <span className="text-alert">{alert.title}</span>, sources: alert.sources }] : []),
     { title: "Verdict", status: "done", result: data.verdict.headline, sources: uniq(heroFigs.flatMap((f) => f.sources)) },
-    { title: "Question for Sam", status: "person", result: <>{data.question_for_sam.text}<span className="mt-0.5 block text-caption">Why: {data.question_for_sam.why}</span></>, sources: uniq([data.question_for_sam.source, ...(alert?.sources ?? [])]) },
+    { title: "Question for Sam", status: "person", result: <>{data.question_for_sam.text}<span className="mt-1 block text-caption">Why: {data.question_for_sam.why}</span></>, sources: uniq([data.question_for_sam.source, ...(alert?.sources ?? [])]) },
   ];
 
   return (
-    <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-5">
-      <div className="flex flex-wrap gap-1.5">
+    <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-4">
+      <div className="flex flex-wrap gap-1">
         <span className="pill">Keane &amp; Keith</span><span className="pill">CIS check</span><span className="pill">{data.name}</span>
       </div>
 
@@ -76,7 +76,7 @@ export default function HughesView({ data }: { data: Hughes }) {
         </p>
         <ol className="mt-3 border-t border-[#444]">
           {data.verdict.conditions.map((c, i) => (
-            <li key={c} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-2.5 text-body text-[#ddd]">
+            <li key={c} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-2 text-body text-[#ddd]">
               <span className="num text-muted">{String(i + 1).padStart(2, "0")}</span><span>{c}</span>
             </li>
           ))}
@@ -102,7 +102,7 @@ export default function HughesView({ data }: { data: Hughes }) {
         <ol>
           {steps.map((s, i) => (
             <li key={s.title} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-2 border-b border-line py-2 text-body last:border-b-0">
-              <span className="num pt-0.5 text-muted">{String(i + 1).padStart(2, "0")}</span>
+              <span className="num pt-1 text-muted">{String(i + 1).padStart(2, "0")}</span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 font-medium">{s.title}<span className={`pill ${STATUS[s.status][1]}`}><span className="sr-only">Status: </span>{STATUS[s.status][0]}</span></div>
                 <div className="break-words text-muted">{s.result}</div>
@@ -118,7 +118,7 @@ export default function HughesView({ data }: { data: Hughes }) {
         {data.cis.map((c) => (
           <button key={c.invoice} aria-haspopup="dialog"
             onClick={() => open({ title: `${c.invoice}: CIS at ${Math.round(c.rate * 100)}%`, sources: c.sources, display: gbp(c.over) + " over 20%", how: `${gbp(c.gross)} invoiced, ${gbp(c.net_paid)} paid, ${gbp(c.cis_taken)} CIS on ${gbp(c.labour)} labour` })}
-            className="group relative flex w-full flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-2.5 text-left hover:bg-green-soft">
+            className="group relative flex w-full flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-2 text-left hover:bg-green-soft">
             <span className="num text-body">{c.invoice}</span>
             <span className="text-caption text-muted">paid <span className="num">{gbp(c.net_paid)}</span> of <span className="num">{gbp(c.gross)}</span> · CIS <span className="num">{Math.round(c.rate * 100)}%</span></span>
             <span className={`num text-body-lg ${c.over > 0 ? "text-alert" : "text-ink"}`}>{gbp(c.over)}</span>
@@ -129,7 +129,7 @@ export default function HughesView({ data }: { data: Hughes }) {
 
       <section className="on-dark card min-w-0">
         <h2 className="card-title mb-2">Not in the records</h2>
-        <ul className="list-disc space-y-1 pl-5 text-body">{data.cant_tell.map((c) => <li key={c}>{c}</li>)}</ul>
+        <ul className="list-disc space-y-1 pl-4 text-body">{data.cant_tell.map((c) => <li key={c}>{c}</li>)}</ul>
         <p className="mt-2 text-caption text-muted">No cash forecast or drafted reply for Hughes: the engine builds neither for this client.</p>
       </section>
 
@@ -147,9 +147,9 @@ export default function HughesView({ data }: { data: Hughes }) {
           <ul className="mt-4 space-y-4">
             {drawer.sources.map((s, i) => (
               <li key={i} className="text-body">
-                <a href={srcUrl(s)} target="_blank" rel="noreferrer" className="inline-block max-w-full break-all rounded-[3px] bg-[#242424] px-1.5 py-0.5 font-mono text-caption text-[#ccc] hover:bg-white hover:text-black">{s.file}</a>
+                <a href={srcUrl(s)} target="_blank" rel="noreferrer" className="inline-block max-w-full break-all rounded-[3px] bg-[#242424] px-1 py-1 font-mono text-caption text-[#ccc] hover:bg-white hover:text-black">{s.file}</a>
                 <div className="mt-1 font-mono text-caption text-muted">{where(s)}</div>
-                {s.excerpt && <pre className="mt-1.5 whitespace-pre-wrap rounded-[5px] border border-line bg-ground p-3 font-mono text-caption leading-relaxed text-[#ccc] [overflow-wrap:anywhere]">{s.excerpt}</pre>}
+                {s.excerpt && <pre className="mt-1 whitespace-pre-wrap rounded-[5px] border border-line bg-ground p-3 font-mono text-caption leading-relaxed text-[#ccc] [overflow-wrap:anywhere]">{s.excerpt}</pre>}
               </li>
             ))}
           </ul>

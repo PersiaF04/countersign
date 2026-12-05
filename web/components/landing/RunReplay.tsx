@@ -36,7 +36,7 @@ export default function RunReplay({ steps }: { steps: ReplayStep[] }) {
           return (
             <li key={s.title}
               className={`grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 border-b border-line py-2 text-[13px] last:border-b-0 ${state === "queued" ? "opacity-40" : ""} ${held ? "lp-flash bg-alert-soft" : ""}`}>
-              <span className="pt-0.5 text-center" aria-hidden>
+              <span className="pt-1 text-center" aria-hidden>
                 {held ? <b className="text-alert">✕</b> : state === "done" ? <b className="text-green">✓</b>
                   : state === "running" ? <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-line border-t-green" />
                   : <span className="inline-block h-2.5 w-2.5 rounded-full border border-line" />}

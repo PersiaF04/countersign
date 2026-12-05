@@ -56,7 +56,7 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
 
   const s = reply?.scenario;
   return (
-    <div className="mt-4 space-y-3 rounded-[10px] border border-line bg-ground p-3.5 text-sm">
+    <div className="mt-4 space-y-3 rounded-[10px] border border-line bg-ground p-3 text-sm">
       <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber">Ask it out loud</div>
       <div className="flex flex-wrap items-center gap-2">
         <button onPointerDown={start} onPointerUp={stop} onPointerLeave={() => rec && stop()} disabled={busy} aria-pressed={rec}
@@ -67,7 +67,7 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
         </button>
         <form className="flex min-w-0 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }); }}>
           <input id="voice-ask" aria-label="Ask a what-if question" value={text} onChange={(e) => setText(e.target.value)} placeholder="What if Steamline pays in 30 days at 18%?"
-            className="min-h-8 min-w-0 flex-1 rounded-[6px] border border-line bg-paper px-2.5 text-[13px] placeholder:text-muted" />
+            className="min-h-8 min-w-0 flex-1 rounded-[6px] border border-line bg-paper px-2 text-[13px] placeholder:text-muted" />
           <button disabled={busy} className="btn-ghost">Ask</button>
         </form>
       </div>

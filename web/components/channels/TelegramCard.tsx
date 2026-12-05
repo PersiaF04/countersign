@@ -10,7 +10,7 @@ export default async function TelegramCard({ children }: { children?: React.Reac
         <h2 id="ch-telegram" className="card-title">Telegram</h2>
         <span className="pill ok">live</span>
       </div>
-      <div className="flex flex-col gap-5 md:flex-row md:items-start">
+      <div className="flex flex-col gap-4 md:flex-row md:items-start">
         <div className="flex flex-col items-start gap-3">
           <div className="w-40 rounded-[8px] bg-white p-2 [&_svg]:block [&_svg]:h-auto [&_svg]:w-full"
             role="img" aria-label={`QR code for ${BOT_URL}`} dangerouslySetInnerHTML={{ __html: qr }} />
