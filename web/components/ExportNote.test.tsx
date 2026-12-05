@@ -19,7 +19,7 @@ it("builds the note from deal.json and the current decisions", () => {
   expect(note).toContain("-£9,104.81 on 11 Mar 2027, with the deal on 60-day terms.");
   expect(note).toContain(d.question_for_maya!.text);
   expect(note).toContain("Deal: approve at 16:02:00 (Saved via n8n)");
-  expect(note).toContain("Fiona's decision: hold at 16:01:00");
+  expect(note).toContain("Reviewer decision: hold at 16:01:00");
 
   d.series.low_point = { date: "2027-02-09", pence: 1033533, series: "with_deal_30" };
   expect(composeNote(d, [])).toContain("£10,335.33 on 9 Feb 2027, with the deal on 30-day terms.\n");

@@ -53,13 +53,12 @@ const Prose = ({ t }: { t: string }) => (
   </>
 );
 
-// A black card (Karthik's design): Arimo title left, the section code as a mono badge right.
+// A black card (Karthik's design): Arimo title left. The code only names the anchor target now.
 function Section({ title, code, children }: { title: string; code?: string; children: React.ReactNode }) {
   return (
     <Reveal as="section" id={code && `sec-${code}`} className="on-dark card min-w-0 scroll-mt-16">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="card-title">{title}</h2>
-        {code && <span className="pill">{code}</span>}
       </div>
       {children}
     </Reveal>
@@ -210,13 +209,13 @@ export default function CaseView({ c }: { c: Case }) {
     return { saved, id };
   }
 
-  function queue(action: string) {
+  function queue(action: string, it = item) {
     const from = document.activeElement as HTMLElement | null;
     const label = cap(action);
     const done = () => { setQueued(false); requestAnimationFrame(() => { if (from?.isConnected && document.activeElement === document.body) from.focus(); }); };
     setQueued(true);
     queueWithUndo(label, async () => {
-      const { saved, id } = await decide(action);
+      const { saved, id } = await decide(action, it);
       showToast({ text: `${label}: ${saved}${id != null ? ` #${id}` : ""}`, tone: saved.startsWith("Saved") ? "ok" : "pending" });
       done();
     }, done);
@@ -318,7 +317,7 @@ export default function CaseView({ c }: { c: Case }) {
             <section key={a.id} id="sec-A0" role="alert" className="rise-in scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
               <div className="flex items-center justify-between gap-4 bg-alert-strong px-4 py-2 text-white">
                 <span className="text-[11px] font-bold uppercase tracking-[0.08em]">{a.payment_held ? "Stop: payment held" : "Stop: check before replying"}</span>
-                <span className={`pill ${a.payment_held ? "held" : "missing"} border-white/40`}><span className="sr-only">Status: </span>{a.payment_held ? "held" : "alert"} · A0</span>
+                <span className={`pill ${a.payment_held ? "held" : "missing"} border-white/40`}><span className="sr-only">Status: </span>{a.payment_held ? "held" : "alert"}</span>
               </div>
               <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:gap-6">
                 <div className="min-w-0 flex-1">
@@ -331,7 +330,7 @@ export default function CaseView({ c }: { c: Case }) {
               <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-sm">
                 <button className="pill hover:text-ink" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
                 {a.rule && <a className="pill whitespace-normal hover:text-ink" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
-                {a.payment_held ? <button disabled={busy} onClick={() => decide("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] bg-alert-strong px-4 max-md:min-h-11 text-[12px] font-semibold text-white hover:opacity-90">Keep payment held</button> : null}
+                {a.payment_held ? <button disabled={busy || queued} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] bg-alert-strong px-4 max-md:min-h-11 text-[12px] font-semibold text-white hover:opacity-90">Keep payment held</button> : null}
               </div>
             </section>
           ))}

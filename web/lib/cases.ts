@@ -5,8 +5,10 @@ import type { Alert, Figure, Source } from "./deal";
 import deal from "../public/data/deal.json";
 import hughes from "../public/data/hughes.json";
 import carter from "../public/data/carter.json";
+import receipts from "../public/data/receipts.json";
+import { gbp } from "./scenario";
 
-export type CaseKind = "deal-check" | "cis-check" | "tax-check";
+export type CaseKind = "deal-check" | "cis-check" | "receipts-chase" | "tax-check";
 export type CaseStatus = "needs-review" | "on-hold" | "decided";
 
 export interface Client { id: string; name: string; contact: string }
@@ -26,7 +28,7 @@ export interface Case {
   cantTell: string[];
   question?: { text: string; why?: string };   // the one question back to the client
   atRisk: number;         // pence at risk: held payments + money owed back
-  modules: { cash?: boolean; scenarios?: boolean; cis?: boolean };  // extra panels this case can show
+  modules: { cash?: boolean; scenarios?: boolean; cis?: boolean; receipts?: boolean };  // extra panels this case can show
   raw: unknown;           // the engine output, for case-specific panels
 }
 
@@ -68,7 +70,49 @@ export function fromCis(r: Raw): Case {
   return { ...c, modules: { cis: true } };
 }
 
-export const CASES: Case[] = [fromDeal(deal as Raw), fromCis(hughes as Raw), fromTax(carter as Raw)];
+// Tom's receipt queries: chase what is missing, approve what has a matching receipt.
+type Query = { supplier: string; date: string; status: string; amount: Figure; explanation?: { text: string } };
+export function fromReceipts(r: Raw): Case {
+  const items = r.items as Query[];
+  const by = (s: string) => items.filter((i) => i.status === s);
+  const [missing, ready, explained] = [by("missing"), by("ready"), by("explained")];
+  const line = (i: Query, what: string) => `${i.supplier} ${i.amount.display} (${i.date}): ${what}`;
+  const owed = missing.reduce((s, i) => s + i.amount.pence, 0);
+  const quarter = String(r.trigger.chat_line).match(/\bQ\d\b/)?.[0] ?? "the quarter";
+  return {
+    id: `${r.client}-receipts-chase`,
+    kind: "receipts-chase",
+    client: { id: r.client, name: r.name, contact: r.contact },
+    title: `${missing.length} receipts missing for ${quarter}`,
+    ask: { text: r.trigger.chat_line, when: r.trigger.when, source: r.trigger.source },
+    status: "needs-review",
+    verdict: {
+      answer: "chase",
+      headline: `Chase ${missing.length} missing receipts (${gbp(owed)}); approve ${ready.length} with matching receipts`,
+      conditions: [
+        ...missing.map((i) => line(i, "no receipt yet")),
+        ...ready.map((i) => line(i, "receipt matches, ready to approve")),
+        ...explained.map((i) => line(i, i.explanation?.text ?? "explained")),
+      ],
+      figures: missing.map((i) => i.amount),
+    },
+    alerts: [],
+    figures: items.map((i) => i.amount),
+    cantTell: [],
+    question: { text: `Could you send receipts for ${missing.map((i) => `${i.supplier} (${i.amount.display})`).join(", ")}?` },
+    atRisk: owed,
+    modules: { receipts: true },
+    raw: r,
+  };
+}
+
+// Held money first, then the earliest reply-by date; undated cases last, biggest sum first.
+const byUrgency = (a: Case, b: Case) =>
+  Number(b.status === "on-hold") - Number(a.status === "on-hold") ||
+  (a.due ?? "9999").localeCompare(b.due ?? "9999") ||
+  b.atRisk - a.atRisk;
+
+export const CASES: Case[] = [fromDeal(deal as Raw), fromCis(hughes as Raw), fromReceipts(receipts as Raw), fromTax(carter as Raw)].sort(byUrgency);
 export const caseById = (id: string) => CASES.find((c) => c.id === id);
 export const casesFor = (clientId: string) => CASES.filter((c) => c.client.id === clientId);
 
