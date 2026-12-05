@@ -29,6 +29,8 @@ async function kvCmd(cmd: (string | number)[]) {
   return (await res.json()).result;
 }
 
+export const kvConfigured = () => kv() !== null;
+
 export async function record(entry: Logged): Promise<{ store: LogStore; error?: string }> {
   if (kv()) {
     try {

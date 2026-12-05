@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { list, record, type Decision } from "../../../lib/decisionLog";
+import { kvConfigured, list, record, type Decision } from "../../../lib/decisionLog";
 
 const ITEM = /^(deal|receipt:[\w.-]+|alert:[\w.-]+)$/;
 const ACTIONS = ["approve", "edit", "hold"];
@@ -14,10 +14,13 @@ export async function GET() {
   return NextResponse.json(await list());
 }
 
-// Every outcome, saved to n8n or not, goes into the history with its real persisted/error state.
-async function reply(out: Out, decision: Decision) {
-  const log = await record({ ...decision, persisted: out.persisted, via: out.via ?? null, id: out.id ?? null, error: out.error ?? out.reason });
-  return NextResponse.json({ ...out, decision, log });
+// Every outcome, saved to n8n or not, goes into the history with its real n8n state. Per CONTRACT.md,
+// with no n8n webhook a successful durable KV write counts as the save (`via: "kv"`).
+async function reply(out: Out, decision: Decision, kvSaves = false) {
+  const why = kvSaves ? "N8N_DECISION_WEBHOOK not set: kept in the KV log only" : out.error ?? out.reason;
+  const log = await record({ ...decision, persisted: out.persisted, via: out.via ?? null, id: out.id ?? null, error: why });
+  const res = kvSaves && log.store === "kv" && !log.error ? { persisted: true, via: "kv", id: null } : out;
+  return NextResponse.json({ ...res, decision, log });
 }
 
 export async function POST(req: Request) {
@@ -33,7 +36,7 @@ export async function POST(req: Request) {
     at: new Date().toISOString(),
   };
   const hook = process.env.N8N_DECISION_WEBHOOK;
-  if (!hook) return reply({ persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" }, decision);
+  if (!hook) return reply({ persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" }, decision, kvConfigured());
   try {
     const res = await fetch(hook, {
       method: "POST",
