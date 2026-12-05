@@ -5,6 +5,7 @@ from pathlib import Path
 from engine.alerts import bluebell_phish
 from engine.forecast import BANK, PACKAGING, PRICE, green_cost_per_kg, history, simulate
 from engine.offer import parse_offer
+from engine.vat import vat_flag
 
 OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "data" / "deal.json"
 ROAST_LOSS = 0.15
@@ -123,6 +124,7 @@ def build() -> dict:
              "detail": "Roasted coffee beans are zero-rated, so the deal adds no VAT cash; packaging VAT is reclaimable.",
              "rule": {"name": "HMRC VFOOD7720: coffee", "url": "https://www.gov.uk/hmrc-internal-manuals/vat-food/vfood7720"},
              "sources": [PRICE["source"]]},
+            vat_flag(),
         ],
     }
 
