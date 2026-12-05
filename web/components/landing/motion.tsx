@@ -34,10 +34,13 @@ export function Reveal({ children, className = "", delay = 0 }: { children: Reac
 
 const gbp = (p: number) => (p < 0 ? "-" : "") + "£" + (Math.abs(p) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Counts a pence figure up from zero when mounted; shows the final figure under reduced motion. */
+/** Counts a pence figure up from zero when it scrolls into view; shows the final figure under reduced motion. */
 export function CountUp({ pence, ms = 800, className = "" }: { pence: number; ms?: number; className?: string }) {
+  const [ref, seen] = useInView<HTMLSpanElement>();
   const [v, setV] = useState(pence);
   useEffect(() => {
+    if (seen === null) return;
+    if (!seen) return setV(0);
     if (reducedMotion()) return setV(pence);
     let raf = 0;
     const t0 = performance.now();
@@ -48,6 +51,6 @@ export function CountUp({ pence, ms = 800, className = "" }: { pence: number; ms
     };
     raf = requestAnimationFrame(f);
     return () => cancelAnimationFrame(raf);
-  }, [pence, ms]);
-  return <span className={`num ${className}`}>{gbp(v)}</span>;
+  }, [pence, ms, seen]);
+  return <span ref={ref} className={`num ${className}`}>{gbp(v)}</span>;
 }
