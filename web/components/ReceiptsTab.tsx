@@ -78,7 +78,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
       <span className="avatar" aria-hidden="true">{i.supplier.slice(0, 2).toUpperCase()}</span>
       <div className="min-w-0 flex-1 basis-[calc(100%-46px)] sm:basis-auto">
         <div className="text-[14px] font-semibold">{i.supplier}</div>
-        <div className="num text-[11px] text-muted">
+        <div className="num text-[11px] text-muted max-md:text-[13px]">
           {fmtDate(i.date)} · {i.channel}
           {i.asked && <> · asked by {i.asked.who} {fmtDate(i.asked.when)} ({i.asked.channel})</>}
         </div>
@@ -90,7 +90,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
         <span className="pill missing">No receipt</span>
       )}
       <button onClick={() => open({ title: i.amount.label, sources: i.amount.sources, how: i.amount.how, display: i.amount.display })}
-        className="num w-28 rounded-[6px] px-2 py-1 text-right text-[15px] font-semibold hover:bg-ground">
+        className="num w-28 rounded-[6px] px-2 py-1 text-right max-md:min-h-11 text-[15px] font-semibold hover:bg-ground">
         {i.amount.display}
       </button>
       <div className="min-w-0 flex-1 text-right text-xs sm:w-56 sm:flex-none">{action}</div>
