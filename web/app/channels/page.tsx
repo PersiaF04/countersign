@@ -4,6 +4,8 @@ import TelegramCard from "../../components/channels/TelegramCard";
 import PhoneMock from "../../components/channels/PhoneMock";
 import { buildDealReply } from "../../components/channels/telegramReply";
 import VoiceCard from "../../components/channels/VoiceCard";
+import WhatsAppCard from "../../components/channels/WhatsAppCard";
+import N8nCard from "../../components/channels/N8nCard";
 import deal from "../../public/data/deal.json";
 import type { Deal } from "../../lib/deal";
 import { answerFor, findScenario, NO_SCENARIO } from "../../lib/scenario";
@@ -33,6 +35,8 @@ export default function ChannelsPage() {
           <PhoneMock ask="Can I take it?" reply={buildDealReply(deal)} />
         </TelegramCard>
         <VoiceCard ask={VOICE_ASK} answer={voiceScenario ? answerFor(voiceScenario) : NO_SCENARIO} />
+        <WhatsAppCard />
+        <N8nCard />
       </main>
     </Workspace>
   );
