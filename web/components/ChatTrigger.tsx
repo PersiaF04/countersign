@@ -44,10 +44,7 @@ export default function ChatTrigger({ deal, open }: { deal: Deal; open: Open }) 
   if (!t) return null;
   return (
     <section aria-label="Incoming request" className="on-dark card min-w-0">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="card-title">Maya Fernandes · WhatsApp</h2>
-        <span className="pill info">new request</span>
-      </div>
+      <h2 className="card-title mb-3">Maya Fernandes · WhatsApp</h2>
       <div className="flex flex-col gap-2">
         <div className="max-w-md self-start rounded-[12px] rounded-tl-[3px] bg-[#1d2a20] px-4 py-2.5">
           <p className="text-body">{t.chat_line}</p>

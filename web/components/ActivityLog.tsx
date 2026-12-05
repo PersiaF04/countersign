@@ -33,10 +33,7 @@ export default function ActivityLog() {
     <section id="sec-Z3" className="on-dark card min-w-0 scroll-mt-16">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="card-title">Decision log</h2>
-        <span className="flex items-center gap-2">
-          {log && !off && <span className={`pill ${log.durable ? "ok" : "pending"}`}>{log.durable ? "Vercel KV" : "session only"}</span>}
-          <span className="pill">Z3</span>
-        </span>
+        {log && !off && <span className={`pill ${log.durable ? "ok" : "pending"}`}>{log.durable ? "Vercel KV" : "session only"}</span>}
       </div>
       {log?.note && !off && <p className="mb-2 font-mono text-caption text-muted">{log.note}</p>}
       {off ? (

@@ -60,14 +60,11 @@ export default function HughesView({ data }: { data: Hughes }) {
 
   return (
     <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-5">
-      <div className="flex flex-wrap gap-1.5">
-        <span className="pill">Keane &amp; Keith</span><span className="pill">CIS check</span><span className="pill">{data.name}</span>
-      </div>
+      <nav aria-label="Breadcrumb" className="text-[13px] text-muted">Keane &amp; Keith / CIS check / {data.name}</nav>
 
       <section aria-labelledby="hughes-verdict" className="on-dark card min-w-0">
         <div className="mb-2 flex items-center justify-between gap-3">
           <span className="pill pending"><span className="sr-only">Status: </span>verdict · {data.verdict.answer}</span>
-          <span className="pill">B1</span>
         </div>
         <h1 id="hughes-verdict" className="display-title text-display">{data.verdict.headline}</h1>
         <p className="mt-2 text-body text-muted">

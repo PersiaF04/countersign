@@ -101,16 +101,16 @@ export default function CommandPalette({ deal, open, closeDrawer, setTab, decide
       // Sign-off (Z1) is a desktop panel; on smaller screens its buttons are the bottom bar.
       ...SECTIONS.filter(([code]) => wide || code !== "Z1").map(([code, title]): Entry => {
         const id = code.length === 2 ? `sec-${code}` : code;
-        return { id: `sec:${code}`, kind: "Section", label: title, hint: code.length === 2 ? code : undefined, run: () => go("deal", id) };
+        return { id: `sec:${code}`, kind: "Section", label: title, run: () => go("deal", id) };
       }),
       ...deal.alerts.map((a): Entry => ({ id: `alert:${a.id}`, kind: "Alert", label: a.title, hint: a.amount?.display, run: () => go("deal", "sec-A0", () => open({ title: a.title, sources: a.sources ?? [] })) })),
       ...deal.alerts.flatMap((a) => (a.amount ? [{ id: `fig:A0:${a.amount.id}`, kind: "Figure", label: a.amount.label, hint: a.amount.display, run: () => go("deal", "sec-A0", drawer(a.amount!)) }] : [])),
       ...deal.figures.map((f): Entry => ({ id: `fig:${f.id}`, kind: "Figure", label: f.label, hint: f.display, run: () => go("deal", "sec-B3", drawer(f)) })),
-      ...(deal.flags ?? []).map((f): Entry => ({ id: `flag:${f.id}`, kind: "Flag", label: f.title, hint: "C1", run: () => go("deal", "sec-C1", () => open({ title: f.title, sources: f.sources ?? [] })) })),
+      ...(deal.flags ?? []).map((f): Entry => ({ id: `flag:${f.id}`, kind: "Flag", label: f.title, run: () => go("deal", "sec-C1", () => open({ title: f.title, sources: f.sources ?? [] })) })),
       ...(receipts ?? []).map((r): Entry => ({ id: `receipt:${r.id}`, kind: "Receipt", label: `${r.supplier} · ${r.date}`, hint: `${r.amount.display} · ${r.status}`, run: () => go("receipts", `receipt-${r.id}`, drawer(r.amount)) })),
       act("Approve deal", "Sign-off · Z1", () => { setTab("deal"); decide("approve"); }, true),
       ...deal.alerts.map((a) =>
-        act(deal.alerts.length > 1 ? `Hold payment: ${a.title}` : "Hold payment", `Keep payment held · ${a.amount?.display ?? "A0"}`, () => { setTab("deal"); decide("hold", `alert:${a.id}`); }, true)),
+        act(deal.alerts.length > 1 ? `Hold payment: ${a.title}` : "Hold payment", `Keep payment held${a.amount ? ` · ${a.amount.display}` : ""}`, () => { setTab("deal"); decide("hold", `alert:${a.id}`); }, true)),
     ];
   }, [deal, receipts, busy, wide, open, setTab, decide]);
 
