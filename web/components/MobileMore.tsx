@@ -23,7 +23,7 @@ export default function MobileMore({ clamp, children }: { clamp: string; childre
   const shut = !open && over;
   return (
     <>
-      <div ref={outer} className={open ? "" : `${clamp} max-md:overflow-hidden ${shut ? "max-md:[mask-image:linear-gradient(to_bottom,#000_65%,transparent)]" : ""}`}>
+      <div ref={outer} onFocus={() => shut && setOpen(true)} className={open ? "" : `${clamp} max-md:overflow-hidden ${shut ? "max-md:[mask-image:linear-gradient(to_bottom,#000_65%,transparent)]" : ""}`}>
         <div ref={inner}>{children}</div>
       </div>
       {(open || over) && (
