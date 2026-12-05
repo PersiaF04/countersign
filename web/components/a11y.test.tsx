@@ -23,7 +23,7 @@ function Harness() {
   );
 }
 
-it("source drawer is a labelled modal dialog: focus moves in, Tab wraps, Esc closes and focus returns", () => {
+it("source drawer is a labelled modal dialog: focus moves in, Tab wraps, Esc closes and focus returns; keys owned by another layer are ignored", () => {
   render(<Harness />);
   const opener = screen.getByText("Open sources");
   opener.focus();
@@ -34,6 +34,12 @@ it("source drawer is a labelled modal dialog: focus moves in, Tab wraps, Esc clo
   screen.getByText("file.csv").focus();
   fireEvent.keyDown(document, { key: "Tab" });
   expect(document.activeElement).toBe(screen.getByText("Close"));
+  const other = document.body.appendChild(document.createElement("input"));
+  other.focus();
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  other.remove();
+  screen.getByText("Close").focus();
   fireEvent.keyDown(document, { key: "Escape" });
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(opener);

@@ -9,6 +9,7 @@ import AgentRun from "../components/AgentRun";
 import ChatTrigger from "../components/ChatTrigger";
 import MobileMore from "../components/MobileMore";
 import SourceDrawer from "../components/SourceDrawer";
+import CommandPalette from "../components/CommandPalette";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
 
@@ -232,6 +233,7 @@ export default function ReviewScreen() {
               {t === "deal" ? "Deal check" : "Receipts"}
             </button>
           ))}
+          <CommandPalette deal={deal} open={open} closeDrawer={() => setDrawer(null)} setTab={setTab} decide={decide} busy={busy} />
         </nav>
       </header>
 
