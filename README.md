@@ -33,6 +33,9 @@ The hack version is above. Since the event we have been turning it into a produc
 - **An Automations page** in the app lists every workflow and shows its live runs.
 - **Phone-first desk:** Fiona can clear the queue one-handed (44px targets, Approve always in reach), and the client view is built for the phone link Maya opens.
 - **A cases API** (`/api/cases`) so every workflow reads the same checked figures as the desk.
+- **Fiona on Telegram:** `/queue`, `/case <client>` and `/held` from the existing bot; voice notes in and spoken replies out through ElevenLabs.
+- **Receipt drop-off:** a client sends a photo of a receipt; a narrow model read (`/api/receipt-read`) gets amount and date, code matches it to a missing receipt, and Fiona approves the match. A read that fails or is replayed never matches.
+- **Calmer type, shape and motion:** one sans for words and figures, mono only for file and row references, squarer buttons and tags, and short entrances that switch off under reduced motion.
 
 Built by Claude and Devin working in parallel swarms; open PRs: [countersign/pulls](https://github.com/PersiaF04/countersign/pulls).
 
