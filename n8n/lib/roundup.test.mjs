@@ -1,0 +1,37 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { buildSummary, groupByClient } from "./roundup.mjs";
+
+const larkhall = { id: "larkhall", name: "Larkhall Coffee Roasters", contact: "Maya Fernandes" };
+const hughes = { id: "hughes", name: "Hughes Build & Renovate", contact: "Sam Hughes" };
+
+test("items without text are dropped", () => {
+  const s = buildSummary(larkhall, [
+    { client: larkhall, item: "q1", text: "Stall float (change tin), not spent" },
+    { client: larkhall, item: "q2" },
+    { client: larkhall, item: "q3", text: "   " },
+  ]);
+  assert.equal(s.count, 1);
+  assert.ok(!s.message.includes("q2"));
+  assert.equal(buildSummary(larkhall, [{ client: larkhall, item: "q2" }]), null);
+});
+
+test("two clients give two summaries", () => {
+  const groups = groupByClient([
+    { client: larkhall, text: "A" },
+    { client: hughes, text: "B" },
+    { client: larkhall, text: "C" },
+    { text: "no client" },
+  ]);
+  assert.deepEqual(groups.map((g) => g.client.id), ["larkhall", "hughes"]);
+  const summaries = groups.map((g) => buildSummary(g.client, g.items));
+  assert.equal(summaries.length, 2);
+  assert.deepEqual(summaries.map((s) => s.count), [2, 1]);
+  assert.ok(summaries[1].message.startsWith("Hi Sam Hughes,"));
+});
+
+test("signed text appears verbatim", () => {
+  const text = "Brixmoor payments stay on hold until the new bank details are confirmed by phone (£1,200.00 example).";
+  const s = buildSummary(hughes, [{ client: hughes, text }]);
+  assert.ok(s.message.includes(`- ${text}\n`));
+});
