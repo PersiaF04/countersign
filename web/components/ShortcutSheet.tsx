@@ -21,6 +21,12 @@ export function typingIn(t: EventTarget | null) {
   return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 }
 
+// A tab switch unmounts the old view; if focus went with it, land on the active tab like a click would.
+function refocus() {
+  if (document.activeElement && document.activeElement !== document.body) return;
+  document.querySelector<HTMLElement>('nav[aria-label="Case views"] [aria-current="page"]')?.focus();
+}
+
 export default function ShortcutSheet({ setTab }: { setTab: (t: Tab) => void }) {
   const [shown, setShown] = useState(false);
   const back = useRef<HTMLElement | null>(null);
@@ -35,7 +41,7 @@ export default function ShortcutSheet({ setTab }: { setTab: (t: Tab) => void }) 
       if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || typingIn(e.target) || document.querySelector('[aria-modal="true"]')) return;
       if (e.key === "?") { e.preventDefault(); g = 0; show(); return; }
       const k = e.key.toLowerCase();
-      if (g && Date.now() - g < 1000 && (k === "d" || k === "r")) { e.preventDefault(); setTab(k === "d" ? "deal" : "receipts"); g = 0; return; }
+      if (g && Date.now() - g < 1000 && (k === "d" || k === "r")) { e.preventDefault(); setTab(k === "d" ? "deal" : "receipts"); g = 0; setTimeout(refocus, 0); return; }
       g = k === "g" ? Date.now() : 0;
     };
     window.addEventListener("keydown", onKey);
