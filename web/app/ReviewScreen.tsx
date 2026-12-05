@@ -215,10 +215,10 @@ export default function ReviewScreen() {
             <dt className="text-muted">Reply to Steamline by</dt><dd className="num font-medium">{fmtDate(deal.offer.reply_by)}</dd>
           </dl>
         </div>
-        <nav className="mt-3 inline-flex gap-0.5 rounded-[3px] border border-line bg-paper p-0.5">
+        <nav className="mt-3 flex gap-5 border-b border-line">
           {(["deal", "receipts"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)}
-              className={`rounded-[2px] px-3 py-1.5 font-mono text-[11px] transition-colors duration-150 ${tab === t ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
+              className={`-mb-px border-b-2 py-2 text-[13px] font-medium transition-colors duration-150 ${tab === t ? "border-amber text-ink" : "border-transparent text-muted hover:text-ink"}`}>
               {t === "deal" ? "Deal check" : "Receipts"}
             </button>
           ))}
@@ -244,10 +244,10 @@ export default function ReviewScreen() {
           </Section>
 
           {deal.alerts.map((a) => (
-            <section key={a.id} id="sec-A0" role="alert" className="-order-1 scroll-mt-16 overflow-hidden rounded-[5px] border border-[#e0b4b1] bg-alert-soft">
-              <div className="flex items-center justify-between gap-4 bg-alert px-3.5 py-1.5 text-paper">
-                <span className="font-display text-[10px] font-bold uppercase tracking-[0.6px]">Stop: payment held</span>
-                <span className="num text-[11px]">A0</span>
+            <section key={a.id} id="sec-A0" role="alert" className="-order-1 scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft shadow-[0_0_32px_-12px_rgba(229,72,58,0.6)]">
+              <div className="flex items-center justify-between gap-4 bg-alert px-3.5 py-2 text-white">
+                <span className="flex items-center gap-2"><span className="avatar h-6 w-6 rounded-[5px] border-white/30 bg-white/15 text-[10px] text-white" aria-hidden="true">BC</span><span className="text-[11px] font-bold uppercase tracking-[0.08em]">Stop: payment held</span></span>
+                <span className="pill held border-white/40">held · A0</span>
               </div>
               <div className="flex flex-wrap items-start justify-between gap-4 p-3.5 sm:gap-6">
                 <div className="min-w-0 flex-1">
@@ -258,9 +258,9 @@ export default function ReviewScreen() {
                 {a.amount && <div className="w-full sm:w-64"><Chip f={a.amount} open={open} /></div>}
               </div>
               <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-3.5 py-2.5 text-sm">
-                <button className="rounded-[3px] bg-[#f1f1f1] px-1.5 py-0.5 font-mono text-[10px] text-[#111] hover:bg-black hover:text-white" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
-                {a.rule && <a className="rounded-[3px] bg-[#f1f1f1] px-1.5 py-0.5 font-mono text-[10px] text-[#111] hover:bg-black hover:text-white" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
-                <button disabled={busy} onClick={() => decide("hold", `alert:${a.id}`)} className="ml-auto min-h-8 rounded-[5px] bg-alert px-3.5 text-xs font-medium text-paper hover:opacity-90">Keep payment held</button>
+                <button className="pill hover:text-ink" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
+                {a.rule && <a className="pill whitespace-normal hover:text-ink" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
+                <button disabled={busy} onClick={() => decide("hold", `alert:${a.id}`)} className="ml-auto min-h-8 rounded-[6px] bg-alert px-3.5 text-[13px] font-semibold text-white hover:opacity-90">Keep payment held</button>
               </div>
             </section>
           ))}
@@ -308,8 +308,8 @@ export default function ReviewScreen() {
                   <div className="text-[13px] font-medium">{f.title}</div>
                   <div className="text-xs leading-relaxed text-[#aaa]">{f.detail}</div>
                   <div className="mt-1 flex flex-wrap gap-1.5">
-                    {f.rule && <a className="rounded-[3px] bg-[#242424] px-1.5 py-0.5 font-mono text-[10px] text-[#ccc] hover:bg-white hover:text-black" href={f.rule.url} target="_blank" rel="noreferrer">{f.rule.name}</a>}
-                    <button className="rounded-[3px] bg-[#242424] px-1.5 py-0.5 font-mono text-[10px] text-[#ccc] hover:bg-white hover:text-black" onClick={() => open({ title: f.title, sources: f.sources ?? [] })}>Sources</button>
+                    {f.rule && <a className="pill whitespace-normal hover:text-ink" href={f.rule.url} target="_blank" rel="noreferrer">{f.rule.name}</a>}
+                    <button className="pill hover:text-ink" onClick={() => open({ title: f.title, sources: f.sources ?? [] })}>Sources</button>
                   </div>
                 </li>
               ))}
@@ -378,10 +378,10 @@ export default function ReviewScreen() {
             ) : (
               <div className="space-y-3">
                 {draft.replayed && <p className="font-mono text-[10.5px] text-muted">Replayed draft: no model key configured.</p>}
-                <div className="rounded-[5px] bg-white p-3 text-[#080808]">
-                  <span className="mb-1.5 inline-block rounded-[3px] bg-[#e2fbdc] px-1.5 py-0.5 font-mono text-[10px] text-[#35793b]">Draft · editable</span>
+                <div className="rounded-[8px] border border-line bg-ground p-3 text-ink">
+                  <span className="pill pending mb-1.5">Draft · editable</span>
                   <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label="Draft reply to Maya"
-                    className="block w-full resize-y bg-transparent text-[12.5px] leading-relaxed text-[#080808] outline-none" />
+                    className="block w-full resize-y bg-transparent text-[13px] leading-relaxed text-ink outline-none" />
                 </div>
                 {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-2.5 py-2 font-mono text-[10.5px] text-green">Every £ and date checked against computed figures.</p>}
                 {draft.status === "rejected" && (
@@ -400,7 +400,17 @@ export default function ReviewScreen() {
         <aside className="min-w-0 space-y-3">
           <div className="sticky top-4 space-y-3">
             <div className="hidden lg:block"><Section title="Sign-off" code="Z1">
-              <div className="grid gap-2">
+              <div className="aprow pt-0">
+                <span className="avatar" aria-hidden="true">SL</span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[14px] font-semibold">Steamline deal</div>
+                  {email ? (
+                    <button onClick={() => open({ title: "Steamline offer", sources: [{ file: email.file }] })} className="num text-left text-[11.5px] text-muted underline decoration-dotted underline-offset-2 hover:text-ink">{deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month · reply by {fmtDate(deal.offer.reply_by)}</button>
+                  ) : <div className="text-[11.5px] text-muted">Deal check · verdict B1</div>}
+                </div>
+                <span className={`pill ${decided.find((d) => d.item === "deal")?.action === "approve" && decided.find((d) => d.item === "deal")?.saved.startsWith("Saved") ? "ok" : "pending"}`}>{decided.find((d) => d.item === "deal")?.action ?? "pending"}</span>
+              </div>
+              <div className="mt-3 grid gap-2">
                 <button disabled={busy} onClick={() => decide("approve")} className="btn-light">Approve</button>
                 <button disabled={busy} onClick={() => decide("edit")} className="btn-ghost">Edit</button>
                 <button disabled={busy} onClick={() => decide("hold")} className="btn-ghost">Hold</button>
@@ -414,7 +424,7 @@ export default function ReviewScreen() {
                   {decided.map((d, i) => (
                     <li key={i} className="border-b border-line pb-2">
                       <span className="font-medium capitalize">{d.action}</span> {d.item} <span className="num text-muted">{d.at}</span>
-                      <div className={`mt-1 inline-block rounded-[3px] px-1.5 py-0.5 font-mono text-[10px] ${d.saved.startsWith("Saved") ? "bg-[#e2fbdc] text-[#35793b]" : "bg-alert-soft text-alert"}`}>{d.saved}</div>
+                      <div className={`pill mt-1 whitespace-normal ${d.saved.startsWith("Saved") ? "ok" : "pending"}`}>{d.saved}</div>
                     </li>
                   ))}
                 </ul>
@@ -425,7 +435,7 @@ export default function ReviewScreen() {
       </main>}
 
       {tab === "deal" && (
-        <div className="on-dark fixed inset-x-0 bottom-0 z-[5] grid grid-cols-3 gap-2 border-t border-[#333] px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="on-dark fixed inset-x-0 bottom-0 z-[5] grid grid-cols-3 gap-2 border-t border-line backdrop-blur px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
           <button disabled={busy} onClick={() => decide("approve")} className="btn-light min-h-11">Approve</button>
           <button disabled={busy} onClick={() => decide("edit")} className="btn-ghost min-h-11">Edit</button>
           <button disabled={busy} onClick={() => decide("hold")} className="btn-ghost min-h-11">Hold</button>
