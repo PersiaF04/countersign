@@ -134,6 +134,7 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(build(), indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {OUT}")
+    __import__("engine.clients.hughes", fromlist=["main"]).main()  # second client, same engine
 
 
 if __name__ == "__main__":

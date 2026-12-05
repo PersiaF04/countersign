@@ -68,6 +68,7 @@ Real engine output on Maya's files (`web/public/data/deal.json`, built by `pytho
 - **The mid-month dip is about £10.4k** (£10,402.09 on average, Sep to Nov). Month-end balances hide it because rent, wages and supplier runs land around the 16th to 19th.
 - **Margin £9.36 per kg** before labour and energy (price £19.50/kg, cost £10.14/kg at 15% roast loss); **break-even £10.14 per kg**, materials only.
 - **Verdict: "Yes, only if"** Steamline pays in 30 days or Maya raises cash first, and the fixed price gets a review clause (Bluebell's price list ends 31 Dec 2026).
+- **Same engine, another client** (`engine/clients/hughes.py` → `hughes.json`, page `/hughes`): Brixmoor has deducted CIS from Sam Hughes at 30% under the wrong verification number (V9012345099 on its paper statement; his is V9012345001), **£578.00 too much** on HB-0425, 0430, 0435 and 0440, and **£5,346.00** of Brixmoor money only shows in the Thameside file Sam sent this week. Invoice and statement amounts are transcribed from the PDFs and photo; the bank side is read and checked against them.
 
 ## How it works
 - **Code reads every file and does all the money maths**; every figure keeps its source (file + row/page/message). See `engine/CONTRACT.md`.
