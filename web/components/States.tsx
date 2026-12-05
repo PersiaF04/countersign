@@ -27,7 +27,7 @@ export function LoadError({ title, detail, retry }: { title: string; detail?: st
     <main className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
       <section role="alert" className="on-dark card">
         <h2 className="card-title text-alert">{title}</h2>
-        {detail && <p className="mt-1 font-mono text-[11px] text-muted">{detail}</p>}
+        {detail && <p className="mt-1 font-mono text-caption text-muted">{detail}</p>}
         {retry ? <button onClick={retry} className="btn-ghost mt-3">Retry</button> : <a href="" className="btn-ghost mt-3">Retry</a>}
       </section>
     </main>

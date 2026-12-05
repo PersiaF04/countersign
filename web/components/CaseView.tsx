@@ -86,8 +86,8 @@ function Tile({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
       onClick={() => open({ title: f.label, sources: f.sources, how: f.how, display: f.display })}
       className="group relative flex min-w-0 flex-col justify-between gap-2 rounded-[5px] border border-line bg-ground p-3 text-left transition-colors duration-150 hover:border-[#555]"
     >
-      <span className="break-words text-[11px] leading-snug text-muted"><Prose t={f.label} /></span>
-      <span className={`num text-[20px] tracking-[-0.5px] ${f.pence < 0 ? "text-alert" : "text-ink"}`}>{f.display}</span>
+      <span className="break-words text-caption leading-snug text-muted"><Prose t={f.label} /></span>
+      <span className={`num text-title tracking-[-0.5px] ${f.pence < 0 ? "text-alert" : "text-ink"}`}>{f.display}</span>
       <SourcePeek sources={f.sources} />
     </button>
   );
@@ -233,7 +233,7 @@ export default function CaseView({ c }: { c: Case }) {
   const LABEL: Record<string, string> = { approve: "Approve and save", edit: "Edit", hold: "Hold payment" };
   const signOff = (extra = "") => ["approve", "edit", "hold"].map((a) => (
     <button key={a} disabled={busy || queued} onClick={() => queue(a)} aria-label={`${LABEL[a]}: ${kind.toLowerCase()} for ${c.client.name}`}
-      className={`${a === "approve" ? `btn-light primary-action ${extra && "flex-1"}` : `btn-ghost ${extra && "px-3"}`} text-[12px]! ${extra}`}>{LABEL[a]}</button>
+      className={`${a === "approve" ? `btn-light primary-action ${extra && "flex-1"}` : `btn-ghost ${extra && "px-3"}`} text-caption! ${extra}`}>{LABEL[a]}</button>
   ));
 
   return (
@@ -249,8 +249,8 @@ export default function CaseView({ c }: { c: Case }) {
               <span className="pill">{tab === "deal" ? kind : "Receipts"}</span>
               <span className="pill">{c.client.name}</span>
             </div>
-            <h1 className="display-title text-[24px] sm:text-[28px]">{tab === "deal" ? c.title : c.client.name}</h1>
-            {tab === "deal" && <p className="mt-2 max-w-[700px] text-[13px] text-ink max-md:text-sm">Every figure is checked against the books. Read the verdict, clear any alert, then approve, edit or hold.</p>}
+            <h1 className="display-title text-display">{tab === "deal" ? c.title : c.client.name}</h1>
+            {tab === "deal" && <p className="mt-2 max-w-[700px] text-body text-ink max-md:text-sm">Every figure is checked against the books. Read the verdict, clear any alert, then approve, edit or hold.</p>}
           </div>
           <div className="flex flex-col items-start gap-3 md:items-end">
           <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-xs">
@@ -264,11 +264,11 @@ export default function CaseView({ c }: { c: Case }) {
         {deal && <nav aria-label="Case views" className="mt-3 flex gap-6 border-b border-line">
           {(["deal", "receipts"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
-              className={`-mb-px border-b-2 py-2 text-[13px] font-medium max-md:min-h-11 max-md:text-sm transition-colors duration-150 ${tab === t ? "border-amber text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+              className={`-mb-px border-b-2 py-2 text-body font-medium max-md:min-h-11 max-md:text-sm transition-colors duration-150 ${tab === t ? "border-amber text-ink" : "border-transparent text-muted hover:text-ink"}`}>
               {t === "deal" ? kind : "Receipts"}
             </button>
           ))}
-          <a href={`/client/${c.client.id}`} className="self-center py-2 text-[13px] font-medium text-muted underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline max-md:min-h-11 max-md:content-center">{first}&apos;s view</a>
+          <a href={`/client/${c.client.id}`} className="self-center py-2 text-body font-medium text-muted underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline max-md:min-h-11 max-md:content-center">{first}&apos;s view</a>
         </nav>}
       </header>
 
@@ -285,12 +285,12 @@ export default function CaseView({ c }: { c: Case }) {
                     </button>
                   ) : null}
                 </div>
-                <p className="text-[13px] max-md:text-sm">{c.ask.text}</p>
+                <p className="text-body">{c.ask.text}</p>
               </div>
               {email && (
                 <a href={REPO + email.file} target="_blank" rel="noreferrer"
-                  className="flex min-w-0 max-w-full items-center gap-2 rounded-[3px] bg-ground px-2 py-2 max-md:min-h-11 font-mono text-[11px] text-[#ccc] hover:bg-paper hover:text-ink">
-                  <span className="rounded-[3px] bg-[#f1f1f1] px-2 py-px text-[10px] text-black">EML</span>
+                  className="flex min-w-0 max-w-full items-center gap-2 rounded-[3px] bg-ground px-2 py-2 max-md:min-h-11 font-mono text-caption text-[#ccc] hover:bg-paper hover:text-ink">
+                  <span className="rounded-[3px] bg-[#f1f1f1] px-2 py-px text-caption text-black">EML</span>
                   <span className="min-w-0 break-all">{email.file.split("/").pop()}</span>
                 </a>
               )}
@@ -298,16 +298,16 @@ export default function CaseView({ c }: { c: Case }) {
           </Section>
 
           <Section title="Verdict" code="B1">
-            <Reveal as="p" delay={160} className="display-title text-[24px] text-green sm:text-[28px]">{c.verdict.headline}</Reveal>
+            <Reveal as="p" delay={160} className="display-title text-display text-green sm:text-display">{c.verdict.headline}</Reveal>
             <ol className="mt-4 border-t border-[#444]">
               {c.verdict.conditions.map((t, i) => (
-                <li key={t} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-3 text-[13px] text-[#ddd] max-md:text-sm">
+                <li key={t} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-3 text-body text-[#ddd] max-md:text-sm">
                   <span className="num text-muted">{String(i + 1).padStart(2, "0")}</span><span><Prose t={t} /></span>
                 </li>
               ))}
             </ol>
             {deal && (
-              <p className="num mt-3 text-[11px] text-muted">
+              <p className="num mt-3 text-caption text-muted">
                 Offer: {deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month from {fmtDate(deal.offer.start)}, paid at {deal.offer.payment_days} days, {deal.offer.months} months, price {deal.offer.price_fixed ? "fixed" : "variable"}.
               </p>
             )}
@@ -316,21 +316,21 @@ export default function CaseView({ c }: { c: Case }) {
           {c.alerts.map((a) => (
             <section key={a.id} id="sec-A0" role="alert" className="rise-in scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
               <div className="flex items-center justify-between gap-4 bg-alert-strong px-4 py-2 text-white">
-                <span className="text-[11px] font-bold uppercase tracking-[0.08em]">{a.payment_held ? "Stop: payment held" : "Stop: check before replying"}</span>
+                <span className="text-caption font-bold uppercase tracking-[0.08em]">{a.payment_held ? "Stop: payment held" : "Stop: check before replying"}</span>
                 <span className={`pill ${a.payment_held ? "held" : "missing"} border-white/40`}><span className="sr-only">Status: </span>{a.payment_held ? "held" : "alert"}</span>
               </div>
               <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:gap-6">
                 <div className="min-w-0 flex-1">
-                  <h2 className="display-title text-[20px] sm:text-[22px]">{a.title}</h2>
-                  <p className="mt-2 max-w-2xl text-[13px] max-md:text-sm"><Prose t={a.detail} /></p>
-                  <p className="mt-2 text-[13px] font-medium text-alert max-md:text-sm">{a.action}</p>
+                  <h2 className="display-title text-title">{a.title}</h2>
+                  <p className="mt-2 max-w-2xl text-body"><Prose t={a.detail} /></p>
+                  <p className="mt-2 text-body font-medium text-alert max-md:text-sm">{a.action}</p>
                 </div>
                 {a.amount && <div className="w-full sm:w-64"><Chip f={a.amount} open={open} /></div>}
               </div>
               <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-sm">
                 <button className="pill hover:text-ink" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
                 {a.rule && <a className="pill whitespace-normal hover:text-ink" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
-                {a.payment_held ? <button disabled={busy || queued} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] bg-alert-strong px-4 max-md:min-h-11 text-[12px] font-semibold text-white hover:opacity-90">Keep payment held</button> : null}
+                {a.payment_held ? <button disabled={busy || queued} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] bg-alert-strong px-4 max-md:min-h-11 text-caption font-semibold text-white hover:opacity-90">Keep payment held</button> : null}
               </div>
             </section>
           ))}
@@ -346,7 +346,7 @@ export default function CaseView({ c }: { c: Case }) {
               <div className="rounded-[4px] border border-line bg-ground px-3 pb-2 pt-3">
                 <CashChart s={deal.series} dip={dip?.pence} />
               </div>
-              <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[10px] text-[#888]">
+              <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-caption text-[#888]">
                 <span className="flex items-center gap-2"><span className="h-0.5 w-6 bg-green" />With the deal (60 days)</span>
                 {deal.series.with_deal_30 && <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dotted border-green" />With the deal at 30 days</span>}
                 <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dashed border-[#777]" />Current books</span>
@@ -354,7 +354,7 @@ export default function CaseView({ c }: { c: Case }) {
               </div>
               {losses.length > 0 && (
                 <div className="mt-4 space-y-3 rounded-[5px] border border-line bg-ground p-4 text-sm">
-                  <div className="text-[10px] uppercase text-muted">What if · from the engine&apos;s scenario table</div>
+                  <div className="text-caption uppercase text-muted">What if · from the engine&apos;s scenario table</div>
                   <label className="flex items-center gap-4">
                     Roast loss
                     <input type="range" min={0} max={losses.length - 1} step={1} value={Math.max(0, losses.indexOf(curLoss))}
@@ -366,7 +366,7 @@ export default function CaseView({ c }: { c: Case }) {
                     <span className="inline-flex gap-1 rounded-[3px] border border-[#333] bg-ground p-1">
                       {[30, 60, 90].map((d) => (
                         <button key={d} onClick={() => setDays(d)} aria-pressed={days === d}
-                          className={`num rounded-[2px] px-3 py-1 text-[11px] max-md:min-h-11 max-md:text-[13px] transition-colors duration-150 ${days === d ? "bg-white text-black" : "text-[#999] hover:text-ink"}`}>
+                          className={`num rounded-[2px] px-3 py-1 text-caption max-md:min-h-11 max-md:text-body transition-colors duration-150 ${days === d ? "bg-white text-black" : "text-[#999] hover:text-ink"}`}>
                           {d} days
                         </button>
                       ))}
@@ -393,7 +393,7 @@ export default function CaseView({ c }: { c: Case }) {
                   onClick={() => open({ title: `${r.invoice}: CIS at ${Math.round(r.rate * 100)}%`, sources: r.sources, display: pounds(r.over) + " over 20%", how: `${pounds(r.gross)} invoiced, ${pounds(r.net_paid)} paid, ${pounds(r.cis_taken)} CIS on ${pounds(r.labour)} labour` })}
                   className="group relative flex w-full flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-3 text-left hover:bg-green-soft">
                   <span className="num text-sm">{r.invoice}</span>
-                  <span className="text-[12px] text-muted">paid <span className="num">{pounds(r.net_paid)}</span> of <span className="num">{pounds(r.gross)}</span> · CIS <span className="num">{Math.round(r.rate * 100)}%</span></span>
+                  <span className="text-caption text-muted">paid <span className="num">{pounds(r.net_paid)}</span> of <span className="num">{pounds(r.gross)}</span> · CIS <span className="num">{Math.round(r.rate * 100)}%</span></span>
                   <span className={`num text-base ${r.over > 0 ? "text-alert" : "text-ink"}`}>{pounds(r.over)}</span>
                   <SourcePeek sources={r.sources} />
                 </button>
@@ -402,7 +402,7 @@ export default function CaseView({ c }: { c: Case }) {
           )}
 
           <details id="evidence" className="group min-w-0">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-[5px] border border-line bg-ground px-4 text-[12px] font-medium text-ink transition-colors duration-150 hover:border-[#555] [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-[5px] border border-line bg-ground px-4 text-caption font-medium text-ink transition-colors duration-150 hover:border-[#555] [&::-webkit-details-marker]:hidden">
               <span>Evidence: {deal ? "agent run, sources, assumptions, " : ""}what I can&apos;t tell</span>
               <span className="text-muted"><span className="group-open:hidden">Show</span><span className="hidden group-open:inline">Hide</span></span>
             </summary>
@@ -413,7 +413,7 @@ export default function CaseView({ c }: { c: Case }) {
                   <MobileMore clamp="max-md:max-h-64"><ul className="flex flex-col">
                     {deal.flags.map((f) => (
                       <li key={f.id} className="flex flex-col gap-1 border-b border-line py-3 first:pt-0 last:border-b-0 last:pb-0">
-                        <div className="text-[13px] font-medium max-md:text-sm">{f.title}</div>
+                        <div className="text-body font-medium max-md:text-sm">{f.title}</div>
                         <div className="text-xs leading-relaxed text-[#aaa] max-md:text-sm">{f.detail}</div>
                         <div className="mt-1 flex flex-wrap gap-2">
                           {f.rule && <a className="pill whitespace-normal hover:text-ink" href={f.rule.url} target="_blank" rel="noreferrer">{f.rule.name}</a>}
@@ -429,7 +429,7 @@ export default function CaseView({ c }: { c: Case }) {
                   <MobileMore clamp="max-md:max-h-52"><ul className="flex flex-col">
                     {deal.assumptions.map((a) => (
                       <li key={a.id} className="border-b border-line py-3 first:pt-0">
-                        <div className="text-[13px] font-medium max-md:text-sm">{a.label}{a.id === "roast_loss" ? `: ${Math.round(a.value * 100)}%` : ""}</div>
+                        <div className="text-body font-medium max-md:text-sm">{a.label}{a.id === "roast_loss" ? `: ${Math.round(a.value * 100)}%` : ""}</div>
                         <div className="text-xs text-[#aaa] max-md:text-sm">{a.note}{a.known ? "" : " · labelled assumption"}</div>
                       </li>
                     ))}
@@ -437,7 +437,7 @@ export default function CaseView({ c }: { c: Case }) {
                 </Section>
               ) : null}
               <Section title="What I can't tell" code="E1">
-                <ul className="list-disc space-y-1 pl-5 text-[13px] text-[#ccc] max-md:text-sm">
+                <ul className="list-disc space-y-1 pl-5 text-body text-[#ccc] max-md:text-sm">
                   {c.cantTell.map((t) => <li key={t}>{t}</li>)}
                 </ul>
               </Section>
@@ -446,35 +446,35 @@ export default function CaseView({ c }: { c: Case }) {
 
           {c.question && (
             <Section title={`One question for ${first}`} code="E2">
-              <p className="text-[13px] font-medium max-md:text-sm">{c.question.text}</p>
+              <p className="text-body font-medium max-md:text-sm">{c.question.text}</p>
               {c.question.why && <p className="mt-2 text-xs text-[#aaa] max-md:text-sm">{c.question.why}</p>}
             </Section>
           )}
 
           <Section title={`Draft reply to ${first}`} code="F1">
             {!deal ? (
-              <p className="text-[13px] text-muted">No drafted reply: the engine builds none for this case.</p>
+              <p className="text-body text-muted">No drafted reply: the engine builds none for this case.</p>
             ) : !draft ? (
-              <button onClick={() => runDraft()} className="btn-ghost text-[12px]!">Draft reply</button>
+              <button onClick={() => runDraft()} className="btn-ghost text-caption!">Draft reply</button>
             ) : draft.status === "working" ? (
               <p className="text-muted">Drafting and checking…</p>
             ) : (
               <div className="space-y-3">
-                {draft.replayed && <p className="text-[11px] text-muted">Replayed draft: no model key configured.</p>}
+                {draft.replayed && <p className="text-caption text-muted">Replayed draft: no model key configured.</p>}
                 <div className="rounded-[8px] border border-line bg-ground p-3 text-ink">
                   <span className="pill pending mb-2">Draft · editable</span>
                   <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label={`Draft reply to ${first}`} readOnly={typing}
-                    className="block w-full resize-y bg-transparent text-[13px] leading-relaxed text-ink outline-none max-md:text-base" />
+                    className="block w-full resize-y bg-transparent text-body leading-relaxed text-ink outline-none max-md:text-base" />
                 </div>
-                {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-3 py-2 text-[11px] text-green">Every £ and date checked against computed figures.</p>}
+                {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-3 py-2 text-caption text-green">Every £ and date checked against computed figures.</p>}
                 {draft.status === "rejected" && (
-                  <div className="rounded-[3px] bg-alert-soft px-3 py-2 text-[11px] text-alert">
+                  <div className="rounded-[3px] bg-alert-soft px-3 py-2 text-caption text-alert">
                     <p>Not matching a computed figure:</p>
                     <ul className="list-disc pl-5">{(draft.unmatched ?? []).map((u) => <li key={u.text} className="num">{u.text}</li>)}</ul>
                   </div>
                 )}
                 {draft.status === "error" && <p className="text-sm text-alert">Draft failed: {draft.error}</p>}
-                <button onClick={() => runDraft(text)} disabled={typing} className="btn-ghost text-[12px]!">Re-check my edit</button>
+                <button onClick={() => runDraft(text)} disabled={typing} className="btn-ghost text-caption!">Re-check my edit</button>
               </div>
             )}
           </Section>
@@ -486,10 +486,10 @@ export default function CaseView({ c }: { c: Case }) {
               <div className="aprow pt-0">
                 <span className="avatar" aria-hidden="true">{c.client.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("")}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[14px] font-semibold">{kind}</div>
+                  <div className="text-body font-semibold">{kind}</div>
                   {email && deal ? (
-                    <button aria-haspopup="dialog" onClick={() => open({ title: "Offer email", sources: [{ file: email.file }] })} className="text-left text-[11px] text-muted underline decoration-dotted underline-offset-2 hover:text-ink"><span className="num">{deal.offer.kg_per_month.toLocaleString("en-GB")}</span> kg/month · reply by <span className="num">{fmtDate(deal.offer.reply_by)}</span></button>
-                  ) : <div className="text-[11px] text-muted">{c.client.name} · verdict B1</div>}
+                    <button aria-haspopup="dialog" onClick={() => open({ title: "Offer email", sources: [{ file: email.file }] })} className="text-left text-caption text-muted underline decoration-dotted underline-offset-2 hover:text-ink"><span className="num">{deal.offer.kg_per_month.toLocaleString("en-GB")}</span> kg/month · reply by <span className="num">{fmtDate(deal.offer.reply_by)}</span></button>
+                  ) : <div className="text-caption text-muted">{c.client.name} · verdict B1</div>}
                 </div>
                 <span className={`pill ${mine?.action === "approve" && mine.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">{kind} status: </span>{mine?.action ?? "pending"}</span>
               </div>
@@ -521,19 +521,19 @@ export default function CaseView({ c }: { c: Case }) {
         <SourceDrawer labelledBy="drawer-title" onClose={() => setDrawer(null)}>
             <div className="flex items-start justify-between gap-3 border-b border-[#333] pb-3">
               <div className="min-w-0">
-                <div className="text-[10px] uppercase text-muted">Source</div>
+                <div className="text-caption uppercase text-muted">Source</div>
                 <h3 id="drawer-title" className="card-title">{drawer.title}</h3>
-                {drawer.display && <div className="num mt-1 text-[22px] tracking-[-0.5px]">{drawer.display}</div>}
+                {drawer.display && <div className="num mt-1 text-title tracking-[-0.5px]">{drawer.display}</div>}
               </div>
-              <button onClick={() => setDrawer(null)} className="btn-ghost text-[12px]!">Close</button>
+              <button onClick={() => setDrawer(null)} className="btn-ghost text-caption!">Close</button>
             </div>
-            {drawer.how && <p className="mt-4 rounded-[5px] border border-line bg-ground p-3 text-[13px] text-[#ccc] max-md:text-sm max-md:[overflow-wrap:anywhere]"><span className="font-medium text-ink">How: </span>{drawer.how}</p>}
+            {drawer.how && <p className="mt-4 rounded-[5px] border border-line bg-ground p-3 text-body text-[#ccc] max-md:text-sm max-md:[overflow-wrap:anywhere]"><span className="font-medium text-ink">How: </span>{drawer.how}</p>}
             <ul className="mt-4 space-y-4">
               {drawer.sources.map((s, i) => (
                 <li key={i} className="text-sm">
-                  <a href={srcUrl(s)} target="_blank" rel="noreferrer" className="inline-block max-w-full break-all rounded-[3px] bg-[#242424] px-2 py-1 font-mono text-[11px] text-[#ccc] hover:bg-white hover:text-black">{s.file}</a>
-                  <div className="mt-1 font-mono text-[11px] text-muted max-md:break-all">{where(s)}</div>
-                  {s.excerpt && <pre className="mt-2 whitespace-pre-wrap max-md:[overflow-wrap:anywhere] rounded-[5px] border border-line bg-ground p-3 font-mono text-[11px] leading-relaxed text-[#ccc]">{s.excerpt}</pre>}
+                  <a href={srcUrl(s)} target="_blank" rel="noreferrer" className="inline-block max-w-full break-all rounded-[3px] bg-[#242424] px-2 py-1 font-mono text-caption text-[#ccc] hover:bg-white hover:text-black">{s.file}</a>
+                  <div className="mt-1 font-mono text-caption text-muted max-md:break-all">{where(s)}</div>
+                  {s.excerpt && <pre className="mt-2 whitespace-pre-wrap max-md:[overflow-wrap:anywhere] rounded-[5px] border border-line bg-ground p-3 font-mono text-caption leading-relaxed text-[#ccc]">{s.excerpt}</pre>}
                 </li>
               ))}
             </ul>
