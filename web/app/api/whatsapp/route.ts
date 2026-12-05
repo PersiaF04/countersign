@@ -39,7 +39,7 @@ export async function POST(req: Request): Promise<Response> {
     if (!validSignature(token, publicUrl(req), params, req.headers.get("x-twilio-signature") ?? "")) {
       return new Response("invalid signature", { status: 403 });
     }
-    if (!isAllowed(params.From ?? "")) return twiml("Sorry, this assistant only replies to the Larkhall team's test numbers.");
+    if (!isAllowed(params.From ?? "")) return new Response("<Response/>", { headers: { "content-type": "text/xml" } });
 
     const deal = dealJson as unknown as Deal;
     let text = params.Body ?? "";
