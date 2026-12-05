@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import ShortcutSheet from "./ShortcutSheet";
 
 afterEach(cleanup);
-const press = (key: string, target: EventTarget = window) => act(() => { fireEvent.keyDown(target, { key }); });
+const press = (key: string, target: Window | Element = window) => act(() => { fireEvent.keyDown(target, { key }); });
 
 it("opens on ?, traps focus on Close, and closes on Esc back to where focus was", () => {
   render(<><button>before</button><ShortcutSheet setTab={vi.fn()} /></>);
