@@ -1,0 +1,406 @@
+{
+  "name": "Larkhall: receipt drop-off (Fiona approves)",
+  "description": "Client sends a receipt photo/PDF to the bot; a narrow model read pulls {amount_pence, date}; code matches it to a missing receipt (exact pence AND date within 3 days); Fiona approves on Telegram before it is logged 'received'. No match or ambiguous: ask Fiona, never auto-file. MOCKED / NOT WIRED: media download is a placeholder; the model read posts to MODEL_READ_URL and needs a key; receipts come from PLACEHOLDER_BASE_URL (synthetic fallback list otherwise); the Chases table is a placeholder datastore. Test chats only (TEST_CHAT_ID). Imported inactive.",
+  "nodes": [
+    {
+      "id": "rd-note",
+      "name": "What is mocked",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -560
+      ],
+      "parameters": {
+        "width": 760,
+        "height": 220,
+        "content": "## Receipt drop-off (inactive)\nClient sends a receipt photo/PDF to the bot; a narrow model read pulls {amount_pence, date}; code matches it to a missing receipt (exact pence AND date within 3 days); Fiona approves on Telegram before it is logged 'received'. No match or ambiguous: ask Fiona, never auto-file. MOCKED / NOT WIRED: media download is a placeholder; the model read posts to MODEL_READ_URL and needs a key; receipts come from PLACEHOLDER_BASE_URL (synthetic fallback list otherwise); the Chases table is a placeholder datastore. Test chats only (TEST_CHAT_ID). Imported inactive."
+      }
+    },
+    {
+      "id": "rd1",
+      "name": "Receipt in (photo/document)",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "larkhall-receipt-dropoff",
+      "credentials": {
+        "telegramApi": {
+          "name": "Larkhall Telegram bot"
+        }
+      },
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "rd2",
+      "name": "Download receipt (placeholder)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Larkhall Telegram bot"
+        }
+      },
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ ($json.message.document || {}).file_id || (($json.message.photo || []).slice(-1)[0] || {}).file_id }}",
+        "download": true,
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "rd11",
+      "name": "Forward receipt to Fiona",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        -200
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Larkhall Telegram bot"
+        }
+      },
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "TEST_CHAT_ID",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {
+          "caption": "Receipt from client (for the match check that follows)"
+        }
+      }
+    },
+    {
+      "id": "rd3",
+      "name": "Model read (narrow, checked — needs key)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://MODEL_READ_URL/read-receipt",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "instruction",
+              "value": "Return only JSON {\"amount_pence\": integer total in pence, \"date\": \"YYYY-MM-DD\"}. No other fields."
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "rd4",
+      "name": "Get missing receipts (placeholder base URL)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "url": "https://PLACEHOLDER_BASE_URL/data/receipts.json",
+        "options": {}
+      }
+    },
+    {
+      "id": "rd5",
+      "name": "matchReceipt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Inlined from n8n/lib/receiptMatch.mjs (keep in sync).\n// Receipt drop-off: validate the model's narrow read, then pair it with a missing receipt.\n// Money is compared in integer pence only; the model never decides a match.\nconst DAY_MS = 86400000;\nconst WINDOW_DAYS = 3;\n\nfunction toDay(iso) {\n  if (typeof iso !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(iso)) return null;\n  const [y, m, d] = iso.split('-').map(Number);\n  const t = Date.UTC(y, m - 1, d);\n  const back = new Date(t);\n  return back.getUTCFullYear() === y && back.getUTCMonth() === m - 1 && back.getUTCDate() === d ? t / DAY_MS : null;\n}\n\nfunction parseReceiptFields(raw) {\n  let obj = raw;\n  if (typeof raw === 'string') {\n    const m = raw.match(/\\{[\\s\\S]*\\}/);\n    if (!m) return null;\n    try { obj = JSON.parse(m[0]); } catch { return null; }\n  }\n  if (!obj || typeof obj !== 'object') return null;\n  const { amount_pence, date } = obj;\n  if (!Number.isSafeInteger(amount_pence) || amount_pence <= 0) return null;\n  if (toDay(date) === null) return null;\n  return { amount_pence, date };\n}\n\nfunction matchReceipt(parsed, missing) {\n  if (!parsed || !Array.isArray(missing)) return null;\n  const day = toDay(parsed.date);\n  if (day === null) return null;\n  const hits = missing.filter((m) => {\n    const pence = m.amount_pence ?? m.pence ?? m.amount?.pence;\n    const d = toDay(m.date);\n    return pence === parsed.amount_pence && d !== null && Math.abs(d - day) <= WINDOW_DAYS;\n  });\n  if (hits.length > 1) return 'ambiguous';\n  return hits[0] ?? null;\n}\n\n// Synthetic fallback = the missing items in receipts.json, used if the placeholder URL is not wired.\nconst FALLBACK = [\n  { id: 'q2', date: '2026-10-03', pence: 8400 }, { id: 'q5', date: '2026-10-16', pence: 8280 },\n  { id: 'q6', date: '2026-11-11', pence: 14400 }, { id: 'q7', date: '2026-11-18', pence: 9240 },\n];\nconst body = $input.first().json;\nconst missing = Array.isArray(body.items) ? body.items.filter((i) => i.status === 'missing') : FALLBACK;\nconst read = $('Model read (narrow, checked — needs key)').first().json;\nconst raw = read.content && read.content[0] ? read.content[0].text : typeof read.data === 'string' ? read.data : read;\nconst parsed = parseReceiptFields(raw);\nconst hit = parsed ? matchReceipt(parsed, missing) : null;\nconst matched = !!hit && hit !== 'ambiguous';\nconst reason = !parsed ? 'could not read amount and date' : hit === 'ambiguous' ? 'more than one missing receipt fits' : matched ? '' : 'no missing receipt with that exact amount within 3 days';\nconst pounds = parsed ? '£' + Math.floor(parsed.amount_pence / 100) + '.' + String(parsed.amount_pence % 100).padStart(2, '0') : '';\nreturn [{ json: { matched, reason, parsed, receipt_id: matched ? hit.id : null, pounds, date: parsed ? parsed.date : null } }];"
+      }
+    },
+    {
+      "id": "rd6",
+      "name": "Matched?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "rd6c",
+              "leftValue": "={{ $json.matched }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rd7",
+      "name": "Fiona approves",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        -100
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Larkhall Telegram bot"
+        }
+      },
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "TEST_CHAT_ID",
+        "message": "=Receipt in: {{ $json.pounds }} on {{ $json.date }}. Matches missing receipt {{ $json.receipt_id }}. Receipt forwarded above. Mark it received?",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Mark received",
+            "disapproveLabel": "Not this one"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rd8",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        -100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "rd8c",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rd9",
+      "name": "Mark received in Chases (placeholder)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        -200
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Chases"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sent_at": "={{ $now.toISO() }}",
+            "receipt_id": "={{ $('matchReceipt').item.json.receipt_id }}",
+            "amount_pence": "={{ $('matchReceipt').item.json.parsed.amount_pence }}",
+            "approved_by": "Fiona",
+            "outcome": "received",
+            "source": "telegram receipt drop-off"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rd10",
+      "name": "Ask Fiona (no match)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        120
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Larkhall Telegram bot"
+        }
+      },
+      "parameters": {
+        "chatId": "TEST_CHAT_ID",
+        "text": "=Receipt in, no match — check manually against the receipt forwarded above ({{ $json.reason }}). Nothing has been filed.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Receipt in (photo/document)": {
+      "main": [
+        [
+          {
+            "node": "Download receipt (placeholder)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download receipt (placeholder)": {
+      "main": [
+        [
+          {
+            "node": "Model read (narrow, checked — needs key)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Forward receipt to Fiona",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model read (narrow, checked — needs key)": {
+      "main": [
+        [
+          {
+            "node": "Get missing receipts (placeholder base URL)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get missing receipts (placeholder base URL)": {
+      "main": [
+        [
+          {
+            "node": "matchReceipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "matchReceipt": {
+      "main": [
+        [
+          {
+            "node": "Matched?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Matched?": {
+      "main": [
+        [
+          {
+            "node": "Fiona approves",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask Fiona (no match)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fiona approves": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Mark received in Chases (placeholder)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/London"
+  },
+  "pinData": {},
+  "active": false
+}
