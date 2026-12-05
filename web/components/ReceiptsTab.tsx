@@ -70,7 +70,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
   if (state === "absent" || !data)
     return (
       <section className="on-dark card mx-4 mt-4 max-w-6xl text-sm text-muted sm:mx-6 xl:mx-auto">
-        No receipts data yet: <span className="font-mono">receipts.json</span> has not been built by the engine. Nothing is shown rather than sample data.
+        No receipts data yet: <span className="font-mono">receipts.json</span> has not been built by the engine. No sample data is shown.
       </section>
     );
 

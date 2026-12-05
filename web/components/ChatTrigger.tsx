@@ -59,8 +59,8 @@ export default function ChatTrigger({ deal, open }: { deal: Deal; open: Open }) 
             </a>
           )}
           <button onClick={() => t.source && open({ title: "Maya's message", sources: [t.source] })}
-            className="num mt-1 block w-full text-right text-[10.5px] text-muted hover:text-ink">
-            {t.when ? new Date(t.when).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : "source"}
+            className="num mt-1 block w-full text-right text-[11px] text-muted hover:text-ink">
+            {t.when ? new Date(t.when).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : "Source"}
           </button>
         </div>
         <div className="max-w-md self-end rounded-[12px] rounded-tr-[3px] border border-line bg-ground px-4 py-2.5 text-[13px]">
@@ -81,7 +81,7 @@ export default function ChatTrigger({ deal, open }: { deal: Deal; open: Open }) 
                 className="flex items-center gap-2 rounded-[6px] border border-line bg-ground px-2.5 py-1.5 text-[12px] hover:border-[#555]">
                 <span className="font-semibold">{w.from} <span className="text-muted">{w.arrow}</span> {w.to}</span>
                 <span className={`pill ${w.pill}`}>{w.what}</span>
-                {w.meta && <span className="num text-[10.5px] text-muted">{w.meta}</span>}
+                {w.meta && <span className="num text-[11px] text-muted">{w.meta}</span>}
               </a>
             </li>
           ))}

@@ -72,7 +72,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     await step(0, {
       status: np.length ? "person" : "done", evidence: imp.length + np.length,
       result: <>Imported <b className="num">{imp.length}</b> files ({imp.map((f) => f.kind.replace("whatsapp_", "")).join(", ")}), <b className="num">{dup.length}</b> duplicates skipped, <b className="num">{np.length}</b> sent to &ldquo;needs a person&rdquo;
-        <MobileMore clamp="max-md:max-h-16"><span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num rounded-[3px] max-md:max-w-full max-md:truncate border px-1.5 text-[10.5px] max-md:text-xs ${imp.includes(f as never) ? "border-green text-green" : "border-amber-line text-amber"}`}>{f.file.split("/").pop()}</span>)}</span></MobileMore></>,
+        <MobileMore clamp="max-md:max-h-16"><span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num rounded-[3px] max-md:max-w-full max-md:truncate border px-1.5 text-[11px] max-md:text-xs ${imp.includes(f as never) ? "border-green text-green" : "border-amber-line text-amber"}`}>{f.file.split("/").pop()}</span>)}</span></MobileMore></>,
     });
 
     const checks = deal.offer.checks ?? [];
@@ -97,7 +97,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     await step(3, { evidence: deal.series.dates.length, result: <><b className="num">{deal.series.dates.length}</b> daily points rebuilt; mid-month dip <b className="num">{dip?.display}</b></> });
 
     const low0 = Math.min(...deal.series.without_deal);
-    await step(4, { evidence: 2, result: <>Lowest balance without the deal <CountUp to={low0} run={motion.current} />, with it <CountUp to={deal.series.low_point.pence} run={motion.current} /> on <span className="num">{short(deal.series.low_point.date)}</span></> }, 900);
+    await step(4, { evidence: 2, result: <>Lowest balance on current books <CountUp to={low0} run={motion.current} />; with the deal <CountUp to={deal.series.low_point.pence} run={motion.current} /> on <span className="num">{short(deal.series.low_point.date)}</span></> }, 900);
     await step(5, { evidence: deal.verdict.figures.length, result: <span className="font-semibold text-green">{deal.verdict.headline}</span> }, 700);
 
     set(6, { status: "running" });
@@ -107,7 +107,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     for (let k = 0; k <= text.length && alive(); k += 6) { setDraft(text.slice(0, k)); await wait(16); }
     if (!alive()) return;
     setDraft(text);
-    set(6, { status: d.status === "error" ? "blocked" : "done", evidence: text.length ? 1 : 0, result: d.status === "error" ? `Draft failed: ${d.error ?? "request failed"}` : d.replayed ? `Recorded replay, not a live model call (${d.replay_reason ?? "model not called"})` : "Drafted live by the model" });
+    set(6, { status: d.status === "error" ? "blocked" : "done", evidence: text.length ? 1 : 0, result: d.status === "error" ? `Draft failed: ${d.error ?? "request failed"}` : d.replayed ? `Recorded replay: model not called live (${d.replay_reason ?? "no key"})` : "Drafted live by the model" });
 
     const all: Tick[] = [...(d.matched ?? []).map((t: string) => ({ text: t, ok: true })), ...(d.unmatched ?? []).map((u: { text: string }) => ({ text: u.text, ok: false }))];
     set(7, { status: "running", evidence: all.length });
@@ -157,7 +157,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
               {i === 7 && ticks.length > 0 && <span className="mt-1 flex flex-wrap gap-1 max-md:gap-1.5">{ticks.map((t, k) => <span key={k} className={`pill num ${t.ok ? "ok" : "missing"}`}>{t.text} <span aria-hidden="true">{t.ok ? "✓" : "✕"}</span><span className="sr-only">{t.ok ? "matches" : "does not match"}</span></span>)}</span>}
               {i === 8 && s.status === "person" && (
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {["approve", "edit", "hold"].map((a) => <button key={a} onClick={() => decide(a)} disabled={gate === "Saving…"} aria-label={`${a[0].toUpperCase()}${a.slice(1)} Steamline deal`} className={`${a === "approve" ? "btn-light" : "btn-ghost"} capitalize`}>{a}</button>)}
+                  {["approve", "edit", "hold"].map((a) => <button key={a} onClick={() => decide(a)} disabled={gate === "Saving…"} aria-label={`${a[0].toUpperCase()}${a.slice(1)} Steamline deal`} className={a === "approve" ? "btn-light" : "btn-ghost"}>{a[0].toUpperCase() + a.slice(1)}</button>)}
                 </div>
               )}
             </div>
