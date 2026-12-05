@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { CASES, casesFor } from "../lib/cases";
+import { caseById, casesFor } from "../lib/cases";
 import { REVIEWER } from "../lib/firm";
 import ClientView from "./ClientView";
 
@@ -13,11 +13,11 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); fetchMock.mockClear(); });
 const larkhall = casesFor("larkhall");
 
 it("renders the reviewer's message with one Call CTA from real case data", () => {
-  const c = larkhall[0];
-  render(<ClientView cases={larkhall} />);
+  const c = larkhall.find((x) => x.id === "larkhall-deal-check")!;
+  render(<ClientView cases={[c]} />);
   expect(screen.getByText(c.question!.text)).toBeTruthy();
   expect(screen.getAllByText(`${REVIEWER} (via her agent)`).length).toBeGreaterThan(0);
-  expect(screen.getByText(new RegExp(c.client.name))).toBeTruthy();
+  expect(screen.getAllByText(new RegExp(c.client.name)).length).toBeGreaterThan(0);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/Yes, only if these conditions are met/);
   expect(screen.getAllByRole("listitem")).toHaveLength(c.verdict.conditions.length);
   expect(screen.getByText(/checking a change of bank details/)).toBeTruthy();
@@ -26,7 +26,8 @@ it("renders the reviewer's message with one Call CTA from real case data", () =>
 });
 
 it("lists every case when a client has more than one, each linking to its section", () => {
-  const two = [CASES[1], { ...CASES[1], id: "hughes-second", title: "Second question" }];
+  const hughes = caseById("hughes-cis-check")!;
+  const two = [hughes, { ...hughes, id: "hughes-second", title: "Second question" }];
   render(<ClientView cases={two} />);
   const nav = screen.getByRole("navigation");
   const links = nav.querySelectorAll("a");

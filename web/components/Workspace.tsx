@@ -15,7 +15,7 @@ const svg = (d: React.ReactNode) => (
 );
 
 const ITEMS: Item[] = [
-  { label: "Queue", href: "/", icon: svg(<><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></>) },
+  { label: "Queue", href: "/desk", icon: svg(<><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></>) },
   { label: "Clients", href: "/clients", icon: svg(<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>) },
   { label: "Channels", href: "/channels", icon: svg(<><rect x="7" y="2" width="10" height="20" rx="2" /><line x1="11" y1="18" x2="13" y2="18" /></>) },
 ];
@@ -25,8 +25,8 @@ const Brand = () => (
     <svg width="16" height="13" viewBox="0 0 16 13" fill="none" aria-hidden="true">
       <path d="M1 12L5.5 1.5L8.5 7.5L11.5 2.5L15 12" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
-    <span className="font-display text-[11px] font-bold tracking-[1.2px]">Countersign</span>
-    <span className="font-mono text-[10px] text-shell-muted">review desk</span>
+    <span className="font-display text-caption font-bold tracking-[1.2px]">Countersign</span>
+    <span className="font-mono text-caption text-shell-muted">review desk</span>
   </div>
 );
 
@@ -35,11 +35,11 @@ function Nav({ onPick }: { onPick?: () => void }) {
   return (
     <ul className="flex flex-col gap-1">
       {ITEMS.map((it) => {
-        const active = it.href === "/" ? path === "/" : path?.startsWith(it.href);
+        const active = it.href === "/desk" ? path === "/desk" : path?.startsWith(it.href);
         return (
           <li key={it.href}>
             <a href={it.href} onClick={onPick} aria-current={active ? "page" : undefined}
-              className={`flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink ${active ? "bg-shell-surface text-shell-ink" : "text-shell-muted"}`}>
+              className={`flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-body font-medium transition-colors duration-150 hover:bg-shell-surface hover:text-shell-ink ${active ? "bg-shell-surface text-shell-ink" : "text-shell-muted"}`}>
               {it.icon}
               {it.label}
             </a>
@@ -53,10 +53,10 @@ function Nav({ onPick }: { onPick?: () => void }) {
 const Footer = () => (
   <div className="flex flex-col gap-2 border-t border-shell-rule pt-4">
     <div className="rounded-[5px] bg-shell-surface px-3 py-2">
-      <div className="text-xs font-medium text-shell-ink">{REVIEWER}</div>
-      <div className="mt-1 text-[11px] text-shell-muted">{FIRM}</div>
+      <div className="text-caption font-medium text-shell-ink">{REVIEWER}</div>
+      <div className="mt-1 text-caption text-shell-muted">{FIRM}</div>
     </div>
-    <div className="flex items-center gap-2 px-2 font-mono text-[10px] text-shell-muted">
+    <div className="flex items-center gap-2 px-2 font-mono text-caption text-shell-muted">
       <span className="h-1.5 w-1.5 rounded-full bg-green" />
       n8n · decision log + bank-change hold
     </div>
@@ -74,7 +74,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
             <Brand />
             <div className="flex items-center gap-2">
             <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="ws-menu"
-              className="rounded-[5px] border border-shell-rule px-3 py-2 text-xs font-medium">
+              className="rounded-[5px] border border-shell-rule px-3 py-2 text-caption font-medium">
               {menu ? "Close" : "Menu"}
             </button></div>
           </div>

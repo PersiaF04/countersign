@@ -18,7 +18,7 @@ export default function ChannelsPage() {
         <div className="flex flex-wrap gap-1">
           <span className="pill">{FIRM}</span>
         </div>
-        <h1 className="display-title text-[26px] sm:text-[32px]">How clients reach the agent</h1>
+        <h1 className="display-title text-display">How clients reach the agent</h1>
         <p className="text-sm text-muted">
           Clients ask from their phone. Every answer comes from the same checked figures the reviewer sees here, and
           the reviewer confirms before anything is sent.

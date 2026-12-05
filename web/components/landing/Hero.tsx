@@ -12,7 +12,7 @@ export default function Hero({ steps, ask }: { steps: ReplayStep[]; ask: string 
           Your clients ask on WhatsApp. Countersign checks the books, drafts the answer, and waits for your signature.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/" className="btn-light min-h-11 px-4 text-sm">Open the review desk</Link>
+          <Link href="/desk" className="btn-light min-h-11 px-4 text-sm">Open the review desk</Link>
           <a href="#flow" className="btn-ghost min-h-11 px-4 text-sm">See how a case flows</a>
         </div>
       </div>

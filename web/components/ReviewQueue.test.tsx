@@ -10,7 +10,7 @@ it("lists every case with one Open link to its case page", () => {
   const rows = screen.getAllByRole("listitem");
   expect(rows).toHaveLength(CASES.length);
   for (const c of CASES) {
-    const row = rows.find((r) => r.textContent?.includes(c.client.name))!;
+    const row = rows.find((r) => within(r).queryByRole("link", { name: /open/i })?.getAttribute("href") === `/cases/${c.id}`)!;
     expect(within(row).getByText(c.verdict.headline)).toBeTruthy();
     const links = within(row).getAllByRole("link");
     expect(links).toHaveLength(1);
