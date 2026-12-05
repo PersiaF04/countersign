@@ -9,12 +9,12 @@
 
 .m-reveal:not([data-shown]),
 .m-stagger:not([data-shown]) .m-stagger-item { opacity: 0; }
-.m-reveal[data-shown] { animation: m-rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms) backwards; }
+.m-reveal[data-shown] { animation: m-rise var(--duration-slow) var(--ease-emphasized) var(--reveal-delay, 0ms) backwards; }
 .m-stagger[data-shown] .m-stagger-item {
-  animation: m-rise 380ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--stagger-index, 0) * var(--stagger-step, 60ms)) backwards;
+  animation: m-rise var(--duration-slow) var(--ease-emphasized) calc(var(--stagger-index, 0) * var(--stagger-step, 60ms)) backwards;
 }
 
-.draw-in { stroke-dasharray: 1; stroke-dashoffset: 0; animation: m-draw 1.4s cubic-bezier(0.4, 0, 0.2, 1) 200ms backwards; }
+.draw-in { stroke-dasharray: 1; stroke-dashoffset: 0; animation: m-draw var(--duration-slow) var(--ease-standard) backwards; }
 .pulse-once { animation: m-pulse 1.2s ease-out 400ms 1; }
 
 @media print, (prefers-reduced-motion: reduce) {
