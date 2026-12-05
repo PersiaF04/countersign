@@ -232,6 +232,7 @@ export default function ReviewScreen() {
             </button>
           ))}
           <CommandPalette deal={deal} open={open} closeDrawer={() => setDrawer(null)} setTab={setTab} decide={decide} busy={busy} />
+          <a href="/maya" className="self-center py-2 text-[13px] font-medium text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11 max-md:content-center">Client view</a>
         </nav>
       </header>
 
