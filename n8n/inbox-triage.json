@@ -208,9 +208,10 @@
       },
       "parameters": {
         "chatId": "TEST_CHAT_ID",
-        "text": "=Inbox queue: {{ $json.label }} ({{ $json.via }}) from {{ $json.from }}\nSubject: {{ $json.subject }}\nAttachments: {{ $json.attachments.map(a => a.filename ?? a.name ?? a).join(', ') || 'none' }}",
+        "text": "={{ ((e) => `Inbox queue: ${$json.label} (${$json.via}) from ${e($json.from)}\nSubject: ${e($json.subject)}\nAttachments: ${e($json.attachments.map(a => a?.filename ?? a?.name ?? a).join(', ')) || 'none'}`)((t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')) }}",
         "additionalFields": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "parse_mode": "HTML"
         }
       }
     },
