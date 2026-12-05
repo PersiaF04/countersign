@@ -61,6 +61,30 @@
       }
     },
     {
+      "id": "rd11",
+      "name": "Forward receipt to Fiona",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        200
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Larkhall Telegram bot"
+        }
+      },
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "TEST_CHAT_ID",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {
+          "caption": "Receipt from client (for the match check that follows)"
+        }
+      }
+    },
+    {
       "id": "rd3",
       "name": "Model read (narrow, checked — needs key)",
       "type": "n8n-nodes-base.httpRequest",
@@ -172,7 +196,7 @@
       "parameters": {
         "operation": "sendAndWait",
         "chatId": "TEST_CHAT_ID",
-        "message": "=Receipt in: {{ $json.pounds }} on {{ $json.date }}. Matches missing receipt {{ $json.receipt_id }}. Mark it received?",
+        "message": "=Receipt in: {{ $json.pounds }} on {{ $json.date }}. Matches missing receipt {{ $json.receipt_id }}. Receipt forwarded above. Mark it received?",
         "approvalOptions": {
           "values": {
             "approvalType": "double",
@@ -263,7 +287,7 @@
       },
       "parameters": {
         "chatId": "TEST_CHAT_ID",
-        "text": "=Receipt in, no match — check manually ({{ $json.reason }}). Nothing has been filed.",
+        "text": "=Receipt in, no match — check manually against the receipt forwarded above ({{ $json.reason }}). Nothing has been filed.",
         "additionalFields": {
           "appendAttribution": false
         }
@@ -287,6 +311,11 @@
         [
           {
             "node": "Model read (narrow, checked — needs key)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Forward receipt to Fiona",
             "type": "main",
             "index": 0
           }
