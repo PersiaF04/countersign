@@ -17,7 +17,7 @@ jobs:
           if [ -f web/package.json ]; then cd web && npm ci && npm run build; else echo "web not scaffolded yet"; fi
   e2e:
     runs-on: ubuntu-latest
-    continue-on-error: true
+    continue-on-error: false
     defaults: {run: {working-directory: web}}
     steps:
       - uses: actions/checkout@v4
