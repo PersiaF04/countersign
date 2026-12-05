@@ -8,6 +8,7 @@ export type LogStore = "kv" | "memory";
 export type LogResult = { store: LogStore; durable: boolean; decisions: Logged[]; note?: string; error?: string };
 
 const KEY = "larkhall:decisions";
+// KV keeps every decision (it may be the only copy when no n8n webhook is set); MAX bounds what is shown and the memory ring.
 const MAX = 50;
 const ring: Logged[] = ((globalThis as { __decisionRing?: Logged[] }).__decisionRing ??= []);
 const SESSION_NOTE = "Session-only: kept in this server's memory, lost on restart or on another server instance. Not durable.";
@@ -35,7 +36,6 @@ export async function record(entry: Logged): Promise<{ store: LogStore; error?: 
   if (kv()) {
     try {
       await kvCmd(["LPUSH", KEY, JSON.stringify(entry)]);
-      await kvCmd(["LTRIM", KEY, 0, MAX - 1]);
       return { store: "kv" };
     } catch (e) {
       const error = `log store not reachable: ${(e as Error).message}`;
