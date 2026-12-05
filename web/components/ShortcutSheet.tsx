@@ -60,10 +60,6 @@ export default function ShortcutSheet({ setTab }: { setTab: (t: Tab) => void }) 
 
   return (
     <>
-      <button type="button" onClick={show} aria-haspopup="dialog" aria-keyshortcuts="?" aria-label="Keyboard shortcuts"
-        className="self-center rounded-[6px] border border-line px-2 py-1 text-[12px] text-muted transition-colors duration-150 hover:text-ink max-md:hidden">
-        <kbd className="num">?</kbd>
-      </button>
       {shown && (
         <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/45 px-4 pt-[12vh]" onMouseDown={close}>
           <div role="dialog" aria-modal="true" aria-labelledby="keys-title" onKeyDown={onKeyDown}

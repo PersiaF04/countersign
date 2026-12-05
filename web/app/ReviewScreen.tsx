@@ -280,7 +280,7 @@ export default function ReviewScreen() {
           ))}
           <CommandPalette deal={deal} open={open} closeDrawer={() => setDrawer(null)} setTab={setTab} decide={decide} busy={busy || queued} />
           <ShortcutSheet setTab={setTab} />
-          <a href="/maya" className="self-center py-2 text-[13px] font-medium text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11 max-md:content-center">Client view</a>
+          <a href="/maya" className="self-center py-2 text-[13px] font-medium text-muted underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline max-md:min-h-11 max-md:content-center">Maya&apos;s view</a>
         </nav>
       </header>
 
@@ -304,7 +304,7 @@ export default function ReviewScreen() {
 
           <div className={`min-w-0 ${later}`}><ChatTrigger deal={deal} open={open} /></div>
           {deal.alerts.map((a) => (
-            <section key={a.id} id="sec-A0" role="alert" className="alert-pulse rise-in -order-3 scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft shadow-[0_0_32px_-12px_rgba(229,72,58,0.6)]">
+            <section key={a.id} id="sec-A0" role="alert" className="rise-in -order-3 scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
               <div className="flex items-center justify-between gap-4 bg-alert-strong px-3.5 py-2 text-white">
                 <span className="flex items-center gap-2"><span className="avatar h-6 w-6 rounded-[5px] border-white/30 bg-white/15 text-[10px] text-white" aria-hidden="true">BC</span><span className="text-[11px] font-bold uppercase tracking-[0.08em]">Stop: payment held</span></span>
                 <span className="pill held border-white/40"><span className="sr-only">Status: </span>held · A0</span>
@@ -459,7 +459,7 @@ export default function ReviewScreen() {
           <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="btn-ghost text-[12px]! md:hidden">
             {more ? "Hide the working" : "Show the working: chat, agent run, figures, scenarios"}
           </button>
-          <div className={`min-w-0 ${later}`}><ActivityLog /></div>
+          <div className={`min-w-0 empty:hidden ${later}`}><ActivityLog /></div>
         </div>
 
         <aside className="min-w-0 space-y-3">
@@ -481,10 +481,8 @@ export default function ReviewScreen() {
                 <button disabled={busy || queued} onClick={() => queue("hold")} aria-label="Hold Steamline deal" className="btn-ghost">Hold</button>
               </div>
             </Section></div>
-            <Section title="Just decided" code="Z2">
-              <div aria-live="polite">{decided.length === 0 ? (
-                <p className="rounded-md border border-dashed border-line px-3 py-2.5 font-mono text-[11px] text-muted">Nothing yet. Approve, edit or hold to log a decision.</p>
-              ) : (
+            {decided.length > 0 && <Section title="Just decided" code="Z2">
+              <div aria-live="polite">
                 <ul className="space-y-2 text-xs">
                   {decided.map((d, i) => (
                     <li key={i} onAnimationEnd={() => d === fresh && setFresh(null)} className={`border-b border-line pb-2 ${d === fresh ? "feed-in" : ""}`}>
@@ -493,8 +491,8 @@ export default function ReviewScreen() {
                     </li>
                   ))}
                 </ul>
-              )}</div>
-            </Section>
+              </div>
+            </Section>}
             <ActivityFeed />
           </div>
         </aside>
