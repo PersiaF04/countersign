@@ -24,6 +24,7 @@ const REPO = "https://github.com/PersiaF04/larkhall-deal-check/blob/main/data/pa
 const srcUrl = (s: Source) => REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
 const where = (s: Source) => [s.row && `row ${s.row}`, s.page && `page ${s.page}`, s.line && `line ${s.line}`].filter(Boolean).join(", ");
 const gbp = (p: number) => "£" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
+const uniq = (ss: Source[]) => [...new Map(ss.map((s) => [`${s.file}|${where(s)}`, s])).values()];
 const STATUS: Record<Status, [string, string]> = { done: ["Done", "ok"], flag: ["Flagged", "missing"], person: ["Needs a person", "pending"] };
 
 function Tile({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
@@ -53,7 +54,7 @@ export default function HughesView({ data }: { data: Hughes }) {
     { title: "Match Brixmoor payments to invoices", status: "done", result: <><b className="num">{data.cis.length}</b> invoices matched to bank credits ({data.cis.map((c) => c.invoice).join(", ")})</>, sources: cisSources },
     { title: "Work out the CIS rate per invoice", status: highRate.length ? "flag" : "done", result: <span className="num">{data.cis.map((c) => `${c.invoice} ${Math.round(c.rate * 100)}%`).join(", ")}</span>, sources: cisSources },
     ...(alert ? [{ title: "Check Sam's registered rate", status: "flag" as Status, result: <span className="text-alert">{alert.title}</span>, sources: alert.sources }] : []),
-    { title: "Verdict", status: "done", result: data.verdict.headline, sources: heroFigs.flatMap((f) => f.sources) },
+    { title: "Verdict", status: "done", result: data.verdict.headline, sources: uniq(heroFigs.flatMap((f) => f.sources)) },
     { title: "Question for Sam", status: "person", result: data.question_for_sam.text, sources: [data.question_for_sam.source] },
   ];
 
