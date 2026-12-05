@@ -1,0 +1,51 @@
+from engine.bank import PACK
+from engine.suppliers import payee_alerts, pdf_lines, price_checks, read_bills, read_pdf_bill
+
+BB = "clients/larkhall/bills/bluebell_coffee_imports_BCI-5549.pdf"
+PHISH = "clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml"
+
+
+def test_pdf_text_decodes_pound_sign():
+    assert {"Total Payable", "£4,324.00"} <= {l["text"] for l in pdf_lines(BB)}
+
+
+def test_pdf_bill_matches_xml():
+    pdf = read_pdf_bill(BB)
+    assert (pdf["id"], pdf["payable_pence"], pdf["due"]) == ("BCI-5549", 432_400, "2026-12-09")
+    assert (pdf["sort_code"], pdf["account"], pdf["domain"]) == ("12-35-10", "81002345", "bluebellcoffee.test")
+
+
+def test_bills_counted_once():
+    bills = read_bills()
+    ids = [b["id"] for b in bills]
+    assert len(ids) == len(set(ids)) == len(list((PACK / "clients/larkhall/bills").glob("*.pdf")))
+    bci = {b["id"]: b for b in bills}["BCI-5549"]
+    assert bci["format"] == "ubl+pdf" and bci["payable_pence"] == 432_400 and bci["due"] == "2026-12-09"
+    assert (bci["sort_code"], bci["account"]) == ("12-35-10", "81002345")
+    assert [s["file"].endswith(".xml") for s in bci["sources"]] == [True, False]
+    assert sum(b["payable_pence"] for b in bills if b["supplier"].startswith("bluebell")) == 608_000 + 360_000 + 432_400
+
+
+def test_bluebell_phish_alert():
+    (a,) = payee_alerts()
+    assert a["id"] == "phish.bluebell" and a["severity"] == "red" and a["payment_held"]
+    assert a["invoice"] == "BCI-5549" and a["amount"]["pence"] == 432_400 and a["amount"]["display"] == "£4,324.00"
+    assert a["sender_domain"] == "bluebell-coffee.test" and a["known_domains"] == ["bluebellcoffee.test"]
+    assert a["new_account"] == "12-39-99 99887766" and a["known_accounts"] == ["12-35-10 81002345"]
+    assert a["action"] == "Phone Bluebell on their known number" and a["known_phone"] == "020 7946 0320"
+    files = [s["file"] for s in a["sources"]]
+    assert files[0] == PHISH and BB in files and a["sources"][0]["line"] == 18
+
+
+def test_price_list_expiry_and_prices():
+    r = price_checks()
+    (flag,) = [f for f in r["flags"] if f["id"] == "price.expiry.bluebell"]
+    assert flag["ends"] == "2026-12-31" and flag["sources"][0]["page"] == 1
+    guji = next(c for c in r["checks"] if c["invoice"] == "BCI-5549")
+    assert guji["item"].startswith("Ethiopia Guji") and guji["billed_pence"] == guji["listed_pence"] == 940 and guji["ok"]
+
+
+def test_every_source_exists():
+    r = price_checks()
+    for s in [s for a in payee_alerts() for s in a["sources"]] + [s for c in r["checks"] for s in c["sources"]]:
+        assert (PACK / s["file"]).exists() and ("line" in s or "row" in s or "page" in s)
