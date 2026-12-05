@@ -66,7 +66,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     await step(0, {
       status: np.length ? "person" : "done", evidence: imp.length + np.length,
       result: <>Imported <b className="num">{imp.length}</b> files ({imp.map((f) => f.kind.replace("whatsapp_", "")).join(", ")}), <b className="num">{dup.length}</b> duplicates skipped, <b className="num">{np.length}</b> sent to &ldquo;needs a person&rdquo;
-        <span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num border px-1.5 text-[11px] ${imp.includes(f as never) ? "border-green text-green" : "border-amber-500 text-amber-700"}`}>{f.file.split("/").pop()}</span>)}</span></>,
+        <span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num min-w-0 break-all border px-1.5 text-[11px] ${imp.includes(f as never) ? "border-green text-green" : "border-amber-500 text-amber-700"}`}>{f.file.split("/").pop()}</span>)}</span></>,
     });
 
     const checks = deal.offer.checks ?? [];
@@ -100,7 +100,7 @@ export default function AgentRun({ deal }: { deal: Deal }) {
     for (let k = 0; k <= text.length && alive(); k += 6) { setDraft(text.slice(0, k)); await wait(16); }
     if (!alive()) return;
     setDraft(text);
-    set(6, { status: d.status === "error" ? "blocked" : "done", evidence: text.length ? 1 : 0, result: d.replayed ? "Drafted (recorded model reply, no API key)" : "Drafted live by the model" });
+    set(6, { status: d.status === "error" ? "blocked" : "done", evidence: text.length ? 1 : 0, result: d.replayed ? `Drafted (recorded model reply, ${d.replay_reason ?? "no API key"})` : "Drafted live by the model" });
 
     const all: Tick[] = [...(d.matched ?? []).map((t: string) => ({ text: t, ok: true })), ...(d.unmatched ?? []).map((u: { text: string }) => ({ text: u.text, ok: false }))];
     set(7, { status: "running", evidence: all.length });
@@ -130,14 +130,14 @@ export default function AgentRun({ deal }: { deal: Deal }) {
       </div>
       <ol>
         {steps.map((s, i) => (
-          <li key={s.title} className={`grid grid-cols-[2rem_1.5rem_minmax(0,1fr)_auto] items-start gap-2 border-b border-line py-2 text-sm ${s.status === "queued" ? "opacity-50" : ""} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""}`}>
+          <li key={s.title} className={`grid grid-cols-[1.5rem_1.25rem_minmax(0,1fr)_auto] sm:grid-cols-[2rem_1.5rem_minmax(0,1fr)_auto] items-start gap-2 border-b border-line py-2 text-sm ${s.status === "queued" ? "opacity-50" : ""} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""}`}>
             <span className="num pt-0.5 font-semibold text-muted">{String(i + 1).padStart(2, "0")}</span>
             <span className="flex h-5 items-center">{ICON[s.status]}</span>
             <div className="min-w-0">
               <div className="font-medium">{s.title}{s.status === "person" && <span className="ml-2 text-xs font-semibold uppercase text-amber-700">needs a person</span>}</div>
               {s.result && <div className="text-muted">{s.result}</div>}
               {i === 6 && draft && <p className="mt-1 whitespace-pre-wrap border-l-2 border-green pl-3 text-ink">{draft}</p>}
-              {i === 7 && ticks.length > 0 && <span className="mt-1 flex flex-wrap gap-1">{ticks.map((t, k) => <span key={k} className={`num px-1.5 text-xs ${t.ok ? "bg-green-soft text-green" : "bg-alert-soft text-alert"}`}>{t.text} {t.ok ? "✓" : "✕"}</span>)}</span>}
+              {i === 7 && ticks.length > 0 && <span className="mt-1 flex flex-wrap gap-1">{ticks.map((t, k) => <span key={k} className={`num min-w-0 break-all px-1.5 text-xs ${t.ok ? "bg-green-soft text-green" : "bg-alert-soft text-alert"}`}>{t.text} {t.ok ? "✓" : "✕"}</span>)}</span>}
               {i === 8 && s.status === "person" && (
                 <div className="mt-2 flex gap-2">
                   {["approve", "edit", "hold"].map((a) => <button key={a} onClick={() => decide(a)} disabled={gate === "Saving…"} className={`px-3 py-1 font-medium capitalize ${a === "approve" ? "bg-green text-paper" : "border border-ink"}`}>{a}</button>)}

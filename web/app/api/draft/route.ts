@@ -40,20 +40,27 @@ export async function POST(req: Request): Promise<Response> {
 
   let draft: string;
   let replayed = false;
-  let reason: string | undefined;
+  let replayReason: string | undefined;
   if (typeof body.draft === "string") {
     draft = body.draft;
   } else {
     const key = process.env.ANTHROPIC_API_KEY;
-    draft = key ? await draftWithClaude(deal, key).catch((e: Error) => ((reason = `model call failed: ${e.message.slice(0, 200)}`), "")) : "";
-    if (!key) reason = "ANTHROPIC_API_KEY not set";
+    draft = key
+      ? await draftWithClaude(deal, key).catch((e: Error) => {
+          // Public response: status code only, never the raw error (it can echo the key).
+          const status = /^Anthropic API \d+/.exec(e.message)?.[0];
+          replayReason = e.name === "TimeoutError" ? "model call timed out" : `model call failed${status ? ` (${status})` : ""}`;
+          return "";
+        })
+      : "";
+    if (!key) replayReason = "no API key";
     if (!draft) {
       draft = replayJson.draft;
       replayed = true;
-      reason ??= "model returned no text";
+      replayReason ??= "model returned no text";
     }
   }
-  const extra = replayed ? { replayed, source: "replay/draft.json", reason } : { replayed };
+  const extra = replayed ? { replayed, source: "replay/draft.json", replay_reason: replayReason } : { replayed };
 
   let check: ReturnType<typeof checkDraft>;
   try {

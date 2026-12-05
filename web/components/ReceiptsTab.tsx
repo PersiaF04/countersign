@@ -74,8 +74,8 @@ export default function ReceiptsTab({ open }: { open: Open }) {
   const approved = items.filter((i) => i.status === "approved" || (i.status === "ready" && saved[i.id]));
 
   const row = (i: Item, action?: React.ReactNode) => (
-    <li key={i.id} className="flex items-center gap-4 py-3">
-      <div className="flex-1">
+    <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 sm:flex-nowrap">
+      <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
         <div className="font-medium">{i.supplier}</div>
         <div className="num text-sm text-muted">
           {fmtDate(i.date)} · {i.channel}
@@ -92,12 +92,12 @@ export default function ReceiptsTab({ open }: { open: Open }) {
         className="num w-28 rounded-md border border-line bg-ground px-3 py-1 text-right font-semibold hover:border-green">
         {i.amount.display}
       </button>
-      <div className="w-56 text-right text-sm">{action}</div>
+      <div className="min-w-0 flex-1 text-right text-sm sm:w-56 sm:flex-none">{action}</div>
     </li>
   );
 
   const group = (title: string, list: Item[], render: (i: Item) => React.ReactNode, extra?: React.ReactNode) => (
-    <section className="rounded-lg border border-line bg-paper p-6">
+    <section className="rounded-lg border border-line bg-paper p-4 sm:p-6">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">{title} ({list.length})</h2>
         {extra}
@@ -107,7 +107,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
   );
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-8 py-8">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-8">
       {data.checks && (
         <p className="num text-sm text-muted">
           {Object.entries(data.checks).map(([k, [x, y]]) => `${k.replace(/_/g, " ")}: ${x}/${y}`).join(" · ")}
