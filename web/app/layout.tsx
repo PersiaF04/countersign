@@ -10,7 +10,7 @@ const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], 
 
 export const metadata: Metadata = {
   title: "Countersign",
-  description: "Fiona's review screen for Larkhall Coffee Roasters",
+  description: "Client review desk for checking figures, alerts and draft replies",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

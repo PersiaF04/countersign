@@ -15,8 +15,8 @@ export default async function TelegramCard({ children }: { children?: React.Reac
           <div className="w-40 rounded-[8px] bg-white p-2 [&_svg]:block [&_svg]:h-auto [&_svg]:w-full"
             role="img" aria-label={`QR code for ${BOT_URL}`} dangerouslySetInnerHTML={{ __html: qr }} />
           <p className="max-w-[16rem] text-sm text-muted">
-            Maya scans this or searches <span className="num text-ink">@larkhall_fiona_bot</span>, then types
-            “can I take it?” or sends a voice note.
+            Scan this or search <span className="num text-ink">@larkhall_fiona_bot</span>, then type
+            “can I take it?” or send a voice note.
           </p>
           <a className="btn-light" href={BOT_URL} target="_blank" rel="noreferrer">Open in Telegram</a>
         </div>
