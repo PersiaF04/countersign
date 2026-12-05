@@ -32,8 +32,7 @@ export function Reveal({ children, className = "", delay = 0 }: { children: Reac
   );
 }
 
-const gbp = (p: number) =>
-  (p < 0 ? "-" : "") + "£" + (Math.abs(p) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const gbp = (p: number) => (p < 0 ? "-" : "") + "£" + (Math.abs(p) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Counts a pence figure up from zero when mounted; shows the final figure under reduced motion. */
 export function CountUp({ pence, ms = 800, className = "" }: { pence: number; ms?: number; className?: string }) {

@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { CountUp, reducedMotion, useInView } from "./motion";
 import type { ReplayStep } from "./replaySteps";
 
-const TICK_MS = 750;
-const HOLD_MS = 4000;
+const TICK_MS = 750, HOLD_MS = 4000;
 
 /** A looping replay of the agent run: one step finishes per tick; the Bluebell hold flashes red. */
 export default function RunReplay({ steps }: { steps: ReplayStep[] }) {

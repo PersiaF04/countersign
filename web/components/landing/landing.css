@@ -1,15 +1,8 @@
-/* Landing page motion. Base styles are the end state, so reduced motion shows everything still. */
-@keyframes lp-flash {
-  0%, 50%, 100% { background-color: rgba(229, 72, 58, 0.1); }
-  25%, 75% { background-color: rgba(229, 72, 58, 0.42); }
-}
-.lp-flash { animation: lp-flash 1.2s ease-in-out 1; }
+/* Landing page motion, all inside no-preference: base styles are the end state, so reduced motion shows everything still. */
+@keyframes lp-flash { 25%, 75% { background-color: rgba(229, 72, 58, 0.42); } }
 
 @media (prefers-reduced-motion: no-preference) {
+  .lp-flash { animation: lp-flash 1.2s ease-in-out 1; }
   .lp-reveal { transition: opacity 600ms ease, transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1); }
   .lp-reveal[data-hidden] { opacity: 0; transform: translateY(16px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lp-flash, .lp-anim, .lp-anim * { animation: none !important; }
 }
