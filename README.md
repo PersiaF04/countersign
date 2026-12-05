@@ -12,13 +12,31 @@
 
 </div>
 
-Route: **Advise**, reached Level 2 (voice what-if) _(placeholder: team confirms at submission)_
+Route: **Advise**, reached **Level 2** (voice what-if working)
 Clients: Larkhall Coffee Roasters (Keane & Keith pack)
 What it does: when Maya asks "can I take it??" about Steamline's 1,400 kg/month, 60-day order, it reads her bank, bills, price lists, spreadsheet and emails, catches a fake supplier bank-details email, forecasts her cash with and without the deal, and gives Fiona a "yes, only if …" with every number traced to its file, plus the one question to ask Maya.
 Already existed before 10:00: nothing of ours. We use the Keane & Keith data pack and its MIT starter.
 Showcase: yes
 Live demo: https://larkhall-deal-check.vercel.app
 Workspace layout (Karthik's sidebar design) is the main screen: https://larkhall-deal-check.vercel.app/
+
+## Live features
+- **Live agent run on the deal screen** (`web/components/AgentRun.tsx`): reads Maya's files, extracts Steamline's offer, checks supplier emails, forecasts cash and drafts Fiona's reply step by step, each step showing its evidence and whether the draft was a live model call or a recorded replay.
+- **n8n workflows** (Cloud instance; JSON exports in `n8n/`):
+
+  | Workflow | File | Status |
+  |---|---|---|
+  | Bank-change hold | [`n8n/bank-change-hold.json`](n8n/bank-change-hold.json) | **Active** |
+  | Decision log | [`n8n/decision-log.json`](n8n/decision-log.json) | **Active** |
+  | WhatsApp agent | [`n8n/whatsapp-agent.json`](n8n/whatsapp-agent.json) | **Active** |
+  | Daily cash watch | [`n8n/cash-watch.json`](n8n/cash-watch.json) | Imported, **off** |
+  | Weekly receipt chase | [`n8n/receipt-chase.json`](n8n/receipt-chase.json) | Imported, **off** |
+- **WhatsApp agent via Twilio Sandbox** (`/api/whatsapp`): team numbers only; answers Maya's questions (text or voice note) from `deal.json`, and every reply passes the figure check or falls back to "I'll check with Fiona".
+- **Voice what-if** (`VoiceAsk`): ask a scenario by voice (ElevenLabs speech-to-text) or by typing.
+
+## Design
+- **Workspace shell** (`web/components/Workspace.tsx`): Karthik's sidebar design is the main screen; working-paper reference codes in the left gutter link each section.
+- **Approvals restyle**: Fiona's approvals queue uses a dark approvals language with status pills (ok, missing, pending, held, info) and compact approval rows with per-row and bulk approve.
 
 ## At a glance
 
@@ -64,10 +82,12 @@ _(video link and screenshots at submission)_
 ## Built today / reused / mocked
 - **Built today (from 10:30):** everything in `engine/` and `web/`.
 - **Reused:** Keane & Keith synthetic data pack (`data/pack/`) and its MIT starter.
-- **Mocked:** nothing in the engine; every figure is computed from the pack files. Around it:
-  - The draft reply falls back to a labelled replay ("Replayed draft: no model key configured") without an API key.
-  - Decisions are only stored when the n8n webhook is configured; otherwise the UI says "Not saved".
-  - Voice falls back to typed input without an ElevenLabs key.
+- **What is mocked:** nothing in the engine; every figure is computed from the pack files. Around it:
+  - **Draft replay fallback:** with no API key, a model timeout/error or an empty reply, `/api/draft` returns the recorded `web/public/data/replay/draft.json` (which passes the figure check) with `replayed: true` and a `replay_reason`. The agent run shows "Recorded replay, not a live model call (reason)"; the review screen shows "Replayed draft: no model key configured."
+  - **Decisions:** stored only when `N8N_DECISION_WEBHOOK` is set. Otherwise `/api/decisions` returns `persisted: false` and the UI says "Not saved: …" (e.g. "no decision store connected, shown here only").
+  - **Bank-change hold:** `/api/hold` posts to the live n8n bank-change webhook (default URL built in), so holds are logged for real; on failure it returns `logged: false, mode: "offline"`.
+  - **WhatsApp off:** without Twilio env, `/api/whatsapp` and `/api/whatsapp/send` return `status: "whatsapp off"` and send nothing.
+  - **Voice off:** without an ElevenLabs key the UI shows "Voice off: no ElevenLabs key" and falls back to typed input.
   - Packaging cost per kg assumes 10 kg per carton.
   - The Steamline delivery plan (weekly deliveries from 11 Jan, invoiced on delivery) is an assumption.
 
@@ -78,11 +98,23 @@ Dilan, Karthik, Persia.
 - **Devin built the supplier and evidence module** (Bluebell PDF + e-invoice reconciliation without double counting, payee-change detection, price-list checks) **and the receipts check**, from written briefs, through PRs.
 - **Devin Review reviewed our PRs.** Claude, Codex and Devin worked as a coordinated swarm on small PRs.
 
+### Devin PRs
+- [#12](https://github.com/PersiaF04/larkhall-deal-check/pull/12) feat(web): receipts tab with per-row and bulk approve
+- [#13](https://github.com/PersiaF04/larkhall-deal-check/pull/13) feat(engine): receipts engine for Tom's Q3 queries (Tab 2)
+- [#14](https://github.com/PersiaF04/larkhall-deal-check/pull/14) feat(engine): supplier and evidence module
+- [#16](https://github.com/PersiaF04/larkhall-deal-check/pull/16) feat(engine): VAT check per sales line; reproduce £828 refund overstatement
+- [#20](https://github.com/PersiaF04/larkhall-deal-check/pull/20) feat(web): WhatsApp agent via Twilio Sandbox
+- [#24](https://github.com/PersiaF04/larkhall-deal-check/pull/24) chore(data): regenerate deal.json (VAT flag, richer phish alert)
+- [#26](https://github.com/PersiaF04/larkhall-deal-check/pull/26) feat(web): honest offline fallbacks and replay data for API routes
+- [#27](https://github.com/PersiaF04/larkhall-deal-check/pull/27) fix(web): anti-slop audit, remove hardcoded figures and dishonest labels
+- [#28](https://github.com/PersiaF04/larkhall-deal-check/pull/28) fix(web): say why the draft fell back to the recorded reply
+- [#37](https://github.com/PersiaF04/larkhall-deal-check/pull/37) style(web): restyle Fiona's approvals queue to a dark approvals language
+
 ## One thing we'd change to support more clients
 Per-client readers behind one `Figure`/source contract. Today the readers know Larkhall's files. Each new client (Sam's CIS jobs, Ellie's Etsy shop) would get its own reader that emits the same `Figure` (value + file + row/page/message), so the forecast, verdict, checker and review screen work unchanged.
 
 ## Level reached
-Level reached: Level 2 (voice what-if). _Placeholder: the team confirms before submitting._
+Level reached: **Level 2**, with voice working (voice what-if on the deal screen, voice notes on WhatsApp).
 
 ## Run it
 ```bash
@@ -92,4 +124,4 @@ cd web && npm ci && npm run dev
 ```
 
 ## Credit
-Data: "Keane & Keith synthetic data, Alfrd" (CC BY 4.0). Starter code: MIT. All people, businesses and figures are fictional.
+Data: "Keane & Keith synthetic data, Alfrd" (CC BY 4.0). Starter code (`data/pack/starter`): MIT. All people, businesses and figures are fictional.
