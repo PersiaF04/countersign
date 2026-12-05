@@ -195,7 +195,7 @@ export default function CaseView({ c }: { c: Case }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           item: it, action, by: REVIEWER, at: new Date().toISOString(), case_id: c.id, client_id: c.client.id,
-          ...((action === "approve" || action === "edit") && text.trim() && { text }),
+          ...((action === "approve" || action === "edit") && text.trim() && draft?.status === "ok" && text === draft.draft && { text }),
         }),
       });
       const j = await r.json();
