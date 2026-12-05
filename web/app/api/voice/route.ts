@@ -2,39 +2,11 @@
 // Speech-to-text and text-to-speech are ElevenLabs; the answer is built only from the
 // engine's scenario table in deal.json, never from a model.
 import dealJson from "../../../public/data/deal.json";
-import type { Deal, Scenario } from "../../../lib/deal";
+import type { Deal } from "../../../lib/deal";
+import { answerFor, findScenario, NO_SCENARIO } from "../../../lib/scenario";
+import { transcribe } from "../../../lib/stt";
 
 const XI = "https://api.elevenlabs.io/v1";
-
-const gbp = (p: number) =>
-  (p < 0 ? "-" : "") + "£" + (Math.abs(p) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const day = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-
-function parseQuestion(q: string): { payment_days: number; roast_loss: number } {
-  const t = q.toLowerCase();
-  let payment_days = 60;
-  if (/\b90\b|ninety|three months/.test(t)) payment_days = 90;
-  else if (/\b30\b|thirty|a month|one month/.test(t)) payment_days = 30;
-  else if (/\b60\b|sixty|two months/.test(t)) payment_days = 60;
-  const pct = t.match(/(\d{1,2})\s*(%|percent|per cent)/);
-  return { payment_days, roast_loss: pct ? Number(pct[1]) / 100 : 0.15 };
-}
-
-function answerFor(s: Scenario): string {
-  const head = `If Steamline pays in ${s.payment_days} days with ${Math.round(s.roast_loss * 100)}% roast loss, your lowest balance is ${gbp(s.low_pence)} on ${day(s.low_date)}`;
-  return s.extra_cash_pence > 0
-    ? `${head}; you'd need ${gbp(s.extra_cash_pence)} extra to stay above your usual mid-month dip.`
-    : `${head}; you wouldn't need any extra cash.`;
-}
-
-async function transcribe(audio: Blob, key: string): Promise<string> {
-  const form = new FormData();
-  form.append("model_id", "scribe_v1");
-  form.append("file", audio, "question.webm");
-  const res = await fetch(`${XI}/speech-to-text`, { method: "POST", headers: { "xi-api-key": key }, body: form });
-  if (!res.ok) throw new Error(`speech-to-text ${res.status}`);
-  return ((await res.json()) as { text?: string }).text ?? "";
-}
 
 async function speak(text: string, key: string): Promise<string> {
   let voice = process.env.ELEVENLABS_VOICE_ID;
@@ -66,12 +38,9 @@ export async function POST(req: Request) {
     } else {
       transcript = String(((await req.json()) as { text?: string }).text ?? "");
     }
-    const want = parseQuestion(transcript);
-    const scenario = (deal.scenarios ?? []).find(
-      (s) => s.payment_days === want.payment_days && Math.abs(s.roast_loss - want.roast_loss) < 1e-9,
-    );
+    const scenario = findScenario(deal, transcript);
     if (!scenario) {
-      return Response.json({ voice: !!key, transcript, scenario: null, answer: "The engine has no scenario for that combination. Try 30, 60 or 90 days with 12, 15, 18 or 20% roast loss." });
+      return Response.json({ voice: !!key, transcript, scenario: null, answer: NO_SCENARIO });
     }
     const answer = answerFor(scenario);
     if (!key) return Response.json({ voice: false, transcript, scenario, answer });
