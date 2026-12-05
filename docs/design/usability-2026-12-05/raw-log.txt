@@ -1,0 +1,10 @@
+QUEUE 1440: h1="Review queue" nav=[Queue | Clients | Channels] primary=[] fonts=7 sizes (10px,11px,12px,13px,14px,16px,20px) bordered=14/130 mono=10
+TASK1 "find held case, approve": 2 clicks, 2.2s — held row visible: true → landed on http://127.0.0.1:3100/cases/larkhall-deal-check → approve visible without scroll: true
+CASE page: h1="Can Larkhall take Steamline's 1,400 kg/month order?" scrollHeight=2522px sections=[What Maya asked | Verdict | Possible fake supplier email: Bluebell bank details 'changed' | Key figures | Cash forecast by scenario | ▶Agent run: 9 checks · running — see run | Flags | Assumptions | What I can't tell | One question for Maya | Draft reply to Maya | Sign-off]
+TASK2 "open Hughes, tell the client": 2 clicks, 0.7s — landed http://127.0.0.1:3100/cases/hughes-cis-check → draft reply section visible: true
+TASK3 "hold then undo": 1 clicks, 2.0s — toast/undo visible: false
+TASK4 "client phone view": 1 clicks, 0.6s — link found: "Maya's view" → landed http://127.0.0.1:3100/client/larkhall
+PHONE 390: case scrollHeight=3582px, horizontal overflow=0px
+PHONE sticky approve visible mid-page: true
+PHONE task approve: 1 click from mid-page, 0.9s
+PAGE ERRORS desktop: none / phone: none
