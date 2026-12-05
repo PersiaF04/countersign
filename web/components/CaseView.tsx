@@ -529,7 +529,7 @@ export default function CaseView({ c }: { c: Case }) {
 
       <UndoToast />
 
-      <Sheet.Root open={editing} onOpenChange={setEditing} repositionInputs={false}>
+      <Sheet.Root open={editing} onOpenChange={setEditing} repositionInputs={false} autoFocus>
         <Sheet.Portal>
           <Sheet.Overlay className="fixed inset-0 z-30 bg-black/45" />
           <Sheet.Content aria-describedby={undefined} className="on-dark fixed inset-x-0 bottom-0 z-30 mx-auto flex max-h-[90dvh] max-w-[640px] flex-col rounded-t-[14px] border border-edge-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none">
@@ -539,7 +539,7 @@ export default function CaseView({ c }: { c: Case }) {
               <Sheet.Close className="btn-ghost min-h-11! text-caption!">Close</Sheet.Close>
             </div>
             <div className="min-h-0 overflow-y-auto">{editor}</div>
-            <button disabled={busy || queued || draft?.status !== "ok" || text !== draft.draft} onClick={() => { setEditing(false); queue("edit"); }}
+            <button disabled={busy || queued || draft?.status !== "ok" || !text.trim() || text !== draft.draft} onClick={() => { setEditing(false); queue("edit"); }}
               className="btn-light primary-action mt-3 min-h-11! w-full text-body!">Approve this reply</button>
           </Sheet.Content>
         </Sheet.Portal>

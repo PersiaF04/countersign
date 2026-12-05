@@ -71,4 +71,5 @@ it("Edit opens the draft in a sheet instead of queueing a decision", async () =>
   expect(within(sheet).getByRole("textbox", { name: "Draft reply to Maya" })).toBeTruthy();
   expect((within(sheet).getByRole("button", { name: "Approve this reply" }) as HTMLButtonElement).disabled).toBe(true);
   expect(screen.queryByText(/queued/)).toBeNull();
+  expect(sheet.contains(document.activeElement)).toBe(true);
 });
