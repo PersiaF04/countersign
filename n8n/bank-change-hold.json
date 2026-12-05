@@ -1,0 +1,256 @@
+{
+  "name": "Larkhall bank-change hold",
+  "nodes": [
+    {
+      "id": "a1",
+      "name": "Supplier email in",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "larkhall-bank-change",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "larkhall-bank-change",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "a2",
+      "name": "Check sender domain",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Known suppliers from the Larkhall pack. Anything else is unknown.\nconst KNOWN = ['bluebellcoffee.test', 'meridiangreencoffee.test', 'altiplanocoffee.test', 'pressmarkpackaging.test'];\nconst norm = (d) => d.toLowerCase().replace(/0/g, 'o').replace(/[^a-z]/g, '');\nfunction dist(a, b) {\n  const m = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);\n  for (let j = 1; j <= b.length; j++) m[0][j] = j;\n  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)\n    m[i][j] = Math.min(m[i-1][j] + 1, m[i][j-1] + 1, m[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));\n  return m[a.length][b.length];\n}\nreturn $input.all().map(({ json }) => {\n  const b = json.body ?? json;\n  const from = String(b.from ?? '');\n  const subject = String(b.subject ?? '');\n  const domain = (from.split('@')[1] ?? '').replace(/[>\\s]/g, '').toLowerCase();\n  const known = KNOWN.includes(domain);\n  const lookalikeOf = known ? null : KNOWN.find((k) => norm(k) === norm(domain) || dist(k, domain) <= 2) ?? null;\n  const bankChange = /bank\\s*(details|account)|new\\s*account|sort\\s*code|iban/i.test(subject);\n  const status = !known && bankChange ? 'HOLD' : 'OK';\n  const reason = status === 'OK' ? 'Sender is a known supplier or the email is not a bank change'\n    : lookalikeOf ? `Look-alike of ${lookalikeOf}: payment held, phone the supplier on their known number`\n    : 'Unknown sender asking to change bank details: payment held';\n  return { json: { from, domain, subject, invoice_id: String(b.invoice_id ?? ''), amount: Number(b.amount ?? 0), status, lookalike_of: lookalikeOf, reason } };\n});"
+      }
+    },
+    {
+      "id": "a3",
+      "name": "Decisions log",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Decisions log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "item": "=alert:{{ $json.invoice_id }}",
+            "action": "={{ $json.status === 'HOLD' ? 'hold' : 'pass' }}",
+            "by": "n8n bank-change check",
+            "note": "={{ $json.from }}: {{ $json.reason }} (£{{ $json.amount }})",
+            "at": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a4",
+      "name": "Respond to caller",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: $('Check sender domain').item.json.status, reason: $('Check sender domain').item.json.reason, invoice_id: $('Check sender domain').item.json.invoice_id, log_id: $json.id }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a5",
+      "name": "Is HOLD?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $('Check sender domain').item.json.status }}",
+              "rightValue": "HOLD",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a6",
+      "name": "Email Fiona (TEST)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        -100
+      ],
+      "parameters": {
+        "fromEmail": "TEST_SENDER",
+        "toEmail": "TEST_RECIPIENT",
+        "subject": "=HOLD: {{ $('Check sender domain').item.json.invoice_id }} £{{ $('Check sender domain').item.json.amount }} bank-change request",
+        "emailFormat": "text",
+        "text": "={{ $('Check sender domain').item.json.reason }}\n\nFrom: {{ $('Check sender domain').item.json.from }}\nSubject: {{ $('Check sender domain').item.json.subject }}\n\nPayment is held. After phoning the supplier on their known number, record your decision here (POST {\"action\":\"hold|approve\",\"note\":\"...\"}):\n{{ $execution.resumeUrl }}\n\nSynthetic test data. Do not pay anything from this email.",
+        "options": {}
+      }
+    },
+    {
+      "id": "a7",
+      "name": "Fiona approves",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        -100
+      ],
+      "webhookId": "larkhall-fiona-approves",
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "POST",
+        "options": {}
+      }
+    },
+    {
+      "id": "a8",
+      "name": "Log Fiona's decision",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        -100
+      ],
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Decisions log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "item": "=alert:{{ $('Check sender domain').item.json.invoice_id }}",
+            "action": "={{ $json.body?.action ?? 'hold' }}",
+            "by": "Fiona",
+            "note": "={{ $json.body?.note ?? 'Reviewed after phoning supplier on known number' }}",
+            "at": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Supplier email in": {
+      "main": [
+        [
+          {
+            "node": "Check sender domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check sender domain": {
+      "main": [
+        [
+          {
+            "node": "Decisions log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisions log": {
+      "main": [
+        [
+          {
+            "node": "Respond to caller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to caller": {
+      "main": [
+        [
+          {
+            "node": "Is HOLD?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is HOLD?": {
+      "main": [
+        [
+          {
+            "node": "Email Fiona (TEST)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Email Fiona (TEST)": {
+      "main": [
+        [
+          {
+            "node": "Fiona approves",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fiona approves": {
+      "main": [
+        [
+          {
+            "node": "Log Fiona's decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

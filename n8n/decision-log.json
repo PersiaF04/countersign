@@ -1,0 +1,93 @@
+{
+  "name": "Larkhall decision log",
+  "nodes": [
+    {
+      "id": "b1",
+      "name": "Decision in",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "larkhall-decisions",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "larkhall-decisions",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "b2",
+      "name": "Decisions log",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Decisions log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "item": "={{ $json.body.item }}",
+            "action": "={{ $json.body.action }}",
+            "by": "={{ $json.body.by }}",
+            "note": "={{ $json.body.note }}",
+            "at": "={{ $json.body.at }}"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b3",
+      "name": "Respond stored",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ stored: true, id: $json.id }) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Decision in": {
+      "main": [
+        [
+          {
+            "node": "Decisions log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisions log": {
+      "main": [
+        [
+          {
+            "node": "Respond stored",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
