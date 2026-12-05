@@ -1,0 +1,467 @@
+{
+ "client": "carter",
+ "name": "27 Coppermill Road",
+ "contact": "Helen Carter",
+ "fixture": false,
+ "trigger": {
+  "chat_line": "Quick one, how much should I put aside for tax this year?",
+  "when": "2026-12-04T08:05:00",
+  "source": {
+   "file": "this-week/carter/whatsapp/WhatsApp Chat - Helen Carter/_chat.txt",
+   "line": 33,
+   "excerpt": "[04/12/2026, 08:05:00] Helen Carter: Quick one, how much should I put aside for tax this year?"
+  }
+ },
+ "alerts": [
+  {
+   "id": "deposit.unprotected",
+   "severity": "red",
+   "title": "Flat 2's £2,480.77 deposit is in Helen's savings, not a protection scheme",
+   "detail": "Hollybush released Marcus Bello's deposit to Helen on the October statement and she moved it to savings. A landlord holding a deposit must protect it within 30 days of receiving it (by 31 Oct 2026) and give the tenant the prescribed information.",
+   "amount": {
+    "id": "deposit.flat2",
+    "label": "Flat 2 deposit counted as income",
+    "pence": 248077,
+    "display": "£2,480.77",
+    "sources": [
+     {
+      "file": "clients/carter/tenancy/Flat2_Tenancy_Summary_2026-10-03.pdf",
+      "page": 1,
+      "excerpt": "Security Deposit £2,480.77 · received by agent 01/10/2026 · Deposit Held By: Landlord"
+     },
+     {
+      "file": "clients/carter/agent-statements/Hollybush_Statement_2026-10.pdf",
+      "page": 1,
+      "excerpt": "01/10/2026 Tenant funds released 2480.77"
+     },
+     {
+      "file": "this-week/carter/transcripts/00000001-AUDIO-2026-12-03-19-12-00.txt",
+      "line": 1,
+      "excerpt": "Hi Fiona, it's Helen. Sorry, I meant to reply by email. The extra money from the agent in October, the two thousand four hundred and eighty pounds or so, that was the new tenant's deposit for Flat 2. They sent it straight to me, so I've put it in my savings account. I hope that's all right. Thanks, bye."
+     },
+     {
+      "file": "clients/carter/bank/2026-10.pdf",
+      "page": 1,
+      "excerpt": "28/10/2026 TFR TO HARTWELL SAVINGS 56781299 2,500.00"
+     }
+    ],
+    "how": "Tenant's money, not rent: out of income, into a scheme"
+   },
+   "action": "Protect the deposit in a government-backed scheme now and send Marcus the prescribed information",
+   "rule": {
+    "name": "GOV.UK: Deposit protection schemes and landlords",
+    "url": "https://www.gov.uk/deposit-protection-schemes-and-landlords"
+   },
+   "sources": [
+    {
+     "file": "clients/carter/tenancy/Flat2_Tenancy_Summary_2026-10-03.pdf",
+     "page": 1,
+     "excerpt": "Security Deposit £2,480.77 · received by agent 01/10/2026 · Deposit Held By: Landlord"
+    },
+    {
+     "file": "clients/carter/agent-statements/Hollybush_Statement_2026-10.pdf",
+     "page": 1,
+     "excerpt": "01/10/2026 Tenant funds released 2480.77"
+    },
+    {
+     "file": "this-week/carter/transcripts/00000001-AUDIO-2026-12-03-19-12-00.txt",
+     "line": 1,
+     "excerpt": "Hi Fiona, it's Helen. Sorry, I meant to reply by email. The extra money from the agent in October, the two thousand four hundred and eighty pounds or so, that was the new tenant's deposit for Flat 2. They sent it straight to me, so I've put it in my savings account. I hope that's all right. Thanks, bye."
+    },
+    {
+     "file": "clients/carter/bank/2026-10.pdf",
+     "page": 1,
+     "excerpt": "28/10/2026 TFR TO HARTWELL SAVINGS 56781299 2,500.00"
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "answer": "act",
+  "headline": "Put aside about £13,500 for 2026-27, about £1,125 a month",
+  "conditions": [
+   "The spreadsheet's £10,865.27 net is too low: profit so far is £33,085.30 once the deposit, the architect and mortgage payments come out.",
+   "Mortgage interest (£23,750.41) gives a 20% credit, not a deduction, and most of the profit is taxed at 40% on top of a £36,000 salary.",
+   "The tax is due by 31 Jan 2028. If HMRC sets payments on account, half as much again for 2027-28 is due the same day."
+  ],
+  "figures": [
+   "tax.set_aside",
+   "tax.per_month",
+   "profit.year"
+  ]
+ },
+ "tax": {
+  "rent": 7560000,
+  "costs": 2282590,
+  "profit": 5277410,
+  "finance": 2375041,
+  "on_property": 1825564,
+  "credit": 475008,
+  "tax": 1350556
+ },
+ "figures": [
+  {
+   "id": "tax.set_aside",
+   "label": "Tax to put aside for 2026-27 on the flats",
+   "pence": 1350556,
+   "display": "£13,505.56",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!C5:E11",
+     "excerpt": "Flats 1-3, April-October 2026: 2,050 + 2,150 + 2,100 a month"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Rent received 01/11 2050.00, 03/11 2150.00, 01/11 2100.00"
+    },
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Costs!G103",
+     "excerpt": "Total Costs 35,715.50"
+    },
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Costs!G112",
+     "excerpt": "Mortgage 17,640 (whole Direct Debits, capital included)"
+    },
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Costs!G96",
+     "excerpt": "Plumb Line Architects ... loft conversion ... (PLA-2611) 1800, filed under Repairs"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Management fees 12% + VAT: 295.20 + 309.60 + 302.40"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Fee adjustment credit - refund of October management fee overcharge 36.00"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Contractor invoice WSE-4189 - Waltham Spark Electrical -168.00"
+    },
+    {
+     "file": "clients/carter/mortgages/Thornmere_Printout_Sep-Nov_2026_Flat1_TM-BTL-440101.pdf",
+     "page": 1,
+     "excerpt": "Interest-only, 650.00 a month, all interest"
+    },
+    {
+     "file": "clients/carter/mortgages/Thornmere_Printout_Sep-Nov_2026_Flat2_TM-BTL-440102.pdf",
+     "page": 1,
+     "excerpt": "Interest-only, 690.00 a month, all interest"
+    },
+    {
+     "file": "clients/carter/mortgages/Thornmere_Annual_2025_Flat3_TM-BTL-440103.pdf",
+     "page": 1,
+     "excerpt": "Closing balance 31/12/2025 158,448.11, 5.00% fixed repayment"
+    },
+    {
+     "file": "clients/carter/mortgages/Thornmere_Printout_Sep-Nov_2026_Flat3_TM-BTL-440103.pdf",
+     "page": 1,
+     "excerpt": "Interest Sep-Nov 642.62 + 640.38 + 638.13 = 1,921.13"
+    },
+    {
+     "file": "clients/carter/PROFILE.md",
+     "line": 7,
+     "excerpt": "- **Other Income:** Full-time employed project manager (2025-26 P60 salary £36,000.00)"
+    }
+   ],
+   "how": "Tax on salary + property profit minus tax on salary alone (£18,255.64), less 20% of mortgage interest (£4,750.08). 2026-27 bands: £12,570 allowance, £37,700 at 20%, then 40%; salary assumed £36,000.00"
+  },
+  {
+   "id": "tax.per_month",
+   "label": "Set aside per month (tax ÷ 12)",
+   "pence": 112546,
+   "display": "£1,125.46",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!C5:E11",
+     "excerpt": "Flats 1-3, April-October 2026: 2,050 + 2,150 + 2,100 a month"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Rent received 01/11 2050.00, 03/11 2150.00, 01/11 2100.00"
+    },
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Costs!G103",
+     "excerpt": "Total Costs 35,715.50"
+    },
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Costs!G112",
+     "excerpt": "Mortgage 17,640 (whole Direct Debits, capital included)"
+    },
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Costs!G96",
+     "excerpt": "Plumb Line Architects ... loft conversion ... (PLA-2611) 1800, filed under Repairs"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Management fees 12% + VAT: 295.20 + 309.60 + 302.40"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Fee adjustment credit - refund of October management fee overcharge 36.00"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Contractor invoice WSE-4189 - Waltham Spark Electrical -168.00"
+    },
+    {
+     "file": "clients/carter/mortgages/Thornmere_Printout_Sep-Nov_2026_Flat1_TM-BTL-440101.pdf",
+     "page": 1,
+     "excerpt": "Interest-only, 650.00 a month, all interest"
+    },
+    {
+     "file": "clients/carter/mortgages/Thornmere_Printout_Sep-Nov_2026_Flat2_TM-BTL-440102.pdf",
+     "page": 1,
+     "excerpt": "Interest-only, 690.00 a month, all interest"
+    },
+    {
+     "file": "clients/carter/mortgages/Thornmere_Annual_2025_Flat3_TM-BTL-440103.pdf",
+     "page": 1,
+     "excerpt": "Closing balance 31/12/2025 158,448.11, 5.00% fixed repayment"
+    },
+    {
+     "file": "clients/carter/mortgages/Thornmere_Printout_Sep-Nov_2026_Flat3_TM-BTL-440103.pdf",
+     "page": 1,
+     "excerpt": "Interest Sep-Nov 642.62 + 640.38 + 638.13 = 1,921.13"
+    },
+    {
+     "file": "clients/carter/PROFILE.md",
+     "line": 7,
+     "excerpt": "- **Other Income:** Full-time employed project manager (2025-26 P60 salary £36,000.00)"
+    },
+    {
+     "file": "clients/carter/bank/2026-09.pdf",
+     "page": 1,
+     "excerpt": "TFR HARTWELL SAVINGS 56781299 TAX POT 800.00 (28/09)"
+    },
+    {
+     "file": "clients/carter/bank/2026-11.pdf",
+     "page": 1,
+     "excerpt": "TFR HARTWELL SAVINGS 56781299 TAX POT 800.00 (27/11)"
+    }
+   ],
+   "how": "Her tax pot transfers are £800 (28 Sep, 27 Nov; none in October)"
+  },
+  {
+   "id": "profit.year",
+   "label": "Property profit 2026-27 (projected)",
+   "pence": 5277410,
+   "display": "£52,774.10",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!C5:E11",
+     "excerpt": "Flats 1-3, April-October 2026: 2,050 + 2,150 + 2,100 a month"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Rent received 01/11 2050.00, 03/11 2150.00, 01/11 2100.00"
+    },
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Costs!G103",
+     "excerpt": "Total Costs 35,715.50"
+    },
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Costs!G112",
+     "excerpt": "Mortgage 17,640 (whole Direct Debits, capital included)"
+    },
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Costs!G96",
+     "excerpt": "Plumb Line Architects ... loft conversion ... (PLA-2611) 1800, filed under Repairs"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Management fees 12% + VAT: 295.20 + 309.60 + 302.40"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Fee adjustment credit - refund of October management fee overcharge 36.00"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Contractor invoice WSE-4189 - Waltham Spark Electrical -168.00"
+    }
+   ],
+   "how": "Rent £75,600.00 (12 months) less costs £22,825.90: to-date costs plus Dec-Mar at £1,377.80 a month, no further repairs"
+  },
+  {
+   "id": "profit.to_date",
+   "label": "Property profit April-November 2026",
+   "pence": 3308530,
+   "display": "£33,085.30",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!C5:E11",
+     "excerpt": "Flats 1-3, April-October 2026: 2,050 + 2,150 + 2,100 a month"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Rent received 01/11 2050.00, 03/11 2150.00, 01/11 2100.00"
+    },
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Costs!G103",
+     "excerpt": "Total Costs 35,715.50"
+    },
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Costs!G112",
+     "excerpt": "Mortgage 17,640 (whole Direct Debits, capital included)"
+    },
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Costs!G96",
+     "excerpt": "Plumb Line Architects ... loft conversion ... (PLA-2611) 1800, filed under Repairs"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Management fees 12% + VAT: 295.20 + 309.60 + 302.40"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Fee adjustment credit - refund of October management fee overcharge 36.00"
+    },
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Contractor invoice WSE-4189 - Waltham Spark Electrical -168.00"
+    }
+   ],
+   "how": "Rent less costs to date; the deposit, the architect and mortgage payments are out"
+  },
+  {
+   "id": "sheet.net",
+   "label": "Net position on Helen's spreadsheet",
+   "pence": 1086527,
+   "display": "£10,865.27",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Notes!B5",
+     "excerpt": "Total Rent & Other Income 46,580.77 less Total Costs 35,715.50"
+    }
+   ],
+   "how": "Counts the deposit as income and deducts whole mortgage payments and the architect"
+  },
+  {
+   "id": "finance.year",
+   "label": "Mortgage interest 2026-27 (20% tax credit, not a deduction)",
+   "pence": 2375041,
+   "display": "£23,750.41",
+   "sources": [
+    {
+     "file": "clients/carter/mortgages/Thornmere_Printout_Sep-Nov_2026_Flat1_TM-BTL-440101.pdf",
+     "page": 1,
+     "excerpt": "Interest-only, 650.00 a month, all interest"
+    },
+    {
+     "file": "clients/carter/mortgages/Thornmere_Printout_Sep-Nov_2026_Flat2_TM-BTL-440102.pdf",
+     "page": 1,
+     "excerpt": "Interest-only, 690.00 a month, all interest"
+    },
+    {
+     "file": "clients/carter/mortgages/Thornmere_Annual_2025_Flat3_TM-BTL-440103.pdf",
+     "page": 1,
+     "excerpt": "Closing balance 31/12/2025 158,448.11, 5.00% fixed repayment"
+    },
+    {
+     "file": "clients/carter/mortgages/Thornmere_Printout_Sep-Nov_2026_Flat3_TM-BTL-440103.pdf",
+     "page": 1,
+     "excerpt": "Interest Sep-Nov 642.62 + 640.38 + 638.13 = 1,921.13"
+    }
+   ],
+   "how": "12 DDs May 2026-Apr 2027: 650 + 690 + Flat 3 interest on the 5% schedule, checked against the Sep-Nov printout"
+  },
+  {
+   "id": "capital.architect",
+   "label": "Architect fees for the loft (capital, not a repair)",
+   "pence": 180000,
+   "display": "£1,800.00",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Costs!G96",
+     "excerpt": "Plumb Line Architects ... loft conversion ... (PLA-2611) 1800, filed under Repairs"
+    },
+    {
+     "file": "clients/carter/repairs/PLA-2611_PlumbLineArchitects_2026-11-09.pdf",
+     "page": 1,
+     "excerpt": "Measured survey and planning drawings for proposed new loft conversion above Flat 3, £1,800.00"
+    }
+   ],
+   "how": "Spending on a new loft is an improvement; it counts towards the property's cost when sold"
+  },
+  {
+   "id": "deposit.flat2",
+   "label": "Flat 2 deposit counted as income",
+   "pence": 248077,
+   "display": "£2,480.77",
+   "sources": [
+    {
+     "file": "clients/carter/tenancy/Flat2_Tenancy_Summary_2026-10-03.pdf",
+     "page": 1,
+     "excerpt": "Security Deposit £2,480.77 · received by agent 01/10/2026 · Deposit Held By: Landlord"
+    },
+    {
+     "file": "clients/carter/agent-statements/Hollybush_Statement_2026-10.pdf",
+     "page": 1,
+     "excerpt": "01/10/2026 Tenant funds released 2480.77"
+    },
+    {
+     "file": "this-week/carter/transcripts/00000001-AUDIO-2026-12-03-19-12-00.txt",
+     "line": 1,
+     "excerpt": "Hi Fiona, it's Helen. Sorry, I meant to reply by email. The extra money from the agent in October, the two thousand four hundred and eighty pounds or so, that was the new tenant's deposit for Flat 2. They sent it straight to me, so I've put it in my savings account. I hope that's all right. Thanks, bye."
+    },
+    {
+     "file": "clients/carter/bank/2026-10.pdf",
+     "page": 1,
+     "excerpt": "28/10/2026 TFR TO HARTWELL SAVINGS 56781299 2,500.00"
+    }
+   ],
+   "how": "Tenant's money, not rent: out of income, into a scheme"
+  }
+ ],
+ "cant_tell": [
+  "Helen's 2026-27 salary and tax code: the estimate assumes her 2025-26 P60 of £36,000, taxed in full through PAYE",
+  "Whether HMRC has set payments on account from her 2025-26 return, which would bring part of this forward to 31 Jan and 31 Jul 2027",
+  "How much is already in the Hartwell tax pot (56781299): only £800 on 28 Sep and £800 on 27 Nov are in these statements",
+  "Repairs from December to March, and interest on her savings, which is also taxable",
+  "Whether the deposit has since been registered with an insured scheme"
+ ],
+ "question_for_helen": {
+  "text": "Is your salary still about £36,000 this tax year, and has HMRC asked you for payments on account?",
+  "why": "Every extra pound of salary pushes rent profit from 20% into 40%; payments on account decide when the money is due.",
+  "source": {
+   "file": "clients/carter/PROFILE.md",
+   "line": 7,
+   "excerpt": "- **Other Income:** Full-time employed project manager (2025-26 P60 salary £36,000.00)"
+  }
+ }
+}
