@@ -55,7 +55,7 @@ export default function HughesView({ data }: { data: Hughes }) {
     { title: "Work out the CIS rate per invoice", status: highRate.length ? "flag" : "done", result: <span className="num">{data.cis.map((c) => `${c.invoice} ${Math.round(c.rate * 100)}%`).join(", ")}</span>, sources: cisSources },
     ...(alert ? [{ title: "Check Sam's registered rate", status: "flag" as Status, result: <span className="text-alert">{alert.title}</span>, sources: alert.sources }] : []),
     { title: "Verdict", status: "done", result: data.verdict.headline, sources: uniq(heroFigs.flatMap((f) => f.sources)) },
-    { title: "Question for Sam", status: "person", result: <>{data.question_for_sam.text}<span className="mt-0.5 block text-[12px]">Why: {data.question_for_sam.why}</span></>, sources: [data.question_for_sam.source] },
+    { title: "Question for Sam", status: "person", result: <>{data.question_for_sam.text}<span className="mt-0.5 block text-[12px]">Why: {data.question_for_sam.why}</span></>, sources: uniq([data.question_for_sam.source, ...(alert?.sources ?? [])]) },
   ];
 
   return (
