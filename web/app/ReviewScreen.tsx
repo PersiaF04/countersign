@@ -10,6 +10,7 @@ import ActivityLog, { DECISION_EVENT } from "../components/ActivityLog";
 import ChatTrigger from "../components/ChatTrigger";
 import MobileMore from "../components/MobileMore";
 import SourceDrawer from "../components/SourceDrawer";
+import { Reveal } from "../lib/motion";
 import ExportNote from "../components/ExportNote";
 import CommandPalette from "../components/CommandPalette";
 import ScenarioGrid from "../components/ScenarioGrid";
@@ -46,13 +47,13 @@ const Prose = ({ t }: { t: string }) => (
 // A black card (Karthik's design): Arimo title left, the section code as a mono badge right.
 function Section({ title, code, children }: { title: string; code?: string; children: React.ReactNode }) {
   return (
-    <section id={code && `sec-${code}`} className="on-dark card rise-in min-w-0 scroll-mt-16">
+    <Reveal as="section" id={code && `sec-${code}`} className="on-dark card min-w-0 scroll-mt-16">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="card-title">{title}</h2>
         {code && <span className="pill">{code}</span>}
       </div>
       {children}
-    </section>
+    </Reveal>
   );
 }
 
@@ -299,9 +300,9 @@ export default function ReviewScreen() {
           <div className="-order-1 min-w-0"><AgentRun deal={deal} onDecided={(action, saved) => setDecided((d) => [{ item: "deal", action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d])} /></div>
 
           <Section title="Verdict" code="B1">
-            <p className="display-title text-[24px] text-green sm:text-[28px]">
+            <Reveal as="p" delay={160} className="display-title text-[24px] text-green sm:text-[28px]">
               {deal.verdict.headline ?? (deal.verdict.answer === "yes_only_if" ? "Yes, only if…" : deal.verdict.answer)}
-            </p>
+            </Reveal>
             <ol className="mt-4 border-t border-[#444]">
               {deal.verdict.conditions.map((c, i) => (
                 <li key={c} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-2.5 text-[13px] text-[#ddd] max-md:text-sm">
