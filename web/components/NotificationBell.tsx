@@ -116,7 +116,7 @@ export default function NotificationBell({ align = "right" }: { align?: "left" |
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className="text-[13px] font-medium">{n.title}</span>
-                        {n.when && <span className="num shrink-0 text-[10.5px] text-muted">{n.when}</span>}
+                        {n.when && <span className="num shrink-0 text-[11px] text-muted">{n.when}</span>}
                       </span>
                       <span className={`pill ${n.tone} mt-1 whitespace-normal`}>{n.detail}</span>
                     </span>
@@ -125,7 +125,7 @@ export default function NotificationBell({ align = "right" }: { align?: "left" |
               ))}
             </ul>
           )}
-          <p className="px-3.5 py-2 font-mono text-[10px] text-muted">Session-scoped: read state and this session&apos;s events live in this tab only, not saved.</p>
+          <p className="px-3.5 py-2 font-mono text-[10px] text-muted">Session-scoped: read state and this session&apos;s events live in this tab only.</p>
         </div>
       )}
     </div>
