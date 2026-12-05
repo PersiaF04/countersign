@@ -136,6 +136,7 @@ export default function ReviewScreen() {
   const [days, setDays] = useState(60);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [text, setText] = useState("");
+  const [typing, setTyping] = useState(false);
   const [tab, setTab] = useState<"deal" | "receipts">("deal");
 
   // Workspace sidebar links: "#receipts" opens the Receipts tab, "#sec-XX" returns to the deal check.
@@ -163,7 +164,7 @@ export default function ReviewScreen() {
       });
       const j: Draft = await r.json();
       setDraft(j);
-      if (j.draft !== undefined) { if (edited === undefined) typeOn(j.draft, setText); else setText(j.draft); }
+      if (j.draft !== undefined) { if (edited === undefined) { setTyping(true); typeOn(j.draft, setText, () => setTyping(false)); } else setText(j.draft); }
       publish(`Draft ${j.status}${j.replayed ? " (replayed, no model key)" : ""}${j.unmatched?.length ? `: ${j.unmatched.length} figure(s) not matching` : ""}`, j.status === "ok" ? "ok" : j.status === "rejected" || j.status === "error" ? "alert" : "info", "draft");
     } catch (e) {
       setDraft({ status: "error", error: String(e) });
@@ -411,7 +412,7 @@ export default function ReviewScreen() {
                 {draft.replayed && <p className="font-mono text-[11px] text-muted">Replayed draft: no model key configured.</p>}
                 <div className="rounded-[8px] border border-line bg-ground p-3 text-ink">
                   <span className="pill pending mb-1.5">Draft · editable</span>
-                  <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label="Draft reply to Maya"
+                  <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label="Draft reply to Maya" readOnly={typing}
                     className="block w-full resize-y bg-transparent text-[13px] leading-relaxed text-ink outline-none max-md:text-base" />
                 </div>
                 {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-2.5 py-2 font-mono text-[11px] text-green">Every £ and date checked against computed figures.</p>}
@@ -422,7 +423,7 @@ export default function ReviewScreen() {
                   </div>
                 )}
                 {draft.status === "error" && <p className="text-sm text-alert">Draft failed: {draft.error}</p>}
-                <button onClick={() => runDraft(text)} className="btn-ghost">Re-check my edit</button>
+                <button onClick={() => runDraft(text)} disabled={typing} className="btn-ghost">Re-check my edit</button>
               </div>
             )}
           </Section>
