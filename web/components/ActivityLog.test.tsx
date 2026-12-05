@@ -7,11 +7,11 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const row = { item: "deal", action: "hold", by: "Fiona", note: "Phone Bluebell first", at: "2026-12-05T14:30:00.000Z" };
 
-it("says nothing is recorded this session when the session log is empty", async () => {
+it("renders no panel while the log is empty", async () => {
   respond({ store: "memory", durable: false, decisions: [], note: "Session-only: not durable." });
-  render(<ActivityLog />);
-  expect(await screen.findByText("No decisions recorded this session.")).toBeTruthy();
-  expect(screen.getByText("session only")).toBeTruthy();
+  const { container } = render(<ActivityLog />);
+  await act(async () => {});
+  expect(container.innerHTML).toBe("");
 });
 
 it("says the log store is not connected when the GET fails", async () => {

@@ -106,7 +106,7 @@ export default function NotificationBell({ align = "right" }: { align?: "left" |
             {unread > 0 && <button onClick={() => markRead(notes.map((n) => n.key))} className="text-xs text-muted underline-offset-2 hover:text-ink hover:underline">Mark all read</button>}
           </div>
           {notes.length === 0 ? (
-            <p className="px-3.5 py-4 text-[13px] text-muted">Nothing needs you: no open alerts in deal.json, no missing receipts, no holds or decisions this session.</p>
+            <p className="px-3.5 py-4 text-[13px] text-muted">Nothing needs you.</p>
           ) : (
             <ul className="max-h-[60vh] overflow-y-auto">
               {notes.map((n) => (
