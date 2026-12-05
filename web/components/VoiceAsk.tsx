@@ -56,7 +56,7 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
 
   const s = reply?.scenario;
   return (
-    <div className="mt-4 space-y-3 rounded-[10px] border border-line bg-ground p-3 text-sm">
+    <div className="mt-4 space-y-3 rounded-[10px] border border-line bg-ground p-3 text-body">
       <div className="text-caption font-semibold uppercase tracking-[0.08em] text-amber">Ask it out loud</div>
       <div className="flex flex-wrap items-center gap-2">
         <button onPointerDown={start} onPointerUp={stop} onPointerLeave={() => rec && stop()} disabled={busy} aria-pressed={rec}

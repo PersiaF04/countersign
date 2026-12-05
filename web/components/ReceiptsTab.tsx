@@ -98,7 +98,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
       <main className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
         <section className="on-dark card">
           <h2 className="card-title">No receipts data — run the engine</h2>
-          <p className="mt-1 text-sm text-muted"><span className="font-mono">receipts.json</span> has not been built yet. No sample data is shown.</p>
+          <p className="mt-1 text-body text-muted"><span className="font-mono">receipts.json</span> has not been built yet. No sample data is shown.</p>
           <code className="mt-3 block rounded-md border border-line px-3 py-2 font-mono text-caption">python -m engine.receipts</code>
         </section>
       </main>
@@ -130,7 +130,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
         className="num w-28 rounded-[6px] px-2 py-1 text-right max-md:min-h-11 text-body-lg font-semibold hover:bg-ground">
         {i.amount.display}
       </button>
-      <div className="min-w-0 flex-1 text-right text-xs sm:w-56 sm:flex-none">{action}</div>
+      <div className="min-w-0 flex-1 text-right text-caption sm:w-56 sm:flex-none">{action}</div>
     </li>
   );
 
@@ -140,7 +140,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
         <h2 ref={head} tabIndex={head ? -1 : undefined} className="card-title">{title} <span className="pill ml-1 align-middle">{list.length}<span className="sr-only"> {list.length === 1 ? "item" : "items"}</span></span></h2>
         {extra}
       </div>
-      {list.length === 0 ? <p className="text-sm text-muted">None.</p> : <ul className="divide-y divide-line">{list.map(render)}</ul>}
+      {list.length === 0 ? <p className="text-body text-muted">None.</p> : <ul className="divide-y divide-line">{list.map(render)}</ul>}
     </section>
   );
 

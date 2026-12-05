@@ -72,7 +72,7 @@ function Chip({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
       onClick={() => open({ title: f.label, sources: f.sources, how: f.how, display: f.display })}
       className="group relative flex w-full items-baseline justify-between gap-4 border-b border-line py-3 text-left transition-colors duration-150 hover:bg-green-soft"
     >
-      <span className="min-w-0 break-words text-sm text-muted group-hover:text-ink"><Prose t={f.label} /></span>
+      <span className="min-w-0 break-words text-body text-muted group-hover:text-ink"><Prose t={f.label} /></span>
       <span className={`num shrink-0 text-lg ${f.pence < 0 ? "text-alert" : "text-ink"}`}>{f.display}</span>
       <SourcePeek sources={f.sources} />
     </button>
@@ -239,21 +239,17 @@ export default function CaseView({ c }: { c: Case }) {
   return (
     <div className="min-h-screen pb-24 lg:pb-0 max-md:[&_.btn-light]:min-h-11! max-md:[&_.btn-ghost]:min-h-11! max-md:[&_a.pill]:min-h-11! max-md:[&_button.pill]:min-h-11! max-md:[&_a.pill]:px-3! max-md:[&_button.pill]:px-3! max-md:[&_form_input]:min-h-11!">
       {deal?.fixture && (
-        <div className="bg-ink px-6 py-2 text-center text-sm text-paper">Sample data: engine output pending</div>
+        <div className="bg-ink px-6 py-2 text-center text-body text-paper">Sample data: engine output pending</div>
       )}
       <header className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
           <div className="min-w-0">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="pill">{FIRM}</span>
-              <span className="pill">{tab === "deal" ? kind : "Receipts"}</span>
-              <span className="pill">{c.client.name}</span>
-            </div>
+            <p className="mb-2 text-caption text-muted">{FIRM} · {tab === "deal" ? kind : "Receipts"} · {c.client.name}</p>
             <h1 className="display-title text-display">{tab === "deal" ? c.title : c.client.name}</h1>
-            {tab === "deal" && <p className="mt-2 max-w-[700px] text-body text-ink max-md:text-sm">Every figure is checked against the books. Read the verdict, clear any alert, then approve, edit or hold.</p>}
+            {tab === "deal" && <p className="mt-2 max-w-[700px] text-body text-ink max-md:text-body">Every figure is checked against the books. Read the verdict, clear any alert, then approve, edit or hold.</p>}
           </div>
           <div className="flex flex-col items-start gap-3 md:items-end">
-          <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-xs">
+          <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-caption">
             <dt className="text-muted">Prepared for</dt><dd className="font-medium">{c.client.contact}</dd>
             <dt className="text-muted">Reviewer</dt><dd className="font-medium">{REVIEWER}</dd>
             {c.due && <><dt className="text-muted">Reply by</dt><dd className="num font-medium">{fmtDate(c.due)}</dd></>}
@@ -264,7 +260,7 @@ export default function CaseView({ c }: { c: Case }) {
         {deal && <nav aria-label="Case views" className="mt-3 flex gap-6 border-b border-line">
           {(["deal", "receipts"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
-              className={`-mb-px border-b-2 py-2 text-body font-medium max-md:min-h-11 max-md:text-sm transition-colors duration-150 ${tab === t ? "border-amber text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+              className={`-mb-px border-b-2 py-2 text-body font-medium max-md:min-h-11 max-md:text-body transition-colors duration-150 ${tab === t ? "border-amber text-ink" : "border-transparent text-muted hover:text-ink"}`}>
               {t === "deal" ? kind : "Receipts"}
             </button>
           ))}
@@ -277,7 +273,7 @@ export default function CaseView({ c }: { c: Case }) {
           <Section title={`What ${first} asked`} code="R1">
             <div className="flex flex-wrap items-start gap-3">
               <div className="max-w-md rounded-[12px] rounded-tl-[3px] bg-[#1d2a20] px-4 py-3">
-                <div className="mb-1 text-xs font-medium text-green">
+                <div className="mb-1 text-caption font-medium text-green">
                   {c.client.contact}{" "}
                   {c.ask.source ? (
                     <button aria-haspopup="dialog" onClick={() => open({ title: `${first}'s message`, sources: [c.ask.source!] })} className="num font-normal text-muted underline decoration-dotted underline-offset-2 hover:text-ink">
@@ -289,7 +285,7 @@ export default function CaseView({ c }: { c: Case }) {
               </div>
               {email && (
                 <a href={REPO + email.file} target="_blank" rel="noreferrer"
-                  className="flex min-w-0 max-w-full items-center gap-2 rounded-[3px] bg-ground px-2 py-2 max-md:min-h-11 font-mono text-caption text-[#ccc] hover:bg-paper hover:text-ink">
+                  className="flex min-w-0 max-w-full items-center gap-2 rounded-[3px] bg-ground px-2 py-2 max-md:min-h-11 font-mono text-caption text-muted hover:bg-paper hover:text-ink">
                   <span className="rounded-[3px] bg-[#f1f1f1] px-2 py-px text-caption text-black">EML</span>
                   <span className="min-w-0 break-all">{email.file.split("/").pop()}</span>
                 </a>
@@ -301,7 +297,7 @@ export default function CaseView({ c }: { c: Case }) {
             <Reveal as="p" delay={160} className="display-title text-display text-green sm:text-display">{c.verdict.headline}</Reveal>
             <ol className="mt-4 border-t border-[#444]">
               {c.verdict.conditions.map((t, i) => (
-                <li key={t} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-3 text-body text-[#ddd] max-md:text-sm">
+                <li key={t} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-3 text-body text-ink max-md:text-body">
                   <span className="num text-muted">{String(i + 1).padStart(2, "0")}</span><span><Prose t={t} /></span>
                 </li>
               ))}
@@ -317,19 +313,19 @@ export default function CaseView({ c }: { c: Case }) {
             <section key={a.id} id="sec-A0" role="alert" className="rise-in scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
               <div className="flex items-center justify-between gap-4 bg-alert-strong px-4 py-2 text-white">
                 <span className="text-caption font-bold uppercase tracking-[0.08em]">{a.payment_held ? "Stop: payment held" : "Stop: check before replying"}</span>
-                <span className={`pill ${a.payment_held ? "held" : "missing"} border-white/40`}><span className="sr-only">Status: </span>{a.payment_held ? "held" : "alert"}</span>
+                <span className="sr-only">Status: {a.payment_held ? "held" : "alert"}</span>
               </div>
               <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:gap-6">
                 <div className="min-w-0 flex-1">
                   <h2 className="display-title text-title">{a.title}</h2>
                   <p className="mt-2 max-w-2xl text-body"><Prose t={a.detail} /></p>
-                  <p className="mt-2 text-body font-medium text-alert max-md:text-sm">{a.action}</p>
+                  <p className="mt-2 text-body font-medium text-alert max-md:text-body">{a.action}</p>
                 </div>
                 {a.amount && <div className="w-full sm:w-64"><Chip f={a.amount} open={open} /></div>}
               </div>
-              <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-sm">
-                <button className="pill hover:text-ink" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
-                {a.rule && <a className="pill whitespace-normal hover:text-ink" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
+              <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-body">
+                <button className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
+                {a.rule && <a className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
                 {a.payment_held ? <button disabled={busy || queued} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] bg-alert-strong px-4 max-md:min-h-11 text-caption font-semibold text-white hover:opacity-90">Keep payment held</button> : null}
               </div>
             </section>
@@ -346,14 +342,14 @@ export default function CaseView({ c }: { c: Case }) {
               <div className="rounded-[4px] border border-line bg-ground px-3 pb-2 pt-3">
                 <CashChart s={deal.series} dip={dip?.pence} />
               </div>
-              <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-caption text-[#888]">
+              <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-caption text-muted">
                 <span className="flex items-center gap-2"><span className="h-0.5 w-6 bg-green" />With the deal (60 days)</span>
                 {deal.series.with_deal_30 && <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dotted border-green" />With the deal at 30 days</span>}
                 <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dashed border-[#777]" />Current books</span>
                 <span className="flex items-center gap-2"><span className="h-3 w-6 shrink-0 bg-alert/15" /><span>Usual mid-month dip (<span className="num">{dip?.display}</span>): below its top, overdrawn mid-month</span></span>
               </div>
               {losses.length > 0 && (
-                <div className="mt-4 space-y-3 rounded-[5px] border border-line bg-ground p-4 text-sm">
+                <div className="mt-4 space-y-3 rounded-[5px] border border-line bg-ground p-4 text-body">
                   <div className="text-caption uppercase text-muted">What if · from the engine&apos;s scenario table</div>
                   <label className="flex items-center gap-4">
                     Roast loss
@@ -366,7 +362,7 @@ export default function CaseView({ c }: { c: Case }) {
                     <span className="inline-flex gap-1 rounded-[3px] border border-[#333] bg-ground p-1">
                       {[30, 60, 90].map((d) => (
                         <button key={d} onClick={() => setDays(d)} aria-pressed={days === d}
-                          className={`num rounded-[2px] px-3 py-1 text-caption max-md:min-h-11 max-md:text-body transition-colors duration-150 ${days === d ? "bg-white text-black" : "text-[#999] hover:text-ink"}`}>
+                          className={`num rounded-[2px] px-3 py-1 text-caption max-md:min-h-11 max-md:text-body transition-colors duration-150 ${days === d ? "bg-white text-black" : "text-muted hover:text-ink"}`}>
                           {d} days
                         </button>
                       ))}
@@ -392,9 +388,9 @@ export default function CaseView({ c }: { c: Case }) {
                 <button key={r.invoice} aria-haspopup="dialog"
                   onClick={() => open({ title: `${r.invoice}: CIS at ${Math.round(r.rate * 100)}%`, sources: r.sources, display: pounds(r.over) + " over 20%", how: `${pounds(r.gross)} invoiced, ${pounds(r.net_paid)} paid, ${pounds(r.cis_taken)} CIS on ${pounds(r.labour)} labour` })}
                   className="group relative flex w-full flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-3 text-left hover:bg-green-soft">
-                  <span className="num text-sm">{r.invoice}</span>
+                  <span className="num text-body">{r.invoice}</span>
                   <span className="text-caption text-muted">paid <span className="num">{pounds(r.net_paid)}</span> of <span className="num">{pounds(r.gross)}</span> · CIS <span className="num">{Math.round(r.rate * 100)}%</span></span>
-                  <span className={`num text-base ${r.over > 0 ? "text-alert" : "text-ink"}`}>{pounds(r.over)}</span>
+                  <span className={`num text-body-lg ${r.over > 0 ? "text-alert" : "text-ink"}`}>{pounds(r.over)}</span>
                   <SourcePeek sources={r.sources} />
                 </button>
               ))}
@@ -413,11 +409,11 @@ export default function CaseView({ c }: { c: Case }) {
                   <MobileMore clamp="max-md:max-h-64"><ul className="flex flex-col">
                     {deal.flags.map((f) => (
                       <li key={f.id} className="flex flex-col gap-1 border-b border-line py-3 first:pt-0 last:border-b-0 last:pb-0">
-                        <div className="text-body font-medium max-md:text-sm">{f.title}</div>
-                        <div className="text-xs leading-relaxed text-[#aaa] max-md:text-sm">{f.detail}</div>
+                        <div className="text-body font-medium max-md:text-body">{f.title}</div>
+                        <div className="text-caption leading-relaxed text-muted max-md:text-body">{f.detail}</div>
                         <div className="mt-1 flex flex-wrap gap-2">
-                          {f.rule && <a className="pill whitespace-normal hover:text-ink" href={f.rule.url} target="_blank" rel="noreferrer">{f.rule.name}</a>}
-                          <button className="pill hover:text-ink" aria-haspopup="dialog" aria-label={`Sources: ${f.title}`} onClick={() => open({ title: f.title, sources: f.sources ?? [] })}>Sources</button>
+                          {f.rule && <a className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink" href={f.rule.url} target="_blank" rel="noreferrer">{f.rule.name}</a>}
+                          <button className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink" aria-haspopup="dialog" aria-label={`Sources: ${f.title}`} onClick={() => open({ title: f.title, sources: f.sources ?? [] })}>Sources</button>
                         </div>
                       </li>
                     ))}
@@ -429,15 +425,15 @@ export default function CaseView({ c }: { c: Case }) {
                   <MobileMore clamp="max-md:max-h-52"><ul className="flex flex-col">
                     {deal.assumptions.map((a) => (
                       <li key={a.id} className="border-b border-line py-3 first:pt-0">
-                        <div className="text-body font-medium max-md:text-sm">{a.label}{a.id === "roast_loss" ? `: ${Math.round(a.value * 100)}%` : ""}</div>
-                        <div className="text-xs text-[#aaa] max-md:text-sm">{a.note}{a.known ? "" : " · labelled assumption"}</div>
+                        <div className="text-body font-medium max-md:text-body">{a.label}{a.id === "roast_loss" ? `: ${Math.round(a.value * 100)}%` : ""}</div>
+                        <div className="text-caption text-muted max-md:text-body">{a.note}{a.known ? "" : " · labelled assumption"}</div>
                       </li>
                     ))}
                   </ul></MobileMore>
                 </Section>
               ) : null}
               <Section title="What I can't tell" code="E1">
-                <ul className="list-disc space-y-1 pl-5 text-body text-[#ccc] max-md:text-sm">
+                <ul className="list-disc space-y-1 pl-5 text-body text-muted max-md:text-body">
                   {c.cantTell.map((t) => <li key={t}>{t}</li>)}
                 </ul>
               </Section>
@@ -446,8 +442,8 @@ export default function CaseView({ c }: { c: Case }) {
 
           {c.question && (
             <Section title={`One question for ${first}`} code="E2">
-              <p className="text-body font-medium max-md:text-sm">{c.question.text}</p>
-              {c.question.why && <p className="mt-2 text-xs text-[#aaa] max-md:text-sm">{c.question.why}</p>}
+              <p className="text-body font-medium max-md:text-body">{c.question.text}</p>
+              {c.question.why && <p className="mt-2 text-caption text-muted max-md:text-body">{c.question.why}</p>}
             </Section>
           )}
 
@@ -462,9 +458,9 @@ export default function CaseView({ c }: { c: Case }) {
               <div className="space-y-3">
                 {draft.replayed && <p className="text-caption text-muted">Replayed draft: no model key configured.</p>}
                 <div className="rounded-[8px] border border-line bg-ground p-3 text-ink">
-                  <span className="pill pending mb-2">Draft · editable</span>
+                  <p className="mb-2 text-caption text-muted">Draft · editable</p>
                   <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label={`Draft reply to ${first}`} readOnly={typing}
-                    className="block w-full resize-y bg-transparent text-body leading-relaxed text-ink outline-none max-md:text-base" />
+                    className="block w-full resize-y bg-transparent text-body leading-relaxed text-ink outline-none max-md:text-body-lg" />
                 </div>
                 {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-3 py-2 text-caption text-green">Every £ and date checked against computed figures.</p>}
                 {draft.status === "rejected" && (
@@ -473,7 +469,7 @@ export default function CaseView({ c }: { c: Case }) {
                     <ul className="list-disc pl-5">{(draft.unmatched ?? []).map((u) => <li key={u.text} className="num">{u.text}</li>)}</ul>
                   </div>
                 )}
-                {draft.status === "error" && <p className="text-sm text-alert">Draft failed: {draft.error}</p>}
+                {draft.status === "error" && <p className="text-body text-alert">Draft failed: {draft.error}</p>}
                 <button onClick={() => runDraft(text)} disabled={typing} className="btn-ghost text-caption!">Re-check my edit</button>
               </div>
             )}
@@ -489,14 +485,14 @@ export default function CaseView({ c }: { c: Case }) {
                   <div className="text-body font-semibold">{kind}</div>
                   {email && deal ? (
                     <button aria-haspopup="dialog" onClick={() => open({ title: "Offer email", sources: [{ file: email.file }] })} className="text-left text-caption text-muted underline decoration-dotted underline-offset-2 hover:text-ink"><span className="num">{deal.offer.kg_per_month.toLocaleString("en-GB")}</span> kg/month · reply by <span className="num">{fmtDate(deal.offer.reply_by)}</span></button>
-                  ) : <div className="text-caption text-muted">{c.client.name} · verdict B1</div>}
+                  ) : <div className="text-caption text-muted">{c.client.name}</div>}
                 </div>
                 <span className={`pill ${mine?.action === "approve" && mine.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">{kind} status: </span>{mine?.action ?? "pending"}</span>
               </div>
               <div className="mt-3 grid gap-2">{signOff()}</div>
             </Section></div>
             <div aria-live="polite">{decided.length > 0 && <Section title="Just decided" code="Z2">
-                <ul className="space-y-2 text-xs">
+                <ul className="space-y-2 text-caption">
                   {decided.map((d, i) => (
                     <li key={i} onAnimationEnd={() => d === fresh && setFresh(null)} className={`border-b border-line pb-2 ${d === fresh ? "feed-in" : ""}`}>
                       <span className="font-medium capitalize">{d.action}</span> {d.item} <span className="num text-muted">{d.at}</span>
@@ -527,13 +523,13 @@ export default function CaseView({ c }: { c: Case }) {
               </div>
               <button onClick={() => setDrawer(null)} className="btn-ghost text-caption!">Close</button>
             </div>
-            {drawer.how && <p className="mt-4 rounded-[5px] border border-line bg-ground p-3 text-body text-[#ccc] max-md:text-sm max-md:[overflow-wrap:anywhere]"><span className="font-medium text-ink">How: </span>{drawer.how}</p>}
+            {drawer.how && <p className="mt-4 rounded-[5px] border border-line bg-ground p-3 text-body text-muted max-md:text-body max-md:[overflow-wrap:anywhere]"><span className="font-medium text-ink">How: </span>{drawer.how}</p>}
             <ul className="mt-4 space-y-4">
               {drawer.sources.map((s, i) => (
-                <li key={i} className="text-sm">
-                  <a href={srcUrl(s)} target="_blank" rel="noreferrer" className="inline-block max-w-full break-all rounded-[3px] bg-[#242424] px-2 py-1 font-mono text-caption text-[#ccc] hover:bg-white hover:text-black">{s.file}</a>
+                <li key={i} className="text-body">
+                  <a href={srcUrl(s)} target="_blank" rel="noreferrer" className="inline-block max-w-full break-all rounded-[3px] bg-[#242424] px-2 py-1 font-mono text-caption text-muted hover:bg-white hover:text-black">{s.file}</a>
                   <div className="mt-1 font-mono text-caption text-muted max-md:break-all">{where(s)}</div>
-                  {s.excerpt && <pre className="mt-2 whitespace-pre-wrap max-md:[overflow-wrap:anywhere] rounded-[5px] border border-line bg-ground p-3 font-mono text-caption leading-relaxed text-[#ccc]">{s.excerpt}</pre>}
+                  {s.excerpt && <pre className="mt-2 whitespace-pre-wrap max-md:[overflow-wrap:anywhere] rounded-[5px] border border-line bg-ground p-3 font-mono text-caption leading-relaxed text-muted">{s.excerpt}</pre>}
                 </li>
               ))}
             </ul>

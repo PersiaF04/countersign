@@ -28,7 +28,7 @@ export default function ClientCard({ client, cases }: { client: Client; cases: C
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 id={`client-${client.id}`} className="card-title">{client.name}</h2>
-          <p className="mt-1 text-xs text-muted">{client.contact}</p>
+          <p className="mt-1 text-caption text-muted">{client.contact}</p>
         </div>
         <span className={`pill ${tone}`}><span className="sr-only">Status: </span>{label}</span>
       </div>
@@ -43,7 +43,7 @@ export default function ClientCard({ client, cases }: { client: Client; cases: C
         </div>
       </dl>
       {alerts.length > 0 && (
-        <ul className="space-y-1 text-xs text-muted" aria-label="Where the money at risk comes from">
+        <ul className="space-y-1 text-caption text-muted" aria-label="Where the money at risk comes from">
           {alerts.map((a) => (
             <li key={a.id}>
               {a.title} · <span className="num">{gbp(a.amount!.pence)}</span>
@@ -56,7 +56,7 @@ export default function ClientCard({ client, cases }: { client: Client; cases: C
           ))}
         </ul>
       )}
-      {open && <a href={`/cases/${open.id}`} className="btn-ghost mt-auto self-start text-xs!" aria-label={`View client ${client.name}`}>View client</a>}
+      {open && <a href={`/cases/${open.id}`} className="btn-ghost mt-auto self-start text-caption!" aria-label={`View client ${client.name}`}>View client</a>}
     </section>
   );
 }
