@@ -20,6 +20,23 @@ Showcase: yes
 Live demo: https://larkhall-deal-check.vercel.app
 Workspace layout (Karthik's sidebar design) is the main screen: https://larkhall-deal-check.vercel.app/
 
+> **Try it**
+> - Fiona's screen: **https://larkhall-deal-check.vercel.app** (mirror: https://harmony.tailb80b97.ts.net:10000)
+> - Maya's view of the same deal: https://larkhall-deal-check.vercel.app/maya
+> - Second client, Sam Hughes: https://larkhall-deal-check.vercel.app/hughes
+> - Ask the agent on Telegram: [@larkhall_fiona_bot](https://t.me/larkhall_fiona_bot). Type "can I take it?" or "what if 30 days", or send a voice note.
+>
+> All people, businesses and figures are synthetic.
+
+## What it does in 60 seconds
+1. **Maya asks.** On 1 Dec at 18:34 she forwards Steamline's offer to Fiona on WhatsApp: "did you see the email?? can I take it??". Steamline wants 1,400 kg a month for 12 months from 11 Jan 2027, pays 60 days after invoice, and needs an answer by 11 Dec 2026.
+2. **The agent reads her records.** The Python engine goes through her bank lines, bills, supplier price lists, spreadsheet and emails. Every figure it produces keeps the file and row, page or message it came from.
+3. **It stops a payment.** A "new bank details" email for Bluebell invoice BCI-5549 came from `bluebell-coffee.test`, not `bluebellcoffee.test`. The £4,324.00 payment is held until someone phones Bluebell on its known number.
+4. **It forecasts her cash with and without the deal.** On 60-day terms her lowest balance is -£9,104.81 on 11 Mar 2027. On 30-day terms it is £10,335.33 on 9 Feb 2027. Staying on 60 days needs £19,506.90 of extra cash first.
+5. **It drafts Fiona's answer.** "Yes, only if Steamline pays in 30 days or Maya raises cash first, and the price can be reviewed", plus one question for Maya: how much weight Arch Rival loses in roasting, and how many kilos she can roast in a week. The model writes the draft; a checker rejects it if any £ amount or date doesn't match the engine.
+6. **Fiona decides.** She approves, edits or holds. Nothing reaches Maya until she does, and each decision is saved to the decision log (n8n, with a KV store behind it).
+7. **Maya sees the outcome** on her own page (`/maya`), or asks follow-ups ("what if 30 days?") on Telegram or WhatsApp, by text or voice.
+
 ## Live features
 - **Live agent run on the deal screen** (`web/components/AgentRun.tsx`): reads Maya's files, extracts Steamline's offer, checks supplier emails, forecasts cash and drafts Fiona's reply step by step, each step showing its evidence and whether the draft was a live model call or a recorded replay.
 - **n8n workflows** (Cloud instance; JSON exports in `n8n/`):
@@ -29,10 +46,24 @@ Workspace layout (Karthik's sidebar design) is the main screen: https://larkhall
   | Bank-change hold | [`n8n/bank-change-hold.json`](n8n/bank-change-hold.json) | **Active** |
   | Decision log | [`n8n/decision-log.json`](n8n/decision-log.json) | **Active** |
   | WhatsApp agent | [`n8n/whatsapp-agent.json`](n8n/whatsapp-agent.json) | **Active** |
+  | Telegram agent | [`n8n/telegram-agent.json`](n8n/telegram-agent.json) | **Active** |
   | Daily cash watch | [`n8n/cash-watch.json`](n8n/cash-watch.json) | Imported, **off** |
   | Weekly receipt chase | [`n8n/receipt-chase.json`](n8n/receipt-chase.json) | Imported, **off** |
 - **WhatsApp agent via Twilio Sandbox** (`/api/whatsapp`): team numbers only; answers Maya's questions (text or voice note) from `deal.json`, and every reply passes the figure check or falls back to "I'll check with Fiona".
 - **Voice what-if** (`VoiceAsk`): ask a scenario by voice (ElevenLabs speech-to-text) or by typing.
+
+Setup for every workflow: [`docs/n8n.md`](docs/n8n.md). Where it goes next: [`ROADMAP.md`](ROADMAP.md).
+
+## Channels
+Maya doesn't have to open a web page. The same checked figures answer her wherever she asks.
+
+| Channel | Status | How it works |
+|---|---|---|
+| **Telegram** | **Live**: [@larkhall_fiona_bot](https://t.me/larkhall_fiona_bot) | n8n workflow [`n8n/telegram-agent.json`](n8n/telegram-agent.json). "Can I take it?" gets the verdict, the Bluebell hold and the one question; "what if 30 days" or "18%" goes to the what-if engine. Voice notes are transcribed by ElevenLabs and answered as text plus a spoken reply. |
+| **WhatsApp** | **Built**, team numbers only | Twilio Sandbox into `/api/whatsapp` and the n8n workflow [`n8n/whatsapp-agent.json`](n8n/whatsapp-agent.json), voice notes included. Twilio trial accounts can only start a conversation with pre-approved templates, so it is limited to numbers that joined the sandbox until it moves to a paid sender. See [`docs/whatsapp.md`](docs/whatsapp.md). |
+| **Voice** | **Live** with a key | ElevenLabs speech-to-text (`scribe_v1`) on the deal screen's "Ask" box (`/api/voice`) and for voice notes on both chat channels (`/api/transcribe`). Without a key the UI says "Voice off" and falls back to typing. |
+
+Chat replies come from `deal.json` and the engine's precomputed scenarios, never from free model text. The WhatsApp route also runs the figure check, and anything that fails it becomes "I'll check with Fiona". Spoken answers use ElevenLabs text-to-speech.
 
 ## Design
 - **Workspace shell** (`web/components/Workspace.tsx`): Karthik's sidebar design is the main screen; working-paper reference codes in the left gutter link each section.
@@ -78,7 +109,13 @@ Real engine output on Maya's files (`web/public/data/deal.json`, built by `pytho
 Spec: [`docs/PRD.md`](docs/PRD.md) · Build brief: [`BRIEF.md`](BRIEF.md) · Decisions: [`docs/decisions.md`](docs/decisions.md) · Architecture model: [`docs/architecture/architecture.yaml`](docs/architecture/architecture.yaml)
 
 ## Demo
-_(video link and screenshots at submission)_
+Screens from the live site (https://larkhall-deal-check.vercel.app), taken with Playwright.
+
+| | Desktop (1440 px) | Phone (390 px) |
+|---|---|---|
+| **Deal check** (`/`): Fiona's screen | <img src="docs/screens/deal-desktop.png" alt="Fiona's deal check: Maya's WhatsApp question, the agent's summary, sign-off buttons and the red payment-held alert for Bluebell invoice BCI-5549" width="480"> | <img src="docs/screens/deal-phone.png" alt="Deal check on a phone" width="180"> |
+| **Hughes** (`/hughes`): second client | <img src="docs/screens/hughes-desktop.png" alt="Hughes CIS check: Brixmoor deducting at 30% under the wrong verification number, £578.00 too much, with source files for every figure" width="480"> | <img src="docs/screens/hughes-phone.png" alt="Hughes CIS check on a phone" width="180"> |
+| **Maya's view** (`/maya`) | <img src="docs/screens/maya-desktop.png" alt="Maya's view: the verdict, the offer terms, the four conditions and the one question for her" width="480"> | <img src="docs/screens/maya-phone.png" alt="Maya's view on a phone" width="180"> |
 
 ## Built today / reused / mocked
 - **Built today (from 10:30):** everything in `engine/` and `web/`.
