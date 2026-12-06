@@ -65,4 +65,10 @@ describe("POST /api/bank-profiles (the real engine)", () => {
     expect(fs.existsSync(path.join(dir, firm.id))).toBe(false);
     expect(store.listAudit(firm.id)).toEqual([]);
   });
+
+  it("refuses everyone with sign-in off, so an anonymous caller can't replace the firm's mappings (#492 review)", async () => {
+    vi.stubEnv("COUNTERSIGN_AUTH", "");
+    expect((await save(MAPPING)).status).toBe(404);
+    expect(fs.existsSync(path.join(dir, firm.id))).toBe(false);
+  });
 });

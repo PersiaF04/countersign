@@ -45,10 +45,12 @@ def validate_profile(p, builtin_ids=()) -> dict:
     m = p.get("match")
     need(isinstance(m, list) and 0 < len(m) <= 40 and all(isinstance(c, str) and c.strip() for c in m)
          and len(set(m)) == len(m), "match", "1 to 40 distinct header names")
+    need(all(c == c.strip() for c in m), "match", "header names have no spaces at either end")
     d, a = p.get("date"), p.get("amount")
     need(isinstance(d, dict) and set(d) == {"column", "format"}, "date", "needs column and format")
     need(isinstance(d["format"], str) and "%d" in d["format"] and any(f in d["format"] for f in ("%m", "%b", "%B"))
          and any(f in d["format"] for f in ("%Y", "%y")), "date.format", "needs a day, month and year")
+    need(_parses(d["format"]), "date.format", "must read back a date it writes (no repeated directives)")
     need(isinstance(a, dict) and set(a) in ({"column"}, {"debit", "credit"}), "amount", "needs column, or debit and credit")
     named = {"date.column": d["column"], "description": p.get("description"),
              **{f"amount.{k}": v for k, v in a.items()}, **{k: p[k] for k in ("type", "balance") if k in p}}
@@ -60,6 +62,15 @@ def validate_profile(p, builtin_ids=()) -> dict:
     f = p.get("footers", [])
     need(isinstance(f, list) and len(f) <= 10 and all(isinstance(x, str) for x in f), "footers", "at most 10 labels")
     return p
+
+
+def _parses(fmt: str) -> bool:
+    """A date format is usable only if a date written with it reads back as the same date."""
+    day = datetime(2026, 1, 31)
+    try:
+        return datetime.strptime(day.strftime(fmt), fmt).date() == day.date()
+    except (ValueError, re.error):  # a repeated directive raises re.error inside strptime
+        return False
 
 
 def load_profiles(folder: Path = PROFILES_DIR) -> list[dict]:

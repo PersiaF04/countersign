@@ -26,6 +26,8 @@ def test_save_refuses_a_builtin_id_bad_json_and_a_missing_folder(tmp_path, capsy
     ({"description": "Narrative"}, "description"), ({"amount": {"debit": "Value"}}, "amount"),
     ({"date": {"column": "Posted", "format": "%Y"}}, "date.format"), ({"skip_rows": True}, "skip_rows"),
     ({"skip_rows": 21}, "skip_rows"), ({"encoding": "utf-16"}, "encoding"), ({"balance": "Balance"}, "balance"),
+    ({"match": [" " + c for c in MAPPING["match"]]}, "match"),  # #492 review: detect() trims headers, so a padded name never fits
+    ({"date": {**MAPPING["date"], "format": "%d/%m/%Y %d"}}, "date.format"),  # #492 review: a repeated directive never parses
 ])
 def test_validate_names_the_bad_field(change, field):
     with pytest.raises(ValueError, match=f"^{field}: "):

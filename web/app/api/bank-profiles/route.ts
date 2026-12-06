@@ -15,6 +15,8 @@ const bad = (error: string, status = 400) => NextResponse.json({ error }, { stat
 export async function POST(req: Request) {
   const who = guard(req, "countersign");
   if (who instanceof Response) return who;
+  // #492 review: with sign-in off nobody is known, so nobody may change the firm's mappings or go unaudited.
+  if (who.open) return bad("saving a mapping needs sign-in on (COUNTERSIGN_AUTH=1)", 404);
   const raw = await req.text().catch(() => "");
   if (raw.length > MAX_BODY) return bad("profile over 16 KB", 413);
   const body = (() => { try { return JSON.parse(raw); } catch { return null; } })();
