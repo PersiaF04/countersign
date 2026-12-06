@@ -43,6 +43,11 @@
     { "kind": "message", "path": "pack/clients/larkhall/email/2026-11-12_1420_bluebell_christmas_hours.eml", "parser": "email" },
     { "kind": "message", "path": "pack/clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml", "parser": "email" }
   ],
+  "files": {
+    "chat": "pack/clients/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/_chat.txt",
+    "green_price_list": "pack/clients/larkhall/price-lists/Bluebell_Price_List_2026_H2.pdf",
+    "packaging_price_list": "pack/clients/larkhall/price-lists/Pressmark_Price_List_2026_H2.pdf"
+  },
   "checks": [
     {
       "check": "cash_forecast",

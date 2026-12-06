@@ -2,20 +2,30 @@
 from datetime import date, timedelta
 
 from engine.bank import read_bank
+from engine.paths import client_paths, sample_client_dir
 from engine.sources import read_ubl
 
-BANK = [f"clients/larkhall/bank/2026-{m}.csv" for m in ("09", "10", "11")]
-BLUEBELL = [f"clients/larkhall/bills/e-invoices/BCI-{n}.xml" for n in ("5478", "5512", "5549")]
-PRICE = {"pence": 1950, "source": {"file": "clients/larkhall/sales-invoices/LCR-1240.pdf", "page": 1},
-         "how": "Arch Rival wholesale price per kg on Larkhall's invoice LCR-1240"}
-PACKAGING = {"pence_per_kg": 18.2 + 8.4, "source": {"file": "clients/larkhall/price-lists/Pressmark_Price_List_2026_H2.pdf", "page": 1},
-             "how": "1 kg valve bag £182 per 1,000 + carton £84 per 100 (assume 10 kg per carton)"}
+
+def deal_inputs(client_dir=None) -> dict:
+    """The sample deal's files from its client's manifest (#484; default the sample client): bank statements
+    (bank_csv), green-coffee e-invoices (ubl_lines), the invoice cash_forecast's `price` param names, and the
+    packaging price list (`files`)."""
+    p = client_paths(client_dir or sample_client_dir())
+    params = next(c.get("params", {}) for c in p["manifest"]["checks"] if c["check"] == "cash_forecast")
+    inv, item = params["price"]["invoice"], params["price"]["item"]
+    price_file = next(f for f in p["evidence"]["invoice_pdf"] if f.rsplit("/", 1)[-1] == f"{inv}.pdf")
+    return {"client": p["manifest"]["id"], "files": p["files"],
+            "bank": p["evidence"]["bank_csv"], "green_bills": p["evidence"]["ubl_lines"],
+            "price": {"pence": 1950, "source": {"file": price_file, "page": 1},
+                      "how": f"{item} wholesale price per kg on {p['manifest']['name'].split()[0]}'s invoice {inv}"},
+            "packaging": {"pence_per_kg": 18.2 + 8.4, "source": {"file": p["files"]["packaging_price_list"], "page": 1},
+                          "how": "1 kg valve bag £182 per 1,000 + carton £84 per 100 (assume 10 kg per carton)"}}
 
 
 def history(rows=None):
-    """Bank history from rows (read from BANK when not given); dips are per calendar month."""
+    """Bank history from rows (read from the sample client's bank_csv evidence when not given); dips are per month."""
     if rows is None:
-        rows = [r for f in BANK for r in read_bank(f)]
+        rows = [r for f in deal_inputs()["bank"] for r in read_bank(f)]
     first = rows[0]
     opening = first["balance"] - first["in"] + first["out"]
     days = (date.fromisoformat(rows[-1]["date"]) - date(2026, 8, 31)).days
@@ -30,8 +40,8 @@ def history(rows=None):
     return {"rows": rows, "opening": opening, "close": rows[-1], "drift_per_day": drift, "dips": dips}
 
 
-def green_cost_per_kg():
-    bills = [read_ubl(f) for f in BLUEBELL]
+def green_cost_per_kg(paths=None):
+    bills = [read_ubl(f) for f in (paths or deal_inputs()["green_bills"])]
     kg = sum(l["kg"] for b in bills for l in b["lines"])
     net = sum(l["net_pence"] for b in bills for l in b["lines"])
     return {"pence": round(net / kg), "kg": kg, "net": net, "bills": bills}
