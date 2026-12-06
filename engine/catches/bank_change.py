@@ -1,8 +1,6 @@
-"""Bank-details change (payment diversion, #213). Messages are {"from", "date", "text", "source"} in the order
-received; known_payees maps a supplier key to {"name", "domains", "accounts" ("12-34-56 12345678" or an IBAN
-without spaces), "phone", "invoices": {id: {"pence", "due", "sources"}}} from past bank lines and invoices.
-Red: new details for a known supplier from an unusual domain or a first-time sender. Amber: new details from
-the usual sender, or change wording with no account identifier. Message text is data, only searched."""
+"""Bank-details change (payment diversion, #213). Messages: {"from", "date", "text", "source"} in order received.
+known_payees: key -> {"name", "domains", "accounts" ("12-34-56 12345678" or IBAN), "phone", "invoices": {id: {"pence",
+"due", "sources"}}}. Red: new details from an unusual domain or first-time sender; amber: wording only or usual sender."""
 import re
 from email.utils import parseaddr
 
@@ -18,7 +16,6 @@ RULE = {"name": "Verify by phoning a number already on file, never one in the em
 
 
 def accounts_in(text: str) -> list[str]:
-    """Account identifiers in the text: "sort account" pairs, then IBANs without spaces."""
     sc, ac = SORT.search(text), ACCOUNT.search(text)
     pair = [f"{sc.group(1)} {ac.group(1)}"] if sc and ac else []
     return pair + [m.group(0).replace(" ", "") for m in IBAN.finditer(text)]
@@ -51,12 +48,12 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
             continue
         who = p["name"].title() if p else "the sender"
         unusual = p and (sender.split("@")[-1] not in p["domains"] or first)
-        red = bool(new and unusual)
-        inv = next((i for i in (p or {}).get("invoices", {}) if i in text), None)
+        refs = [i for i in (p or {}).get("invoices", {}) if i in text]  # latest due: a reply may cite older ones
+        inv = max(refs, key=lambda i: p["invoices"][i].get("due") or "", default=None)
         bill = p["invoices"][inv] if inv else {}
         held = f" Hold {inv} (£{bill['pence'] / 100:,.2f}) until then." if inv else ""
         alerts.append({
-            "id": f"bank_change.{key or sender}", "kind": "bank_change", "severity": "red" if red else "amber",
+            "id": f"bank_change.{key or sender}", "kind": "bank_change", "severity": "red" if new and unusual else "amber",
             "title": f"{who.capitalize()} asks to be paid to {'new bank details' if new else 'changed bank details'}",
             "detail": (f"{sender} {'is not a usual address for ' + who if unusual else 'writes'}; new details: "
                        f"{', '.join(new) or 'none given'}; on record: {', '.join((p or {}).get('accounts', [])) or 'none'}."

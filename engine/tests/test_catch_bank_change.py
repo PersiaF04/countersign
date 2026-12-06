@@ -28,9 +28,10 @@ def test_first_message_from_a_known_domain_with_new_details_is_red_and_a_repeat_
     assert [a["severity"] for a in bank_change([m, m], PAYEES)] == ["red", "amber"]
 
 
-def test_wording_without_an_account_is_amber():
+def test_wording_without_an_account_is_amber_even_with_no_payees():
     (a,) = bank_change([msg("Our bank details have changed, we will send them by post.")], PAYEES)
-    assert a["severity"] == "amber" and a["new_account"] is None and a["pence"] is None
+    (b,) = bank_change([msg("We have changed our bank details", "x@y.example")], {})
+    assert (a["severity"], b["severity"], a["new_account"], a["pence"], b["supplier"]) == ("amber", "amber", None, None, None)
 
 
 def test_details_on_record_or_negated_wording_raise_nothing():
@@ -40,6 +41,7 @@ def test_details_on_record_or_negated_wording_raise_nothing():
     assert bank_change(msgs, PAYEES) == []
 
 
-def test_unknown_sender_wording_flags_amber_without_payees():
-    (a,) = bank_change([msg("We have changed our bank details", "x@y.example")], {})
-    assert a["severity"] == "amber" and a["supplier"] is None
+def test_a_reply_citing_an_older_invoice_holds_the_latest_due():
+    payees = {"bluebell": {**PAYEES["bluebell"], "invoices": {"BCI-5512": {**INV, "due": "2026-11-09"}, "BCI-5549": INV}}}
+    (a,) = bank_change([msg("Re: BCI-5512\nPay BCI-5549 to GB33 BUKB 2020 1555 5555 55", "x@bluebel1.test")], payees)
+    assert a["invoice"] == "BCI-5549"

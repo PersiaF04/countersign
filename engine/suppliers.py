@@ -114,25 +114,27 @@ def payee_alerts(bills=None) -> list[dict]:
                 for m in (read_eml(f"{EMAILS}/{p.name}") for p in sorted((PACK / EMAILS).glob("*.eml")))]
     alerts = []
     for c in bank_change(messages, payees):
-        if not (c["invoice"] and " " in (c["new_account"] or "")) or any(a["invoice"] == c["invoice"] for a in alerts):
+        if not (c["invoice"] and c["new_account"]) or any(a["invoice"] == c["invoice"] for a in alerts):
             continue  # the deal check holds a named invoice that the email asks to pay to new details
         word, b, rel = c["supplier"], payees[c["supplier"]]["invoices"][c["invoice"]]["bill"], c["sources"][0]["file"]
         known, new, m = payees[word], c["new_account"].split(" "), read_eml(rel)
         raw = (PACK / rel).read_text("utf-8").splitlines()
-        line = next(i for i, t in enumerate(raw, 1) if new[0] in t)
-        esrc = {"file": rel, "message_id": m["message_id"], "line": line, "excerpt": raw[line - 1]}
+        line = next((i for i, t in enumerate(raw, 1) if new[0] in t), None)  # None: encoded body, cite the message
+        esrc = ({"file": rel, "message_id": m["message_id"], "line": line, "excerpt": raw[line - 1]}
+                if line else c["sources"][0])
+        to = f"sort code {new[0]} account {new[1]}" if len(new) == 2 else f"IBAN {new[0]}"
         who, srcs = word.title(), [esrc] + b["sources"]
         alerts.append({
             "id": f"phish.{word}", "severity": c["severity"],
             "title": f"Possible fake supplier email: {who} bank details 'changed'",
             "detail": (f"Sent from {m['domain']}, but {who}'s bills name {', '.join(sorted(known['domains']))}. "
-                       f"It asks for {b['id']} ({b['due']}) to be paid to sort code {new[0]} account {new[1]}; "
+                       f"It asks for {b['id']} ({b['due']}) to be paid to {to}; "
                        f"{who}'s invoices name sort code {b['sort_code']} account {b['account']}."),
             "invoice": b["id"], "due": b["due"], "payable_pence": b["payable_pence"],
             "amount": figure(f"alert.{b['id'].lower()}", f"{b['id']} due {b['due']}", b["payable_pence"], srcs,
                              "Payable amount on the bill (e-invoice, PDF copy agrees)"),
             "sender_domain": m["domain"], "known_domains": known["domains"],
-            "new_account": f"{new[0]} {new[1]}", "known_accounts": known["accounts"],
+            "new_account": c["new_account"], "known_accounts": known["accounts"],
             "action": f"Phone {who} on their known number", "known_phone": known["phone"], "payment_held": True,
             "rule": {"name": "NCSC: business email compromise / payment diversion",
                      "url": "https://www.ncsc.gov.uk/guidance/business-email-compromise"},
