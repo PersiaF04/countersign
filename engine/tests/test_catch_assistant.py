@@ -50,3 +50,16 @@ def test_assistant_only_claim_is_amber_confirm_with_bank_line():
     [a] = assistant_contradictions(ms, [bank], name="Sam")
     assert a["severity"] == "amber" and "confirm with the client" in a["detail"]
     assert a["sources"] == [ms[0]["source"], bank["source"]]
+
+
+def test_rounded_amounts_agree_but_still_catch_a_contradiction():
+    """#376: "about £2,500" or "£2,460" is the client's £2,463.20 rounded; a different kind is still a contradiction."""
+    fee = msg("client", "£2,463.20 came in on 3 November, the fee for the shop sign.")
+    for said in ("about £2,460", "about £2,500"):
+        assert assistant_contradictions([fee, msg("assistant", f"{said} on 3 November is client income.")], []) == []
+    own = msg("client", "The £2,463.20 on 3 November was my own savings.")
+    [a] = assistant_contradictions([own, msg("assistant", "About £2,500 on 3 November is client income.")], [])
+    assert "own money" in a["title"] and len(a["sources"]) == 2
+    for said in ("£2,600", "£2,470.50"):  # past half the rounding step, or written to the penny
+        [a] = assistant_contradictions([fee, msg("assistant", f"{said} on 3 November is client income.")], [])
+        assert a["title"].startswith("Only")
