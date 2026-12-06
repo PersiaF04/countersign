@@ -3,7 +3,9 @@ export const LABELS = ['bank-details-change', 'invoice', 'statement', 'other'];
 const BANK_PHRASES = [
   /\b(new|updated?|chang(e|ed|ing)|amended)\s+(our\s+)?(bank|banking|account|payment)\s*(details|account|information|info)?\b/i,
   /\bbank(ing)?\s+(details|account)\s+(have|has)?\s*(now\s+)?(changed|been\s+updated|updated|moved)\b/i,
-  /\b(sort\s*code|iban|account\s+(number|no\.?))\b/i,
+  /\b(moved|switched|changed)\s+banks?\b/i,
+  // Labels as engine/catches/bank_change.py reads them: "Sort-code", "A/C No", "Acc No".
+  /\b(sort[\s-]*code|iban|(account|acct|acc)\s*(number|no\.?)|a\/c)(?![a-z])/i,
 ];
 const SORT_CODE = /\b\d{2}[-\s]\d{2}[-\s]\d{2}\b/;
 const IBAN = /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/g; // candidates; see iban()

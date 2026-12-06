@@ -35,7 +35,7 @@ answer is kept as a strict xfail with its issue; the catches are not loosened to
 | Bank change confirmed by a call-back note | two alerts, one on the firm's own note | #373 |
 | Supplier email about a trade account, a portal login or the customer's own sort code | false alarm | #374 |
 | Supplier email about new delivery details or a new account manager | right | |
-| Diversion written as Sort-code/A/C No, undashed or as bare numbers (must alert) | missed | #375 |
+| Diversion written as Sort-code/A/C No, undashed or as bare numbers (must alert) | right (red), fixed in #375 | |
 | Assistant rounds to the pound | right | |
 | Assistant rounds to the nearest £10 or £100 | right (half the rounding step, #376) | |
 
@@ -58,6 +58,6 @@ written: deposit dates that push a protection to day 31 (one a few days before t
 deposit amounts (a protection 1p short does not cover the deposit), CIS ±1% (a real wrong deduction), the
 assistant's ±1% (both amounts are written to the penny, so £25 apart is a different sum, not rounding; #376),
 receipt amounts (matched to the penny) and receipt dates pushed past the 3-day window. bank_change
-did not flip on any synonym, but #375 shows two changes at once evade it.
+did not flip on any synonym; #375 (two changes at once evaded it) is fixed.
 
 Catches that lost a fault under a mutation: none.

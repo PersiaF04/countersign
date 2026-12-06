@@ -18,6 +18,14 @@ test('IBAN alone is enough to flag a bank-details change', () => {
   assert.equal(classifyInbound(msg).label, 'bank-details-change');
 });
 
+test('details written as Sort-code, A/C No, undashed or bare go to the bank-change check', () => { // #375
+  for (const body of ['We have moved banks. Sort-code: 40-11-22 A/C No: 87654321.',
+    'Please pay future invoices to sort code 401122, account 87654321.', 'From today please use: 40-11-22 / 87654321.',
+    'Our new Acc No. is 87654321.', 'We have switched banks.']) {
+    assert.equal(classifyInbound({ subject: 'Payment', body }).label, 'bank-details-change', body);
+  }
+});
+
 test('IBAN stops at the checksum, not a following currency code', () => { // mirrors engine test_catch_bank_change
   assert.deepEqual(ibans('Pay BE68 5390 0754 7034 EUR today'), ['BE68539007547034']);
   assert.deepEqual(ibans('IBAN: DE89370400440532013000 EUR 1,200'), ['DE89370400440532013000']);

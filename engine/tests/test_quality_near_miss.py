@@ -110,7 +110,6 @@ def test_supplier_email_about_something_else(text):
     assert alerts(c)["bank_change"] == []
 
 
-@GAP(375)
 @pytest.mark.parametrize("text", [
     "We have moved banks. Sort-code: 40-11-22 A/C No: 87654321. Please pay there.",
     "Please pay future invoices to sort code 401122, account 87654321.",

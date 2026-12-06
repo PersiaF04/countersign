@@ -10,10 +10,14 @@ FORWARDED = re.compile(r"-{5,} ?Forwarded message ?-{5,}.*?^\s*From:\s*(.+?)\s*$
 
 WORDING = re.compile(r"\b(new|chang\w*|updat\w*|amended|switch\w*)\b[^.]{0,40}?\b(bank|banking|account|payment)\s+"
                      r"(details|account|information)|\b(bank|banking|account|payment)\s+details\s+(have|has)\s+"
-                     r"(now\s+)?(changed|been\s+updated|updated|moved)", re.I)
+                     r"(now\s+)?(changed|been\s+updated|updated|moved)|\b(moved|switched|changed)\s+banks?\b", re.I)
 NEGATION = re.compile(r"\b(no|not|never|unchanged)\b|n't", re.I)
-SORT = re.compile(r"Sort\s*Code:?\s*(\d\d-\d\d-\d\d)", re.I)
-ACCOUNT = re.compile(r"Account(?:\s+Number|\s+No\.?)?:?\s*(\d{8})\b", re.I)
+SORT = re.compile(r"\bsort[\s-]*code\b[\s:.-]*(\d\d)[-\s/]?(\d\d)[-\s/]?(\d\d)\b", re.I)  # 40-11-22, 401122, 40 11 22
+ACCOUNT = re.compile(r"\b(?:account|acct|acc|a/c)\.?(?:\s*(?:number|num|no)\.?|\s*#)?[\s:.-]*(\d{8})\b", re.I)
+BARE = re.compile(r"\b(\d\d)-(\d\d)-(\d\d)[ \t]*[/,;:]?[ \t]*(\d{8})\b")  # "40-11-22 / 87654321" on one line: no labels
+# Not bare details: a date ("delivered 20-03-26 12345678", "Date:\n20-03-26 12345678").
+NOT_BARE = re.compile(r"\b(?:date|dated|delivered|shipped|due|order|ref)(?:\s*:\s*|[^\w\n]{0,3})\Z", re.I)
+QUOTED = re.compile(r"^[ \t]*>.*$", re.M)  # a line quoted from earlier mail: history, not this message's request
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b")  # candidates; see iban()
 IBAN_LEN = dict((c[:2], int(c[2:])) for c in (  # per-country length, SWIFT IBAN registry
     "AD24 AE23 AL28 AT20 AZ28 BA20 BE16 BG22 BH22 BR29 BY28 CH21 CR22 CY28 CZ24 DE22 DK18 DO28 EE20 EG29 ES24 FI18 "
@@ -33,9 +37,14 @@ def iban(candidate: str) -> str | None:
 
 
 def _accounts(text: str) -> list[tuple[str, list[tuple[int, int]]]]:
-    """(account, spans of its fields in text): a sort code + account pair, then each valid IBAN."""
-    sc, ac = SORT.search(text), ACCOUNT.search(text)
-    pair = [(f"{sc.group(1)} {ac.group(1)}", [sc.span(), ac.span()])] if sc and ac else []
+    """(account, spans of its fields in text): a labelled sort code + account pair, each bare pair, then each IBAN."""
+    sc, ac = SORT.search(text), ACCOUNT.search(text)  # labelled ("Sort-code", "A/C No"), anywhere in the text
+    pair = [(f"{'-'.join(sc.group(1, 2, 3))} {ac.group(1)}", [sc.span(), ac.span()])] if sc and ac else []
+    for m in BARE.finditer(text):  # a dashed sort code with the account number right after it, even beside a quote
+        if NOT_BARE.search(text[max(0, m.start() - 200):m.start()]):
+            continue
+        if (a := f"{'-'.join(m.group(1, 2, 3))} {m.group(4)}") not in [x for x, _ in pair]:
+            pair.append((a, [m.span()]))
     return pair + [(i, [(m.start(), m.start() + len(re.match(r"(?:\s*\S){%d}" % len(i), m.group(0)).group(0)))])
                    for m in IBAN.finditer(text) if (i := iban(m.group(0)))]
 
@@ -74,7 +83,8 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         if fwd:  # the quoted email makes the request: judge it and its sender, not the client's cover note
             msg = {**msg, "from": fwd.group(1), "text": quoted}
         sender = parseaddr(msg["from"])[1].lower()
-        first, text = sender not in seen, msg["text"]
+        blank = QUOTED.sub(lambda m: " " * len(m.group(0)), msg["text"])  # same offsets: quoted bills still count
+        first, text = sender not in seen, blank if blank.strip() else msg["text"]  # judge the new part only
         if not fwd:  # a forwarded copy is not a further email from that sender
             seen.add(sender)
         key, p = _payee(msg, sender, known_payees)
@@ -87,8 +97,8 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         unusual = p and (sender.split("@")[-1] not in p["domains"] or first)
         w = WORDING.search(text)
         at = next((x for a, x in spots if a in new), [w.span() if w else (0, 0)])
-        refs = [i for i in (p or {}).get("invoices", {}) if i in text]  # a reply may cite other bills too
-        inv = _nearest(text, refs, at, (p or {}).get("invoices", {}))
+        refs = [i for i in (p or {}).get("invoices", {}) if i in msg["text"]]  # a reply may cite other bills too
+        inv = _nearest(msg["text"], refs, at, (p or {}).get("invoices", {}))
         if fwd and not inv:  # the quote names no bill: one the client's note names is held (an extra hold is safe)
             inv = max((i for i in (p or {}).get("invoices", {}) if i in cover),
                       key=lambda i: p["invoices"][i].get("due") or "", default=None)
