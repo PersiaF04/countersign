@@ -26,6 +26,9 @@ def test_save_refuses_a_builtin_id_bad_json_and_a_missing_folder(tmp_path, capsy
     ({"description": "Narrative"}, "description"), ({"amount": {"debit": "Value"}}, "amount"),
     ({"date": {"column": "Posted", "format": "%Y"}}, "date.format"), ({"skip_rows": True}, "skip_rows"),
     ({"skip_rows": 21}, "skip_rows"), ({"encoding": "utf-16"}, "encoding"), ({"balance": "Balance"}, "balance"),
+    ({"match": [" " + c for c in MAPPING["match"]]}, "match"),  # #492 review: detect() trims headers, so a padded name never fits
+    ({"date": {**MAPPING["date"], "format": "%d/%m/%Y %d"}}, "date.format"),
+    ({"date": {**MAPPING["date"], "format": "%Y-%m-%d %z "}}, "date.format"),  # #515 review: upload strips the cell  # #492 review: a repeated directive never parses
 ])
 def test_validate_names_the_bad_field(change, field):
     with pytest.raises(ValueError, match=f"^{field}: "):
@@ -35,3 +38,8 @@ def test_validate_names_the_bad_field(change, field):
 def test_every_builtin_profile_passes_the_schema():
     for p in load_profiles():
         assert validate_profile(p) is p
+
+
+@pytest.mark.parametrize("fmt", ["%d/%m/%Y", "%Y-%m-%dT%H:%M:%S%z", "%d %b %Y %Z", "%d.%m.%y"])
+def test_a_usable_date_format_passes(fmt):  # #515 review: a time zone directive is valid
+    assert validate_profile({**MAPPING, "date": {**MAPPING["date"], "format": fmt}})["date"]["format"] == fmt

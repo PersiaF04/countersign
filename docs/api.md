@@ -150,11 +150,11 @@ Saves a reviewer's column mapping as a profile of the caller's firm, so the same
 
 - **Request:** `{"profile": BankProfile}` (JSON).
 - **Auth:** `guard(req, "countersign")`: owner or reviewer only. Each save writes an audit row `bank_profile_saved`,
-  target the profile `id`.
+  target the profile `id`. With sign-in off it answers 404: nobody is known, so nobody may change the firm's mappings.
 - **Validation** (engine `validate_profile()`, the profile schema in `engine/bank_profiles.py`): `id` matches
-  `^[a-z0-9][a-z0-9-]{0,63}$` and is not a built-in id; `match` is 1 to 40 distinct non-blank header names; every
+  `^[a-z0-9][a-z0-9-]{0,63}$` and is not a built-in id; `match` is 1 to 40 distinct non-blank header names with no spaces at either end; every
   column the profile names (`date.column`, `amount.column` or `amount.debit` + `amount.credit`, `description`, and
-  `type`/`balance` when given) is in `match`; `date.format` is a `strptime` format that has a day, month and year;
+  `type`/`balance` when given) is in `match`; `date.format` is a `strptime` format that has a day, month and year and reads back a date it writes;
   `skip_rows` is 0 to 20; `encoding` is `utf-8` or `cp1252`; `decimal` is `.` or `,`; `footers` is at most 10 labels.
   Unknown keys are refused.
 - **Storage:** one JSON file per profile at `<COUNTERSIGN_PROFILES_DIR>/<firmId>/<id>.json` (default
