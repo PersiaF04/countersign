@@ -45,7 +45,7 @@ it("deal case: answer first, then the catch, the files, the sign-off; countersig
   expect(at(deal.alerts[0].title)).toBeLessThan(at("Built from"));
   expect(at("Built from")).toBeLessThan(at("Sign-off"));
   expect((document.getElementById("evidence") as HTMLDetailsElement).open).toBe(false);
-  const approve = screen.getAllByRole("button", { name: `Countersign and save: deal check for ${deal.client.name}` });
+  const approve = screen.getAllByRole("button", { name: `Countersign: deal check for ${deal.client.name}` });
   expect(approve).toHaveLength(2);
   for (const b of approve) expect(b.getAttribute("aria-disabled")).toBe("true");
   expect(screen.getAllByText("Mark the catch as dealt with first").length).toBeGreaterThan(0);
@@ -134,7 +134,7 @@ it("Spotted draft: seeds /api/draft and checks figures as a secondary action; no
     url === "/api/draft" ? draftPost(new Request("http://t/api/draft", { method: "POST", body: init?.body })) : new Response(JSON.stringify({ persisted: true, via: "test" }))));
   await act(async () => { render(<CaseView c={carter} />); });
   const draftBtn = screen.getByRole("button", { name: "Draft a note to Helen" });
-  const approveBtns = screen.getAllByRole("button", { name: `Countersign and save: tax set-aside for ${carter.client.name}` });
+  const approveBtns = screen.getAllByRole("button", { name: `Countersign: tax set-aside for ${carter.client.name}` });
   expect(draftBtn.className).toContain("btn-ghost");
   expect(approveBtns[0].className).not.toContain("primary-action");
   expect(approveBtns[0].getAttribute("aria-disabled")).toBe("true");
@@ -166,13 +166,74 @@ it("after a saved approval, the case and Just decided say what was signed and th
   await act(async () => { render(<CaseView c={larkhall()} />); });
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Mark as dealt with" })); });
   await act(async () => { flushPending(); });
-  const approve = screen.getAllByRole("button", { name: /^Countersign and (save|send)/ })[0];
+  const approve = screen.getAllByRole("button", { name: /^Countersign(:| and send)/ })[0];
   expect(approve.className).toContain("primary-action");
   await act(async () => { fireEvent.click(approve); });
   await act(async () => { flushPending(); });
   const line = "on 2 figures with 1 source attached · saved to the n8n decision log, not sent to the client";
   expect(screen.getAllByText((t) => t.startsWith("Countersigned by ") && t.endsWith(line))).toHaveLength(2);
   expect(within(screen.getByRole("banner")).getByText("Decided")).toBeTruthy();
+});
+
+const withDelivery = (status: unknown) => vi.fn(async (url: string, init?: RequestInit) => {
+  if (String(url).startsWith("/api/delivery-status")) {
+    if (status instanceof Error) return Promise.reject(status);
+    return new Response(JSON.stringify(status), { status: status === "fail" ? 500 : 200 });
+  }
+  if (url === "/api/draft") return draftPost(new Request("http://t/api/draft", { method: "POST", body: init?.body }));
+  return new Response(JSON.stringify({ persisted: true, via: "test" }));
+});
+
+it("'Countersign and send' shows only while delivery-status says ready", async () => {
+  const deal = larkhall();
+  vi.stubGlobal("fetch", withDelivery({ channel: "telegram", ready: true, reason: "Telegram is connected" }));
+  await act(async () => { render(<CaseView c={deal} />); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Draft reply" })[0]); });
+  await act(async () => { flushPending(); });
+  expect(screen.getAllByRole("button", { name: /^Countersign and send to Maya: deal check/ }).length).toBeGreaterThan(0);
+  expect(screen.queryByText("Telegram is connected")).toBeNull();
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Mark as dealt with" })); });
+  await act(async () => { flushPending(); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /^Countersign and send to Maya: deal check/ })[0]); });
+  await act(async () => { flushPending(); });
+  expect(JSON.parse(String(calls("/api/decisions")[1]?.[1]?.body)).deliver).toBe(true);
+});
+
+it("a checked draft with delivery not ready reads 'Countersign' with the reason underneath", async () => {
+  const deal = larkhall();
+  vi.stubGlobal("fetch", withDelivery({ channel: null, ready: false, reason: "Sending isn't set up yet: the delivery service isn't connected" }));
+  await act(async () => { render(<CaseView c={deal} />); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Draft reply" })[0]); });
+  await act(async () => { flushPending(); });
+  expect(screen.queryByRole("button", { name: /^Countersign and send/ })).toBeNull();
+  expect(screen.getAllByRole("button", { name: /^Countersign: deal check/ }).length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Sending isn't set up yet: the delivery service isn't connected").length).toBeGreaterThan(0);
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Mark as dealt with" })); });
+  await act(async () => { flushPending(); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /^Countersign: deal check/ })[0]); });
+  await act(async () => { flushPending(); });
+  expect(JSON.parse(String(calls("/api/decisions")[1]?.[1]?.body)).deliver).toBe(false);
+});
+
+it("a failed or malformed status response reads as not-ready, with no reason line", async () => {
+  const deal = larkhall();
+  vi.stubGlobal("fetch", withDelivery(new Error("down")));
+  await act(async () => { render(<CaseView c={deal} />); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Draft reply" })[0]); });
+  await act(async () => { flushPending(); });
+  expect(screen.queryByRole("button", { name: /^Countersign and send/ })).toBeNull();
+  expect(screen.queryByText(/delivery service/)).toBeNull();
+});
+
+it("an edited or unchecked draft stays 'Countersign' while the service is ready", async () => {
+  const deal = larkhall();
+  vi.stubGlobal("fetch", withDelivery({ channel: "telegram", ready: true, reason: "Telegram is connected" }));
+  await act(async () => { render(<CaseView c={deal} />); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Draft reply" })[0]); });
+  await act(async () => { flushPending(); });
+  fireEvent.change(screen.getByRole("textbox", { name: "Draft reply to Maya" }), { target: { value: "Changed my mind" } });
+  expect(screen.queryByRole("button", { name: /^Countersign and send/ })).toBeNull();
+  expect(screen.getAllByRole("button", { name: /^Countersign: deal check/ }).length).toBeGreaterThan(0);
 });
 
 it("a catch saved earlier stays dealt with on revisit; a failed save keeps the catch open", async () => {
