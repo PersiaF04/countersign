@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { classifyInbound, classifyOther } from './triage.mjs';
+import { classifyInbound, classifyOther, iban, ibans } from './triage.mjs';
 
 test('phish-style bank-details email goes to the bank-change check via rules', () => {
   const msg = {
@@ -16,6 +16,14 @@ test('phish-style bank-details email goes to the bank-change check via rules', (
 test('IBAN alone is enough to flag a bank-details change', () => {
   const msg = { subject: 'Remittance', body: 'Send to GB33 BUKB 2020 1555 5555 55' };
   assert.equal(classifyInbound(msg).label, 'bank-details-change');
+});
+
+test('IBAN stops at the checksum, not a following currency code', () => { // mirrors engine test_catch_bank_change
+  assert.deepEqual(ibans('Pay BE68 5390 0754 7034 EUR today'), ['BE68539007547034']);
+  assert.deepEqual(ibans('IBAN: DE89370400440532013000 EUR 1,200'), ['DE89370400440532013000']);
+  assert.equal(iban('GB33BUKB20201555555556'), null);
+  assert.deepEqual(ibans('Ref AB12 CDEF GHIJ KLMN'), []);
+  assert.equal(classifyInbound({ subject: 'Order', body: 'Ref GB12 CDEF GHIJ KLMN OPQR ST' }).label, 'other');
 });
 
 test('invoice PDF is an invoice', () => {

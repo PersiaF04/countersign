@@ -6,22 +6,35 @@
   "evidence": [
     { "kind": "transaction", "path": "pack/clients/larkhall/bank/2026-09.csv", "parser": "bank_csv" },
     { "kind": "transaction", "path": "pack/clients/larkhall/bank/2026-10.csv", "parser": "bank_csv" },
-    { "kind": "transaction", "path": "pack/clients/larkhall/bank/2026-11.csv", "parser": "bank_csv" }
+    { "kind": "transaction", "path": "pack/clients/larkhall/bank/2026-11.csv", "parser": "bank_csv" },
+    { "kind": "document", "path": "pack/clients/larkhall/bills/e-invoices/BCI-5478.xml", "parser": "ubl_lines" },
+    { "kind": "document", "path": "pack/clients/larkhall/bills/e-invoices/BCI-5512.xml", "parser": "ubl_lines" },
+    { "kind": "document", "path": "pack/clients/larkhall/bills/e-invoices/BCI-5549.xml", "parser": "ubl_lines" },
+    { "kind": "document", "path": "pack/clients/larkhall/sales-invoices/LCR-1240.pdf", "parser": "invoice_pdf" },
+    { "kind": "message", "path": "pack/this-week/larkhall/email/2026-12-01_1830_fwd_steamline_supply.eml",
+      "parser": "message", "options": { "sender": "Steamline (forwarded by Maya)" } },
+    { "kind": "document", "path": "pack/clients/larkhall/bills/bluebell_coffee_imports_BCI-5478.pdf", "parser": "bill_pdf" },
+    { "kind": "document", "path": "pack/clients/larkhall/bills/bluebell_coffee_imports_BCI-5512.pdf", "parser": "bill_pdf" },
+    { "kind": "document", "path": "pack/clients/larkhall/bills/bluebell_coffee_imports_BCI-5549.pdf", "parser": "bill_pdf" },
+    { "kind": "message", "path": "pack/clients/larkhall/email/2026-09-07_1015_bluebell_bci5478.eml", "parser": "email" },
+    { "kind": "message", "path": "pack/clients/larkhall/email/2026-10-06_0942_bluebell_bci5512.eml", "parser": "email" },
+    { "kind": "message", "path": "pack/clients/larkhall/email/2026-11-09_1105_bluebell_bci5549.eml", "parser": "email" },
+    { "kind": "message", "path": "pack/clients/larkhall/email/2026-11-12_1420_bluebell_christmas_hours.eml", "parser": "email" },
+    { "kind": "message", "path": "pack/clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml", "parser": "email" }
   ],
   "checks": [
     {
       "check": "cash_forecast",
       "params": {
-        "start": "2027-01-11",
         "end": "2027-06-30",
-        "kg_per_month": 1400,
-        "payment_days": 60,
-        "price_pence": 1950,
-        "green_pence": 839,
+        "green": { "item": "Green Coffee", "last": 3 },
+        "price": { "invoice": "LCR-1240", "item": "Arch Rival" },
+        "offer": { "sender": "Steamline (forwarded by Maya)" },
         "roast_loss": 0.15,
         "pack_pence_per_kg": 26.6,
         "supplier_days": 30
       }
-    }
+    },
+    { "check": "bank_change" }
   ]
 }
