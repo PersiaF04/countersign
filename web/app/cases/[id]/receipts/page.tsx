@@ -25,7 +25,7 @@ export default async function CaseReceiptsPage({ params }: Props) {
   return (
     <Workspace>
       <CaseView c={c} initialTab="receipts" receiptsData={r} />
-      <CaseVisit />
+      <CaseVisit caseId={c.id} />
     </Workspace>
   );
 }
