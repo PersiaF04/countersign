@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import tempfile
 from datetime import date
 from email.utils import parsedate_to_datetime
@@ -140,6 +141,60 @@ def missing_receipts_check(rows: list[Row], params: dict) -> dict:
     missing = missing_receipts(out, docs, **p)
     c = missing_alert(missing, name=name)
     return {"missing": missing, "catches": [c] if c else []}
+
+
+def receipts_chase(m: dict, missing: list[dict], paths: dict, today: date, synced: dict | None = None) -> dict | None:
+    """missing-receipts-<client>.json (engine/CONTRACT.md, the receipts.json shape) from the missing_receipts check
+    (#385): each payment out with no receipt is a `missing` item whose amount cites its bank rows by manifest path,
+    or a Xero-synced row (`synced`: (file_id, row) -> its Xero source) as xero/<id> with its url. Nobody has asked
+    for these yet, so items carry no `asked` or `intake`. None when nothing is missing."""
+    from engine.payment_run import _cite
+
+    def cite(s: dict) -> dict:
+        if s.get("file_id") in paths:
+            return _cite(paths[s["file_id"]], s["row"], s["excerpt"])
+        x = (synced or {}).get((s.get("file_id"), s.get("row"))) or {}
+        return {"file": f"xero/{x.get('id', s.get('file_id'))}", "system": "xero", "id": x.get("id"), "url": x.get("url"),
+                "excerpt": s.get("excerpt")}
+    items = [{"id": f"mr{n}", "supplier": ln["payee"], "date": ln["date"], "channel": "bank", "status": "missing",
+              "receipt": None, "amount": {
+                  "id": f"receipts.mr{n}", "label": f"{ln['payee']} {ln['date']}", "pence": ln["pence"],
+                  "display": f"£{ln['pence'] / 100:,.2f}", "sources": [cite(s) for s in ln.get("sources", [ln["source"]])],
+                  "how": "Money out with no receipt or invoice of the same amount, a date within 3 days and a matching supplier"}}
+             for n, ln in enumerate(missing, start=1)]
+    if not items:
+        return None
+    return {"client": m["id"], "name": m["name"], "contact": m.get("contact") or m["name"],
+            "trigger": {"chat_line": f"{len(items)} payments with no receipt", "when": f"{today.isoformat()}T00:00:00",
+                        "source": items[0]["amount"]["sources"][0]},
+            "items": items, "missing": [i["amount"]["display"] for i in items],
+            "checks": {"receipt_attached": [0, len(items)]}}
+
+
+def write_chase(out: Path, m: dict, doc: dict | None) -> None:
+    """<out>/missing-receipts-<client>.json and its `receipts-chase` entry in <out>/cases/index.json, so the Receipts
+    tab and the desk show it (the web routes a client's chase as <client>-receipts-chase); both go when nothing is
+    missing. A chase built from a reviewer's query under that id (receipts.json, receipts-jordan-lee.json) wins: the
+    check then writes nothing. When <out> is the web app's data folder, web/lib/caseManifest.ts (the bundled imports)
+    is regenerated with it."""
+    case = {"id": f"{m['id']}-receipts-chase", "firmId": m["firmId"], "file": f"../missing-receipts-{m['id']}.json",
+            "kind": "receipts-chase"}
+    idx = out / "cases" / "index.json"
+    man = json.loads(idx.read_text("utf-8")) if idx.is_file() else {"schemaVersion": 1, "cases": []}
+    if any(c["id"] == case["id"] and c["file"] != case["file"] for c in man["cases"]):
+        return
+    f = out / case["file"].removeprefix("../")
+    cases = [c for c in man["cases"] if c["id"] != case["id"]] + ([case] if doc else [])
+    if doc:
+        f.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", "utf-8", newline="\n")
+    else:
+        f.unlink(missing_ok=True)
+    if cases != man["cases"]:
+        idx.parent.mkdir(parents=True, exist_ok=True)
+        rows = ",\n".join("    { " + json.dumps(c, ensure_ascii=False)[1:-1] + " }" for c in cases)
+        idx.write_text(f'{{\n  "schemaVersion": {man["schemaVersion"]},\n  "cases": [\n{rows}\n  ]\n}}\n', "utf-8", newline="\n")
+        if (gen := out.parent.parent / "scripts" / "case-manifest.mjs").is_file():  # out is web/public/data
+            subprocess.run(["node", str(gen)], check=True)
 
 
 SCHEMES = ("deposit protection", "dps", "tds", "mydeposits", "tenancy deposit scheme")
@@ -308,7 +363,7 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
     the firm folder (<firm>/clients/<id>), with `pack/...` read from $COUNTERSIGN_PACK when it is set."""
     m = load_manifest(client_dir)
     firm = Path(client_dir).resolve().parents[1]
-    rows, _ = load_evidence(m, firm, evidence_store(store_dir), root)
+    rows, paths = load_evidence(m, firm, evidence_store(store_dir), root)
     rows += xero_rows(store_dir, m) if m.get("source") == "xero" else []
     pack = Path(root) / "pack" if root else pack_root() if os.environ.get("COUNTERSIGN_PACK") else firm / "pack"
     results = {}
@@ -328,6 +383,11 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
     if out:
         ranked = rank([x for r in results.values() for x in r.get("catches", [])], today or date.today())
         (Path(out) / m["id"] / "catches.json").write_text(json.dumps(ranked, indent=1), "utf-8")
+        if "missing_receipts" in results:  # the Receipts tab's chase for this client (#385)
+            synced = {(r.file_id, r.locator): r.fields["source"] for r in rows
+                      if (r.fields.get("source") or {}).get("system") == "xero"}
+            doc = receipts_chase(m, results["missing_receipts"]["missing"], paths, today or date.today(), synced)
+            write_chase(Path(out), m, tag_sources(doc, pack))
     return results
 
 
