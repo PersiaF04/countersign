@@ -1,5 +1,7 @@
 from engine.paths import PACK
-from engine.vat import INVOICES, SHEET, check, invoice_lines, read_xlsx, vat_flag
+from engine.vat import check, invoice_lines, read_xlsx, till_hot_drinks, vat_files, vat_flag
+
+INVOICES, SHEET = vat_files()["sales_invoices"], vat_files()["spreadsheet"]  # #484: from Larkhall's manifest
 
 
 def test_pdf_extractor_reads_lcr1201_lines():
@@ -26,6 +28,7 @@ def test_wholesale_vat_correct_per_line_and_matches_sheet():
 def test_refund_overstated_by_at_least_828():
     c = check()
     assert c["hot"]["gross_pence"] == 496_880
+    assert till_hot_drinks(vat_files()["till"][0])["sources"] == till_hot_drinks(vat_files()["till"][:1])["sources"]
     assert c["market_card_gross_pence"] == 911_980
     assert c["overstated_pence"] == 82_813 >= 82_800
     assert c["refund_correct_pence"] == 130_407
