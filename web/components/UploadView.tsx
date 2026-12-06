@@ -28,7 +28,7 @@ function Client({ c }: { c: ClientFiles }) {
       ) : (
         <p className="rounded-card border border-dashed border-line p-3 text-body text-muted">No files yet. Checks run once a bank statement or chat export is added.</p>
       )}
-      {banks > 0 && <p className="text-caption text-muted">Columns: {banks} bank CSV {banks === 1 ? "file uses" : "files use"} the standard reader. Saving a mapping per bank needs file storage (#339).</p>}
+      {banks > 0 && <p className="text-caption text-muted">Columns: {banks} bank CSV {banks === 1 ? "file uses" : "files use"} the standard reader. A different layout is mapped once when it's dropped and saved for the firm.</p>}
       {c.unread.length > 0 && (
         <div className="flex flex-col gap-1">
           <h3 className="text-body font-medium text-ink">Couldn&apos;t read ({c.unread.length})</h3>
