@@ -47,7 +47,7 @@ const ICON: Record<Status, React.ReactNode> = {
 const FINAL = TITLES.length - 1;
 const settled = (s: Status) => s !== "queued" && s !== "running";
 
-export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: (action: string, saved: string) => void }) {
+export default function AgentRun({ deal, reason, onDecided }: { deal: Deal; reason?: string; onDecided?: (action: string, saved: string) => void }) {
   const [steps, setSteps] = useState<Step[]>(fresh);
   const [draft, setDraft] = useState("");
   const [ticks, setTicks] = useState<Tick[]>([]);
@@ -186,7 +186,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
             )}
             {last && s.status === "person" && (
               <div className="mt-2 flex flex-wrap gap-2 pl-7">
-                {["approve", "edit", "hold"].map((a) => <Button key={a} kind={a === "hold" ? "tertiary" : "secondary"} onClick={() => decide(a)} reason={gate === "Saving…" ? "Saving your decision" : undefined} aria-label={`${a[0].toUpperCase()}${a.slice(1)} this case`}>{a[0].toUpperCase() + a.slice(1)}</Button>)}
+                {["approve", "edit", "hold"].map((a) => <Button key={a} kind={a === "hold" ? "tertiary" : "secondary"} onClick={() => decide(a)} reason={gate === "Saving…" ? "Saving your decision" : a === "approve" ? reason : undefined} aria-label={`${a[0].toUpperCase()}${a.slice(1)} this case`}>{a[0].toUpperCase() + a.slice(1)}</Button>)}
               </div>
             )}
           </li>
