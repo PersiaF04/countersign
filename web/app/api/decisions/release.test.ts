@@ -87,6 +87,11 @@ describe("POST /api/decisions bank_change.released (#479)", () => {
     write([{ ...hold, new_account: "22-22-22 22222222" }]); // a call about the old details doesn't release the new ones
     expect((await post(release)).status).toBe(409);
     expect((await (await post({ ...release, new_account: "22-22-22 22222222" })).json()).decision.new_account).toBe("22-22-22 22222222");
+    write([{ ...hold, new_account: null }]); // an email said the details changed but gave none
+    expect((await post(release)).status).toBe(409);
+    expect((await (await post({ ...release, new_account: null })).json()).decision.new_account).toBeNull();
+    write([hold]); // a null confirmation doesn't cover a hold that now names an account
+    expect((await post({ ...release, new_account: null })).status).toBe(409);
     vi.stubEnv("COUNTERSIGN_OUT", join(process.cwd(), "public", "data"));
     expect((await post(release)).status).toBe(503);
   });
