@@ -29,7 +29,7 @@ describe("inbound email helpers", () => {
     const got = await extractMessage(new Uint8Array(await req.arrayBuffer()), req.headers.get("content-type")!);
     expect("message" in got && new TextDecoder().decode(got.message)).toBe(EML);
     const latin1 = new Uint8Array([...new TextEncoder().encode("Subject: caf"), 0xe9, 0x0d, 0x0a]); // 8-bit, not UTF-8
-    const raw = new Uint8Array([...new TextEncoder().encode('--b1\r\nContent-Disposition: form-data; name="to"\r\n\r\nx\r\n--b1\r\n' +
+    const raw = new Uint8Array([...new TextEncoder().encode('--b1\r\nContent-Disposition: form-data; name="EMAIL"\r\n\r\nx@y.test\r\n--b1\r\n' +
       'Content-Disposition: form-data; name="email"\r\n\r\n'), ...latin1, ...new TextEncoder().encode("\r\n--b1--\r\n")]);
     expect(await extractMessage(raw, "multipart/form-data; boundary=b1")).toEqual({ message: latin1 });
     expect(await extractMessage(bytes, "application/json")).toMatchObject({ status: 415 });
