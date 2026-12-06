@@ -1,4 +1,5 @@
-"""Run a client's checks from its manifest. Run: python -m engine run --client <dir> [--out <dir>] [--store <dir>]"""
+"""Run a client's checks from its manifest. Run: python -m engine run --client <dir> [--out <dir>] [--store <dir>]
+Nightly watch over every client: python -m engine watch --clients <dir> --state <file> [--out <dir>] [--today]"""
 import argparse
 import json
 import tempfile
@@ -124,6 +125,15 @@ def main(argv=None) -> None:
     r.add_argument("--out", default="out")
     r.add_argument("--store")
     r.add_argument("--today", type=date.fromisoformat, help="YYYY-MM-DD for ranking catches (default today)")
+    w = sub.add_parser("watch", help="run every client manifest and list catches not seen in the last run")
+    w.add_argument("--clients", required=True)
+    w.add_argument("--state", required=True)
+    w.add_argument("--out", default="out")
+    w.add_argument("--today", type=date.fromisoformat, help="YYYY-MM-DD (default today)")
     a = ap.parse_args(argv)
+    if a.cmd == "watch":
+        from engine.watch import watch
+        print(f"{len(watch(a.clients, a.state, a.out, a.today))} new: {Path(a.out) / 'new_catches.json'}")
+        return
     for name, res in run(a.client, a.out, a.store, today=a.today).items():
         print(f"{res['client']}/{name}: {Path(a.out) / res['client'] / (name + '.json')}")
