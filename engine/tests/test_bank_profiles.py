@@ -14,7 +14,7 @@ PAID = (b"Account name,SYNTHETIC TRADING LTD\nSort code,00-00-00\n\n"
         b"01 Nov 2026,DEB,STATIONERY ORDER,\xa318.99,,981.01\n"
         b"02 Nov 2026,CR,CLIENT INVOICE 1042,,\xa3600.00,1581.01\n"
         b"Total,,,18.99,600.00,\n")
-CRDR = b"Posting Date,Narrative,Value\n2026-11-10,RENT NOVEMBER,950.00 DR\n2026-11-11,REFUND SUPPLIER,25.5 CR\n"
+CRDR = "Posting Date,Narrative,Value\n2026-11-10,“RENT”,950.00 DR\n2026-11-11,REFUND,25.5 CR\n".encode()
 
 
 def _file(tmp_path, data):
@@ -42,10 +42,13 @@ def test_paid_out_paid_in_after_preamble(tmp_path):
         ("2026-11-01", "DEB", 1899, 0, 5), ("2026-11-02", "CR", 0, 60000, 6)]
 
 
-def test_cr_dr_suffix(tmp_path):
+def test_cr_dr_suffix_utf8_without_bom_and_evidence_adapter(tmp_path):
     rows = parse(_file(tmp_path, CRDR))
     assert [(r["date"], r["out"], r["in"], r["balance"]) for r in rows] == [
         ("2026-11-10", 95000, 0, None), ("2026-11-11", 0, 2550, None)]
+    (fields, line, excerpt), _ = parse_bank_csv_any(_file(tmp_path, CRDR))
+    assert line == 2 and excerpt == "2026-11-10,“RENT”,950.00 DR"
+    assert fields == {k: v for k, v in rows[0].items() if k != "source"}
 
 
 def test_amount_forms():
@@ -62,11 +65,9 @@ def test_unknown_header_lists_the_headers(tmp_path):
     assert detect(["When", "What"]) is None
 
 
-def test_undated_row_mid_file_is_an_error(tmp_path):
+def test_undated_mid_file_or_bad_trailing_date_is_an_error(tmp_path):
     with pytest.raises(ValueError, match="line 2"):
         parse(_file(tmp_path, CRDR.replace(b"2026-11-10", b"soon")))
+    with pytest.raises(ValueError, match="line 3"):
+        parse(_file(tmp_path, CRDR.replace(b"2026-11-11", b"2026-11-31")))
 
-
-def test_evidence_adapter_keeps_line_and_excerpt(tmp_path):
-    (fields, line, excerpt), _ = parse_bank_csv_any(_file(tmp_path, CRDR))
-    assert line == 2 and excerpt == "2026-11-10,RENT NOVEMBER,950.00 DR" and fields["out"] == 95000

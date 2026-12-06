@@ -1,9 +1,6 @@
-"""Bank CSV import for any layout: column mappings saved per bank as JSON under engine/bank_profiles/ (PRD Phase 2.6).
-
-A profile: {id, match: [header columns that identify it], date: {column, format}, amount: {column, suffix?} for one
-signed column (suffix: "12.34 CR"/"12.34 DR") or {debit, credit} for a pair, description, type?, balance?, skip_rows,
-encoding, decimal}. Rows come back in engine.bank's shape: pence ints, ISO dates, source {file, row = CSV line}.
-"""
+"""Bank CSV import for any layout via column mappings saved per bank as JSON in engine/bank_profiles/ (PRD Phase 2.6).
+Profile: {id, match: [identifying headers], date: {column, format}, amount: {column} (signed, '(1.00)' or '1.00 DR')
+or {debit, credit}, description, type?, balance?, skip_rows, encoding, decimal}. Rows match engine.bank's shape."""
 import csv
 import io
 import json
@@ -33,15 +30,16 @@ def detect(header, profiles: list[dict] | None = None) -> dict | None:
     return max(fits, key=lambda p: len(p["match"]), default=None)
 
 
-def _text(path: Path, encoding: str) -> str:
+def _text(path: Path, encoding: str, errors: str = "strict") -> str:
     data = Path(path).read_bytes()
-    return data.removeprefix(b"\xef\xbb\xbf").decode("utf-8" if data.startswith(b"\xef\xbb\xbf") else encoding)
+    bom = data.startswith(b"\xef\xbb\xbf")
+    return data.removeprefix(b"\xef\xbb\xbf").decode("utf-8" if bom else encoding, errors)
 
 
 def detect_file(path, profiles: list[dict] | None = None) -> dict:
     """Find the profile for a file by its header line, at the profile's skip_rows; raises UnknownLayout."""
     profiles = load_profiles() if profiles is None else profiles
-    lines = _text(path, "cp1252").splitlines()[:10]  # the header sits near the top
+    lines = _text(path, "cp1252", "replace").splitlines()[:10]  # header only; parse decodes strictly
     fits = [p for p in profiles if (n := p.get("skip_rows", 0)) < len(lines)
             and detect(next(csv.reader([lines[n]]), []), [p])]
     if fits:
@@ -73,8 +71,8 @@ def _date(text: str, fmt: str) -> str | None:
 
 
 def parse(path, profile: dict | None = None, name: str | None = None) -> list[dict]:
-    """Rows {date, type, description, out, in, balance, source}. Rows without a date (a trailing summary or blank
-    line) are dropped only at the end of the file; an undated row followed by dated ones is an error."""
+    """Rows {date, type, description, out, in, balance, source}. A date cell with digits that does not parse is an
+    error; rows whose date cell has none (a summary or blank line) are dropped only at the end of the file."""
     profile = profile or detect_file(path)
     dec, a = profile.get("decimal", "."), profile["amount"]
     lines = _text(path, profile.get("encoding", "utf-8")).splitlines()[profile.get("skip_rows", 0):]
@@ -85,7 +83,9 @@ def parse(path, profile: dict | None = None, name: str | None = None) -> list[di
     for rec in reader:
         rec = {(k or "").strip(): (v or "") for k, v in rec.items()}
         line = reader.line_num + profile.get("skip_rows", 0)
-        day = _date(rec.get(profile["date"]["column"], ""), profile["date"]["format"])
+        cell = rec.get(profile["date"]["column"], "")
+        if (day := _date(cell, profile["date"]["format"])) is None and any(ch.isdigit() for ch in cell):
+            raise ValueError(f"{name or path}: line {line} has a date {cell!r} not in {profile['date']['format']}")
         if day is None:
             undated.append(line)
             continue
