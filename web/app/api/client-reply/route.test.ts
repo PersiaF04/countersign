@@ -58,6 +58,37 @@ describe("signed client links", () => {
       expect((await reply({ note: "hi", item: `question:${B.id}` }, link())).status).toBe(403);
     });
 
+    it("answers more than once by default", async () => {
+      const t = link();
+      expect((await reply({ note: "one" }, t)).status).toBe(200);
+      expect((await reply({ note: "two" }, t)).status).toBe(200);
+    });
+
+    // #448: memory and SQLite stores; a used link is remembered per firm and survives a reopened database.
+    describe.each([["memory", ""], ["sqlite", ":memory:"]])("single-use links on %s", (_, db) => {
+      beforeEach(() => {
+        for (const [k, v] of [["COUNTERSIGN_CLIENT_LINK_SINGLE_USE", "1"], ["KV_REST_API_URL", ""], ["COUNTERSIGN_DB", db]]) vi.stubEnv(k, v);
+      });
+
+      it("takes one reply per link, then answers 410; a refused request doesn't spend it", async () => {
+        const t = link(A, 60_000);
+        expect((await reply({ note: "" }, t)).status).toBe(400);
+        expect((await reply({ note: "first" }, t)).status).toBe(200);
+        const again = await reply({ note: "second" }, t);
+        expect(again.status).toBe(410);
+        expect((await again.json()).error).toMatch(/already been used/);
+        expect((await reply({ note: "other link" }, link(A, 120_000))).status).toBe(200);
+      });
+
+      it("keeps used links per firm", async () => {
+        const { claimClientLink } = await import("../../../lib/clientLinkUse");
+        const exp = Date.now() + 60_000;
+        expect(await claimClientLink("firm-a", "tok", exp)).toBe(true);
+        expect(await claimClientLink("firm-b", "tok", exp)).toBe(true);
+        expect(await claimClientLink("firm-a", "tok", exp)).toBe(false);
+      });
+    });
+
     it("refuses a countersign decision made with a client link (403)", async () => {
       expect((await decide(post("/api/decisions", { item: `question:${A.id}`, action: "approve" }, link()))).status).toBe(403);
     });
