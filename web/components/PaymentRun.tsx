@@ -41,7 +41,7 @@ function Check({ client, has }: { client: string; has: boolean }) {
       </div>
       <p className="text-body text-muted">Drop or choose the bank upload file (.csv or BACS Standard 18). Each line comes back pass, hold or check, with the reason and its source.</p>
       <p role="status" className={picked ? "text-body text-ink" : "text-caption text-muted"}>
-        {picked ? <>Not checked: {picked}. Checking in the browser isn&apos;t built yet and the file isn&apos;t stored. Run it through the engine, then reload:</> : "Phase 1: files are checked by the engine, not in the browser:"}
+        {picked ? <>Not checked: {picked}. Checking in the browser isn&apos;t built yet and the file isn&apos;t stored. From the repo root, run the engine with its path as &lt;file&gt;, then rebuild the app:</> : "Phase 1: files are checked by the engine, not in the browser:"}
       </p>
       <code className="block overflow-x-auto rounded-button bg-ground px-3 py-2 font-mono text-caption text-ink">{cmd}</code>
       {has && picked && <p className="text-caption text-muted">The result below is the last run the engine checked.</p>}
