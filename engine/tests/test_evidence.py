@@ -1,3 +1,4 @@
+import json
 import shutil
 
 import pytest
@@ -80,6 +81,22 @@ def test_original_bytes_round_trip_once_per_hash(tmp_path, csv_copy):
     assert store.open_file("kk", "larkhall", fid) == csv_copy.read_bytes()
     files = list((tmp_path / "ev" / "kk" / "larkhall" / "files").iterdir())
     assert len(files) == 1 and files[0].suffix == ".csv" and len(files[0].stem) == 64
+
+
+def test_reimport_heals_a_missing_or_truncated_original(tmp_path, csv_copy):
+    store = FileEvidenceStore(tmp_path / "ev")
+    fid = put(store, csv_copy)
+    d = tmp_path / "ev" / "kk" / "larkhall"
+    blob = next((d / "files").iterdir())
+    blob.write_bytes(blob.read_bytes()[:10])  # interrupted write
+    assert put(store, csv_copy) == fid and store.open_file("kk", "larkhall", fid) == csv_copy.read_bytes()
+    # An index entry from before bytes were kept has no blob: reimport stores it.
+    index = json.loads((d / "index.json").read_text("utf-8"))
+    for e in index.values():
+        del e["blob"]
+    (d / "index.json").write_text(json.dumps(index), "utf-8")
+    shutil.rmtree(d / "files")
+    assert put(store, csv_copy) == fid and store.open_file("kk", "larkhall", fid) == csv_copy.read_bytes()
 
 
 def test_open_file_is_firm_scoped_and_refuses_traversal(tmp_path, csv_copy):
