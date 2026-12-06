@@ -26,11 +26,10 @@ All tokens live in `web/app/globals.css` under `@theme` / `@theme static`.
 | Radius | `--radius-button` / `--radius-card` / `--radius-pill` | 12px / 14px / 999px | Flat buttons, cards, status pills |
 | Motion | `--dur-quick` / `--dur-enter` | 150ms / 400ms | Hover, colour, press / entrances and travel (also Tailwind's default `transition`) |
 | Motion | `--ease` | `cubic-bezier(.2,.7,.2,1)` | The one easing |
-| Motion | `--duration-ambient` | 48s | Ground drift (loop) |
 | Focus | `--focus-ring-color/width/offset` | amber `#f2b705`, 2px, 2px | Every `:focus-visible` (9.99:1 on cards) |
 | Colour | ground / card / ink | `#0c0f12` / `#12161b` / `#f2f5f7` | Unchanged house palette |
 
-**Ambient ground.** A fixed, click-through layer of film grain and a 48px grid in `--color-edge-1`, drifting one cell per 48s and fading down the page at 0.35 opacity. It stops under `prefers-reduced-motion`.
+**Ground.** Plain near-black `--color-ground`, no grid, grain or other pattern on any page. The only glow is one faint amber radial behind the landing hero (`.lp-hero`).
 
 **Primary glow.** `.btn-light.primary-action` puts a breathing amber halo behind the button; the button stays flat. Use it on **one** button per screen (Approve on the review screen).
 
@@ -82,7 +81,7 @@ New work uses the five type tokens above; existing `text-[Npx]` classes move ont
 | AI copy | PASS | No "seamless", "unlock", "effortless", "elevate" or similar; copy states figures. |
 | Contrast AA | FAIL (one item) | See table below. `ScenarioGrid` label `#777` is 4.06:1 at 10px. Fix for its owner: use `text-muted` (6.56:1). |
 | Reflow at 320px | PASS | Playwright at 320px: `scrollWidth` 320 = `clientWidth` 320; headings wrap, actions stack. |
-| Reduced motion | PASS | Global rule shortens all transitions and animations; the ground drift and primary halo are set to `none` (checked in Playwright with `reducedMotion: "reduce"`). |
+| Reduced motion | PASS | Global rule shortens all transitions and animations; the primary halo is set to `none` (checked in Playwright with `reducedMotion: "reduce"`). |
 
 Remaining hairline-rule gaps for component owners: `CommandPalette` and the A0 alert still use arbitrary `shadow-[...]` values (the alert glow is the deliberate red-alert exception).
 
