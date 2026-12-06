@@ -210,6 +210,9 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           item: it, action, by: REVIEWER, at: new Date().toISOString(), case_id: c.id, client_id: c.client.id,
+          // The button's promise at click time: `deliver: false` asks the route to save only, keeping the
+          // signed text in the log, so a service that recovered since page load can't send under a plain label.
+          ...(action === "approve" && { deliver: sendable }),
           ...((action === "approve" || action === "edit") && it === draftItem && text.trim() && draft?.status === "ok" && text === draft.draft && { text }),
         }),
       });

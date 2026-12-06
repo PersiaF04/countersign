@@ -192,6 +192,11 @@ it("'Countersign and send' shows only while delivery-status says ready", async (
   await act(async () => { flushPending(); });
   expect(screen.getAllByRole("button", { name: /^Countersign and send to Maya: deal check/ }).length).toBeGreaterThan(0);
   expect(screen.queryByText("Telegram is connected")).toBeNull();
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Mark as dealt with" })); });
+  await act(async () => { flushPending(); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /^Countersign and send to Maya: deal check/ })[0]); });
+  await act(async () => { flushPending(); });
+  expect(JSON.parse(String(calls("/api/decisions")[1]?.[1]?.body)).deliver).toBe(true);
 });
 
 it("a checked draft with delivery not ready reads 'Countersign' with the reason underneath", async () => {
@@ -203,6 +208,11 @@ it("a checked draft with delivery not ready reads 'Countersign' with the reason 
   expect(screen.queryByRole("button", { name: /^Countersign and send/ })).toBeNull();
   expect(screen.getAllByRole("button", { name: /^Countersign: deal check/ }).length).toBeGreaterThan(0);
   expect(screen.getAllByText("Sending isn't set up yet: the delivery service isn't connected").length).toBeGreaterThan(0);
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Mark as dealt with" })); });
+  await act(async () => { flushPending(); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /^Countersign: deal check/ })[0]); });
+  await act(async () => { flushPending(); });
+  expect(JSON.parse(String(calls("/api/decisions")[1]?.[1]?.body)).deliver).toBe(false);
 });
 
 it("a failed or malformed status response reads as not-ready, with no reason line", async () => {
