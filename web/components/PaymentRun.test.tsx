@@ -19,7 +19,18 @@ test("only the held line gets the red edge, and every amount links to its run ro
   render(<PaymentRun client="larkhall" url="/data/larkhall/payment_run.json" />);
   const items = await screen.findAllByRole("listitem");
   expect(items.filter((li) => li.className.includes("border-l-alert")).map((li) => li.dataset.status)).toEqual(["hold"]);
+  expect(items.filter((li) => li.className.includes("bg-alert"))).toEqual([]);
   expect(screen.getByRole("link", { name: "£4,324.00" }).getAttribute("href")).toMatch(/payment-runs\/2026-12-07\.csv#L2$/);
+  expect(screen.getByRole("link", { name: "£4,324.00" }).className).not.toContain("font-mono");
+});
+
+test("every source ref stays unbroken and keeps its full path in the title", async () => {
+  serve(200);
+  render(<PaymentRun client="larkhall" url="/data/larkhall/payment_run.json" />);
+  await screen.findAllByRole("listitem");
+  const refs = screen.getAllByRole("link").filter((a) => a.className.includes("whitespace-nowrap"));
+  expect(refs.length).toBeGreaterThan(1);
+  for (const a of refs) expect(a.title).toBeTruthy();
 });
 
 test("no run file shows the empty state; a failed load shows an error", async () => {

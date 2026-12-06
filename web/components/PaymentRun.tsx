@@ -84,7 +84,7 @@ export default function PaymentRun({ client, url, heldCsv }: { client: string; u
             <div className="min-w-0">
               <h2 id="run-summary" className="card-title">{summaryLine(run)}</h2>
               <p className="mt-1 text-caption text-muted">
-                {run.name} · run of {fmtDate(run.date)} · built from {fileCount(run)} files · <a className={link} href={href(run.lines[0]?.source ?? { file: run.run.file, root: "firm" })}>{run.run.file.split("/").pop()}</a>
+                {run.name} · run of {fmtDate(run.date)} · built from {fileCount(run)} files · <a className={`inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap align-bottom ${link}`} title={run.run.file} href={href(run.lines[0]?.source ?? { file: run.run.file, root: "firm" })}>{run.run.file.split("/").pop()}</a>
               </p>
             </div>
             {heldCsv && run.summary.hold > 0 && <a href={heldCsv} download className="btn-ghost min-h-11!">Download held lines (CSV)</a>}
@@ -93,7 +93,7 @@ export default function PaymentRun({ client, url, heldCsv }: { client: string; u
             {run.lines.map((l) => {
               const [word, tone] = STATUS[l.status];
               return (
-                <li key={l.n} data-status={l.status} className={`grid gap-x-4 gap-y-1 border-b border-l-2 border-b-line py-3 pl-3 last:border-b-0 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] ${l.status === "hold" ? "border-l-alert bg-alert-soft" : "border-l-transparent"}`}>
+                <li key={l.n} data-status={l.status} className={`grid gap-x-4 gap-y-1 border-b border-l-2 border-b-line py-3 pl-3 last:border-b-0 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] ${l.status === "hold" ? "border-l-alert" : "border-l-transparent"}`}>
                   <div className="min-w-0">
                     <p className="text-body font-medium text-ink">{l.payee}</p>
                     <p className="font-mono text-caption text-muted">{l.account} · {l.reference}</p>
@@ -101,12 +101,12 @@ export default function PaymentRun({ client, url, heldCsv }: { client: string; u
                   <div className="min-w-0 space-y-1">
                     {l.reasons.map((r) => (
                       <p key={r.code} className="text-body text-ink">{r.text}{" "}
-                        {r.sources.map((s, i) => <a key={i} href={href(s)} className={`mr-2 text-caption text-muted ${link}`}>{label(s)}</a>)}
+                        {r.sources.map((s, i) => <a key={i} href={href(s)} title={s.file} className={`mr-2 inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap align-bottom text-caption text-muted ${link}`}>{label(s)}</a>)}
                       </p>
                     ))}
                   </div>
                   <div className="flex items-baseline gap-3 md:flex-col md:items-end md:gap-1 max-md:row-start-2 max-md:justify-between">
-                    <a href={href(l.source)} title={`From ${label(l.source)}`} className={`font-mono text-body tabular-nums text-ink ${link}`}>{l.display}</a>
+                    <a href={href(l.source)} title={`From ${label(l.source)}`} className={`text-body tabular-nums text-ink ${link}`}>{l.display}</a>
                     <span className={`text-caption font-medium ${tone}`}>{word}</span>
                   </div>
                 </li>
