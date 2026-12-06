@@ -20,7 +20,9 @@ from engine.catches.tax_pot import RATES_2026_27, tax_pot as pot_rows
 from engine.catches.vat_threshold import vat_threshold as vat_catch
 from engine.connectors.xero_map import XERO_ROOT, for_checks
 from engine.deal_params import derive, parse_invoice_pdf, parse_ubl_lines
-from engine.evidence import FileEvidenceStore, Row, parse_bank_csv, parse_bank_json, parse_message, parse_xlsx_rows
+from engine.evidence import (EvidenceStore, FileEvidenceStore, Row, parse_bank_csv, parse_bank_json, parse_message,
+                             parse_xlsx_rows)
+from engine.evidence_sqlite import SqliteEvidenceStore
 from engine.forecast import simulate
 from engine.paths import evidence_path, pack_root, tag_sources
 from engine.sources import read_eml
@@ -183,6 +185,16 @@ def load_manifest(client_dir) -> dict:
     return m
 
 
+def evidence_store(store_dir=None) -> EvidenceStore:
+    """The one place a run's evidence store is built: `store_dir` (--store) is a file store there; otherwise
+    $COUNTERSIGN_DB picks SQLite, originals under $COUNTERSIGN_FILES or <db>.files/ (#339); otherwise a temp file store."""
+    if store_dir:
+        return FileEvidenceStore(store_dir)
+    if db := os.environ.get("COUNTERSIGN_DB"):
+        return SqliteEvidenceStore(db, os.environ.get("COUNTERSIGN_FILES") or None)
+    return FileEvidenceStore(tempfile.mkdtemp(prefix="evidence-"))
+
+
 def xero_rows(store_dir, m: dict) -> list[Row]:
     """A `source: xero` client's rows from `python -m engine xero sync` (<store>/.xero), shaped for the checks (#405)."""
     if not store_dir:
@@ -196,11 +208,11 @@ def xero_rows(store_dir, m: dict) -> list[Row]:
 def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
     """Load evidence into the store, run every check, write <out>/<client>/<check>.json when `out` is given,
     and <out>/<client>/catches.json: every check's catches in rank() order for `today` (default date.today()).
-    Evidence paths are relative to `root` when given; otherwise to the firm folder (<firm>/clients/<id>),
-    with `pack/...` read from $COUNTERSIGN_PACK when it is set."""
+    The store comes from evidence_store(store_dir). Evidence paths are relative to `root` when given; otherwise to
+    the firm folder (<firm>/clients/<id>), with `pack/...` read from $COUNTERSIGN_PACK when it is set."""
     m = load_manifest(client_dir)
     firm = Path(client_dir).resolve().parents[1]
-    store = FileEvidenceStore(store_dir or tempfile.mkdtemp(prefix="evidence-"))
+    store = evidence_store(store_dir)
     ids = []  # manifest order: a revised file's rows keep their place in the series
     with store.lock(m["firmId"], m["id"]):  # one manifest at a time: an overlapping run cannot revive a retired path
         store.retire(m["firmId"], m["id"], [ev["path"] for ev in m.get("evidence", [])])  # first, so a failed import is recorded (#358)

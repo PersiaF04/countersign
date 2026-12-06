@@ -4,9 +4,11 @@ A catch is listed when it is new, when its figures or sources changed ("changed 
 that carried it was never acknowledged ("not delivered <date>"). `watch_ack` marks a batch's catches delivered.
 Only catches present in this run are kept, so a catch that disappears and later comes back counts as new again.
 A client whose run fails (#362) is listed in <out>/watch_failures.json with the reason; its earlier state is kept
-untouched and every other client's catches are still published."""
+untouched and every other client's catches are still published.
+Each client runs on a temp store unless $COUNTERSIGN_DB names a lasting one (engine.run.evidence_store)."""
 import hashlib
 import json
+import os
 import sys
 import tempfile
 from datetime import date
@@ -68,7 +70,8 @@ def watch(clients, state_file, out, today: date | None = None, root=None, case_u
         try:
             m = load_manifest(d)
             with tempfile.TemporaryDirectory(prefix="watch-") as tmp:
-                run(d, Path(tmp) / "out", Path(tmp) / "store", root=root, today=today)
+                scratch = None if os.environ.get("COUNTERSIGN_DB") else Path(tmp) / "store"  # None: the DB store
+                run(d, Path(tmp) / "out", scratch, root=root, today=today)
                 catches = json.loads((Path(tmp) / "out" / m["id"] / "catches.json").read_text("utf-8"))
             who = {"client": m["id"], "clientName": str(m["name"]), "url": case_url.format(client=m["id"])}
             # everything a catch needs is prepared here, so a malformed catch fails only its own client
