@@ -12,7 +12,7 @@ it("shows each case once, as one link, split into Needs you and Ready to counter
   render(<ReviewQueue />);
   const needs = cases(group("Needs you")).map((a) => a.getAttribute("href"));
   const ready = cases(group("Ready to countersign")).map((a) => a.getAttribute("href"));
-  expect(needs).toEqual(["/cases/jordan-lee-tax-bill-check", "/cases/larkhall-deal-check", "/cases/carter-tax-check", "/cases/hughes-cis-check"]);
+  expect(needs).toEqual(["/cases/carter-tax-check", "/cases/jordan-lee-tax-bill-check", "/cases/larkhall-deal-check", "/cases/hughes-cis-check"]);
   expect(ready).toHaveLength(4);
   expect(new Set([...needs, ...ready]).size).toBe(CASES.length);
   expect(screen.getByRole("heading", { name: "Needs you 4" })).toBeTruthy();
