@@ -165,3 +165,14 @@ def test_the_readers_own_account_is_not_a_change_but_ours_still_is():  # #374
     assert [a["new_account"] for a in bank_change([msg(old_after)], PAYEES)] == ["40-11-22 87654321"]
     paid = "Thanks, we received payment for BCI-5549 from Sort Code: 20-00-00 Account Number: 12345678."
     assert bank_change([msg(paid)], PAYEES) == []
+
+
+def test_a_call_back_note_clears_only_the_details_it_confirmed():  # #373
+    change = msg("Our bank details have changed: Sort Code: 40-11-22 Account Number: 87654321 for BCI-5549")
+    note = lambda text, sender="Fiona <fiona@keane-keith.test>": msg(text, sender)
+    ok = "Call-back: phoned Bluebell on 020 7946 0320. They confirmed Sort Code: 40-11-22 Account Number: 87654321."
+    assert bank_change([change, note(ok)], PAYEES) == []
+    for n in [note(ok.replace("87654321", "11112222")), note(ok.replace("020 7946 0320", "020 7000 0000")),
+              note(ok.replace("They confirmed", "Could not confirm")), note(ok, "Bluebell <a@bluebell-pay.test>"),
+              note(ok, USUAL)]:  # other details, a number not on file, unconfirmed, a lookalike, the asker itself
+        assert [a["new_account"] for a in bank_change([change, n], PAYEES)][:1] == ["40-11-22 87654321"], n

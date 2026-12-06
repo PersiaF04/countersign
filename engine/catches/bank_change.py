@@ -28,6 +28,7 @@ IBAN_LEN = dict((c[:2], int(c[2:])) for c in (  # per-country length, SWIFT IBAN
     "FO18 FR27 GB22 GE22 GI23 GL18 GR27 GT28 HR21 HU28 IE22 IL23 IQ23 IS26 IT27 JO30 KW30 KZ20 LB28 LC32 LI21 LT20 "
     "LU20 LV21 MC27 MD24 ME22 MK19 MR27 MT31 MU30 NL18 NO15 PK24 PL28 PS29 PT25 QA29 RO24 RS22 SA24 SC31 SE24 SI19 "
     "SK24 SM27 ST25 SV28 TL23 TN24 TR26 UA29 VA22 VG24 XK20").split())
+CALL_BACK = re.compile(r"\b(?:call[\s-]?back|phoned|rang|called|spoke\s+to)\b[^\n]*?\bconfirm(?:s|ed)?\b", re.I)
 RULE = {"name": "Verify by phoning a number already on file, never one in the email (NCSC: payment diversion)",
         "url": "https://www.ncsc.gov.uk/guidance/business-email-compromise"}
 
@@ -87,6 +88,21 @@ def _payee(msg: dict, sender: str, known_payees: dict):
     return None, None
 
 
+def _call_back(text: str, sender: str, known_payees: dict, alerts: list[dict]) -> list[dict] | None:
+    """A call-back note (#373): someone other than the payee, and other than any sender who asked for a change, phoned
+    the payee on the number on file and confirmed details. It raises nothing and clears the catches for exactly those
+    details; None when the message is not such a note."""
+    digits, domain, said = re.sub(r"(?<=\d)[\s-](?=\d)", "", text), sender.split("@")[-1], CALL_BACK.search(text)
+    if not said or NEGATION.search(said.group(0)) or sender in {a["sender"] for a in alerts}:
+        return None
+    for key, p in known_payees.items():
+        phone = re.sub(r"\D", "", p.get("phone") or "")
+        if phone and phone in digits and domain not in p["domains"] and key.casefold() not in domain:
+            ok = set(accounts_in(text))
+            return [a for a in alerts if a["supplier"] != key or a["new_account"] not in ok]
+    return None
+
+
 def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
     alerts, seen, forwards = [], set(), set()
     for msg in messages:
@@ -101,6 +117,9 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         first, text = sender not in seen, blank if blank.strip() else msg["text"]  # judge the new part only
         if not fwd:  # a forwarded copy is not a further email from that sender
             seen.add(sender)
+        if (cleared := _call_back(text, sender, known_payees, alerts)) is not None:
+            alerts = cleared
+            continue
         key, p = _payee(msg, sender, known_payees)
         spots, wording = _accounts(text), asks_change(text)
         found = [a for a, _ in spots]
