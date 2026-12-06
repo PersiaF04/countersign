@@ -43,7 +43,7 @@ const kv = () => {
   return url && token ? { url, token } : null;
 };
 
-async function kvCmd(cmd: (string | number)[]) {
+export async function kvCmd(cmd: (string | number)[]) {
   const c = kv()!;
   const res = await fetch(c.url, {
     method: "POST",
@@ -54,6 +54,9 @@ async function kvCmd(cmd: (string | number)[]) {
   if (!res.ok) throw new Error(`KV ${res.status}`);
   return (await res.json()).result;
 }
+
+/** Vercel KV (Upstash REST) is configured. */
+export const kvConfigured = () => !!kv();
 
 let opened: [string, ReturnType<typeof sqliteDecisions<Logged>>] | undefined;
 function sqlite() {

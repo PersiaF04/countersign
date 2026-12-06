@@ -10,6 +10,7 @@ import { authStore } from "../../../lib/auth/store";
 import { authEnabled } from "../../../lib/auth/types";
 import { currentFirm } from "../../../lib/engineOutput";
 import { loadedCase as caseById } from "../cases/caseJson";
+import { claimClientLink, releaseClientLink, singleUseLinks, surelyUnsaved } from "../../../lib/clientLinkUse";
 import { durableStore, record } from "../../../lib/decisionLog";
 
 export const dynamic = "force-dynamic";
@@ -26,9 +27,17 @@ export async function POST(req: Request) {
   if (!note || note.length > MAX_NOTE) return NextResponse.json({ error: `note required (at most ${MAX_NOTE} characters)` }, { status: 400 });
   const item = `question:${kase.id}`;
   if (body.item !== undefined && body.item !== item) return NextResponse.json({ error: `this link answers ${item} only` }, { status: 403 });
+  // Single-use links (#448): the first reply spends the link; checked last, so a refused request doesn't spend it.
+  if (singleUseLinks()) {
+    const first = await claimClientLink(link.firm, token!, link.exp).catch(() => null);
+    if (first === null) return NextResponse.json({ error: "can't check whether this link was used: try again later" }, { status: 503 });
+    if (!first) return NextResponse.json({ error: "this link has already been used to reply: ask the firm for a new one" }, { status: 410 });
+  }
   const entry = { item, action: "client_reply", by: kase.client.contact, note, at: new Date().toISOString() };
   const saves = durableStore();
   const log = await record({ ...entry, persisted: false, via: null, id: null });
+  // The answer surely did not reach the log: give the link back so the client can send it again (#448).
+  if (log.error && singleUseLinks() && surelyUnsaved(log.store, log.error)) await releaseClientLink(link.firm, token!);
   const persisted = !!saves && log.store === saves && !log.error;
   if (authEnabled()) audit(authStore(), { firmId: link.firm, userId: `client:${link.client}`, action: "client_reply", target: item });
   return NextResponse.json({

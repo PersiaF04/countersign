@@ -91,5 +91,12 @@ describe("POST /api/client-links", () => {
       vi.stubEnv("COUNTERSIGN_CLIENT_LINK_SECRET", "");
       expect((await ask("rev", forA)).status).toBe(503);
     });
+
+    it("answers 503 for single-use links in production with nowhere to remember them (#448)", async () => {
+      for (const [k, v] of [["COUNTERSIGN_CLIENT_LINK_SINGLE_USE", "1"], ["NODE_ENV", "production"], ["COUNTERSIGN_DB", ""], ["KV_REST_API_URL", ""]]) vi.stubEnv(k, v);
+      const res = await ask("rev", forA);
+      expect(res.status).toBe(503);
+      expect((await res.json()).error).toMatch(/COUNTERSIGN_DB or KV/);
+    });
   });
 });

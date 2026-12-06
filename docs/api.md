@@ -197,3 +197,15 @@ it here, not from `/data/<client>/…`: with auth on, a firm's output never sits
 
 `{"error": string}` with 401 (auth on, no session), 404 (unknown `:file`, unknown client, another firm's session, or
 the engine has not written that file for the client) or 503 (output folder not configured, or inside `web/public`).
+
+## `POST /api/client-reply` (#400, #448)
+
+A client answers the firm's question with its signed link (`Authorization: Bearer <token>`, body `{ note, item? }`);
+the full contract is in `docs/auth.md` "Client links". By default a link answers as often as the client likes until it
+expires. With `COUNTERSIGN_CLIENT_LINK_SINGLE_USE=1` it answers once (`web/lib/clientLinkUse.ts`).
+
+### Errors
+
+`{"error": string}` with 400 (no note), 401 (missing, tampered or expired link), 403 (another case's `item`), 404
+(case not this firm's or client's), 410 (single-use on, and this link has already answered) or 503 (single-use on,
+the used-link store can't be reached, or neither `COUNTERSIGN_DB` nor KV is set in production; nothing is logged).

@@ -107,6 +107,16 @@ A client has no account, so the firm sends a signed link for one reply to one ca
 - 401 for a missing, tampered or expired link; 404 when the case isn't this firm's or the client's. Any other
   `/api` route sent a valid client link answers 403, so it can't countersign.
 - The route checks the link itself, with auth on or off; with auth off nothing else changes.
+- **Single use (#448), opt in:** `COUNTERSIGN_CLIENT_LINK_SINGLE_USE=1` lets a link send one reply. The first
+  valid reply claims the token's SHA-256 for its firm (`web/lib/clientLinkUse.ts`) in one atomic insert, so two at
+  once can't both pass; a later one answers 410 "already been used", and the client page says to ask for a new link.
+  A request refused for another reason (400, 403, 404) doesn't spend the link. The claim lives where decisions do:
+  table `used_client_links` (firm, hash) in `COUNTERSIGN_DB`, else KV key `firm:<firm>:used-link:<hash>` kept an hour
+  past the link's expiry; with neither, this process's memory in dev and 503 in production. 503 too if the store
+  can't be reached, and `POST /api/client-links` answers 503 rather than issue a link nobody could use. If the reply
+  then surely failed to reach the log (SQLite error, KV error status) the claim is given back so the client can resend;
+  after a KV timeout, which may have saved it, the link stays spent. Unset, a link
+  answers as often as the client likes until it expires, for follow-up answers.
 
 ### Issuing a link: `POST /api/client-links` (#452)
 

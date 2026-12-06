@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 
 import { CLIENT_LINK_MAX_MS, signClientLink } from "../../../lib/auth/clientLink";
 import { guard, recordAudit } from "../../../lib/auth/guard";
+import { singleUseUnavailable } from "../../../lib/clientLinkUse";
 import type { ClientLinkResponse } from "../../../lib/auth/types";
 import { loadedCase as caseById } from "../cases/caseJson";
 
@@ -25,6 +26,8 @@ export async function POST(req: Request) {
   if (!kase || kase.client.id !== body.client) return fail(404, "not found");
   const origin = process.env.COUNTERSIGN_ORIGIN?.replace(/\/+$/, "");
   if (!origin) return fail(503, "COUNTERSIGN_ORIGIN is not set, so a client link has no public address");
+  const noStore = singleUseUnavailable();
+  if (noStore) return fail(503, noStore);
   const now = Date.now(), exp = now + CLIENT_LINK_MAX_MS;
   let token: string;
   try {

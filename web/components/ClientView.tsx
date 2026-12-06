@@ -140,7 +140,8 @@ export default function ClientView({ cases, taxPot, catches = [] }: { cases: Cas
             body: JSON.stringify({ item: `question:${asked.id}`, action: "edit", by: client.contact.split(" ")[0], note: reply.trim() }),
           });
       const j = await r.json();
-      if (j.persisted) s = { ok: true, text: `Saved for ${REVIEWER}'s team.` };
+      if (r.status === 410) s = { ok: false, text: `This link has already been used to answer. Ask ${REVIEWER} for a new one to send more.`, reason: j.error };
+      else if (j.persisted) s = { ok: true, text: `Saved for ${REVIEWER}'s team.` };
       else if (/did not confirm/.test(j.error ?? "")) s = { ok: false, text: `We couldn't confirm it arrived. Please check with ${REVIEWER} before sending again.`, reason: j.error };
       else s = { ok: false, text: `Not saved: your answer hasn't reached ${REVIEWER}'s team yet.`, reason: j.error ?? j.reason };
     } catch {}
