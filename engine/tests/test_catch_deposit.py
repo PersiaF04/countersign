@@ -29,7 +29,7 @@ def test_protected_within_30_days_is_not_a_catch():
 
 
 def test_late_or_other_flat_protection_is_still_red():
-    for p in (dep("2026-11-01"), dep("2026-10-05", prop="Flat 3"), dep("2026-09-30")):
+    for p in (dep("2026-11-01"), dep("2026-10-05", prop="Flat 3"), dep("2026-09-27")):
         [c] = deposit_protection([dep()], [p], as_of="2026-12-06", name="A")
         assert c["severity"] == "red" and c["rule"] == RULE
 
@@ -53,3 +53,43 @@ def test_inside_the_window_is_amber_and_non_landlords_are_skipped():
     [c] = deposit_protection([dep()], [], as_of="2026-10-15", name="A")
     assert c["severity"] == "amber" and c["deadline"] == "2026-10-31"
     assert deposit_protection([dep()], [], as_of="2026-12-06", name="A", landlord=False) == []
+
+
+def test_protection_just_before_the_bank_date_or_in_parts_covers_the_deposit():
+    """#371: a protection up to 3 days before the bank shows the deposit; #370: parts for one flat add up."""
+    assert deposit_protection([dep()], [dep("2026-09-28")], as_of="2026-12-06", name="A") == []
+    assert len(deposit_protection([dep()], [dep("2026-09-27")], as_of="2026-12-06", name="A")) == 1
+    parts = [dep("2026-10-05", 60_000), dep("2026-10-25", 40_000)]
+    assert deposit_protection([dep()], parts, as_of="2026-12-06", name="A") == []
+    for short in ([parts[0], dep("2026-10-25", 39_999)], [parts[0], dep("2026-11-01", 40_000)],
+                  [parts[0], dep("2026-10-25", 40_000, prop="Flat 3")]):
+        [c] = deposit_protection([dep()], short, as_of="2026-12-06", name="A")
+        assert c["severity"] == "red"
+
+
+def test_lead_days_do_not_stretch_or_borrow_protection():
+    """Review of #403: a part before the bank date starts the 30 days; an unnamed payment before the deposit
+    is not borrowed; a whole payment is preferred to parts so a second deposit keeps its own."""
+    early = [dep("2026-09-28", 60_000), dep("2026-10-30", 40_000)]  # money held by 28 Sep: due 28 Oct
+    [c] = deposit_protection([dep()], early, as_of="2026-12-06", name="A")
+    assert c["severity"] == "red"
+    [c] = deposit_protection([dep()], early[:1], as_of="2026-10-29", name="A")  # overdue from 28 Sep, not amber
+    assert (c["severity"], c["deadline"]) == ("red", "2026-10-28") and c["sources"] == SRC + SRC
+    [c] = deposit_protection([dep()], [dep("2026-09-29", prop=None)], as_of="2026-12-06", name="A")
+    assert c["severity"] == "red"
+    two = [dep(), dep("2026-10-04", 40_000)]
+    paid = [dep("2026-10-05", 40_000), dep("2026-10-10")]
+    assert deposit_protection(two, paid, as_of="2026-12-06", name="A") == []
+    # an older deposit's part does not backdate the next one: only the £1,500 one is short
+    older, newer = dep("2026-09-15", 150_000), dep()
+    [c] = deposit_protection([older, newer], [dep("2026-09-28", 60_000), dep("2026-10-31")], as_of="2026-12-06", name="A")
+    assert c["pence"] == 150_000
+    # ... but once the older deposit is covered, the early part is the newer one's and its 30 days run from it
+    covered = [dep("2026-09-16", 150_000), dep("2026-09-28", 60_000), dep("2026-10-31", 40_000)]
+    [c] = deposit_protection([older, newer], covered, as_of="2026-12-06", name="A")
+    assert (c["pence"], c["deadline"]) == (100_000, "2026-10-28")
+    # a same-day deposit is not older: in either order the £1,000 one is due 28 Oct
+    same_day, parts = [dep(pence=150_000), newer], [dep("2026-09-28", 60_000), dep("2026-10-31", 40_000)]
+    for deps in (same_day, same_day[::-1]):
+        got = {c["pence"]: c["deadline"] for c in deposit_protection(deps, parts, as_of="2026-12-06", name="A")}
+        assert got[100_000] == "2026-10-28"

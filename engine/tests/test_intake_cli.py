@@ -1,0 +1,77 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from engine.email_intake import INBOX
+from engine.intake_cli import main, submit
+
+FIX = Path(__file__).parent / "fixtures" / "email"
+CLIENTS = [{"id": "larkhall", "emails": ["ann@larkhall.example"]}]
+LINE = {"date": "2026-10-03", "pence": -4799, "payee": "LONDON DIRECT ONLINE"}  # money out is negative in the store
+READ = {"amount_pence": 4799, "date": "2026-10-04", "supplier": "London Direct", "replayed": False}
+
+
+def test_a_read_receipt_is_proposed_against_the_bank_line_and_a_resend_is_a_duplicate(make, tmp_path):
+    s = make(tmp_path / "store")
+    bank = tmp_path / "bank.json"
+    bank.write_text("{}")
+    s.put_file("sample", "larkhall", bank, "transaction", lambda _p: [(LINE, 2, "03/10 LONDON DIRECT ONLINE 47.99")])
+    first = submit(s, "sample", CLIENTS, channel="whatsapp", data=b"\xff\xd8\xffjpeg", filename="r.jpg",
+                   client="larkhall", read=READ, meta={"sender": "+447700900001", "received_at": "2026-10-04T09:00:00Z"})
+    assert first["duplicate"] is False and first["needs_review"] is True
+    assert first["stored"]["path"] == f"sample/larkhall/{first['stored']['hash']}.jpg"
+    m = first["proposal"].pop("match")
+    assert first["proposal"] == {"client": "larkhall", "kind": "document"}
+    assert (m["bank_line"]["pence"], m["confidence"]) == (4799, "high") and "1 day(s)" in m["reason"]
+    again = submit(s, "sample", CLIENTS, channel="upload", data=b"\xff\xd8\xffjpeg", filename="other.jpg", client="larkhall")
+    assert again["id"] == first["id"] and again["duplicate"] is True
+    doc = next(r for r in s.rows("sample", "larkhall", "document"))
+    assert doc.fields["sender"] == "+447700900001" and doc.fields["channel"] == "whatsapp"
+
+
+def test_no_client_goes_unrouted_to_the_inbox_with_no_match(make, tmp_path):
+    out = submit(make(tmp_path), "sample", CLIENTS, channel="telegram", data=b"%PDF-1.7", filename="x.pdf", read=READ)
+    assert out["proposal"] == {"client": INBOX, "kind": "document"}
+
+
+def test_an_email_is_routed_by_the_engine_and_stored_as_a_message(make, tmp_path):
+    raw = (FIX / "plain_pdf.eml").read_bytes()
+    out = submit(make(tmp_path), "sample", CLIENTS, channel="email", data=raw, filename="m.eml", client=None)
+    assert out["proposal"] == {"client": "larkhall", "kind": "message"} and out["stored"]["path"].endswith(".bin")
+
+
+def test_unknown_client_and_bad_channel_are_refused(make, tmp_path):
+    with pytest.raises(ValueError, match="unknown client"):
+        submit(make(tmp_path), "sample", CLIENTS, channel="upload", data=b"a", filename="a.csv", client="nobody")
+    with pytest.raises(ValueError, match="bad channel"):
+        submit(make(tmp_path), "sample", CLIENTS, channel="fax", data=b"a", filename="a.csv")
+
+
+def test_cli_prints_the_response_and_exits_2_on_a_bad_request(tmp_path, capsys):
+    f = tmp_path / "in"
+    f.write_bytes(b"date,amount\n")
+    args = ["--firm", "sample", "--store", str(tmp_path / "s"), "--file", str(f), "--name", "a.csv", "--channel", "upload"]
+    assert main(args) == 0
+    assert json.loads(capsys.readouterr().out)["proposal"] == {"client": INBOX, "kind": "file"}
+    assert main([*args, "--client", "nobody"]) == 2
+    assert "unknown client" in json.loads(capsys.readouterr().out)["error"]
+
+
+def test_bytes_a_manifest_imported_first_keep_their_rows(make, tmp_path):
+    s, bill = make(tmp_path / "store"), tmp_path / "bill.pdf"
+    bill.write_bytes(b"%PDF-bill")
+    s.put_file("sample", "larkhall", bill, "document", lambda _p: [({"supplier": "Bluebell", "payable_pence": 432400}, 1, "x")])
+    out = submit(s, "sample", CLIENTS, channel="upload", data=b"%PDF-bill", filename="b.pdf", client="larkhall", read=READ)
+    assert (out["duplicate"], out["proposal"]) == (True, {"client": "larkhall", "kind": "document"})
+    assert [r.fields for r in s.rows("sample", "larkhall")] == [{"supplier": "Bluebell", "payable_pence": 432400}]
+
+
+def test_run_checks_read_an_intake_store(make, tmp_path):
+    from engine.run import bank_change
+    s = make(tmp_path)
+    submit(s, "sample", CLIENTS, channel="email", data=(FIX / "plain_pdf.eml").read_bytes(), filename="m.eml")
+    submit(s, "sample", CLIENTS, channel="upload", data=b"%PDF-r", filename="r.pdf", client="larkhall", read=READ)
+    rows = s.rows("sample", "larkhall")
+    assert bank_change(rows, {}) == {"catches": []}  # the email row carries its text
+    assert [r.fields["doc_type"] for r in rows if r.kind == "document"] == ["receipt"]  # a purchase, for the VAT check
