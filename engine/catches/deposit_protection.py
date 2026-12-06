@@ -22,6 +22,10 @@ def _gbp(p: int) -> str:
     return f"£{p / 100:,.2f}"
 
 
+def _shift(day: str, n: int) -> str:
+    return (date.fromisoformat(day) + timedelta(days=n)).isoformat()
+
+
 def _cover(d: dict, protections: list[dict], used: set, deadline: str) -> list[int]:
     """Unused protections that together cover the whole deposit inside its window, or [].
 
@@ -53,8 +57,11 @@ def deposit_protection(deposits: list[dict], protections: list[dict], *, as_of: 
     for d in sorted(deposits, key=lambda d: d["date"]):
         # a protection naming the flat before the bank date shows the money was held by then: the 30 days run from it
         start = (date.fromisoformat(d["date"]) - timedelta(days=LEAD)).isoformat()
+        # ... unless it also fits an older deposit for the flat, whose part it may be
+        older = [o for o in deposits if o is not d and o.get("property") == d.get("property") and o["date"] < d["date"]]
         early = sorted((p["date"], i) for i, p in enumerate(protections) if i not in used and d.get("property")
-                       and p.get("property") == d["property"] and start <= p["date"] < d["date"])
+                       and p.get("property") == d["property"] and start <= p["date"] < d["date"]
+                       and not any(_shift(o["date"], -LEAD) <= p["date"] <= _shift(o["date"], DAYS) for o in older))
         held = early[0][0] if early else d["date"]
         deadline = (date.fromisoformat(held) + timedelta(days=DAYS)).isoformat()
         hit = _cover(d, protections, used, deadline)

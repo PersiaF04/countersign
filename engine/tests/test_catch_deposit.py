@@ -80,3 +80,7 @@ def test_lead_days_do_not_stretch_or_borrow_protection():
     two = [dep(), dep("2026-10-04", 40_000)]
     paid = [dep("2026-10-05", 40_000), dep("2026-10-10")]
     assert deposit_protection(two, paid, as_of="2026-12-06", name="A") == []
+    # an older deposit's part does not backdate the next one: only the £1,500 one is short
+    older, newer = dep("2026-09-15", 150_000), dep()
+    [c] = deposit_protection([older, newer], [dep("2026-09-28", 60_000), dep("2026-10-31")], as_of="2026-12-06", name="A")
+    assert c["pence"] == 150_000
