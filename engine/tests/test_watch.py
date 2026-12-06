@@ -1,10 +1,10 @@
-"""Nightly watch (#215): only catches the last run had not seen are listed."""
+"""Nightly watch (#215, #312): only catches the reviewer has not been told about (new, changed or unacked) are listed."""
 import json
 from datetime import date
 from pathlib import Path
 
 from engine.run import main
-from engine.watch import watch
+from engine.watch import watch, watch_ack
 
 TODAY = date(2026, 12, 6)
 
@@ -22,20 +22,25 @@ def _client(root, msgs):
                                                "checks": [{"check": "assistant_contradiction", "params": {"name": "Ada"}}]}), "utf-8")
 
 
-def _watch(tmp, today=TODAY):
-    return watch(tmp / "clients", tmp / "state.json", tmp / "out", today, pack=tmp / "pack")
+def _watch(tmp, today=TODAY, ack=True):
+    """One night: run the watch and, like n8n after every Telegram send succeeds, ack what it raised."""
+    got = watch(tmp / "clients", tmp / "state.json", tmp / "out", today, pack=tmp / "pack")
+    if ack and got:
+        assert watch_ack(tmp / "state.json", got[0]["batch"], [c["key"] for c in got], today) == [c["key"] for c in got]
+    return got
 
 
 def test_first_run_lists_everything_then_nothing(tmp_path):
     _client(tmp_path, [("2026-11-02", 500), ("2026-11-09", 700)])
     first = _watch(tmp_path)
     assert [c["id"] for c in first] == ["assistant.contradicts:2026-11-09:70000", "assistant.contradicts:2026-11-02:50000"]
-    assert {k: first[0][k] for k in ("gbp", "client", "clientName", "url", "firstSeen")} == {
-        "gbp": "£700.00", "client": "ada", "clientName": "Ada", "url": "https://TEST_HOST/cases/ada", "firstSeen": "2026-12-06"}
+    assert {k: first[0][k] for k in ("gbp", "client", "clientName", "url", "firstSeen", "key", "note")} == {
+        "gbp": "£700.00", "client": "ada", "clientName": "Ada", "url": "https://TEST_HOST/cases/ada", "firstSeen": "2026-12-06",
+        "key": "ada:assistant.contradicts:2026-11-09:70000", "note": None}
     assert json.loads((tmp_path / "out" / "new_catches.json").read_text("utf-8")) == first
     assert _watch(tmp_path, date(2026, 12, 7)) == []
     state = json.loads((tmp_path / "state.json").read_text("utf-8"))
-    assert state["seen"]["ada:assistant.contradicts:2026-11-02:50000"] == "2026-12-06"  # first-seen kept
+    assert state["catches"]["ada:assistant.contradicts:2026-11-02:50000"]["firstSeen"] == "2026-12-06"  # first-seen kept
 
 
 def test_new_evidence_row_lists_only_its_catch(tmp_path):
@@ -52,6 +57,39 @@ def test_catch_that_disappears_and_returns_is_new(tmp_path):
     assert _watch(tmp_path) == []
     _client(tmp_path, [("2026-11-02", 500)])
     assert [c["id"] for c in _watch(tmp_path)] == ["assistant.contradicts:2026-11-02:50000"]
+
+
+def test_changed_catch_is_raised_again_once(tmp_path):
+    _client(tmp_path, [("2026-11-02", 500)])
+    _watch(tmp_path)
+    (tmp_path / "pack" / "0-AUDIO-2026-11-02.txt").write_text("The £500.00 was a payment for a client job, she said.", "utf-8")
+    again = _watch(tmp_path, date(2026, 12, 7))
+    assert [(c["id"], c["note"], c["firstSeen"]) for c in again] == [
+        ("assistant.contradicts:2026-11-02:50000", "changed since 2026-12-06", "2026-12-06")]
+    assert _watch(tmp_path, date(2026, 12, 8)) == []
+
+
+def test_unacked_catch_is_sent_again_labelled_and_acked_one_is_not(tmp_path):
+    _client(tmp_path, [("2026-11-02", 500), ("2026-11-09", 700)])
+    first = _watch(tmp_path, ack=False)
+    watch_ack(tmp_path / "state.json", first[0]["batch"], [first[0]["key"]], TODAY)  # only the first was delivered
+    again = _watch(tmp_path, date(2026, 12, 7))
+    assert [(c["key"], c["note"]) for c in again] == [(first[1]["key"], "not delivered 2026-12-06")]
+    assert again[0]["batch"].startswith("2026-12-07-") and again[0]["raised"] == "2026-12-07"
+    assert _watch(tmp_path, date(2026, 12, 8)) == []
+
+
+def test_ack_for_unknown_batch_is_a_warning_and_changes_nothing(tmp_path, capsys):
+    _client(tmp_path, [("2026-11-02", 500)])
+    first = _watch(tmp_path, ack=False)
+    before = (tmp_path / "state.json").read_text("utf-8")
+    main(["watch-ack", "--state", str(tmp_path / "state.json"), "--batch", "2026-01-01-nope", "--ids", first[0]["key"]])
+    assert "warning: no pending catches in batch '2026-01-01-nope'" in capsys.readouterr().err
+    assert (tmp_path / "state.json").read_text("utf-8") == before
+    ack = tmp_path / "ack.json"
+    ack.write_text(json.dumps({"batch": first[0]["batch"], "ids": [first[0]["key"]]}), "utf-8")
+    main(["watch-ack", "--state", str(tmp_path / "state.json"), "--ack", str(ack)])
+    assert "1 delivered" in capsys.readouterr().out and _watch(tmp_path, date(2026, 12, 7)) == []
 
 
 def test_cli_over_sample_clients(tmp_path, capsys):
