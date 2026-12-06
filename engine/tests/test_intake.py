@@ -53,8 +53,38 @@ def test_larkhall_missing_84_is_proposed_then_approved(tmp_path):
     assert 8400 not in [m["pence"] for m in out["missing"]]
     d = approve(s, "firm", "larkhall", p["match_id"], "Fiona")
     assert d["status"] == "received" and d["by"] == "Fiona" and d["at"]
-    rows = s.rows("firm", "larkhall", "decision")
-    assert [r.fields["match_id"] for r in rows] == [p["match_id"]]
+    assert [r.fields["match_id"] for r in s.rows("firm", "larkhall", "decision")] == [p["match_id"]]
     again = match_pending(s, "firm", "larkhall", bank)
     assert again["proposals"] == [] and 8400 not in [m["pence"] for m in again["missing"]]
     assert len(again["missing"]) == len(bank) - 1
+
+
+def ld(d):
+    return dict(LD, date=d, source={"file": "b.csv", "row": d})
+
+
+@pytest.mark.parametrize("bad", ["3/10/2026", "2026-13-40", 20261003])
+def test_malformed_date_is_unread(tmp_path, bad):
+    s = FileEvidenceStore(tmp_path)
+    assert put(s, dict(GOOD, date=bad))["status"] == "unread"
+    assert match_pending(s, "firm", "larkhall", [LD])["missing"] == [LD]
+
+
+def test_competing_payments_use_the_matcher_pairs_and_none_vanish(tmp_path):
+    s = FileEvidenceStore(tmp_path)
+    put(s, dict(GOOD, date="2026-10-01"), data=b"a")
+    put(s, dict(GOOD, date="2026-10-06"), data=b"b")
+    out = match_pending(s, "firm", "larkhall", [ld("2026-10-04"), ld("2026-10-07")])
+    pairs = [(p["line"]["date"][-2:], p["document"]["date"][-2:]) for p in out["proposals"]]
+    assert out["missing"] == [] and pairs == [("04", "01"), ("07", "06")]
+
+
+def test_approved_receipt_never_covers_a_second_payment_and_approve_is_idempotent(tmp_path):
+    s = FileEvidenceStore(tmp_path)
+    put(s, GOOD)
+    first = match_pending(s, "firm", "larkhall", [ld("2026-10-03")])["proposals"][0]
+    a = approve(s, "firm", "larkhall", first["match_id"], "Fiona")
+    assert approve(s, "firm", "larkhall", first["match_id"], "Fiona") == a
+    assert len(s.rows("firm", "larkhall", "decision")) == 1
+    out = match_pending(s, "firm", "larkhall", [ld("2026-10-03"), ld("2026-10-05")])
+    assert out["proposals"] == [] and out["missing"] == [ld("2026-10-05")]
