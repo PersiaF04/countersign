@@ -1,10 +1,10 @@
 // AuthStore port (#340): users, passkeys, invites, challenges, sessions and audit rows, always read by firm or by hash.
-// Memory adapter for tests; JSON-file adapter (also written by scripts/invite.mjs) until SQLite (#339) lands.
+// Memory adapter for tests; JSON-file adapter (also written by scripts/invite.mjs); SQLite in storeSqlite.ts (#368).
 import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import type { AuditRow, Challenge, Credential, Invite, Session, User } from "./types";
+import { CHALLENGE_TTL_MS, MAX_CHALLENGES, type AuditRow, type Challenge, type Credential, type Invite, type Session, type User } from "./types";
 
 export interface AuthData { users: User[]; credentials: Credential[]; invites: Invite[]; challenges: Challenge[]; sessions: Session[]; audit: AuditRow[] }
 export const emptyAuthData = (): AuthData => ({ users: [], credentials: [], invites: [], challenges: [], sessions: [], audit: [] });
@@ -35,6 +35,7 @@ export interface AuthStore {
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 export const newToken = () => randomBytes(32).toString("base64url");
 const live = (expiresAt: string, now: Date) => Date.parse(expiresAt) > now.getTime();
+export { MAX_CHALLENGES };
 
 export function memoryAuthStore(d: AuthData = emptyAuthData()): AuthStore {
   const findInvite = (h: string, now: Date) => d.invites.find((i) => i.tokenHash === h && !i.usedAt && live(i.expiresAt, now));
@@ -46,7 +47,11 @@ export function memoryAuthStore(d: AuthData = emptyAuthData()): AuthStore {
       if (i) i.usedAt = now.toISOString();
       return i;
     },
-    putChallenge: (c) => void d.challenges.push(c),
+    // Unfinished ceremonies are dropped when they expire, and only the newest MAX_CHALLENGES are kept.
+    putChallenge: (c) => {
+      const issued = new Date(Date.parse(c.expiresAt) - CHALLENGE_TTL_MS);
+      d.challenges = [...d.challenges.filter((x) => live(x.expiresAt, issued)), c].slice(-MAX_CHALLENGES);
+    },
     takeChallenge: (ch, now) => {
       const c = d.challenges.find((x) => x.challenge === ch);
       d.challenges = d.challenges.filter((x) => x !== c && live(x.expiresAt, now));

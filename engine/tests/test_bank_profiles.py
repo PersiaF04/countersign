@@ -65,6 +65,16 @@ def test_unknown_header_lists_the_headers(tmp_path):
     assert detect(["When", "What"]) is None
 
 
+def test_a_profile_footers_label_ends_the_statement(tmp_path):
+    p = _file(tmp_path, CRDR + b"Grand Total,,924.50 DR\n")
+    with pytest.raises(ValueError, match="line 4 has a date 'Grand Total'"):  # not a built-in label: fails safe
+        parse(p)
+    profile = {**detect_file(p), "footers": ["  GRAND TOTAL ", ""]}  # matched case-blind; blanks ignored
+    assert [r["description"] for r in parse(p, profile)] == ["“RENT”", "REFUND"]
+    with pytest.raises(ValueError, match="line 3"):  # a blank label must not excuse every bad date
+        parse(_file(tmp_path, CRDR.replace(b"2026-11-11", b"soon")), profile)
+
+
 def test_undated_mid_file_or_bad_trailing_date_is_an_error(tmp_path):
     with pytest.raises(ValueError, match="line 2"):
         parse(_file(tmp_path, CRDR.replace(b"2026-11-10", b"soon")))

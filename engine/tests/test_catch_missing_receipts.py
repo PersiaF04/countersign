@@ -63,3 +63,10 @@ def test_min_pence_and_exclusions():
 def test_undated_document_matches_on_amount_and_supplier():
     assert missing_receipts([line("2026-10-01", 1000)], [doc(None, 1000)]) == []
     assert similar("CARD 1234 LONDON DIRECT ONLINE", "London Direct") and not similar("12 34", "Acme")
+
+
+def test_equal_payments_are_paired_so_every_line_has_its_receipt():
+    """#369: closest-first gives the 6th to the 5th and strands the 8th; an optimal matching pairs 5th-3rd, 8th-6th."""
+    lines = [line("2026-03-05", 41_234), line("2026-03-08", 41_234)]
+    assert missing_receipts(lines, [doc("2026-03-06", 41_234), doc("2026-03-03", 41_234)]) == []
+    assert [m["date"] for m in missing_receipts(lines, [doc("2026-03-06", 41_234)])] == ["2026-03-08"]

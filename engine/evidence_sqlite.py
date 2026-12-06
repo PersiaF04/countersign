@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS paths (firm_id TEXT, client_id TEXT, kind TEXT, path 
   PRIMARY KEY (firm_id, client_id, kind, path));
 CREATE TABLE IF NOT EXISTS superseded (firm_id TEXT, client_id TEXT, file_id TEXT, path TEXT, by_file_id TEXT,
   PRIMARY KEY (firm_id, client_id, file_id, path));
+CREATE TABLE IF NOT EXISTS manifests (firm_id TEXT, client_id TEXT, paths TEXT NOT NULL, PRIMARY KEY (firm_id, client_id));
 """
 _COLS = "firm_id, client_id, kind, fields, file_id, content_hash, locator, excerpt"
 
@@ -42,6 +43,8 @@ class SqliteEvidenceStore:
             with closing(self._connect()) as c:
                 c.execute("PRAGMA journal_mode=WAL")
                 c.executescript(SCHEMA)
+                if "parser_version" not in {r[1] for r in c.execute("PRAGMA table_info(files)")}:  # DBs from before #348
+                    c.execute("ALTER TABLE files ADD COLUMN parser_version TEXT")
 
     def _connect(self) -> sqlite3.Connection:
         return sqlite3.connect(self.db, timeout=30, isolation_level=None)
@@ -64,21 +67,28 @@ class SqliteEvidenceStore:
         """The file adapter's cross-process, re-entrant client lock, so intake can hold it across calls."""
         return client_lock(self._dir(firm_id, client_id))
 
-    def put_file(self, firm_id, client_id, path, kind, parse, logical_path=None) -> str:
+    def put_file(self, firm_id, client_id, path, kind, parse, logical_path=None, parser_version=None) -> str:
         if kind not in KINDS:
             raise ValueError(f"bad kind: {kind!r}")
         path = Path(path)
         data = path.read_bytes()
         digest = hashlib.sha256(data).hexdigest()
         with self._tx(firm_id, client_id) as c:
-            hit = c.execute("SELECT file_id, blob FROM files WHERE firm_id=? AND client_id=? AND digest=?",
+            hit = c.execute("SELECT file_id, blob, parser_version FROM files WHERE firm_id=? AND client_id=? AND digest=?",
                             (firm_id, client_id, digest)).fetchone()
             ext = path.suffix.lower() if path.suffix.lower() in EXTS else ".bin"
-            file_id, blob = hit or ("f-" + digest[:16], digest + ext)
+            file_id, blob, was = hit or ("f-" + digest[:16], digest + ext, None)
             self._write_blob(self._dir(firm_id, client_id) / blob, data, digest)  # also heals a lost or cut original
             if not hit:
-                c.execute("INSERT INTO files VALUES (?,?,?,?,?,?,?)", (firm_id, client_id, digest, file_id, path.name, kind, blob))
+                c.execute("INSERT INTO files (firm_id, client_id, digest, file_id, name, kind, blob, parser_version)"
+                          " VALUES (?,?,?,?,?,?,?,?)", (firm_id, client_id, digest, file_id, path.name, kind, blob, parser_version))
                 self._insert(c, firm_id, client_id, kind, file_id, digest, parse(path))
+            elif parser_version is not None and was != parser_version:  # same bytes, new parser (#348): re-parse
+                c.execute("DELETE FROM rows WHERE firm_id=? AND client_id=? AND content_hash=? AND kind=?",
+                          (firm_id, client_id, digest, kind))
+                self._insert(c, firm_id, client_id, kind, file_id, digest, parse(path))
+                c.execute("UPDATE files SET parser_version=? WHERE firm_id=? AND client_id=? AND digest=?",
+                          (parser_version, firm_id, client_id, digest))
             if logical_path is not None:
                 self._supersede(c, (firm_id, client_id, kind, logical_path), file_id)
             return file_id
@@ -115,6 +125,25 @@ class SqliteEvidenceStore:
         c.execute("DELETE FROM superseded WHERE firm_id=? AND client_id=? AND file_id=? AND path=?",
                   (firm_id, client_id, file_id, path))
         c.execute("INSERT OR REPLACE INTO paths VALUES (?,?,?,?,?)", (*key, file_id))
+
+    def retire(self, firm_id, client_id, live) -> list[str]:
+        """Retire every logical path the client's last manifest listed that `live` does not (#358), as the file
+        adapter does: paths other writers own are kept, and with no manifest recorded yet only paths in the folders
+        `live` uses go. A retired path is superseded by nothing, so rows(history=True) and open_file still serve it."""
+        live = sorted(set(live))
+        folders = tuple({p.split("/", 1)[0] + "/" for p in live})
+        with self._tx(firm_id, client_id) as c:
+            hit = c.execute("SELECT paths FROM manifests WHERE firm_id=? AND client_id=?", (firm_id, client_id)).fetchone()
+            was = set(json.loads(hit[0])) if hit else None
+            gone = [(k, p, f) for k, p, f in c.execute("SELECT kind, path, file_id FROM paths WHERE firm_id=? AND client_id=?",
+                                                     (firm_id, client_id)).fetchall()
+                    if p not in live and (p in was if was is not None else folders and p.startswith(folders))]
+            for kind, path, file_id in gone:
+                c.execute("DELETE FROM paths WHERE firm_id=? AND client_id=? AND kind=? AND path=?", (firm_id, client_id, kind, path))
+                c.execute("INSERT OR REPLACE INTO superseded VALUES (?,?,?,?,NULL)", (firm_id, client_id, file_id, path))
+            if was != set(live):
+                c.execute("INSERT OR REPLACE INTO manifests VALUES (?,?,?)", (firm_id, client_id, json.dumps(live)))
+            return sorted(p for _, p, _ in gone)
 
     @staticmethod
     def _file(c, firm_id, client_id, file_id) -> tuple[str, str]:

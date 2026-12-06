@@ -24,7 +24,8 @@ def alerts(c: dict) -> dict[str, list]:
         "vat_threshold": one(vat_threshold(c["invoices"], registered=False, as_of=c["as_of"][:7], name=c["name"])),
         "deposit_protection": deposit_protection(c["deposits"], c["protections"], as_of=c["as_of"], name=c["name"]),
         "cis_verification": cis_verification(cis["payments"], status=cis["status"], name=c["name"],
-                                             contractor=cis["contractor"], verification_sources=cis["sources"]),
+                                             contractor=cis["contractor"], verification_sources=cis["sources"],
+                                             verifications=cis.get("verifications")),
         "bank_change": bank_change(c["emails"], c["payees"]),
         "missing_receipts": one(missing_alert(missing_receipts(c["bank"], c["receipts"]), name=c["name"])),
         "assistant_contradiction": assistant_contradictions(c["messages"], c["bank"], name=c["name"]),
@@ -71,22 +72,22 @@ answer is kept as a strict xfail with its issue; the catches are not loosened to
 
 | Near-miss | Catch's answer | Issue |
 |---|---|---|
-| Two equal payments to one supplier days apart, both receipted | false alarm (greedy match) | #369 |
+| Two equal payments to one supplier days apart, both receipted | right (optimal matching, #369) | |
 | Turnover 1p under £90,000; over only with exempt income or across 13 months | right (amber approaching only) | |
 | Deposit protected on day 30 | right | |
 | Deposit protected in two parts | false alarm | #370 |
 | Protection dated a day before the deposit reached the bank | false alarm | #371 |
-| CIS rate change after mid-year re-verification | false alarm (one status a year) | #372 |
+| CIS rate change after mid-year re-verification | right (status on each payment date, #372) | |
 | Bank change confirmed by a call-back note | two alerts, one on the firm's own note | #373 |
 | Supplier email about a trade account, a portal login or the customer's own sort code | false alarm | #374 |
 | Supplier email about new delivery details or a new account manager | right | |
 | Diversion written as Sort-code/A/C No, undashed or as bare numbers (must alert) | right (red), fixed in #375 | |
 | Assistant rounds to the pound | right | |
-| Assistant rounds to the nearest £10 or £100 | false alarm | #376 |"""
+| Assistant rounds to the nearest £10 or £100 | right (half the rounding step, #376) | |"""
 VERDICT = """For seed 343: a flip is not always wrong. Real gaps: deposit date flips that move a protection before
-its deposit (#371; those that push it to day 31 are right) and the assistant's ±1% flips (#376). Expected, the
-rule as written: deposit amounts (a protection 1p short does not cover the deposit), CIS ±1% (a real wrong
-deduction), receipt amounts (matched to the penny) and receipt dates pushed past the 3-day window. bank_change
+its deposit (#371; those that push it to day 31 are right). Expected, the rule as written: deposit amounts (a
+protection 1p short does not cover the deposit), CIS ±1% (a real wrong deduction), the assistant's ±1% (both
+amounts are written to the penny, so £25 apart is a different sum, not rounding; #376), receipt amounts (matched to the penny) and receipt dates pushed past the 3-day window. bank_change
 did not flip on any synonym; #375 (two changes at once evaded it) is fixed."""
 
 

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { Figure, Source } from "../lib/deal";
+import { firm, type Firm } from "../lib/firm";
 import { readEvents, record } from "../lib/notifications";
 import { Crossfade } from "../lib/motion";
 import Button from "./Button";
@@ -28,11 +29,20 @@ type Item = {
     approved: boolean;
   };
 };
-type Receipts = { items: Item[]; checks?: Record<string, [number, number]>; intake?: string };
+type Unmatched = { name: string; source: Source; why: string };
+type Receipts = { items: Item[]; checks?: Record<string, [number, number]>; intake?: string; received_unmatched?: Unmatched[] };
 type Saved = { ok: boolean; text: string; action?: string };
 type Open = (d: { title: string; sources: Source[]; how?: string; display?: string }) => void;
 
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+const CHANNEL: Record<string, string> = { email: "Email", whatsapp: "WhatsApp", telegram: "Telegram", folder: "Client folder" };
+// Every intake step is read from the client's saved files; each channel says whether it is connected live.
+export function channelState(c: string, f: Firm = firm): string {
+  if (c === "email") return f.email.inbound?.status === "connected" ? `inbox ${f.email.inbound.address} connected` : f.email.inbound?.status === "failing" ? "inbox failing" : "inbox not connected";
+  if (c === "folder") return "files in the client's folder";
+  return f.channels.includes(c) ? "receipts not read live yet" : "not connected";
+}
 
 // The engine's chase steps for one item; each step with evidence opens its source.
 // The receipt itself (photo or PDF), plus where it was sent when that is another file (the chat line).
@@ -159,6 +169,10 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
   const explained = items.filter((i) => i.status === "explained");
   const approved = items.filter((i) => i.status === "approved" || (i.status === "ready" && saved[i.id]));
 
+  const unmatched = data.received_unmatched ?? [];
+  const channels = [...new Set([...items.flatMap((i) => [i.intake?.asked.channel, i.intake?.received?.via]), ...proposals.map((p) => p.document.channel)])]
+    .filter((c): c is string => !!c);
+
   const row = (i: Item, action?: React.ReactNode) => (
     <li key={i.id} id={`receipt-${i.id}`} className="aprow scroll-mt-16 sm:flex-nowrap">
       <span className="avatar" aria-hidden="true">{i.supplier.slice(0, 2).toUpperCase()}</span>
@@ -202,6 +216,11 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
           {Object.entries(data.checks).map(([k, [x, y]]) => `${k.replace(/_/g, " ")}: ${x}/${y}`).join(" · ")}
         </p>
       )}
+      {channels.length > 0 && (
+        <p className="text-caption text-muted max-md:text-body">
+          Intake read from the client&apos;s saved files, not live: {channels.map((c) => `${CHANNEL[c] ?? c} (${channelState(c)})`).join(" · ")}. <a href="/settings#firm-channels" className="underline underline-offset-2 hover:text-ink">Channels</a>
+        </p>
+      )}
       {proposals.length > 0 && <IntakeProposals proposals={proposals} saved={saved} busy={busy} open={open} decide={(p, a) => queue([p.match_id], a, p.document.supplier)} />}
       {(ready.length > 0 || !proposals.length) && group("Ready for you", ready,
         (i) => row(i, <Button reason={busy ? "Saving the last approval" : undefined} onClick={() => queue([i.id])} aria-label={`Approve receipt ${i.id} — ${i.amount.display}`}>Approve</Button>),
@@ -209,6 +228,20 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
           <Button kind="primary" reason={busy ? "Saving the last approval" : undefined} onClick={() => queue(ready.map((i) => i.id))} aria-label={`Approve all ${ready.length} ready receipts`}>Approve all</Button>
         ), readyHead)}
       {group("Missing a receipt", missing, (i) => row(i, <span className="pill missing"><span className="sr-only">Status: </span>Still needed</span>))}
+      {unmatched.length > 0 && (
+        <section className="on-dark card" aria-labelledby="unmatched-head">
+          <h2 id="unmatched-head" className="card-title">Received, no queried payment <span className="num ml-1 text-muted">{unmatched.length}</span></h2>
+          <ul className="mt-2 divide-y divide-line">
+            {unmatched.map((u) => (
+              <li key={u.name} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
+                <button aria-haspopup="dialog" onClick={() => open({ title: `Received: ${u.name}`, sources: [u.source] })}
+                  className="min-w-0 break-all text-left text-body underline decoration-dotted underline-offset-2 hover:text-ink max-md:min-h-11">{u.name}</button>
+                <span className="text-caption text-muted max-md:text-body">{u.why === "already on file" ? "Already on file" : u.why === "no payment in scope" ? "No payment in the queried period" : u.why}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {explained.length > 0 && group("Explained, no receipt needed", explained, (i) => row(i, <span className="pill info"><span className="sr-only">Status: </span>Explained</span>))}
       {group("Just approved", approved, (i) =>
         row(i, saved[i.id] ? <span className={`pill ${saved[i.id].ok ? "ok" : "missing"} whitespace-normal`}><span className="sr-only">Status: </span>{saved[i.id].text}</span> : <span className="pill ok"><span className="sr-only">Status: </span>Approved by the engine</span>))}

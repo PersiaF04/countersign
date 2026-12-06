@@ -101,7 +101,7 @@ it("Spotted for you: unasked catches first (words + £ + UK rule), collapses whe
   expect(screen.queryByRole("heading", { name: "Spotted for you" })).toBeNull();
 });
 
-it("Spotted draft: seeds /api/draft, checks figures, labels replay, and promotes to primary only after answering", async () => {
+it("Spotted draft: seeds /api/draft, checks figures, labels replay, and promotes to primary only after answering; no draft, no countersign", async () => {
   const carter = caseById("carter-tax-check")!;
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) =>
     url === "/api/draft" ? draftPost(new Request("http://t/api/draft", { method: "POST", body: init?.body })) : new Response(JSON.stringify({ persisted: true, via: "test" }))));
@@ -109,7 +109,10 @@ it("Spotted draft: seeds /api/draft, checks figures, labels replay, and promotes
   const draftBtn = screen.getByRole("button", { name: "Draft a message to the client" });
   const approveBtns = screen.getAllByRole("button", { name: `Countersign and save: tax set-aside for ${carter.client.name}` });
   expect(draftBtn.className).not.toContain("primary-action");
-  expect(approveBtns[0].className).toContain("primary-action");
+  expect(approveBtns[0].className).not.toContain("primary-action");
+  expect(approveBtns[0].getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getAllByText(/No drafted reply to countersign/).length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button", { name: /^Hold payment/ })).toBeNull();
 
   await act(async () => { fireEvent.click(draftBtn); });
   const sheet = screen.getByRole("dialog", { name: "Draft to Helen" });
@@ -125,16 +128,18 @@ it("Spotted draft: seeds /api/draft, checks figures, labels replay, and promotes
 
   await act(async () => { fireEvent.click(approveBtns[0]); });
   await act(async () => { flushPending(); });
+  expect((fetch as ReturnType<typeof vi.fn>).mock.calls.some(([u]) => u === "/api/decisions")).toBe(false);
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: `Edit: tax set-aside for ${carter.client.name}` })[0]); });
+  await act(async () => { flushPending(); });
   const decCall = (fetch as ReturnType<typeof vi.fn>).mock.calls.find(([u]) => u === "/api/decisions");
   expect(JSON.parse(String(decCall?.[1]?.body)).text).toBeUndefined();
   expect(draftBtn.className).toContain("primary-action");
-  expect(approveBtns[0].className).not.toContain("primary-action");
 });
 
 it("after a saved approval, the case and Just decided say what was signed and that nothing was sent", async () => {
   const signed_on = { figures: [{ id: "a", pence: 1 }, { id: "b", pence: 2 }], sources: [{ file: "x.csv", row: 1 }] };
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ persisted: true, via: "n8n", id: 12, decision: { signed_on } }))));
-  await act(async () => { render(<CaseView c={hughes} />); });
+  await act(async () => { render(<CaseView c={caseById("larkhall-deal-check")!} />); });
   await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /^Countersign and (save|send)/ })[0]); });
   await act(async () => { flushPending(); });
   const line = "on 2 figures with 1 source attached · saved to the n8n decision log, not sent to the client";

@@ -14,6 +14,8 @@ from engine.paths import PACK
 from engine.evidence import FileEvidenceStore, parse_bank_csv
 from engine.evidence_sqlite import SqliteEvidenceStore
 
+from conftest import ADAPTERS  # engine/tests/conftest.py; `make` runs each test against every adapter
+
 BANK = "clients/larkhall/bank/2026-11.csv"
 
 
@@ -23,15 +25,6 @@ def csv_copy(tmp_path):
     dst.parent.mkdir()
     shutil.copyfile(PACK / BANK, dst)
     return dst
-
-
-ADAPTERS = {"file": FileEvidenceStore, "sqlite": lambda root: SqliteEvidenceStore(Path(root) / "evidence.db")}
-
-
-@pytest.fixture(params=ADAPTERS)
-def make(request):
-    """The port's contract tests run against every adapter (#339)."""
-    return ADAPTERS[request.param]
 
 
 def put(store, path, firm="kk"):
@@ -213,6 +206,35 @@ def test_reread_supersedes_the_unread_file_row(tmp_path, make):
         ("file", {"status": "superseded"}, 1), ("document", {"pence": 432_400}, "page 1")]
     with pytest.raises(KeyError):
         store.reread("other", "larkhall", fid, "document", [])
+
+
+def test_a_new_parser_version_reparses_the_same_bytes(tmp_path, make):  # #348: a corrected bank mapping
+    store, p, other = make(tmp_path / "ev"), tmp_path / "s.csv", tmp_path / "o.csv"
+    p.write_text("Date,Amount\n", "utf-8")
+    other.write_text("other", "utf-8")
+    keep = store.put_file("kk", "larkhall", other, "transaction", lambda _p: [({"n": 0}, 1, "other")])
+    put = lambda v, n: store.put_file("kk", "larkhall", p, "transaction", lambda _p: [({"n": n}, 2, "row")],
+                                      logical_path="bank/s.csv", parser_version=v)
+    seen = lambda: [(r.file_id, r.fields["n"]) for r in store.rows("kk", "larkhall")]
+    fid = put(None, 1)
+    assert put("map:a", 2) == fid and seen() == [(keep, 0), (fid, 2)]  # unversioned rows: parsed once more
+    assert put("map:a", 3) == fid and seen() == [(keep, 0), (fid, 2)]  # same version: kept
+    assert put(None, 4) == fid and seen() == [(keep, 0), (fid, 2)]  # no version given: kept
+    assert put("map:b", 5) == fid and seen() == [(keep, 0), (fid, 5)]  # mapping changed: replaced, not added
+    assert make(tmp_path / "ev").rows("kk", "larkhall") == store.rows("kk", "larkhall")  # reopened
+
+
+def test_a_sqlite_store_from_before_348_gains_the_version_column(tmp_path):
+    import sqlite3
+    from contextlib import closing
+    with closing(sqlite3.connect(tmp_path / "old.db")) as c:  # the files table as #339 created it
+        c.execute("CREATE TABLE files (firm_id TEXT, client_id TEXT, digest TEXT, file_id TEXT NOT NULL, name TEXT,"
+                  " kind TEXT, blob TEXT NOT NULL, PRIMARY KEY (firm_id, client_id, digest))")
+    p = tmp_path / "s.csv"
+    p.write_text("x", "utf-8")
+    store = SqliteEvidenceStore(tmp_path / "old.db")
+    store.put_file("kk", "larkhall", p, "transaction", lambda _p: [({"n": 1}, 1, "x")], parser_version="map:a")
+    assert [r.fields for r in store.rows("kk", "larkhall")] == [{"n": 1}]
 
 
 def _import_many(adapter, root, tag):

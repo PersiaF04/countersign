@@ -20,7 +20,6 @@ def _src(file, row=0):
     return {"file": file, "row": row}
 
 
-@GAP(369)
 def test_two_equal_payments_to_one_supplier_days_apart_each_with_a_receipt():
     c = _c()
     c["bank"] += [{"date": d, "pence": 41_234, "payee": "CARD CALDER FIXINGS", "source": _src("bank.csv", 90 + n)}
@@ -70,12 +69,14 @@ def test_deposit_protected_in_two_parts_within_30_days():
     assert alerts(c)["deposit_protection"] == []
 
 
-@GAP(372)
 def test_cis_rate_changes_after_re_verification_mid_year():
     c = _c()
     c["cis"]["status"] = "registered"  # unmatched (30%) until HMRC re-verified the subcontractor
-    c["cis"]["payments"] = [{"invoice": f"CIS-{n}", "gross": 100_000, "labour": 100_000, "net": 100_000 - rate * 1000,
-                             "sources": [_src("cis.csv", n)]} for n, rate in enumerate((30, 30, 20, 20))]
+    c["cis"]["verifications"] = [{"date": "2025-05-01", "status": "unmatched"}, {"date": "2025-10-01", "status": "registered"}]
+    c["cis"]["payments"] = [{"invoice": f"CIS-{n}", "date": d, "gross": 100_000, "labour": 100_000,
+                             "net": 100_000 - rate * 1000, "sources": [_src("cis.csv", n)]}
+                            for n, (d, rate) in enumerate((("2025-06-15", 30), ("2025-08-15", 30),
+                                                           ("2025-11-15", 20), ("2026-01-15", 20)))]
     assert alerts(c)["cis_verification"] == []
 
 
@@ -125,8 +126,7 @@ def test_disguised_diversion_from_a_lookalike_domain_is_caught(text):
     assert [a["severity"] for a in alerts(c)["bank_change"]] == ["red"]
 
 
-@pytest.mark.parametrize("said", ["£2,463", "£2,463.00", pytest.param("£2,460", marks=GAP(376)),
-                                  pytest.param("£2,500", marks=GAP(376))], ids=["pound", "pence", "ten", "hundred"])
+@pytest.mark.parametrize("said", ["£2,463", "£2,463.00", "£2,460", "£2,500"], ids=["pound", "pence", "ten", "hundred"])
 def test_assistant_answer_that_differs_only_in_rounding(said):
     c = _c()
     c["messages"] = [
