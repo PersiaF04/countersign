@@ -5,6 +5,7 @@ Exit 0 prints the response; exit 2 prints {"error"} for a bad request (unknown c
 import argparse
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -84,6 +85,8 @@ def main(argv=None) -> int:
     a.add_argument("--firm", required=True)
     a.add_argument("--firm-dir", type=Path, default=sample_firm_root(), help="folder holding clients/<id>/client.json")
     a.add_argument("--db", help="SQLite store (COUNTERSIGN_DB); else --store")
+    a.add_argument("--files", default=os.environ.get("COUNTERSIGN_FILES") or None,
+                   help="originals folder for --db (default: $COUNTERSIGN_FILES, else <db>.files), as engine run uses (#339)")
     a.add_argument("--store", help="file store folder")
     a.add_argument("--file", required=True, type=Path)
     a.add_argument("--name", required=True, help="the sanitised original filename")
@@ -93,7 +96,7 @@ def main(argv=None) -> int:
     a.add_argument("--received-at", default="")
     a.add_argument("--read", help="the checked read as JSON")
     args = a.parse_args(argv)
-    store = SqliteEvidenceStore(args.db) if args.db else FileEvidenceStore(args.store)
+    store = SqliteEvidenceStore(args.db, args.files) if args.db else FileEvidenceStore(args.store)
     try:
         out = submit(store, args.firm, firm_clients(args.firm_dir, args.firm), channel=args.channel,
                      data=args.file.read_bytes(), filename=args.name, client=args.client,

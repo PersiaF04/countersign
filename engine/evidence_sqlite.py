@@ -163,7 +163,11 @@ class SqliteEvidenceStore:
     def open_file(self, firm_id, client_id, file_id) -> bytes:
         with closing(self._connect()) as c:
             digest, blob = self._file(c, firm_id, client_id, file_id)
-        data = (self._dir(firm_id, client_id) / blob).read_bytes()
+        path = self._dir(firm_id, client_id) / blob
+        legacy = self.db.with_name(self.db.name + ".files") / _safe(firm_id) / _safe(client_id) / blob
+        if not path.exists() and legacy.exists():  # intake wrote <db>.files even with COUNTERSIGN_FILES set (#339)
+            path = legacy
+        data = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != digest:
             raise ValueError(f"stored bytes do not match {file_id}")
         return data

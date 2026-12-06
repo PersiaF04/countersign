@@ -5,9 +5,12 @@ import pytest
 
 from engine.email_intake import INBOX
 from engine.intake_cli import main, submit
+from engine.evidence_sqlite import SqliteEvidenceStore
+from engine.run import evidence_store
 
 FIX = Path(__file__).parent / "fixtures" / "email"
 CLIENTS = [{"id": "larkhall", "emails": ["ann@larkhall.example"]}]
+JPEG = b"\xff\xd8\xffjpeg"
 LINE = {"date": "2026-10-03", "pence": -4799, "payee": "LONDON DIRECT ONLINE"}  # money out is negative in the store
 READ = {"amount_pence": 4799, "date": "2026-10-04", "supplier": "London Direct", "replayed": False}
 
@@ -56,6 +59,29 @@ def test_cli_prints_the_response_and_exits_2_on_a_bad_request(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["proposal"] == {"client": INBOX, "kind": "file"}
     assert main([*args, "--client", "nobody"]) == 2
     assert "unknown client" in json.loads(capsys.readouterr().out)["error"]
+
+
+def test_cli_db_keeps_originals_where_engine_run_reads_them(tmp_path, monkeypatch, capsys):  # #339
+    monkeypatch.setenv("COUNTERSIGN_DB", str(tmp_path / "c.db"))
+    monkeypatch.setenv("COUNTERSIGN_FILES", str(tmp_path / "originals"))
+    f = tmp_path / "in"
+    f.write_bytes(JPEG)
+    args = ["--firm", "sample", "--db", str(tmp_path / "c.db"), "--file", str(f), "--name", "r.jpg", "--channel", "upload"]
+    assert main([*args, "--client", "larkhall"]) == 0
+    file_id = json.loads(capsys.readouterr().out)["id"]
+    assert (tmp_path / "originals" / "sample" / "larkhall").is_dir() and not (tmp_path / "c.db.files").exists()
+    assert evidence_store().open_file("sample", "larkhall", file_id) == JPEG
+
+
+def test_originals_intake_wrote_to_db_files_before_339_still_open(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("COUNTERSIGN_FILES", raising=False)
+    f = tmp_path / "in"
+    f.write_bytes(JPEG)
+    args = ["--firm", "sample", "--db", str(tmp_path / "c.db"), "--file", str(f), "--name", "r.jpg", "--channel", "upload"]
+    assert main([*args, "--client", "larkhall"]) == 0  # the old layout: originals in <db>.files
+    file_id = json.loads(capsys.readouterr().out)["id"]
+    moved = SqliteEvidenceStore(tmp_path / "c.db", tmp_path / "originals")
+    assert moved.open_file("sample", "larkhall", file_id) == JPEG
 
 
 def test_bytes_a_manifest_imported_first_keep_their_rows(make, tmp_path):

@@ -53,7 +53,8 @@ nothing is approved or sent until a reviewer acts on it (`/api/decisions`). Type
 ### Running it
 
 The route runs `python -m engine.intake_cli` from the repo root, so it needs Python next to Node (static deploys answer 503);
-`COUNTERSIGN_PYTHON` names it (default `python3`, `py` on Windows). The store is `COUNTERSIGN_DB`, else the file store at
+`COUNTERSIGN_PYTHON` names it (default `python3`, `py` on Windows). The store is `COUNTERSIGN_DB` (originals under
+`COUNTERSIGN_FILES`, else `<db>.files/`, the folder `engine run` uses; a relative one is read from the repo root), else the file store at
 `COUNTERSIGN_EVIDENCE_DIR` (default `web/.data/evidence`). Firm and clients: `COUNTERSIGN_FIRM`, else the sample firm.
 
 ## `POST /api/payment-runs` (#461)
