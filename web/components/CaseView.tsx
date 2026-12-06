@@ -25,7 +25,6 @@ import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
 import { resultLine } from "../lib/signedOn";
-import { kindOf } from "../lib/decisionLog";
 import { FIRM, REVIEWER } from "../lib/firm";
 import { evidenceChips } from "../lib/evidence";
 import { sourceUrl } from "../lib/sourceLink";
@@ -157,7 +156,7 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
   useEffect(() => {
     const ids = new Set(c.alerts.map((a) => `alert:${a.id}`));
     fetch("/api/decisions").then((r) => r.json()).then((j: { decisions?: { item: string; note: string; kind?: string; persisted: boolean }[] }) =>
-      setResolved((r) => [...new Set([...r, ...(j.decisions ?? []).filter((d) => d.persisted && (kindOf(d) === "catch.resolved" || d.note === "catch.resolved") && ids.has(d.item)).map((d) => d.item.slice(6))])])).catch(() => {});
+      setResolved((r) => [...new Set([...r, ...(j.decisions ?? []).filter((d) => d.persisted && (d.kind === "catch.resolved" || d.note === "catch.resolved") && ids.has(d.item)).map((d) => d.item.slice(6))])])).catch(() => {});
   }, [c]);
 
   // Workspace sidebar links: "#receipts" opens the Receipts tab, "#sec-XX" returns to the case.
