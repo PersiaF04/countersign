@@ -36,6 +36,14 @@ def test_carter_tax_pot_matches_carter_on_property(tmp_path):
     assert [c["kind"] for c in ranked] == ["deposit.unprotected"]
 
 
+def test_jordan_tax_pot_skips_his_own_savings_transfer(tmp_path):  # #217
+    res = run(CLIENTS / "jordan-lee", tmp_path / "out", tmp_path / "store")["tax_pot"]
+    assert res["pot_pence"] == res["rows"][-1]["pot_pence"] == 551_478  # Sep-Nov evidenced fees, no expenses on file
+    [own] = res["not_income"]
+    assert own["pence"] == 300_000 and own["payee"] == "FPI J LEE"  # the voice-note savings transfer, not income
+    assert not any("J LEE" in (r["payer"] or "") for r in res["rows"])
+
+
 def test_committed_catches_match_the_engine(tmp_path):
     """web/public/data/<client>/catches.json is what `python -m engine run --today 2026-12-06` writes."""
     web = Path(__file__).resolve().parents[2] / "web" / "public" / "data"

@@ -82,7 +82,8 @@ def tax_pot(payments: list[dict], *, expenses_pence: int = 0, finance_costs_penc
             where += (f" (allowance falls £1 per £2 over {gbp(rates['taper_from'])}, "
                       f"{rates['additional_pct']}% over {gbp(rates['additional_from'])}: {GOV_UK})")
         credit = f" after the {rates['finance_credit_pct']}% finance-cost credit" if finance_costs_pence else ""
-        rows.append({"date": p["date"], "pence": p["pence"], "payer": p.get("payer"), "set_aside_pence": set_aside,
+        rows.append({"date": p["date"], "pence": p["pence"], "payer": p.get("payer") or p.get("payee") or None,
+                     "set_aside_pence": set_aside,
                      "rate": float((Decimal(set_aside) / p["pence"]).quantize(Decimal("0.001"), ROUND_HALF_UP)),
                      "pot_pence": pot,
                      "working": f"Profit to date {gbp(before)} to {gbp(after)}: {where}; tax due{credit} "

@@ -17,6 +17,10 @@
   ],
   "checks": [
     { "check": "vat_threshold", "params": { "registered": false, "as_of": "2026-11", "name": "Jordan" } },
-    { "check": "assistant_contradiction", "params": { "name": "Jordan" } }
+    { "check": "assistant_contradiction", "params": { "name": "Jordan" } },
+    { "check": "tax_pot", "params": { "tax_year_start": "2026-04-06", "expenses_pence": 0,
+      "expenses_note": "His 2025-26 expenses are not in the pack (the preparer's draft return is missing): the pot counts income only, so it errs on putting aside too much",
+      "not_income": ["FPI J LEE"],
+      "not_income_note": "FPI J LEE 2026-11-06 £3,000 is Jordan's own savings-pot transfer — his voice note says so; the assistant's record-it-as-income is the known contradiction" } }
   ]
 }

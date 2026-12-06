@@ -1,0 +1,1448 @@
+{
+ "client": "jordan-lee",
+ "check": "tax_pot",
+ "rows": [
+  {
+   "date": "2026-09-14",
+   "pence": 125000,
+   "payer": "FPI NORTHERN LOOM STUDIO JL-2026-051",
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a30.00 to \u00a31,250.00: all in the personal allowance; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-4e583bf9c70b6b72",
+     "row": 1430,
+     "excerpt": "2026-09-14 FPI NORTHERN LOOM STUDIO JL-2026-051 1250.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-14",
+   "pence": 300000,
+   "payer": "FPI COPPERLINE MEDIA JL-2026-055",
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a31,250.00 to \u00a34,250.00: all in the personal allowance; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-4e583bf9c70b6b72",
+     "row": 1456,
+     "excerpt": "2026-09-14 FPI COPPERLINE MEDIA JL-2026-055 3000.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-16",
+   "pence": 65000,
+   "payer": "FPI CANAL STREET PUB JL-2026-056",
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a34,250.00 to \u00a34,900.00: all in the personal allowance; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-4e583bf9c70b6b72",
+     "row": 1748,
+     "excerpt": "2026-09-16 FPI CANAL STREET PUB JL-2026-056 650.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-18",
+   "pence": 150000,
+   "payer": "FPI SHOREDITCH FRAME CO JL-2026-052",
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a34,900.00 to \u00a36,400.00: all in the personal allowance; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-4e583bf9c70b6b72",
+     "row": 2036,
+     "excerpt": "2026-09-18 FPI SHOREDITCH FRAME CO JL-2026-052 1500.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-21",
+   "pence": 80000,
+   "payer": "FPI ANCOATS SOUND & MOTION JL-2026-057",
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a36,400.00 to \u00a37,200.00: all in the personal allowance; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-4e583bf9c70b6b72",
+     "row": 2388,
+     "excerpt": "2026-09-21 FPI ANCOATS SOUND & MOTION JL-2026-057 800.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-24",
+   "pence": 110000,
+   "payer": "FPI REDBRICK DIGITAL LAB JL-2026-054",
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a37,200.00 to \u00a38,300.00: all in the personal allowance; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-4e583bf9c70b6b72",
+     "row": 2804,
+     "excerpt": "2026-09-24 FPI REDBRICK DIGITAL LAB JL-2026-054 1100.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-25",
+   "pence": 232609,
+   "payer": "FPI CREEKWAY FX USD TFR CW-FX-20260925",
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a38,300.00 to \u00a310,626.09: all in the personal allowance; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-4e583bf9c70b6b72",
+     "row": 2920,
+     "excerpt": "2026-09-25 FPI CREEKWAY FX USD TFR CW-FX-20260925 2326.09"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-30",
+   "pence": 55000,
+   "payer": "FPI ANCOATS SOUND & MOTION JL-2026-060",
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a310,626.09 to \u00a311,176.09: all in the personal allowance; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-4e583bf9c70b6b72",
+     "row": 3538,
+     "excerpt": "2026-09-30 FPI ANCOATS SOUND & MOTION JL-2026-060 550.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-08",
+   "pence": 95000,
+   "payer": "FPI REDBRICK DIGITAL LAB JL-2026-058",
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a311,176.09 to \u00a312,126.09: all in the personal allowance; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-f26114218b14e489",
+     "row": 714,
+     "excerpt": "2026-10-08 FPI REDBRICK DIGITAL LAB JL-2026-058 950.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-09",
+   "pence": 50000,
+   "payer": "FPI CANAL STREET PUB JL-2026-063",
+   "set_aside_pence": 1459,
+   "rate": 0.029,
+   "pot_pence": 1459,
+   "working": "Profit to date \u00a312,126.09 to \u00a312,626.09: crosses from the personal allowance into the basic rate; tax due \u00a30.00 to \u00a314.59, so put aside \u00a314.59",
+   "sources": [
+    {
+     "file_id": "f-f26114218b14e489",
+     "row": 920,
+     "excerpt": "2026-10-09 FPI CANAL STREET PUB JL-2026-063 500.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-13",
+   "pence": 115000,
+   "payer": "FPI SHOREDITCH FRAME CO JL-2026-059",
+   "set_aside_pence": 29900,
+   "rate": 0.26,
+   "pot_pence": 31359,
+   "working": "Profit to date \u00a312,626.09 to \u00a313,776.09: all in the basic rate; tax due \u00a314.59 to \u00a3313.59, so put aside \u00a3299.00",
+   "sources": [
+    {
+     "file_id": "f-f26114218b14e489",
+     "row": 1542,
+     "excerpt": "2026-10-13 FPI SHOREDITCH FRAME CO JL-2026-059 1150.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-14",
+   "pence": 300000,
+   "payer": "FPI COPPERLINE MEDIA JL-2026-065",
+   "set_aside_pence": 78000,
+   "rate": 0.26,
+   "pot_pence": 109359,
+   "working": "Profit to date \u00a313,776.09 to \u00a316,776.09: all in the basic rate; tax due \u00a3313.59 to \u00a31,093.59, so put aside \u00a3780.00",
+   "sources": [
+    {
+     "file_id": "f-f26114218b14e489",
+     "row": 1658,
+     "excerpt": "2026-10-14 FPI COPPERLINE MEDIA JL-2026-065 3000.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-14",
+   "pence": 109826,
+   "payer": "FPI CREEKWAY FX USD TFR CW-FX-20261014",
+   "set_aside_pence": 28554,
+   "rate": 0.26,
+   "pot_pence": 137913,
+   "working": "Profit to date \u00a316,776.09 to \u00a317,874.35: all in the basic rate; tax due \u00a31,093.59 to \u00a31,379.13, so put aside \u00a3285.54",
+   "sources": [
+    {
+     "file_id": "f-f26114218b14e489",
+     "row": 1714,
+     "excerpt": "2026-10-14 FPI CREEKWAY FX USD TFR CW-FX-20261014 1098.26"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-16",
+   "pence": 70000,
+   "payer": "FPI CANAL STREET PUB JL-2026-066",
+   "set_aside_pence": 18200,
+   "rate": 0.26,
+   "pot_pence": 156113,
+   "working": "Profit to date \u00a317,874.35 to \u00a318,574.35: all in the basic rate; tax due \u00a31,379.13 to \u00a31,561.13, so put aside \u00a3182.00",
+   "sources": [
+    {
+     "file_id": "f-f26114218b14e489",
+     "row": 2058,
+     "excerpt": "2026-10-16 FPI CANAL STREET PUB JL-2026-066 700.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-19",
+   "pence": 85000,
+   "payer": "FPI NORTHERN LOOM STUDIO JL-2026-061",
+   "set_aside_pence": 22100,
+   "rate": 0.26,
+   "pot_pence": 178213,
+   "working": "Profit to date \u00a318,574.35 to \u00a319,424.35: all in the basic rate; tax due \u00a31,561.13 to \u00a31,782.13, so put aside \u00a3221.00",
+   "sources": [
+    {
+     "file_id": "f-f26114218b14e489",
+     "row": 2380,
+     "excerpt": "2026-10-19 FPI NORTHERN LOOM STUDIO JL-2026-061 850.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-22",
+   "pence": 85000,
+   "payer": "FPI NORTHERN LOOM STUDIO JL-2026-067",
+   "set_aside_pence": 22100,
+   "rate": 0.26,
+   "pot_pence": 200313,
+   "working": "Profit to date \u00a319,424.35 to \u00a320,274.35: all in the basic rate; tax due \u00a31,782.13 to \u00a32,003.13, so put aside \u00a3221.00",
+   "sources": [
+    {
+     "file_id": "f-f26114218b14e489",
+     "row": 2732,
+     "excerpt": "2026-10-22 FPI NORTHERN LOOM STUDIO JL-2026-067 850.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-27",
+   "pence": 65000,
+   "payer": "FPI REDBRICK DIGITAL LAB JL-2026-064",
+   "set_aside_pence": 16900,
+   "rate": 0.26,
+   "pot_pence": 217213,
+   "working": "Profit to date \u00a320,274.35 to \u00a320,924.35: all in the basic rate; tax due \u00a32,003.13 to \u00a32,172.13, so put aside \u00a3169.00",
+   "sources": [
+    {
+     "file_id": "f-f26114218b14e489",
+     "row": 3148,
+     "excerpt": "2026-10-27 FPI REDBRICK DIGITAL LAB JL-2026-064 650.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-28",
+   "pence": 75000,
+   "payer": "FPI ANCOATS SOUND & MOTION JL-2026-069",
+   "set_aside_pence": 19500,
+   "rate": 0.26,
+   "pot_pence": 236713,
+   "working": "Profit to date \u00a320,924.35 to \u00a321,674.35: all in the basic rate; tax due \u00a32,172.13 to \u00a32,367.13, so put aside \u00a3195.00",
+   "sources": [
+    {
+     "file_id": "f-f26114218b14e489",
+     "row": 3324,
+     "excerpt": "2026-10-28 FPI ANCOATS SOUND & MOTION JL-2026-069 750.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-04",
+   "pence": 65000,
+   "payer": "FPI CANAL STREET PUB JL-2026-071",
+   "set_aside_pence": 16900,
+   "rate": 0.26,
+   "pot_pence": 253613,
+   "working": "Profit to date \u00a321,674.35 to \u00a322,324.35: all in the basic rate; tax due \u00a32,367.13 to \u00a32,536.13, so put aside \u00a3169.00",
+   "sources": [
+    {
+     "file_id": "f-c0fbc45a48bbdf27",
+     "row": 328,
+     "excerpt": "2026-11-04 FPI CANAL STREET PUB JL-2026-071 650.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-09",
+   "pence": 125000,
+   "payer": "FPI SHOREDITCH FRAME CO JL-2026-068",
+   "set_aside_pence": 32500,
+   "rate": 0.26,
+   "pot_pence": 286113,
+   "working": "Profit to date \u00a322,324.35 to \u00a323,574.35: all in the basic rate; tax due \u00a32,536.13 to \u00a32,861.13, so put aside \u00a3325.00",
+   "sources": [
+    {
+     "file_id": "f-c0fbc45a48bbdf27",
+     "row": 976,
+     "excerpt": "2026-11-09 FPI SHOREDITCH FRAME CO JL-2026-068 1250.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-09",
+   "pence": 60000,
+   "payer": "FPI ANCOATS SOUND & MOTION JL-2026-073",
+   "set_aside_pence": 15600,
+   "rate": 0.26,
+   "pot_pence": 301713,
+   "working": "Profit to date \u00a323,574.35 to \u00a324,174.35: all in the basic rate; tax due \u00a32,861.13 to \u00a33,017.13, so put aside \u00a3156.00",
+   "sources": [
+    {
+     "file_id": "f-c0fbc45a48bbdf27",
+     "row": 1002,
+     "excerpt": "2026-11-09 FPI ANCOATS SOUND & MOTION JL-2026-073 600.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-13",
+   "pence": 300000,
+   "payer": "FPI COPPERLINE MEDIA JL-2026-075",
+   "set_aside_pence": 78000,
+   "rate": 0.26,
+   "pot_pence": 379713,
+   "working": "Profit to date \u00a324,174.35 to \u00a327,174.35: all in the basic rate; tax due \u00a33,017.13 to \u00a33,797.13, so put aside \u00a3780.00",
+   "sources": [
+    {
+     "file_id": "f-c0fbc45a48bbdf27",
+     "row": 1534,
+     "excerpt": "2026-11-13 FPI COPPERLINE MEDIA JL-2026-075 3000.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-16",
+   "pence": 90000,
+   "payer": "FPI REDBRICK DIGITAL LAB JL-2026-070",
+   "set_aside_pence": 23400,
+   "rate": 0.26,
+   "pot_pence": 403113,
+   "working": "Profit to date \u00a327,174.35 to \u00a328,074.35: all in the basic rate; tax due \u00a33,797.13 to \u00a34,031.13, so put aside \u00a3234.00",
+   "sources": [
+    {
+     "file_id": "f-c0fbc45a48bbdf27",
+     "row": 1976,
+     "excerpt": "2026-11-16 FPI REDBRICK DIGITAL LAB JL-2026-070 900.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-17",
+   "pence": 70000,
+   "payer": "FPI CANAL STREET PUB JL-2026-076",
+   "set_aside_pence": 18200,
+   "rate": 0.26,
+   "pot_pence": 421313,
+   "working": "Profit to date \u00a328,074.35 to \u00a328,774.35: all in the basic rate; tax due \u00a34,031.13 to \u00a34,213.13, so put aside \u00a3182.00",
+   "sources": [
+    {
+     "file_id": "f-c0fbc45a48bbdf27",
+     "row": 2178,
+     "excerpt": "2026-11-17 FPI CANAL STREET PUB JL-2026-076 700.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-20",
+   "pence": 85000,
+   "payer": "FPI ANCOATS SOUND & MOTION JL-2026-077",
+   "set_aside_pence": 22100,
+   "rate": 0.26,
+   "pot_pence": 443413,
+   "working": "Profit to date \u00a328,774.35 to \u00a329,624.35: all in the basic rate; tax due \u00a34,213.13 to \u00a34,434.13, so put aside \u00a3221.00",
+   "sources": [
+    {
+     "file_id": "f-c0fbc45a48bbdf27",
+     "row": 2526,
+     "excerpt": "2026-11-20 FPI ANCOATS SOUND & MOTION JL-2026-077 850.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "pence": 220637,
+   "payer": "FPI CREEKWAY FX USD TFR CW-FX-20261125",
+   "set_aside_pence": 57365,
+   "rate": 0.26,
+   "pot_pence": 500778,
+   "working": "Profit to date \u00a329,624.35 to \u00a331,830.72: all in the basic rate; tax due \u00a34,434.13 to \u00a35,007.78, so put aside \u00a3573.65",
+   "sources": [
+    {
+     "file_id": "f-c0fbc45a48bbdf27",
+     "row": 3002,
+     "excerpt": "2026-11-25 FPI CREEKWAY FX USD TFR CW-FX-20261125 2206.37"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-26",
+   "pence": 80000,
+   "payer": "FPI NORTHERN LOOM STUDIO JL-2026-074",
+   "set_aside_pence": 20800,
+   "rate": 0.26,
+   "pot_pence": 521578,
+   "working": "Profit to date \u00a331,830.72 to \u00a332,630.72: all in the basic rate; tax due \u00a35,007.78 to \u00a35,215.78, so put aside \u00a3208.00",
+   "sources": [
+    {
+     "file_id": "f-c0fbc45a48bbdf27",
+     "row": 3144,
+     "excerpt": "2026-11-26 FPI NORTHERN LOOM STUDIO JL-2026-074 800.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-27",
+   "pence": 115000,
+   "payer": "FPI SHOREDITCH FRAME CO JL-2026-078",
+   "set_aside_pence": 29900,
+   "rate": 0.26,
+   "pot_pence": 551478,
+   "working": "Profit to date \u00a332,630.72 to \u00a333,780.72: all in the basic rate; tax due \u00a35,215.78 to \u00a35,514.78, so put aside \u00a3299.00",
+   "sources": [
+    {
+     "file_id": "f-c0fbc45a48bbdf27",
+     "row": 3260,
+     "excerpt": "2026-11-27 FPI SHOREDITCH FRAME CO JL-2026-078 1150.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  }
+ ],
+ "pot_pence": 551478,
+ "catches": [],
+ "not_income": [
+  {
+   "date": "2026-11-06",
+   "pence": 300000,
+   "payee": "FPI J LEE",
+   "source": {
+    "file_id": "f-c0fbc45a48bbdf27",
+    "row": 710,
+    "excerpt": "2026-11-06 FPI J LEE 3000.00"
+   }
+  }
+ ]
+}
