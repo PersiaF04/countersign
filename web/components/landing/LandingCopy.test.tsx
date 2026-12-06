@@ -5,7 +5,7 @@ import { SAMPLE_DATA_LABEL, SAMPLE_FIRM_HREF } from "../../lib/firm";
 
 afterEach(() => cleanup());
 
-const PACK_NAMES = /\b(keane|keith|fiona|larkhall|bluebell|steamline|brixmoor|thameside|maya|carter|hughes)\b/i;
+const PACK_NAMES = /(keane|keith|fiona|larkhall|bluebell|steamline|brixmoor|thameside|maya|carter|hughes)/i;
 
 it("landing page uses neutral product copy with no hard-coded sample-firm or pack names", () => {
   const { container } = render(<ProductPage />);

@@ -17,8 +17,14 @@ export const metadata: Metadata = {
 type Inbox = { imported: unknown[]; needs_person: unknown[] };
 type Flag = { id: string; title: string; amount?: Figure };
 
-/** Strip the sample client prefix so landing proof shows neutral paths. */
-const neutralFile = (file: string) => file.replace(/^clients\/[^/]+\//, "");
+/** Strip sample client/supplier names so landing proof shows neutral paths. */
+const neutralFile = (file: string) =>
+  file.replace(/^clients\/[^/]+\//, "").replace(/bluebell/gi, "supplier");
+
+const neutralAmount = (f: Figure): Figure => ({
+  ...f,
+  sources: f.sources.map((s) => ({ ...s, file: neutralFile(s.file) })),
+});
 
 /** The three catches, read from the case data; any that's missing is left out rather than invented. */
 function catches(deal: Deal): Catch[] {
@@ -26,9 +32,9 @@ function catches(deal: Deal): Catch[] {
   const cis = (hughesJson as unknown as { alerts: Alert[] }).alerts.find((a) => a.id === "cis.wrong_verification");
   const vat = (deal.flags as Flag[] | undefined)?.find((f) => f.id === "vat.refund_overstated");
   return [
-    phish?.amount && { kind: "Fake supplier bank change", client: "Coffee roaster", title: "Possible fake supplier email: bank details 'changed'", amount: phish.amount, held: true },
-    cis?.amount && { kind: "CIS over-deducted", client: "Builder", title: "Contractor deducting CIS at 30% under the wrong verification number", amount: cis.amount },
-    vat?.amount && { kind: "VAT refund overstated", client: "Coffee roaster", title: vat.title, amount: vat.amount },
+    phish?.amount && { kind: "Fake supplier bank change", client: "Coffee roaster", title: "Possible fake supplier email: bank details 'changed'", amount: neutralAmount(phish.amount), held: true },
+    cis?.amount && { kind: "CIS over-deducted", client: "Builder", title: "Contractor deducting CIS at 30% under the wrong verification number", amount: neutralAmount(cis.amount) },
+    vat?.amount && { kind: "VAT refund overstated", client: "Coffee roaster", title: vat.title, amount: neutralAmount(vat.amount) },
   ].filter((c): c is Catch => Boolean(c));
 }
 
