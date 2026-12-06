@@ -15,6 +15,7 @@ def test_an_iban_is_normalised_and_checked():
     assert normal_iban(" gb82west12345698765432 ") == "GB82WEST12345698765432"
     assert normal_iban("GB83 WEST 1234 5698 7654 32") is None  # fails mod-97
     assert normal_iban("IBAN somewhere") is None
+    assert normal_iban("GB43WES712345698765432") is None  # passes mod-97, but a GB bank id is four letters
     assert account_key(GB) == account_key("12-34-56 98765432") == account_key("123456 98765432") == "12-34-56 98765432"
     assert account_key(DE.lower()) == DE
     assert same_account("de89 3704 0044 0532 0130 00", [DE]) and not same_account(GB, [DE])
@@ -35,6 +36,8 @@ def test_bank_change_compares_a_gb_iban_with_uk_details():
     assert bank_change(_ask(GB), _payee(["12-34-56 98765432"])) == []
     [c] = bank_change(_ask("Sort Code: 40-11-22 Account Number: 87654321"), _payee([GB]))
     assert c["new_account"] == "40-11-22 87654321" and c["invoice"] == "ATS-1"
+    [c] = bank_change(_ask("de89 3704 0044 0532 0130 00, not 12-34-56 98765432"), _payee([GB]))  # lowercase IBAN
+    assert c["new_account"] == DE
 
 
 def test_the_payment_run_holds_only_a_different_account():

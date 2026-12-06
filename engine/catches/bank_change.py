@@ -24,7 +24,7 @@ YOURS = re.compile(r"\byour\s+(?:\w+\s+)?$", re.I)  # "your trade account detail
 # "we received your payment from <details>": the customer's own account (a refund "from" ours is still ours)
 THEIRS = re.compile(r"\b(?:your|(?:we|I)(?:\s+have|'ve)?\s+received)\s+(?:your\s+)?(?:payment|transfer|remittance)s?\b[^.\n]{0,25}\bfrom\s*:?\s*$"
                     r"|\bfrom\s+your\s+(?:own\s+)?(?:bank\s+)?(?:account)?\s*:?\s*$", re.I)
-IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b")  # candidates; see iban()
+IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b", re.I)  # candidates; see iban()
 IBAN_LEN = dict((c[:2], int(c[2:])) for c in (  # per-country length, SWIFT IBAN registry
     "AD24 AE23 AL28 AT20 AZ28 BA20 BE16 BG22 BH22 BR29 BY28 CH21 CR22 CY28 CZ24 DE22 DK18 DO28 EE20 EG29 ES24 FI18 "
     "FO18 FR27 GB22 GE22 GI23 GL18 GR27 GT28 HR21 HU28 IE22 IL23 IQ23 IS26 IT27 JO30 KW30 KZ20 LB28 LC32 LI21 LT20 "
@@ -39,7 +39,7 @@ RULE = {"name": "Verify by phoning a number already on file, never one in the em
 
 def iban(candidate: str) -> str | None:
     """The country's IBAN length, if it passes mod-97, so a trailing "EUR" is not read as the last group."""
-    s = re.sub(r"\s", "", candidate)
+    s = re.sub(r"\s", "", candidate).upper()  # "de89 3704 ..." as written in an email
     n = IBAN_LEN.get(s[:2], 99)
     ok = len(s) >= n and int("".join(str(int(c, 36)) for c in s[4:n] + s[:4])) % 97 == 1
     return s[:n] if ok else None
@@ -48,7 +48,8 @@ def iban(candidate: str) -> str | None:
 def normal_iban(raw: str | None) -> str | None:
     """A whole field holding one IBAN, spaces stripped and uppercased, if it passes mod-97; else None (#429)."""
     s = re.sub(r"\s", "", raw or "").upper()
-    return s if re.fullmatch(r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}", s) and iban(s) == s else None
+    layout = r"GB\d{2}[A-Z]{4}\d{14}" if s[:2] == "GB" else r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}"  # GB: bank, sort code, account
+    return s if re.fullmatch(layout, s) and iban(s) == s else None
 
 
 def account_key(a: str | None) -> str | None:
