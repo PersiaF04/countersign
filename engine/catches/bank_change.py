@@ -19,7 +19,7 @@ WORDING = re.compile(r"\b(new|chang\w*|updat\w*|amended|switch\w*)\b[^.]{0,40}?\
 NEGATION = re.compile(r"\b(no|not|never|unchanged)\b|n't", re.I)
 SORT = re.compile(r"\bsort[\s-]*code\b[\s:.-]*(\d\d)[-\s/]?(\d\d)[-\s/]?(\d\d)\b", re.I)  # 40-11-22, 401122, 40 11 22
 ACCOUNT = re.compile(r"\b(?:account|acct|acc|a/c)\.?(?:\s*(?:number|num|no)\.?|\s*#)?[\s:.-]*(\d{8})\b", re.I)
-BARE = re.compile(r"\b(\d\d)-(\d\d)-(\d\d)[ \t]*[/,;:]?[ \t]*(\d{8})\b")  # "40-11-22 / 87654321" on one line: no labels
+BARE = re.compile(r"\b(\d\d)[- \t](\d\d)[- \t](\d\d)[ \t]*[/,;:]?[ \t]*(\d{8})\b")  # "40-11-22 / 87654321", "40 11 22 87654321"
 # Not bare details: a date ("delivered 20-03-26 12345678", "Date:\n20-03-26 12345678").
 NOT_BARE = re.compile(r"\b(?:date|dated|delivered|shipped|due|order|ref)(?:\s*:\s*|[^\w\n]{0,3})\Z", re.I)
 QUOTED = re.compile(r"^[ \t]*>.*$", re.M)  # a line quoted from earlier mail: history, not this message's request
@@ -81,7 +81,7 @@ def _accounts(text: str) -> list[tuple[str, list[tuple[int, int]]]]:
         if ac := min(acs, key=lambda a: gap(sc, a), default=None):
             if (a := f"{'-'.join(sc.group(1, 2, 3))} {ac.group(1)}") not in [x for x, _ in pair]:
                 pair.append((a, [sc.span(), ac.span()]))
-    for m in BARE.finditer(text):  # a dashed sort code with the account number right after it, even beside a quote
+    for m in BARE.finditer(text):  # a dashed or spaced sort code with the account number right after it, even beside a quote
         if NOT_BARE.search(text[max(0, m.start() - 200):m.start()]):
             continue
         if (a := f"{'-'.join(m.group(1, 2, 3))} {m.group(4)}") not in [x for x, _ in pair]:
