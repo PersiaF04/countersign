@@ -6,7 +6,7 @@ import { REVIEWER } from "../../../lib/firm";
 import { signedOn } from "../../../lib/signedOn";
 
 const ITEM = /^(deal|question_for_maya|question:[\w.-]+|receipt:[\w.-]+|alert:[\w.-]+|case:[\w.-]+)$/;
-const ACTIONS = ["approve", "edit", "hold"];
+const ACTIONS = ["approve", "edit", "hold", "reject"];
 
 type Out = { persisted: boolean; via?: string; id?: string | number | null; mode?: string; reason?: string; error?: string };
 

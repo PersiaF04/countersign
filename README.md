@@ -77,7 +77,7 @@ Each kind of check maps onto one `Case` shape, so a new client or check needs a 
   | Friday client round-up | [`n8n/friday-roundup.json`](n8n/friday-roundup.json) | Ready to import |
   | Desk digest | [`n8n/desk-digest.json`](n8n/desk-digest.json) | Ready to import |
   | Overdue-question watch | [`n8n/deadline-watch.json`](n8n/deadline-watch.json) | Ready to import |
-  | Nightly watch (new catches to the reviewer) | [`n8n/nightly-watch.json`](n8n/nightly-watch.json) | Ready to import; set `WATCH_URL` |
+  | Nightly watch (new catches to the reviewer) | [`n8n/nightly-watch.json`](n8n/nightly-watch.json) | Ready to import; set `WATCH_URL` and `WATCH_ACK_URL` |
   | Workflow error alert | [`n8n/error-alert.json`](n8n/error-alert.json) | Ready to import |
   | Countersigned to client | [`n8n/countersigned-to-client.json`](n8n/countersigned-to-client.json) | Ready to import |
   | Activity feed | [`n8n/activity-feed.json`](n8n/activity-feed.json) | Ready to import |
@@ -163,6 +163,7 @@ Screens from the live site (https://larkhall-deal-check.vercel.app), taken with 
 - **What is mocked:** nothing in the engine; every figure is computed from the pack files. Around it:
   - **Draft replay fallback:** with no API key, a model timeout/error or an empty reply, `/api/draft` returns the recorded `web/public/data/replay/draft.json` (which passes the figure check) with `replayed: true` and a `replay_reason`. The agent run shows "Recorded replay, not a live model call (reason)"; the review screen shows "Replayed draft: no model key configured."
   - **Decisions:** stored only when `N8N_DECISION_WEBHOOK` is set. Otherwise `/api/decisions` returns `persisted: false` and the UI says "Not saved: …" (e.g. "no decision store connected, shown here only").
+  - **Intake proposals:** the Receipts tab reads `web/public/data/intake-larkhall.json`, a recorded run of `engine/intake.py` matching on the WhatsApp receipts (labelled "Recorded replay" in the UI). Approve/Reject go to `/api/decisions` as `receipt:<match_id>`, not to the engine evidence store.
   - **Bank-change hold:** `/api/hold` posts to the live n8n bank-change webhook (default URL built in), so holds are logged for real; on failure it returns `logged: false, mode: "offline"`.
   - **WhatsApp off:** without Twilio env, `/api/whatsapp` and `/api/whatsapp/send` return `status: "whatsapp off"` and send nothing.
   - **Voice off:** without an ElevenLabs key the UI shows "Voice off: no ElevenLabs key" and falls back to typed input.

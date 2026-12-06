@@ -71,3 +71,10 @@ describe("POST /api/decisions webhook payload", () => {
     expect(p.signed_on.figures).toContainEqual({ id: alert.amount!.id, pence: alert.amount!.pence });
   });
 });
+
+it("accepts a reviewer's reject of an intake match", async () => {
+  const p = await sent({ item: "receipt:m-028b6aba81d55c67.f-885253df03d4cb43", action: "reject" });
+  expect(p).toMatchObject({ action: "reject", item: "receipt:m-028b6aba81d55c67.f-885253df03d4cb43" });
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});

@@ -8,7 +8,7 @@ import { Crossfade } from "../lib/motion";
 import Button from "./Button";
 import { CardSkeleton } from "./States";
 import { queueWithUndo, showToast } from "../lib/toast";
-import { REVIEWER } from "../lib/firm";
+import IntakeProposals, { decide, type Action, type Proposal } from "./IntakeProposals";
 
 // Shape from engine/CONTRACT.md (receipts.json).
 type Status = "ready" | "missing" | "explained" | "approved";
@@ -28,8 +28,8 @@ type Item = {
     approved: boolean;
   };
 };
-type Receipts = { items: Item[]; checks?: Record<string, [number, number]> };
-type Saved = { ok: boolean; text: string };
+type Receipts = { items: Item[]; checks?: Record<string, [number, number]>; intake?: string };
+type Saved = { ok: boolean; text: string; action?: string };
 type Open = (d: { title: string; sources: Source[]; how?: string; display?: string }) => void;
 
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -64,27 +64,13 @@ function Intake({ i, approved, open }: { i: Item; approved: boolean; open: Open 
   );
 }
 
-async function approve(id: string): Promise<Saved> {
-  try {
-    const r = await fetch("/api/decisions", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ item: `receipt:${id}`, action: "approve", by: REVIEWER, at: new Date().toISOString() }),
-    });
-    const j = await r.json();
-    if (j.persisted) return { ok: true, text: `Saved via ${j.via}` };
-    return { ok: false, text: j.error ? `Not saved: ${j.error}` : "Not saved: no store configured" };
-  } catch {
-    return { ok: false, text: "Not saved: request failed" };
-  }
-}
-
 export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { open: Open; url?: string }) {
   const [data, setData] = useState<Receipts | null>(null);
   const [state, setState] = useState<"loading" | "absent" | "ok">("loading");
   const [saved, setSaved] = useState<Record<string, Saved>>({});
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
+  const [proposals, setProposals] = useState<Proposal[]>([]);
   const readyHead = useRef<HTMLHeadingElement>(null);
   const pending = useRef<(() => void) | null>(null);
   // Leaving the tab drops the approval state, so a send after unmount would let the same receipt be approved twice.
@@ -93,7 +79,7 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
   useEffect(() => {
     const prior: Record<string, Saved> = {};
     for (const e of readEvents())
-      if (e.kind === "decision" && e.item.startsWith("receipt:") && e.saved.startsWith("Saved")) prior[e.item.slice(8)] ??= { ok: true, text: e.saved };
+      if (e.kind === "decision" && e.item.startsWith("receipt:") && e.saved.startsWith("Saved")) prior[e.item.slice(8)] ??= { ok: true, text: e.saved, action: e.action };
     setSaved((m) => ({ ...prior, ...m }));
   }, []);
 
@@ -103,28 +89,35 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
       .then((j: Receipts) => { setData(j); setState("ok"); })
       .catch(() => setState("absent"));
   }, [url]);
+  useEffect(() => {
+    if (!data?.intake) return;
+    fetch(new URL(data.intake, new URL(url, "https://x/")).pathname, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((j: { proposals: Proposal[] }) => setProposals(j.proposals ?? []))
+      .catch(() => setProposals([]));
+  }, [data, url]);
 
-  async function run(ids: string[]) {
+  async function run(ids: string[], action: Action, name: string) {
     setBusy(true);
     let ok = 0;
     let last = "";
     for (const id of ids) {
-      const s = await approve(id);
+      const s = await decide(id, action);
       if (s.ok) ok++;
       last = s.text;
       setSaved((m) => ({ ...m, [id]: s }));
-      setSaid(`Receipt ${id}: ${s.text}`);
-      record({ kind: "decision", item: `receipt:${id}`, action: "approve", saved: s.text, at: new Date().toISOString() });
+      setSaid(`Receipt ${name}: ${s.text}`);
+      record({ kind: "decision", item: `receipt:${id}`, action, saved: s.text, at: new Date().toISOString() });
     }
     setBusy(false);
-    showToast({ text: ids.length === 1 ? `Receipt ${ids[0]}: ${last}` : `${ok} of ${ids.length} receipts saved`, tone: ok === ids.length ? "ok" : "pending" });
+    showToast({ text: ids.length === 1 ? `Receipt ${name}: ${last}` : `${ok} of ${ids.length} receipts saved`, tone: ok === ids.length ? "ok" : "pending" });
     // The approved row's button unmounts; keep keyboard focus in the queue instead of dropping to <body>.
     requestAnimationFrame(() => { if (!document.activeElement || document.activeElement === document.body) readyHead.current?.focus(); });
   }
 
-  function queue(ids: string[]) {
+  function queue(ids: string[], action: Action = "approve", name = ids[0]) {
     setBusy(true);
-    pending.current = queueWithUndo(ids.length === 1 ? `Approve ${ids[0]}` : `Approve all ${ids.length}`, () => { pending.current = null; void run(ids); }, () => {
+    pending.current = queueWithUndo(ids.length === 1 ? `${action === "reject" ? "Reject" : "Approve"} ${name}` : `Approve all ${ids.length}`, () => { pending.current = null; void run(ids, action, name); }, () => {
       pending.current = null;
       setBusy(false);
       requestAnimationFrame(() => readyHead.current?.focus());
@@ -150,7 +143,9 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
     );
 
   const items = data.items ?? [];
-  const ready = items.filter((i) => i.status === "ready" && !saved[i.id]);
+  // A statement line with an intake proposal is decided there, not twice.
+  const proposed = (i: Item) => proposals.some((p) => p.line.date === i.date && p.line.pence === i.amount.pence);
+  const ready = items.filter((i) => i.status === "ready" && !saved[i.id] && !proposed(i));
   const missing = items.filter((i) => i.status === "missing");
   const explained = items.filter((i) => i.status === "explained");
   const approved = items.filter((i) => i.status === "approved" || (i.status === "ready" && saved[i.id]));
@@ -198,7 +193,8 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
           {Object.entries(data.checks).map(([k, [x, y]]) => `${k.replace(/_/g, " ")}: ${x}/${y}`).join(" · ")}
         </p>
       )}
-      {group("Ready for you", ready,
+      {proposals.length > 0 && <IntakeProposals proposals={proposals} saved={saved} busy={busy} open={open} decide={(p, a) => queue([p.match_id], a, p.document.supplier)} />}
+      {(ready.length > 0 || !proposals.length) && group("Ready for you", ready,
         (i) => row(i, <Button reason={busy ? "Saving the last approval" : undefined} onClick={() => queue([i.id])} aria-label={`Approve receipt ${i.id} — ${i.amount.display}`}>Approve</Button>),
         ready.length > 0 && (
           <Button kind="primary" reason={busy ? "Saving the last approval" : undefined} onClick={() => queue(ready.map((i) => i.id))} aria-label={`Approve all ${ready.length} ready receipts`}>Approve all</Button>

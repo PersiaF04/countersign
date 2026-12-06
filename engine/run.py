@@ -1,5 +1,6 @@
 """Run a client's checks from its manifest. Run: python -m engine run --client <dir> [--out <dir>] [--store <dir>]
-Nightly watch over every client: python -m engine watch --clients <dir> --state <file> [--out <dir>] [--today]"""
+Nightly watch over every client: python -m engine watch --clients <dir> --state <file> [--out <dir>] [--today]
+Acknowledge delivery: python -m engine watch-ack --state <file> (--batch <id> --ids <key>... | --ack <file>)"""
 import argparse
 import json
 import tempfile
@@ -134,7 +135,18 @@ def main(argv=None) -> None:
     w.add_argument("--state", required=True)
     w.add_argument("--out", default="out")
     w.add_argument("--today", type=date.fromisoformat, help="YYYY-MM-DD (default today)")
+    k = sub.add_parser("watch-ack", help="mark a watch batch's catches delivered (n8n posts this after Telegram sends)")
+    k.add_argument("--state", required=True)
+    k.add_argument("--batch")
+    k.add_argument("--ids", nargs="*", default=[])
+    k.add_argument("--ack", help='ack JSON file {"batch": ..., "ids": [...]} instead of --batch/--ids')
+    k.add_argument("--today", type=date.fromisoformat, help="YYYY-MM-DD (default today)")
     a = ap.parse_args(argv)
+    if a.cmd == "watch-ack":
+        from engine.watch import watch_ack
+        ack = json.loads(Path(a.ack).read_text("utf-8")) if a.ack else {"batch": a.batch, "ids": a.ids}
+        print(f"{len(watch_ack(a.state, ack['batch'], ack['ids'], a.today))} delivered in batch {ack['batch']}")
+        return
     if a.cmd == "watch":
         from engine.watch import watch
         print(f"{len(watch(a.clients, a.state, a.out, a.today))} new: {Path(a.out) / 'new_catches.json'}")

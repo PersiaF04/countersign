@@ -143,7 +143,15 @@ def _atomic_write(path: Path, text: str) -> None:
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".part")
     with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
+        fh.flush()
+        os.fsync(fh.fileno())  # durable before the rename, so the index is never published ahead of the rows
     Path(tmp).replace(path)
+    if os.name != "nt":  # make the rename itself durable; Windows cannot open a directory to fsync it
+        dfd = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(dfd)
+        finally:
+            os.close(dfd)
 
 
 def _safe(part: str) -> str:
@@ -201,23 +209,26 @@ class FileEvidenceStore:
         file_id = "f-" + digest[:16]
         rows = [Row(firm_id, client_id, kind, fields, file_id, digest, loc, excerpt[:200])
                 for fields, loc, excerpt in parse(path)]
-        self._append_rows(d / "rows.jsonl", "".join(json.dumps(asdict(r), ensure_ascii=False) + "\n" for r in rows))
+        self._append_rows(d / "rows.jsonl", digest,
+                          "".join(json.dumps(asdict(r), ensure_ascii=False) + "\n" for r in rows))
         index[digest] = {"file_id": file_id, "name": path.name, "kind": kind, "rows": len(rows), "blob": blob.name}
         self._save_index(d, index)
         return file_id
 
     @staticmethod
-    def _append_rows(f: Path, text: str) -> None:
-        """Append whole lines and fsync before the lock is released. Lock-free readers skip a last line with no
-        newline (#291); a tail a crashed writer left is cut off first, so it never merges into the next line."""
-        fd = _open_private(f, os.O_RDWR)
+    def _append_rows(f: Path, digest: str, text: str) -> None:
+        """Append the rows of a not-yet-indexed file as whole lines, fsynced before the lock is released.
+
+        Lock-free readers skip a last line with no newline (#291). If a crashed import left such a tail, or
+        some rows of this same unindexed file, the file is rewritten without them, so a retry neither merges
+        into a half line nor counts a row twice."""
+        whole = f.exists() and f.read_bytes()[-1:] in (b"", b"\n")
+        lines = _whole_lines(f) if f.exists() else []
+        kept = [ln for ln in lines if json.loads(ln).get("content_hash") != digest]
+        if f.exists() and (not whole or len(kept) != len(lines)):
+            return _atomic_write(f, "".join(ln + "\n" for ln in kept) + text)
+        fd = _open_private(f, os.O_WRONLY | os.O_APPEND)
         try:
-            size = os.lseek(fd, 0, os.SEEK_END)
-            if size:
-                os.lseek(fd, size - 1, os.SEEK_SET)
-                if os.read(fd, 1) != b"\n":
-                    os.ftruncate(fd, f.read_bytes().rfind(b"\n") + 1)
-            os.lseek(fd, 0, os.SEEK_END)
             _write_all(fd, text.encode("utf-8"))
             os.fsync(fd)
         finally:
