@@ -68,7 +68,8 @@ def _parses(fmt: str) -> bool:
     """A date format is usable only if a date written with it reads back as the same date."""
     day = datetime(2026, 1, 31, tzinfo=timezone.utc)  # aware, so %z and %Z write something to read back
     try:
-        return datetime.strptime(day.strftime(fmt), fmt).date() == day.date()
+        # strip() as the upload parser does to every date cell, so a format needing outer spaces fails here too
+        return datetime.strptime(day.strftime(fmt).strip(), fmt).date() == day.date()
     except (ValueError, re.error):  # a repeated directive raises re.error inside strptime
         return False
 
