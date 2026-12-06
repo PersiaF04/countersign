@@ -54,8 +54,9 @@ export default function PocketFdAsk({ options, reviewer }: { options: AskOption[
                 <li key={f.id}><span className="num text-ink">{f.display}</span> {f.label} {f.source && <SourceChip source={f.source} />}</li>
               ))}
             </ul>
+            <p className="text-muted"><a className="underline" href={`/cases/${pick.caseId}`}>Open the case and its sources</a></p>
             <p className="text-caption text-muted">
-              Built from the engine&apos;s checked figures, no model. {reply.voice ? "Spoken by ElevenLabs." : "Text only: voice not connected."} A draft until {reviewer} countersigns it.
+              The answer to {pick.label}, whatever the wording: free-form questions go to {reviewer}. Built from the engine&apos;s checked figures, no model. {reply.voice ? "Spoken by ElevenLabs." : "Text only: voice not connected."} A draft until {reviewer} countersigns it.
             </p>
           </>
         )}
