@@ -45,8 +45,12 @@ def _match(store, firm_id, client_id, file_id, xero=None) -> dict | None:
 
 
 def xero_for(db=None, store=None):
-    """The Xero sync's store beside intake's, as engine.run.xero_store: <db>.xero for --db, else <store>/.xero."""
-    return SqliteEvidenceStore(db + XERO_ROOT) if db else FileEvidenceStore(Path(store) / XERO_ROOT) if store else None
+    """The Xero sync's store beside intake's, as engine.run.xero_store: <db>.xero for --db, else <store>/.xero.
+    None when no sync has written there yet, so a read never creates an empty store."""
+    where = Path(db + XERO_ROOT) if db else Path(store) / XERO_ROOT if store else None
+    if not (where and where.exists()):
+        return None
+    return SqliteEvidenceStore(where) if db else FileEvidenceStore(where)
 
 
 def submit(store, firm_id, clients, *, channel, data, filename, client=None, read=None, meta=None, xero=None) -> dict:

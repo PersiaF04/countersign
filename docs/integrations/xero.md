@@ -28,7 +28,9 @@ evidence store. Until an app is registered it runs only on the synthetic fixture
    and prints each connected organisation's tenant id and name. Put the right one in `XERO_TENANT_ID` or the manifest.
 6. Sync: `python -m engine xero sync --client samples/<firm>/clients/<id> --store <store dir>`.
    With `COUNTERSIGN_DB` set, leave out `--store`: the rows go in `<COUNTERSIGN_DB>.xero`, a SQLite file beside
-   the database, and `engine run` and `engine watch` read them there with no `--store` either (#429).
+   the database, and `engine run` and `engine watch` read them there with no `--store` either (#429). Receipt
+   intake matches a Xero client's receipts against these bank lines too. Give `COUNTERSIGN_DB` as an absolute
+   path: the web server and the engine commands resolve a relative one from different folders.
 
 ## What a sync does
 
