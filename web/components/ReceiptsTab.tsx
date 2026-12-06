@@ -102,7 +102,7 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json", initial
       .then((j: Receipts) => { setData(j); setState("ok"); })
       // With bundled data on screen, a failed revalidation keeps it rather than dropping to the error card.
       .catch(() => { if (!initial) setState("absent"); });
-  }, [url]);
+  }, [url, initial]);
   useEffect(() => {
     if (!data?.intake) return;
     fetch(new URL(data.intake, new URL(url, "https://x/")).pathname, { cache: "no-store" })
@@ -110,7 +110,7 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json", initial
       .then((j: { proposals: Proposal[] }) => setProposals(j.proposals ?? []))
       // A failed revalidation keeps the bundled rows rather than wiping them mid-view.
       .catch(() => { if (!initial) setProposals([]); });
-  }, [data, url]);
+  }, [data, url, initial]);
 
   async function run(ids: string[], action: Action, name: string) {
     setBusy(true);

@@ -369,7 +369,7 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
         </div>
         {(deal || receipts) && <nav aria-label="Case views" className="mt-3 flex gap-6 border-b border-line">
           {(receipts ? ["deal", "receipts"] as const : ["deal"] as const).map((t) => (
-            <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
+            <button key={t} onClick={() => { setTab(t); window.history.replaceState(null, "", t === "receipts" ? `/cases/${c.id}/receipts` : `/cases/${c.id}`); }} aria-current={tab === t ? "page" : undefined}
               className={`-mb-px border-b-2 py-2 text-body font-medium max-md:min-h-11 max-md:text-body transition-colors duration-150 ${tab === t ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"}`}>
               {t === "deal" ? kind : "Receipts"}
             </button>
