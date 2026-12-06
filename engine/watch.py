@@ -61,6 +61,10 @@ def _client_id(d: Path) -> str:
     return cid if isinstance(cid, str) and cid else d.name
 
 
+RESERVED = {"cases"}  # folders in --out shared by every client
+PUBLISHED = ".published.json"  # the files the watch wrote for a client last time
+
+
 def _put(path: Path, data: bytes) -> None:
     """Write `path` whole or not at all: a reader never sees half a file."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -73,15 +77,20 @@ def publish(run_out: Path, out: Path, m: dict) -> None:
     """Copy one client's run output into `out`, where the web app reads a real firm's engine output (#531):
     <out>/<client>/*.json (catches, per-check results, tax pot), its receipts chase and that chase's entry in
     <out>/cases/index.json. Payloads go first and the manifest last, each replaced atomically, so the manifest never
-    names a file that isn't there. A file the client's last run wrote and this one didn't is removed; a chase a reviewer
-    built under the same id (another file) wins, as in engine.run.write_chase."""
+    names a file that isn't there. A file the watch published last night and not tonight is removed; anything else in
+    the folder (`engine payments`' report, a reviewer's file) is never touched. A chase a reviewer built under the same
+    id (another file) wins, as in engine.run.write_chase."""
     cid, mine = m["id"], out / m["id"]
+    if cid in RESERVED or cid.startswith("."):
+        raise ValueError(f"client id {cid!r} names a shared output folder; rename the client")
     new = {f.name: f.read_bytes() for f in (run_out / cid).glob("*.json")}
+    ledger = mine / PUBLISHED
+    before = set(json.loads(ledger.read_text("utf-8"))) if ledger.is_file() else set()
     for name, data in new.items():
         _put(mine / name, data)
-    for old in mine.glob("*.json") if mine.is_dir() else ():
-        if old.name not in new:
-            old.unlink()
+    for name in sorted(before - set(new)):
+        (mine / name).unlink(missing_ok=True)
+    _put(ledger, json.dumps(sorted(new)).encode("utf-8"))
     idx, chase_id = out / "cases" / "index.json", f"{cid}-receipts-chase"
     man = json.loads(idx.read_text("utf-8")) if idx.is_file() else {"schemaVersion": 1, "cases": []}
     ran = run_out / "cases" / "index.json"

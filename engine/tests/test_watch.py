@@ -143,3 +143,20 @@ def test_watch_publishes_a_real_firms_output_and_case_manifest(tmp_path, monkeyp
     watch(d.parent, tmp_path / "state.json", out, date(2026, 12, 7))
     assert json.loads((out / "cases" / "index.json").read_text("utf-8"))["cases"] == [reviewer]
     assert not (out / "missing-receipts-ada.json").exists()
+
+
+def test_publish_removes_only_what_it_published_and_refuses_a_shared_folder_id(tmp_path):  # #531, Devin on #544
+    import pytest
+    from engine.watch import publish
+    run_out, out = tmp_path / "run", tmp_path / "out"
+    (run_out / "ada").mkdir(parents=True)
+    (run_out / "ada" / "catches.json").write_text("[]", "utf-8")
+    (run_out / "ada" / "old_check.json").write_text("{}", "utf-8")
+    (out / "ada").mkdir(parents=True)
+    (out / "ada" / "payment_run.json").write_text("{}", "utf-8")  # engine payments' report, not the watch's
+    publish(run_out, out, {"id": "ada"})
+    (run_out / "ada" / "old_check.json").unlink()  # the check left the manifest
+    publish(run_out, out, {"id": "ada"})
+    assert sorted(f.name for f in (out / "ada").glob("*.json") if not f.name.startswith(".")) == ["catches.json", "payment_run.json"]
+    with pytest.raises(ValueError, match="shared output folder"):
+        publish(run_out, out, {"id": "cases"})
