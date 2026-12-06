@@ -35,18 +35,18 @@ export default function RunReplay({ steps }: { steps: ReplayStep[] }) {
           const held = s.alert && state === "done";
           return (
             <li key={s.title}
-              className={`grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 border-b border-line py-2 text-body last:border-b-0 ${state === "queued" ? "opacity-40" : ""} ${held ? "lp-flash bg-alert-soft" : ""}`}>
+              className={`grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 border-b border-line py-1.5 text-body last:border-b-0 ${state === "queued" ? "opacity-40" : ""} ${held ? "lp-flash bg-alert-soft" : ""}`}>
               <span className="pt-1 text-center" aria-hidden>
                 {held ? <b className="text-alert">✕</b> : state === "done" ? <b className="text-green">✓</b>
                   : state === "running" ? <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-line border-t-green" />
                   : <span className="inline-block h-2.5 w-2.5 rounded-full border border-line" />}
               </span>
-              <span className="min-w-0">
+              <span className="min-w-0 md:flex md:flex-wrap md:items-baseline md:gap-x-2">
                 <span className="flex flex-wrap items-center gap-2 font-medium">
                   {s.title}{s.alert && <span className={`pill held ${held ? "" : "invisible"}`} aria-hidden={!held}>held</span>}
                 </span>
                 {/* Rendered from the first frame and hidden until done, so the pane never grows and the hero beside it never shifts. */}
-                                  <span aria-hidden={state !== "done"} className={`block break-words text-muted ${state === "done" ? "" : "invisible"} ${held ? "font-semibold text-alert" : ""}`}>
+                                  <span aria-hidden={state !== "done"} className={`block break-words text-caption text-muted md:inline ${state === "done" ? "" : "invisible"} ${held ? "font-semibold text-alert" : ""}`}>
                     {s.pence !== undefined && <><CountUp key={state} ms={state === "done" ? 800 : 0} pence={s.pence} className={s.pence < 0 || held ? "text-alert" : "text-ink"} /> · </>}
                     {s.note}
                   </span>
