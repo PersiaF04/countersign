@@ -64,3 +64,16 @@ def test_each_payment_is_judged_at_the_status_on_its_date():
     [c] = cis_verification([pay(100_000, 30_000)], status="registered", name="A", contractor="B",
                            verification_sources=SRC, verifications=hist)
     assert c["pence"] == 10_000
+
+
+def test_runner_dates_each_payment_by_its_bank_credit():
+    """Review of #407: the manifest check dates payments from the bank line, so a June credit at 30% is judged unmatched."""
+    from engine.evidence import Row
+    from engine.run import cis_verification as manifest_check
+    row = Row("f", "c", "transaction", {"date": "2025-06-15", "pence": 70_000, "payee": "HALLAM INV-1"},
+              "file", "h", 1, "")
+    params = {"invoices": [{"invoice": "INV-1", "gross": 100_000, "labour": 100_000, "sources": []}],
+              "status": "registered", "name": "A", "contractor": "B", "verification_sources": SRC,
+              "verifications": [{"date": "2025-05-01", "status": "unmatched"}, {"date": "2025-10-01", "status": "registered"}]}
+    assert manifest_check([row], params)["catches"] == []
+    assert len(manifest_check([row], {**params, "verifications": []})["catches"]) == 1
