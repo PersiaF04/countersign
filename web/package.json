@@ -10,6 +10,8 @@
     "test:checker": "node --experimental-strip-types --test lib/figureCheck.test.ts lib/whatsappPayload.test.ts"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
     "eslint-config-next": "^15.5.29",
     "next": "^15.5.29",
     "qrcode": "^1.5.4",
