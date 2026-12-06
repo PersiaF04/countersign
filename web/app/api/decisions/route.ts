@@ -82,14 +82,18 @@ async function release(who: Caller, body: Record<string, unknown>) {
   if (who.open) return NextResponse.json({ error: "releasing a hold needs a signed-in reviewer, and sign-in is off here" }, { status: 403 });
   const catch_id = str(body.catch_id), phone_called = str(body.phone_called), note = str(body.note);
   if (!catch_id || !phone_called || !note) return NextResponse.json({ error: "catch_id, phone_called and note required" }, { status: 400 });
-  const held = Object.values(ENGINE_CATCHES).flat().find((c) => c.id === catch_id && c.kind === "bank_change");
-  if (!held) return NextResponse.json({ error: `no bank_change hold ${catch_id}` }, { status: 404 });
+  // The engine matches a release on client, catch id, bill and new details, so a reused id is never released.
+  const holds = Object.entries(ENGINE_CATCHES).flatMap(([client_id, cs]) => cs.map((c) => ({ client_id, c })))
+    .filter(({ client_id, c }) => c.id === catch_id && c.kind === "bank_change" && (!body.client_id || body.client_id === client_id));
+  if (!holds.length) return NextResponse.json({ error: `no bank_change hold ${catch_id}` }, { status: 404 });
+  if (holds.length > 1) return NextResponse.json({ error: `client_id required: ${catch_id} is held for more than one client` }, { status: 400 });
+  const [{ client_id, c: held }] = holds;
   if (!digits(held.known_phone) || digits(phone_called) !== digits(held.known_phone)) {
     return NextResponse.json({ error: "phone_called must be the payee's number on file" }, { status: 400 });
   }
   const decision: Decision = {
     item: `alert:${catch_id}`, action: "release", kind: "bank_change.released", by: who.user.name, note,
-    at: new Date().toISOString(), catch_id, phone_called,
+    at: new Date().toISOString(), catch_id, client_id, invoice: held.invoice ?? null, new_account: held.new_account ?? null, phone_called,
   };
   recordAudit(who, "hold_released", catch_id, `phone_called:${phone_called}`);
   const file = appendRelease(decision); // never delivers: a release is a record, not a reply to the client

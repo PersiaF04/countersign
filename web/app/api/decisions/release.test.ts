@@ -40,7 +40,8 @@ describe("POST /api/decisions bank_change.released (#479)", () => {
       expect(res.status).toBe(200);
       const out = await res.json();
       expect(out.persisted).toBe(true);
-      expect(out.decision).toMatchObject({ ...RELEASE, item: "alert:bank_change.bluebell", by: `Fiona ${token === "rev" ? "reviewer" : "owner"}` });
+      expect(out.decision).toMatchObject({ ...RELEASE, item: "alert:bank_change.bluebell", by: `Fiona ${token === "rev" ? "reviewer" : "owner"}`,
+        client_id: "larkhall", invoice: "BCI-5549", new_account: "12-39-99 99887766" }); // what the engine matches on
       expect(out.decision).not.toHaveProperty("delivery");
     }
     const file = JSON.parse(readFileSync(process.env.COUNTERSIGN_RELEASES!, "utf8"));
@@ -59,6 +60,7 @@ describe("POST /api/decisions bank_change.released (#479)", () => {
     expect((await post({ ...RELEASE, phone_called: "020 7000 0000" })).status).toBe(400);
     expect((await post({ ...RELEASE, note: "" })).status).toBe(400);
     expect((await post({ ...RELEASE, catch_id: "vat.threshold" })).status).toBe(404);
+    expect((await post({ ...RELEASE, client_id: "carter" })).status).toBe(404);
     expect(store.listAudit(firm.id).filter((r) => r.action === "hold_released")).toEqual([]);
   });
 });

@@ -18,7 +18,7 @@ export const DECISION_KINDS = ["answer", "catch.resolved", "bank_change.released
 export type DecisionKind = (typeof DECISION_KINDS)[number];
 export type Decision = {
   item: string; action: string; kind?: DecisionKind; by: string; note: string; at: string; signed_on?: SignedOn; delivery?: Delivery;
-  catch_id?: string; phone_called?: string;
+  catch_id?: string; client_id?: string; invoice?: string | null; new_account?: string | null; phone_called?: string;
 };
 export const kindOf = (d: { kind?: string }): DecisionKind =>
   DECISION_KINDS.find((k) => k !== "answer" && k === d.kind) ?? "answer";
