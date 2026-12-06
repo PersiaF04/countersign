@@ -1,0 +1,35 @@
+name: overlap
+# Comments when this PR edits files another open PR also edits, so two lanes don't collide (AGENTS.md, "Two swarms").
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  overlap:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          mine=$(gh api "repos/$REPO/pulls/$PR/files" --paginate -q '.[].filename' | sort -u)
+          report=""
+          for other in $(gh api "repos/$REPO/pulls?state=open&per_page=100" -q ".[] | select(.number != $PR) | .number"); do
+            theirs=$(gh api "repos/$REPO/pulls/$other/files" --paginate -q '.[].filename' | sort -u)
+            shared=$(comm -12 <(echo "$mine") <(echo "$theirs") | grep -vE '\.json$|package-lock' || true)
+            if [ -n "$shared" ]; then report+="- #$other: $(echo "$shared" | paste -sd, - | sed 's/,/, /g')"$'\n'; fi
+          done
+          marker="<!-- overlap-check -->"
+          old=$(gh api "repos/$REPO/issues/$PR/comments" --paginate -q ".[] | select(.body | startswith(\"$marker\")) | .id" | head -1)
+          if [ -z "$report" ]; then
+            [ -n "$old" ] && gh api -X DELETE "repos/$REPO/issues/comments/$old" >/dev/null
+            echo "No overlap."; exit 0
+          fi
+          body="$marker"$'\n'"**Overlap:** this PR edits files that other open PRs also edit. Stack on the other PR or coordinate before merging (AGENTS.md, \"Two swarms\")."$'\n\n'"$report"
+          if [ -n "$old" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$old" -f body="$body" >/dev/null
+          else gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$body" >/dev/null; fi
+          echo "$report"
