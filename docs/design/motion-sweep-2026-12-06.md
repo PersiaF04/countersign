@@ -64,12 +64,13 @@ Clip: [`cases-note-actions-before-after-390.mp4`](motion-sweep-2026-12-06/cases-
 
 ![note actions before/after](motion-sweep-2026-12-06/note-before-after.webp)
 
-### M3. Undo toast stack drops 52 px when a toast leaves (`/cases/*`) — observed, below threshold
+### M3. Undo toast stack jumps 52 px when the stack changes (`/cases/*`) — observed, below threshold
 
-After approve → Undo → approve, the "Undone" toast times out above "Approve queued". The stack container
-shrinks and the remaining toast jumps 52 px down in one frame (CLS 0.012 at 390, 0.004 at 1440). The toast
-stays clear of the sign-off bar: at 390 the toast is at 702–764 px and the bar at 783–844 px. This is not
-fixed because it is under 0.05. It is a candidate for a FLIP or height transition (**Object constancy**).
+During approve → Undo → approve, the toast stack changes from two toasts to one. The stack container
+shrinks from 114 to 62 px, and the remaining "Approve queued" toast's box moves 52 px in one frame (CLS 0.012
+at 390, 0.004 at 1440). The toast stays clear of the sign-off bar: at 390 the toast is at 702–764 px and the
+bar at 783–844 px. This is not fixed because it is under 0.05. It is a candidate for a FLIP or height
+transition (**Object constancy**).
 The scenario switch (30 / 60 / 90 days and the roast slider) caused no shift.
 
 ### Clean
