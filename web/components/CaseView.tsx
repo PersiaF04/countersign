@@ -5,7 +5,8 @@
 import { useEffect, useState } from "react";
 import { Drawer as Sheet } from "vaul";
 
-import type { Case } from "../lib/cases";
+import { morphName, type Case } from "../lib/cases";
+import { gbp as money } from "../lib/scenario";
 import type { Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "./VoiceAsk";
 import ReceiptsTab from "./ReceiptsTab";
@@ -286,7 +287,7 @@ export default function CaseView({ c }: { c: Case }) {
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4 max-md:gap-2 max-md:pb-2">
           <div className="min-w-0">
             <p className="mb-2 text-caption text-muted">{FIRM} · {tab === "deal" ? kind : "Receipts"} · {c.client.name}</p>
-            <h1 className="display-title text-display max-md:text-title">{tab === "deal" ? c.title : c.client.name}</h1>
+            <h1 className="display-title text-display max-md:text-title" style={tab === "deal" ? { viewTransitionName: morphName(c.id, "title") } : undefined}>{tab === "deal" ? c.title : c.client.name}</h1>
             {tab === "deal" && <p className="mt-2 max-w-[700px] text-body text-ink max-md:hidden">Every figure is checked against the books. Clear any alert first, read the verdict, then approve, edit or hold.</p>}
           </div>
           <div className="flex flex-col items-start gap-3 md:items-end max-md:w-full max-md:flex-row max-md:items-center max-md:justify-between">

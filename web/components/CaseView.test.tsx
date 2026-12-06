@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { caseById } from "../lib/cases";
+import { caseById, morphName } from "../lib/cases";
 import CaseView from "./CaseView";
 
 beforeEach(() => {
@@ -72,4 +72,9 @@ it("Edit opens the draft in a sheet instead of queueing a decision", async () =>
   expect((within(sheet).getByRole("button", { name: "Approve this reply" }) as HTMLButtonElement).disabled).toBe(true);
   expect(screen.queryByText(/queued/)).toBeNull();
   expect(sheet.contains(document.activeElement)).toBe(true);
+});
+
+it("case header title carries the queue row's view-transition name", () => {
+  render(<CaseView c={hughes} />);
+  expect(screen.getByRole("heading", { level: 1 }).style.getPropertyValue("view-transition-name")).toBe(morphName(hughes.id, "title"));
 });

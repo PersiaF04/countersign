@@ -21,3 +21,13 @@
   .m-reveal, .m-stagger-item, .draw-in, .pulse-once { opacity: 1 !important; animation: none !important; }
   .draw-in { stroke-dashoffset: 0; }
 }
+
+/* Route changes (cross-document View Transitions): the page cross-fades and a case's title
+   and status pill morph from its queue row into the case header (view-transition-name set
+   inline per case). Chrome, Edge and Safari 18.2+; other browsers navigate as before. */
+@view-transition { navigation: auto; }
+::view-transition-group(*) { animation-duration: 240ms; animation-timing-function: var(--ease); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 160ms; animation-timing-function: var(--ease); }
+@media print, (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}

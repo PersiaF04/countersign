@@ -11,6 +11,10 @@ import { gbp } from "./scenario";
 
 export type CaseKind = "deal-check" | "cis-check" | "receipts-chase" | "tax-bill-check" | "tax-check" | "vat-check" | "channel-check";
 export type CaseStatus = "needs-review" | "on-hold" | "decided";
+// Every open case needs review, so only states that change the decision get a pill: [class, label].
+export const STATUS_PILL: Partial<Record<CaseStatus, [string, string]>> = { "on-hold": ["held", "On hold"], decided: ["ok", "Decided"] };
+/** Names shared by the queue row and the case header, so a route change morphs one into the other. */
+export const morphName = (id: string, part: "title" | "pill") => `case-${part}-${id.replace(/[^\w-]/g, "_")}`;
 
 export interface Client { id: string; name: string; contact: string }
 export interface Ask { text: string; when?: string; source?: Source }
