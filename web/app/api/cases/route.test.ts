@@ -41,6 +41,18 @@ describe("GET /api/cases", () => {
   });
 });
 
+describe("GET /api/cases with COUNTERSIGN_DB (#339)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("reads the same cases through the SQLite store", async () => {
+    vi.stubEnv("COUNTERSIGN_DB", ":memory:");
+    const rows = await (await GET(req("/api/cases"))).json();
+    expect(rows).toEqual(CASES.map((c) => caseJson(c, "http://localhost")));
+    expect(await (await one(CASES[0].id)).json()).toEqual(rows[0]);
+    expect((await one("no-such-case")).status).toBe(404);
+  });
+});
+
 describe("GET /api/cases/[id]", () => {
   it("returns the same row as the list", async () => {
     for (const c of CASES) {
