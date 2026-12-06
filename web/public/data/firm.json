@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "keane-keith",
+  "name": "Keane & Keith",
+  "sample": true,
+  "timezone": "Europe/London",
+  "signOff": "Fiona Keane, Keane & Keith",
+  "source": {"file": "HANDBOOK.md", "line": 50},
+  "reviewers": [
+    {"id": "fiona", "name": "Fiona Keane", "role": "reviewer", "tel": "+442079460190", "source": {"file": "HANDBOOK.md", "line": 50}},
+    {"id": "tom", "name": "Tom Harlow", "role": "preparer", "source": {"file": "HANDBOOK.md", "line": 50}}
+  ],
+  "channels": [
+    {"id": "telegram", "label": "Telegram", "status": "live", "address": "@larkhall_fiona_bot", "url": "https://t.me/larkhall_fiona_bot"},
+    {"id": "whatsapp", "label": "WhatsApp", "status": "limited", "address": "Twilio Sandbox", "note": "Team numbers that joined the sandbox only"}
+  ]
+}

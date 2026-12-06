@@ -44,5 +44,14 @@ Every figure is a `Figure`:
 Each item also carries `intake`, where it is in the chase: `{"asked": {"who", "when", "channel", "source"}, "received": {"via": "whatsapp|email|folder", "when": "YYYY-MM-DD"|null, "source": {...}}|null, "matched": bool, "approved": bool}`. `received.when` is the arrival date, null when unknown (a PDF found in the folder). `matched` means the receipt's amount equals the statement line to the penny; `approved` is the engine's view only (reviewer approvals go through `/api/decisions`).
 
 `receipts-<client>.json` is the same shape for any other client with a receipts chase (first: `receipts-jordan-lee.json`, from the reviewer's query email and the attachments that came back). Extra fields there: `items[].foreign` `{"currency": "USD", "amount": <cents>, "display": "$32.00"}` when the statement line is not in pounds (then `amount` is converted at HMRC's monthly rate, rate row in its sources), `items[].receipt.read.currency` (`USD|GBP`; `read.pence` is in that currency's minor unit), `items[].receipt.read.source.attachment` (file name inside the email); only payments on or before the ask are items, and `received_unmatched: [{"name", "source", "why": "already on file|no payment in scope"}]` for receipts that came back but match no queried payment.
+
+## `firm.json` (the reviewing firm)
+Hand-written sample config until the engine writes it (#200). Read through `parseFirm` in `web/lib/firm.ts`; a new firm may omit the lists and `signOff`.
+```json
+{"schemaVersion": 1, "id": "keane-keith", "name": "Keane & Keith", "sample": true, "timezone": "Europe/London",
+ "signOff": "Fiona Keane, Keane & Keith", "source": {"file": "HANDBOOK.md", "line": 50},
+ "reviewers": [{"id": "fiona", "name": "Fiona Keane", "role": "reviewer|preparer", "tel": "+44...", "source": {...}}],
+ "channels": [{"id": "telegram", "label": "Telegram", "status": "live|limited|not_connected", "address": "@bot", "url": "https://t.me/...", "note": "..."}]}
+```
 ## Decisions (`POST /api/decisions`)
 `{"item": "deal|receipt:<id>|alert:<id>", "action": "approve|edit|hold", "by": "Fiona", "note": "...", "at": ISO}`. Saved server-side (n8n webhook when `N8N_DECISION_WEBHOOK` is set, else Vercel KV/Blob if configured, else the response says `persisted:false` and the UI says so; never pretend).
