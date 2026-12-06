@@ -13,7 +13,8 @@ const BANK_PHRASES = [
 const BARE = /\b\d\d[- \t]\d\d[- \t]\d\d(?:[ \t]*[/,;:][ \t]*|[ \t]+)\d{8}\b/g;
 const NOT_BARE = /\b(?:date|dated|delivered|shipped|due|order|ref)(?:\s*:\s*|[^\w\n]{0,3})$/i;
 const DATE = /\b(?:\d{4}-\d\d-\d\d|(\d\d?)([-/. ])(\d\d?)\2\d\d(?:\d\d)?)\b/g;
-const inDate = (text, at) => [...text.matchAll(DATE)].some((d) => d.index < at && at < d.index + d[0].length
+const inDate = (text, at) => (at >= 2 && /\d/.test(text[at - 2]) && text[at - 1] === text[at + 2])
+  || [...text.matchAll(DATE)].some((d) => d.index < at && at < d.index + d[0].length
   && (!d[1] || (+d[1] >= 1 && +d[1] <= 31 && +d[3] >= 1 && +d[3] <= 12)));
 const bareDetails = (text) => [...text.matchAll(BARE)]
   .some((m) => !NOT_BARE.test(text.slice(Math.max(0, m.index - 200), m.index)) && !inDate(text, m.index));

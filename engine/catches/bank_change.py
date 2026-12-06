@@ -25,7 +25,10 @@ DATE = re.compile(r"\b(?:\d{4}-\d\d-\d\d|(\d\d?)([-/. ])(\d\d?)\2\d\d(?:\d\d)?)\
 
 
 def _in_date(text: str, at: int) -> bool:
-    """`at` falls inside a date, so a bare pair starting there is the date's tail and the fields after it."""
+    """`at` falls inside a date, so a bare pair starting there is the date's tail and the fields after it; or inside
+    a longer run of numbers with the pair's own separator (a pasted row: 12<tab>34<tab>56<tab>78<tab>12345678)."""
+    if at >= 2 and text[at - 2].isdigit() and text[at - 1] == text[at + 2]:
+        return True
     return any(d.start() < at < d.end() and (not d[1] or (1 <= int(d[1]) <= 31 and 1 <= int(d[3]) <= 12))
                for d in DATE.finditer(text))
 # Not bare details: a date ("delivered 20-03-26 12345678", "Date:\n20-03-26 12345678").
