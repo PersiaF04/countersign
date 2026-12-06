@@ -19,7 +19,7 @@ Fifteen workflows run beside the app on n8n Cloud. They read the same JSON the l
 | Friday client round-up | `n8n/friday-roundup.json` | Fridays 16:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Desk digest | `n8n/desk-digest.json` | Weekdays 08:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Overdue-question watch | `n8n/deadline-watch.json` | Hourly | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
-| Nightly watch | `n8n/nightly-watch.json` | Daily 02:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes); `WATCH_URL` is the published `new_catches.json` from `python -m engine watch` |
+| Nightly watch | `n8n/nightly-watch.json` | Daily 02:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes); replace `https://WATCH_URL/new_catches.json` with the published `new_catches.json`; run `python -m engine watch` each night before 02:00 |
 | Workflow error alert | `n8n/error-alert.json` | Error trigger (set as other workflows' Error workflow) | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Countersigned to client | `n8n/countersigned-to-client.json` | Webhook `countersigned` | Countersign decisions header, Larkhall Telegram bot | [below](#set-up-about-5-minutes); approved, non-empty text only, to `TEST_CLIENT_CHAT_ID` |
 | Activity feed | `n8n/activity-feed.json` | Webhook `countersign-activity` | Countersign activity header | [below](#set-up-about-5-minutes); set `N8N_ACTIVITY_FEED` on Vercel or `/automations` shows "Not connected" |
