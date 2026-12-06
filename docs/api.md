@@ -40,7 +40,7 @@ nothing is approved or sent until a reviewer acts on it (`/api/decisions`). Type
 ```
 
 - `stored.path` is the original's logical place in the store (`<ext>` from the allow-list, `.bin` for `eml`), not a server path.
-- `proposal.client` is `_inbox` when nothing routed the item. `proposal.kind` is the stored row's kind: `document` (a good read), `file` (stored, unread) or `message` (an email).
+- `proposal.client` is `_inbox` when nothing routed the item. `proposal.kind` is the stored row's kind: `document` (a good read), `file` (stored, unread), `message` (an email), or the kind a manifest import gave the same bytes first (e.g. `transaction`), which intake never rewrites.
 - `proposal.match` is there only when the engine pairs the read with an open outgoing bank line of that client; `confidence` is `high` (dated within 3 days) or `medium` (undated receipt).
 - `proposal` is `null` when the engine proposes nothing (reserved: today every stored item gets at least a client).
 - `needs_review` is always `true`.

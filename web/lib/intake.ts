@@ -28,7 +28,7 @@ export interface BankLine { date: string; pence: number; payee: string; source: 
 export interface IntakeMatch { bank_line: BankLine; confidence: "high" | "medium"; reason: string }
 
 /** Where the engine proposes the item belongs. A reviewer still decides. */
-export interface IntakeProposal { client: string; kind: "document" | "file" | "message"; match?: IntakeMatch }
+export interface IntakeProposal { client: string; kind: "document" | "file" | "message" | "transaction"; match?: IntakeMatch }
 
 export interface IntakeResponse {
   id: string;
@@ -41,7 +41,7 @@ export interface IntakeResponse {
 /** Last path segment only, safe characters, no leading dots, at most 80 characters. */
 export function sanitiseName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? "";
-  const safe = base.replace(/[^A-Za-z0-9._-]/g, "_").replace(/^\.+/, "").slice(-80);
+  const safe = base.replace(/[^A-Za-z0-9._-]/g, "_").slice(-80).replace(/^\.+/, ""); // cut first, so the cut can't leave a leading dot
   return safe || "file";
 }
 

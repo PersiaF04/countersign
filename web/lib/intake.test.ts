@@ -20,6 +20,7 @@ describe("sanitiseName", () => {
     const out = sanitiseName(`${"a".repeat(200)}.pdf`);
     expect(out).toHaveLength(80);
     expect(out.endsWith(".pdf")).toBe(true);
+    expect(sanitiseName(`${"a".repeat(100)}${".x".repeat(40)}.pdf`).startsWith(".")).toBe(false);
   });
 });
 
