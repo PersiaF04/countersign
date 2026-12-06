@@ -1,20 +1,53 @@
-// Getting-started checklist (#209), read-only: each step is ticked from what the firm's files show.
-// Skip and step actions need sign-in, a firm store and an events store, so none are buttons yet.
+"use client";
+
+// Getting-started checklist (#209). Steps tick from what the firm's files show; the case visit and "Skip for now" are
+// kept in this browser's localStorage, as there is no events store yet. Events go out as a window event.
+import { useEffect, useState } from "react";
 import type { Source } from "../lib/deal";
-import type { Step } from "../lib/onboarding";
+import { checklist, onboardingEvents, type OnboardingFacts, type Step } from "../lib/onboarding";
 import { sourceUrl } from "../lib/sourceLink";
+
+export const ONBOARDING_EVENT = "countersign:onboarding";
+const KEY = { opened: "countersign.onboarding.case-opened", done: "countersign.onboarding.done", skipped: "countersign.onboarding.skipped" };
+const get = (k: string) => { try { return localStorage.getItem(k); } catch { return undefined; } }; // undefined: storage off
+const put = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch { return false; } };
+
+/** Mounted on a case page: records that this browser opened a checked case. */
+export function CaseVisit() {
+  useEffect(() => { put(KEY.opened, "1"); }, []);
+  return null;
+}
 
 const srcUrl = (s: Source) => sourceUrl(s) ?? undefined; // no href (plain text) for a source from another pack
 const PILL: Record<Step["state"], [string, string]> = { done: ["ok", "Done"], todo: ["", "To do"], unrecorded: ["pending", "Not recorded"] };
 const link = "underline decoration-line underline-offset-4 hover:text-ink";
 
-export default function OnboardingChecklist({ steps }: { steps: Step[] }) {
-  const done = steps.filter((s) => s.state === "done").length;
+/** `onDesk`: skippable, and gone once skipped or complete. Elsewhere it stays, with a way back to the desk. */
+export default function OnboardingChecklist({ facts, onDesk = false }: { facts: OnboardingFacts; onDesk?: boolean }) {
+  const [opened, setOpened] = useState(facts.casesOpened);
+  const [skipped, setSkipped] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const o = get(KEY.opened);
+    setOpened(o === undefined ? null : o === "1");
+    setSkipped(get(KEY.skipped) === "1");
+    setReady(o !== undefined);
+  }, []);
+  const steps = checklist({ ...facts, casesOpened: opened });
+  const doneIds = steps.filter((s) => s.state === "done").map((s) => s.id);
+  useEffect(() => {
+    if (!ready) return;
+    const was = (get(KEY.done) ?? "").split(",").filter(Boolean).map((id): Step => ({ id, label: id, state: "done" }));
+    const events = onboardingEvents(was, steps);
+    if (events.length && put(KEY.done, doneIds.join(","))) events.forEach((e) => window.dispatchEvent(new CustomEvent(ONBOARDING_EVENT, { detail: e })));
+  }, [ready, doneIds.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const skip = (v: boolean) => { put(KEY.skipped, v ? "1" : null); setSkipped(v); };
+  if (onDesk && (skipped || doneIds.length === steps.length)) return null;
   return (
     <section aria-labelledby="onboarding" className="on-dark card flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="onboarding" className="card-title">Getting started</h2>
-        <span className="num text-caption text-muted">{done} of {steps.length} done</span>
+        <span className="num text-caption text-muted">{doneIds.length} of {steps.length} done</span>
       </div>
       <ol className="flex flex-col">
         {steps.map((s, i) => (
@@ -29,7 +62,13 @@ export default function OnboardingChecklist({ steps }: { steps: Step[] }) {
           </li>
         ))}
       </ol>
-      <p className="text-caption text-muted">Skipping the checklist needs a saved per-firm setting (#211), so it stays visible for now.</p>
+      {opened === null && <p className="text-caption text-muted">This browser doesn&apos;t keep settings, so a skip lasts this page only.</p>}
+      {onDesk && <button type="button" className="btn-text self-start px-0!" onClick={() => skip(true)}>Skip for now</button>}
+      {!onDesk && skipped && (
+        <p className="flex flex-wrap items-center gap-x-2 text-caption text-muted">
+          Skipped on the desk.<button type="button" className="btn-text px-0!" onClick={() => skip(false)}>Show it on the desk again</button>
+        </p>
+      )}
     </section>
   );
 }

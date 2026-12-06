@@ -1,3 +1,5 @@
+import OnboardingChecklist from "../../components/OnboardingChecklist";
+import { firmFacts } from "../../components/onboardingFacts";
 import ReviewQueue from "../../components/ReviewQueue";
 import Workspace from "../../components/Workspace";
 
@@ -9,6 +11,7 @@ export default function Page() {
   return (
     <Workspace>
       <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-4">
+        <OnboardingChecklist facts={firmFacts()} onDesk />
         <ReviewQueue />
       </main>
     </Workspace>

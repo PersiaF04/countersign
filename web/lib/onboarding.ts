@@ -1,5 +1,5 @@
 // Onboarding checklist (#209): the steps are a data table, each ticked from what the firm's files already show.
-// Nothing here writes. Opening a case and skipping need an events store, so those stay unrecorded.
+// Nothing here writes. The case visit and skip are kept in the browser (components/OnboardingChecklist.tsx).
 import type { Source } from "./deal";
 
 export interface OnboardingFacts {
@@ -17,7 +17,7 @@ export const STEPS: { id: string; label: string; state: (f: OnboardingFacts) => 
   { id: "reviewer", label: "Add a reviewer", state: (f) => (f.reviewers ? "done" : "todo"), blocked: "Adding one needs reviewer sign-in (#208)." },
   { id: "client", label: "Add a client", state: (f) => (f.clients ? "done" : "todo"), blocked: "Adding one needs the firm store (#211)." },
   { id: "bank", label: "Upload a bank statement", state: (f) => (f.bankStatement ? "done" : "todo"), blocked: "Uploading needs file storage (#211)." },
-  { id: "case", label: "Open your first checked case", state: (f) => (f.casesOpened === null ? "unrecorded" : f.casesOpened ? "done" : "todo"), blocked: "Ticking this needs an events store to record the visit." },
+  { id: "case", label: "Open your first checked case", state: (f) => (f.casesOpened === null ? "unrecorded" : f.casesOpened ? "done" : "todo"), blocked: "Kept in this browser only: a firm-wide record needs an events store." },
 ];
 
 export function checklist(f: OnboardingFacts): Step[] {
