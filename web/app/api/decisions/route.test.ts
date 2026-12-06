@@ -1,5 +1,5 @@
 import replay from "../../../public/data/replay/draft.json";
-import { list } from "../../../lib/decisionLog";
+import { kindOf, list } from "../../../lib/decisionLog";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { caseById } from "../../../lib/cases";
 import { signedOn } from "../../../lib/signedOn";
@@ -104,6 +104,19 @@ describe("POST /api/decisions webhook payload", () => {
     const p = await sent({ item: `alert:${alert.id}`, action: "hold", case_id: deal.id });
     expect(p.signed_on.figures).toContainEqual({ id: alert.amount!.id, pence: alert.amount!.pence });
   });
+});
+
+it("stores the kind, refuses an unknown one, and reads an old entry without a kind as an answer (#456)", async () => {
+  const p = await sent({ item: "alert:nope", action: "approve", kind: "catch.resolved" });
+  expect(p.kind).toBe("catch.resolved");
+  expect((await POST(req({ item: "deal", action: "approve", kind: "send" }))).status).toBe(400);
+  const ring = (globalThis as { __decisionRing?: object[] }).__decisionRing!;
+  ring.push({ item: "deal", action: "approve", by: "Fiona", note: "", at: "2026-11-30T09:00:00.000Z", persisted: true, via: "n8n", id: 2 });
+  const { decisions } = await (await GET(new Request("http://localhost/api/decisions"))).json();
+  const old = decisions.find((d: { at: string }) => d.at === "2026-11-30T09:00:00.000Z");
+  expect(kindOf(old)).toBe("answer");
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 it("accepts a reviewer's reject of an intake match", async () => {

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { guard, recordAudit, sees } from "../../../lib/auth/guard";
 import { caseById } from "../../../lib/cases";
 import type { Deal } from "../../../lib/deal";
-import { durableStore, list, record, type Decision } from "../../../lib/decisionLog";
+import { DECISION_KINDS, durableStore, list, record, type Decision, type DecisionKind } from "../../../lib/decisionLog";
 import { decisionId, deliver, deliveryStatus, type Delivery } from "../../../lib/delivery";
 import { checkDraft } from "../../../lib/figureCheck";
 import { firm, REVIEWER } from "../../../lib/firm";
@@ -101,11 +101,15 @@ export async function POST(req: Request) {
   if (!body || !ITEM.test(String(body.item)) || !ACTIONS.includes(body.action)) {
     return NextResponse.json({ error: "item and action required" }, { status: 400 });
   }
+  // #456: a missing kind is an answer; anything other than the two kinds is refused, never guessed.
+  const kind = (body.kind ?? "answer") as DecisionKind;
+  if (!DECISION_KINDS.includes(kind)) return NextResponse.json({ error: `kind must be ${DECISION_KINDS.join(" or ")}` }, { status: 400 });
   const ctx = context(body, String(body.item));
   const signed = signedCase(String(body.item), ctx.case_id);
   const decision: Decision = {
     item: String(body.item),
     action: String(body.action),
+    kind,
     by: who.open ? String(body.by ?? REVIEWER) : who.user.name,
     note: String(body.note ?? ""),
     at: new Date().toISOString(),
@@ -114,7 +118,8 @@ export async function POST(req: Request) {
   recordAudit(who, "decision", decision.item, decision.action);
   const hook = process.env.N8N_DECISION_WEBHOOK;
   if (gate.dropped) (decision as Signed).text_dropped = gate.dropped;
-  if (decision.action === "approve") decision.delivery = await sendIfReady(decision, ctx, who.open, gate.dropped);
+  // Only an approved answer sends; a resolved catch is a record and never delivers (#456).
+  if (decision.action === "approve" && kind === "answer") decision.delivery = await sendIfReady(decision, ctx, who.open, gate.dropped);
   // With no webhook the log is the only copy, so it keeps the checked reply and its case/client too.
   if (!hook) return reply({ persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" }, { ...decision, ...ctx }, durableStore());
   try {
