@@ -7,6 +7,7 @@ test("opening a case completes the checklist and it leaves the desk", async ({ p
   await expect(card.getByText("4 of 5 done")).toBeVisible();
   await card.getByRole("link", { name: "Open the first checked case" }).click();
   await page.waitForURL(/\/cases\//);
+  await page.waitForFunction(() => localStorage.getItem("countersign.onboarding.case-opened") === "1"); // after hydration
   await page.goto("/desk");
   await expect(page.getByRole("heading", { name: "Getting started" })).toHaveCount(0);
   await page.goto("/settings");
