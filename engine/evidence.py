@@ -167,7 +167,8 @@ def kept_on_reparse(kind: str, fields: dict, parsed_by: str | None) -> bool:
     if parsed_by is not None:
         return False
     if kind in ("document", "file"):
-        return fields.get("doc_type") == "receipt" and {"channel", "status", "filename"} <= fields.keys()
+        return (fields.get("channel") in ("telegram", "whatsapp", "email", "upload")  # intake, with or without doc_type
+                and {"status", "filename"} <= fields.keys())
     return kind == "message" and fields.get("channel") == "email" and {"message_id", "route"} <= fields.keys()
 
 

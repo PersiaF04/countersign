@@ -363,7 +363,7 @@ def test_a_manifest_reparse_keeps_intake_rows_of_the_same_bytes(tmp_path, make):
 def test_parsed_rows_are_replaced_whatever_their_columns(tmp_path, make):  # #450: a sheet may map a `channel` column
     store, p = make(tmp_path / "ev"), tmp_path / "s.xlsx"
     p.write_bytes(b"sheet")
-    shape = {"channel": "upload", "doc_type": "receipt", "status": "read", "filename": "s.xlsx"}  # intake's, by chance
+    shape = {"channel": "upload", "status": "read", "filename": "s.xlsx"}  # intake's, as before doc_type (#450)
     for kind in ("transaction", "document"):
         put = lambda v, n: store.put_file("kk", kind, p, kind, lambda _p: [({**shape, "n": n}, 1, "r")], parser_version=v)
         put(None, 0)  # a legacy unversioned row of the same shape
