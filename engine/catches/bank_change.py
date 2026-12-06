@@ -11,6 +11,8 @@ NEGATION = re.compile(r"\b(no|not|never|unchanged)\b|n't", re.I)
 SORT = re.compile(r"\bsort[\s-]*code\b[\s:.-]*(\d\d)[-\s/]?(\d\d)[-\s/]?(\d\d)\b", re.I)  # 40-11-22, 401122, 40 11 22
 ACCOUNT = re.compile(r"\b(?:account|acct|acc|a/c)\.?(?:\s*(?:number|num|no)\.?|\s*#)?[\s:.-]*(\d{8})\b", re.I)
 BARE = re.compile(r"\b(\d\d)-(\d\d)-(\d\d)\s*[/,;:]?\s*(\d{8})\b")  # "40-11-22 / 87654321": no labels
+# Not bare details: a date ("delivered 20-03-26 12345678") or a line quoted from earlier mail ("> 40-11-22 ...").
+NOT_BARE = re.compile(r"(?:\b(?:date|dated|delivered|shipped|due|order|ref)\W{0,3}|^[ \t]*>[^\n]*)\Z", re.I | re.M)
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b")  # candidates; see iban()
 IBAN_LEN = dict((c[:2], int(c[2:])) for c in (  # per-country length, SWIFT IBAN registry
     "AD24 AE23 AL28 AT20 AZ28 BA20 BE16 BG22 BH22 BR29 BY28 CH21 CR22 CY28 CZ24 DE22 DK18 DO28 EE20 EG29 ES24 FI18 "
@@ -34,6 +36,8 @@ def _accounts(text: str) -> list[tuple[str, list[tuple[int, int]]]]:
     sc, ac = SORT.search(text), ACCOUNT.search(text)  # labelled ("Sort-code", "A/C No"), anywhere in the text
     pair = [(f"{'-'.join(sc.group(1, 2, 3))} {ac.group(1)}", [sc.span(), ac.span()])] if sc and ac else []
     for m in BARE.finditer(text):  # a dashed sort code with the account number right after it, even beside a quote
+        if NOT_BARE.search(text[max(0, m.start() - 200):m.start()]):
+            continue
         if (a := f"{'-'.join(m.group(1, 2, 3))} {m.group(4)}") not in [x for x, _ in pair]:
             pair.append((a, [m.span()]))
     return pair + [(i, [(m.start(), m.start() + len(re.match(r"(?:\s*\S){%d}" % len(i), m.group(0)).group(0)))])

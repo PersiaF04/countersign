@@ -80,6 +80,8 @@ def test_sort_code_and_account_read_with_any_label_or_none():  # #375
                  "Sort Code 40 11 22, Acc No. 87654321", "From today please use: 40-11-22 / 87654321."]:
         assert accounts_in(text) == ["40-11-22 87654321"], text
     assert accounts_in("Delivered 20-03-26, order ref 1234567890") == []
+    assert accounts_in("Delivered 20-03-26 12345678") == [] == accounts_in("Thanks.\n> Use 40-11-22 / 87654321")
+    assert accounts_in("Order shipped.\nPlease use 40-11-22 / 87654321") == ["40-11-22 87654321"]
 
 
 def test_new_bare_details_above_a_quoted_labelled_pair_on_record_still_alert():  # #375 review
