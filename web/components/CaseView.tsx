@@ -25,6 +25,7 @@ import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
 import { resultLine } from "../lib/signedOn";
+import ClientLinkButton from "./ClientLinkButton";
 import { FIRM, REVIEWER } from "../lib/firm";
 import { evidenceChips } from "../lib/evidence";
 import { sourceUrl } from "../lib/sourceLink";
@@ -555,6 +556,7 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
             <Section title={`One question for ${first}`} code="E2">
               <p className="text-body font-medium max-md:text-body">{c.question.text}</p>
               {c.question.why && <p className="mt-2 text-caption text-muted max-md:text-body">{c.question.why}</p>}
+              <ClientLinkButton client={c.client.id} kase={c.id} />
             </Section>
           )}
 
