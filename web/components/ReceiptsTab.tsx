@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Figure, Source } from "../lib/deal";
 import { record } from "../lib/notifications";
 import { Crossfade } from "../lib/motion";
+import Button from "./Button";
 import { CardSkeleton } from "./States";
 import { queueWithUndo, showToast } from "../lib/toast";
 import { REVIEWER } from "../lib/firm";
@@ -154,9 +155,9 @@ export default function ReceiptsTab({ open }: { open: Open }) {
         </p>
       )}
       {group("Ready for you", ready,
-        (i) => row(i, <button disabled={busy} onClick={() => queue([i.id])} aria-label={`Approve receipt ${i.id} — ${i.amount.display}`} className="btn-light">Approve</button>),
+        (i) => row(i, <Button reason={busy ? "Saving the last approval" : undefined} onClick={() => queue([i.id])} aria-label={`Approve receipt ${i.id} — ${i.amount.display}`}>Approve</Button>),
         ready.length > 0 && (
-          <button disabled={busy} onClick={() => queue(ready.map((i) => i.id))} aria-label={`Approve all ${ready.length} ready receipts`} className="btn-light">Approve all</button>
+          <Button kind="primary" reason={busy ? "Saving the last approval" : undefined} onClick={() => queue(ready.map((i) => i.id))} aria-label={`Approve all ${ready.length} ready receipts`}>Approve all</Button>
         ), readyHead)}
       {group("Missing a receipt", missing, (i) => row(i, <span className="pill missing"><span className="sr-only">Status: </span>Still needed</span>))}
       {explained.length > 0 && group("Explained, no receipt needed", explained, (i) => row(i, <span className="pill info"><span className="sr-only">Status: </span>Explained</span>))}
