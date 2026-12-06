@@ -21,12 +21,15 @@ Every figure is a `Figure`:
   "verdict": {"answer": "yes_only_if", "conditions": ["..."], "figures": [Figure]},
   "series": {"dates": ["2026-09-01", ...], "without_deal": [pence...], "with_deal": [pence...], "low_point": {"date": "...", "pence": 0, "series": "with_deal"}},
   "figures": [Figure],
+  "scenarios": [{"payment_days": 30, "roast_loss": 0.15, "low_pence": 0, "low_date": "...", "extra_cash_pence": 0, "series": [pence...]}],
   "assumptions": [{"id": "roast_loss", "label": "Roast weight loss", "value": 0.15, "editable": true, "known": false, "note": "Not in the records"}],
   "cant_tell": ["..."],
   "question_for_maya": {"text": "...", "why": "..."},
   "flags": [{"id": "price.expiry", "title": "...", "detail": "...", "rule": {...}, "sources": [...]}]
 }
 ```
+`scenarios[].series` is that scenario's daily balance on `series.dates`; its minimum is `low_pence` on `low_date`.
+
 ## `receipts.json` (Tab 2, add-on)
 ```json
 {"client": "larkhall", "name": "Larkhall Coffee Roasters", "contact": "Maya Fernandes",

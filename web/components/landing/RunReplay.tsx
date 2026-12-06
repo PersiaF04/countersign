@@ -43,14 +43,13 @@ export default function RunReplay({ steps }: { steps: ReplayStep[] }) {
               </span>
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-2 font-medium">
-                  {s.title}{held && <span className="pill held">held</span>}
+                  {s.title}{s.alert && <span className={`pill held ${held ? "" : "invisible"}`} aria-hidden={!held}>held</span>}
                 </span>
-                {state === "done" && (
-                  <span className={`block break-words text-muted ${held ? "font-semibold text-alert" : ""}`}>
-                    {s.pence !== undefined && <><CountUp pence={s.pence} className={s.pence < 0 || held ? "text-alert" : "text-ink"} /> · </>}
+                {/* Rendered from the first frame and hidden until done, so the pane never grows and the hero beside it never shifts. */}
+                                  <span aria-hidden={state !== "done"} className={`block break-words text-muted ${state === "done" ? "" : "invisible"} ${held ? "font-semibold text-alert" : ""}`}>
+                    {s.pence !== undefined && <><CountUp key={state} ms={state === "done" ? 800 : 0} pence={s.pence} className={s.pence < 0 || held ? "text-alert" : "text-ink"} /> · </>}
                     {s.note}
                   </span>
-                )}
               </span>
             </li>
           );

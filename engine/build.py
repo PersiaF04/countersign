@@ -73,7 +73,7 @@ def build() -> dict:
             _, s = simulate(**params, payment_days=days, roast_loss=loss)
             d, p = low(dates, s)
             scenarios.append({"payment_days": days, "roast_loss": loss, "low_pence": p, "low_date": d,
-                              "extra_cash_pence": max(0, dip - p)})
+                              "extra_cash_pence": max(0, dip - p), "series": s})
     alerts = []
     if alert:
         alerts.append({**alert, "amount": fig("alert.bci5549", f"{alert['invoice']} due {alert['due']}",

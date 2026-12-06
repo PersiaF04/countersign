@@ -59,4 +59,4 @@ export interface Deal {
   question_for_maya?: { text: string; why: string };
   flags?: { id: string; title: string; detail: string; rule?: Rule; sources?: Source[] }[];
 }
-export interface Scenario { payment_days: number; roast_loss: number; low_pence: number; low_date: string; extra_cash_pence: number }
+export interface Scenario { payment_days: number; roast_loss: number; low_pence: number; low_date: string; extra_cash_pence: number; series?: number[] }
