@@ -13,7 +13,7 @@ to anyone. Set it on a deploy that holds a real firm's files. Both modes are tes
 | Role | Can |
 |---|---|
 | owner | everything below, plus invite people and read the audit log |
-| reviewer | countersign (approve, edit, hold or reject a decision), upload, see the team |
+| reviewer | countersign (approve, edit, hold or reject a decision), upload, see the team, issue client links |
 | preparer | read cases, upload, draft. **Cannot** post a countersign decision (403) |
 
 ## Sessions
@@ -52,6 +52,7 @@ All bodies are JSON. Errors are `{ "error": string }` with 400 (bad body), 401 (
 | `POST /api/auth/invites` | owner | `{ role }` | `{ link, role, expiresAt }` |
 | `GET /api/auth/team` | owner, reviewer | | `{ members: [{ id, name, role, createdAt }] }` |
 | `GET /api/audit?offset=N` | owner | | `{ rows: AuditRow[], next? }`, newest first, 500 a page |
+| `POST /api/client-links` | owner, reviewer | `{ client, case }` | `{ url, expires }` (see Client links) |
 
 Page flow for #345:
 
@@ -88,6 +89,21 @@ A client has no account, so the firm sends a signed link for one reply to one ca
 - 401 for a missing, tampered or expired link; 404 when the case isn't this firm's or the client's. Any other
   `/api` route sent a valid client link answers 403, so it can't countersign.
 - The route checks the link itself, with auth on or off; with auth off nothing else changes.
+
+### Issuing a link: `POST /api/client-links` (#452)
+
+`{ client, case }` → `{ url, expires }` (`ClientLinkRequest` / `ClientLinkResponse` in `web/lib/auth/types.ts`).
+
+- Owner or reviewer session only (`issueClientLink`): 401 without one, 403 for a preparer or a client link.
+- firmId comes from the session. Another firm, an unknown case or a case of another client: 404. Missing field: 400.
+- `url` is `<COUNTERSIGN_ORIGIN>/client/<client>#case=<case>&link=<token>`. The base is the configured origin,
+  never the request Host; the token sits in the fragment so it stays out of server logs and Referer headers.
+  The client page sends it as `Authorization: Bearer <token>` to `/api/client-reply`.
+- `expires` is ISO, 7 days from now (the most `signClientLink` allows). The link lets the client reply to that
+  case's question only: no figures, no countersign.
+- Each link writes an audit row `client_link_issued`, target `question:<case>`, detail `client:<client>`.
+- Auth off: 404 with the reason (links only matter when sign-in is on). 503 when `COUNTERSIGN_ORIGIN` or
+  `COUNTERSIGN_CLIENT_LINK_SECRET` is not set.
 
 ## Audit log
 
