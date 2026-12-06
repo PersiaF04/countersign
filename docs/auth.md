@@ -1,0 +1,77 @@
+# Auth: passkey sign-in, roles and the audit log (#340)
+
+Types: `web/lib/auth/types.ts`. Screens (sign in, accept invite, team) are #345 and build against this page.
+
+## Off unless `COUNTERSIGN_AUTH=1`
+
+Auth is **off** unless the server has `COUNTERSIGN_AUTH=1`. With it off, every route behaves as before and
+`GET /api/auth/session` answers `{ "authEnabled": false }`, so the public sample firm and demo deploy stay open
+to anyone. Set it on a deploy that holds a real firm's files. Both modes are tested.
+
+## Roles
+
+| Role | Can |
+|---|---|
+| owner | everything below, plus invite people and read the audit log |
+| reviewer | countersign (approve, edit, hold or reject a decision), upload, see the team |
+| preparer | read cases, upload, draft. **Cannot** post a countersign decision (403) |
+
+## Sessions
+
+- After a passkey sign-in the server sets `__Host-cs_session`: `HttpOnly; Secure; SameSite=Lax; Path=/`, 12 hours.
+- The cookie holds 32 random bytes; the server stores only their SHA-256, so a leaked store can't sign anyone in.
+- **firmId comes from the session, never from the request body or query.** Firm A's session can't read firm B's cases.
+
+## Invites
+
+- The first owner of a firm comes from the server CLI: `node web/scripts/invite.mjs --firm <id> --role owner`
+  prints a link `<origin>/invite?token=<token>`. Owners invite others with `POST /api/auth/invites`.
+- A token is single use and lasts 24 hours. Only its SHA-256 is stored. A used or expired token gets 410.
+
+## WebAuthn
+
+- `@simplewebauthn/server` (MIT) on the server, `@simplewebauthn/browser` on the page.
+- Passkeys are discoverable (resident keys), so sign-in needs no user name.
+- Each challenge is stored server-side for 5 minutes and deleted the first time it is used, so a replayed
+  response is refused.
+- RP ID and origin come from `COUNTERSIGN_RP_ID` and `COUNTERSIGN_ORIGIN`, else the request's own host.
+
+## API
+
+All bodies are JSON. Errors are `{ "error": string }` with 400 (bad body), 401 (no session), 403 (wrong role),
+404 or 410 (invite used or expired).
+
+| Route | Who | Request | Response |
+|---|---|---|---|
+| `GET /api/auth/session` | anyone | | `SessionResponse` (401 when auth is on and nobody is signed in) |
+| `POST /api/auth/register/options` | invite holder | `{ token, name }` | `{ options }` for `startRegistration` |
+| `POST /api/auth/register/verify` | invite holder | `{ token, response }` | `SignedIn`, sets the cookie |
+| `POST /api/auth/login/options` | anyone | `{}` | `{ options }` for `startAuthentication` |
+| `POST /api/auth/login/verify` | anyone | `{ response }` | `SignedIn`, sets the cookie |
+| `POST /api/auth/logout` | anyone | | `{ ok: true }`, clears the cookie |
+| `POST /api/auth/invites` | owner | `{ role }` | `{ link, role, expiresAt }` |
+| `GET /api/auth/team` | owner, reviewer | | `{ members: [{ id, name, role, createdAt }] }` |
+| `GET /api/audit` | owner | | `{ rows: AuditRow[] }`, newest first |
+
+Page flow for #345:
+
+1. **Accept invite** (`/invite?token=…`): ask for a name, `register/options`, `startRegistration({ optionsJSON: options })`,
+   then `register/verify`. On 410 say the link was used or has expired and to ask the firm owner for a new one.
+2. **Sign in** (`/sign-in`): `login/options`, `startAuthentication({ optionsJSON: options })`, then `login/verify`.
+3. **Team** (`/settings/team`): `GET /api/auth/team`; owners also get an invite form posting to `/api/auth/invites`.
+
+## Guarded routes
+
+With auth on, every `/api` route except `/api/auth/*` needs a session (401 without one). `POST /api/decisions`
+needs owner or reviewer (403 for a preparer); the decision's `by` is the signed-in user, not the body.
+
+## Audit log
+
+One row per sign-in, decision, upload and invite: `{ id, at, firmId, userId, action, target, detail? }`.
+Rows are append-only and filtered by firm.
+
+## Storage
+
+Users, passkeys, invites, challenges, sessions and audit rows sit behind the `AuthStore` port. Until the SQLite
+adapter (#339) lands, the server uses a JSON file at `COUNTERSIGN_AUTH_FILE` (default `.data/auth.json`, git-ignored)
+and tests use an in-memory adapter.
