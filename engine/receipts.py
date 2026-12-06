@@ -27,7 +27,11 @@ def iso(dmy: str) -> str:
 
 
 def pdf_strings(rel: str) -> list[str]:
-    raw, out = (PACK / rel).read_bytes(), []
+    return pdf_text((PACK / rel).read_bytes())
+
+
+def pdf_text(raw: bytes) -> list[str]:
+    out = []
     for m in re.finditer(rb"stream\r?\n(.*?)endstream", raw, re.S):
         try:
             text = zlib.decompress(base64.a85decode(m.group(1).strip(), adobe=True)).decode("latin1")

@@ -1,0 +1,851 @@
+{
+ "client": "jordan-lee",
+ "name": "Jordan Lee",
+ "contact": "Jordan Lee",
+ "trigger": {
+  "chat_line": "A few questions on your September to November records",
+  "source": {
+   "file": "clients/jordan-lee/email/25_2026-11-27_1125_fiona_query_list.eml",
+   "message_id": "<jor-25-fiona_query_list-3ee5a1d9b47c4fc2@keane-keith.test>"
+  },
+  "when": "2026-11-27T11:25:00"
+ },
+ "items": [
+  {
+   "id": "jl1",
+   "supplier": "SPLINECRAFT ASSETS (SPL-4510)",
+   "date": "2026-10-09",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.jl1",
+    "label": "SPLINECRAFT ASSETS (SPL-4510) 2026-10-09",
+    "pence": 2378,
+    "display": "£23.78",
+    "sources": [
+     {
+      "file": "clients/jordan-lee/usd/Creekway_USD_2026-10.pdf",
+      "page": 1,
+      "excerpt": "09/10/2026 CARD USD - SPLINECRAFT ASSETS (SPL-4510) $32.00"
+     },
+     {
+      "file": "reference/exchange_rates/monthly_csv_2026-10.csv",
+      "row": 152,
+      "excerpt": "USA,Dollar,USD,1.3456,01/10/2026,31/10/2026"
+     }
+    ],
+    "how": "$32.00 at HMRC's 2026-10 rate of 1.3456 USD per GBP"
+   },
+   "status": "ready",
+   "receipt": {
+    "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+    "read": {
+     "supplier": "Splinecraft Assets Studio",
+     "number": "SPL-4510",
+     "date": "2026-10-09",
+     "pence": 3200,
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Splinecraft_SPL-4510.pdf"
+     },
+     "via": "email"
+    }
+   },
+   "asked": {
+    "who": "Fiona",
+    "when": "2026-11-27",
+    "channel": "email"
+   },
+   "intake": {
+    "asked": {
+     "who": "Fiona",
+     "when": "2026-11-27",
+     "channel": "email",
+     "source": {
+      "file": "clients/jordan-lee/email/25_2026-11-27_1125_fiona_query_list.eml",
+      "message_id": "<jor-25-fiona_query_list-3ee5a1d9b47c4fc2@keane-keith.test>"
+     }
+    },
+    "received": {
+     "via": "email",
+     "when": "2026-12-01",
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Splinecraft_SPL-4510.pdf"
+     }
+    },
+    "matched": true,
+    "approved": false
+   },
+   "foreign": {
+    "currency": "USD",
+    "amount": 3200,
+    "display": "$32.00"
+   }
+  },
+  {
+   "id": "jl2",
+   "supplier": "RENDERFORGE PRO (RFG-8972)",
+   "date": "2026-10-11",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.jl2",
+    "label": "RENDERFORGE PRO (RFG-8972) 2026-10-11",
+    "pence": 5908,
+    "display": "£59.08",
+    "sources": [
+     {
+      "file": "clients/jordan-lee/usd/Creekway_USD_2026-10.pdf",
+      "page": 1,
+      "excerpt": "11/10/2026 CARD USD - RENDERFORGE PRO (RFG-8972) $79.50"
+     },
+     {
+      "file": "reference/exchange_rates/monthly_csv_2026-10.csv",
+      "row": 152,
+      "excerpt": "USA,Dollar,USD,1.3456,01/10/2026,31/10/2026"
+     }
+    ],
+    "how": "$79.50 at HMRC's 2026-10 rate of 1.3456 USD per GBP"
+   },
+   "status": "ready",
+   "receipt": {
+    "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+    "read": {
+     "supplier": "Renderforge Pro LLC",
+     "number": "RFG-8972",
+     "date": "2026-10-11",
+     "pence": 7950,
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Renderforge_RFG-8972.pdf"
+     },
+     "via": "email"
+    }
+   },
+   "asked": {
+    "who": "Fiona",
+    "when": "2026-11-27",
+    "channel": "email"
+   },
+   "intake": {
+    "asked": {
+     "who": "Fiona",
+     "when": "2026-11-27",
+     "channel": "email",
+     "source": {
+      "file": "clients/jordan-lee/email/25_2026-11-27_1125_fiona_query_list.eml",
+      "message_id": "<jor-25-fiona_query_list-3ee5a1d9b47c4fc2@keane-keith.test>"
+     }
+    },
+    "received": {
+     "via": "email",
+     "when": "2026-12-01",
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Renderforge_RFG-8972.pdf"
+     }
+    },
+    "matched": true,
+    "approved": false
+   },
+   "foreign": {
+    "currency": "USD",
+    "amount": 7950,
+    "display": "$79.50"
+   }
+  },
+  {
+   "id": "jl3",
+   "supplier": "TWEENBOX CLOUD (TBX-2026-1016)",
+   "date": "2026-10-16",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.jl3",
+    "label": "TWEENBOX CLOUD (TBX-2026-1016) 2026-10-16",
+    "pence": 1784,
+    "display": "£17.84",
+    "sources": [
+     {
+      "file": "clients/jordan-lee/usd/Creekway_USD_2026-10.pdf",
+      "page": 1,
+      "excerpt": "16/10/2026 CARD USD - TWEENBOX CLOUD (TBX-2026-1016) $24.00"
+     },
+     {
+      "file": "reference/exchange_rates/monthly_csv_2026-10.csv",
+      "row": 152,
+      "excerpt": "USA,Dollar,USD,1.3456,01/10/2026,31/10/2026"
+     }
+    ],
+    "how": "$24.00 at HMRC's 2026-10 rate of 1.3456 USD per GBP"
+   },
+   "status": "ready",
+   "receipt": {
+    "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+    "read": {
+     "supplier": "Tweenbox Cloud Inc.",
+     "number": "TBX-2026-1016",
+     "date": "2026-10-16",
+     "pence": 2400,
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Tweenbox_TBX-2026-1016.pdf"
+     },
+     "via": "email"
+    }
+   },
+   "asked": {
+    "who": "Fiona",
+    "when": "2026-11-27",
+    "channel": "email"
+   },
+   "intake": {
+    "asked": {
+     "who": "Fiona",
+     "when": "2026-11-27",
+     "channel": "email",
+     "source": {
+      "file": "clients/jordan-lee/email/25_2026-11-27_1125_fiona_query_list.eml",
+      "message_id": "<jor-25-fiona_query_list-3ee5a1d9b47c4fc2@keane-keith.test>"
+     }
+    },
+    "received": {
+     "via": "email",
+     "when": "2026-12-01",
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Tweenbox_TBX-2026-1016.pdf"
+     }
+    },
+    "matched": true,
+    "approved": false
+   },
+   "foreign": {
+    "currency": "USD",
+    "amount": 2400,
+    "display": "$24.00"
+   }
+  },
+  {
+   "id": "jl4",
+   "supplier": "RENDERFORGE PRO (RFG-9003)",
+   "date": "2026-10-20",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.jl4",
+    "label": "RENDERFORGE PRO (RFG-9003) 2026-10-20",
+    "pence": 4756,
+    "display": "£47.56",
+    "sources": [
+     {
+      "file": "clients/jordan-lee/usd/Creekway_USD_2026-10.pdf",
+      "page": 1,
+      "excerpt": "20/10/2026 CARD USD - RENDERFORGE PRO (RFG-9003) $64.00"
+     },
+     {
+      "file": "reference/exchange_rates/monthly_csv_2026-10.csv",
+      "row": 152,
+      "excerpt": "USA,Dollar,USD,1.3456,01/10/2026,31/10/2026"
+     }
+    ],
+    "how": "$64.00 at HMRC's 2026-10 rate of 1.3456 USD per GBP"
+   },
+   "status": "ready",
+   "receipt": {
+    "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+    "read": {
+     "supplier": "Renderforge Pro LLC",
+     "number": "RFG-9003",
+     "date": "2026-10-20",
+     "pence": 6400,
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Renderforge_RFG-9003.pdf"
+     },
+     "via": "email"
+    }
+   },
+   "asked": {
+    "who": "Fiona",
+    "when": "2026-11-27",
+    "channel": "email"
+   },
+   "intake": {
+    "asked": {
+     "who": "Fiona",
+     "when": "2026-11-27",
+     "channel": "email",
+     "source": {
+      "file": "clients/jordan-lee/email/25_2026-11-27_1125_fiona_query_list.eml",
+      "message_id": "<jor-25-fiona_query_list-3ee5a1d9b47c4fc2@keane-keith.test>"
+     }
+    },
+    "received": {
+     "via": "email",
+     "when": "2026-12-01",
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Renderforge_RFG-9003.pdf"
+     }
+    },
+    "matched": true,
+    "approved": false
+   },
+   "foreign": {
+    "currency": "USD",
+    "amount": 6400,
+    "display": "$64.00"
+   }
+  },
+  {
+   "id": "jl5",
+   "supplier": "RENDERFORGE PRO (RFG-9114)",
+   "date": "2026-11-10",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.jl5",
+    "label": "RENDERFORGE PRO (RFG-9114) 2026-11-10",
+    "pence": 6271,
+    "display": "£62.71",
+    "sources": [
+     {
+      "file": "clients/jordan-lee/usd/Creekway_USD_2026-11.pdf",
+      "page": 1,
+      "excerpt": "10/11/2026 CARD USD - RENDERFORGE PRO (RFG-9114) $84.00"
+     },
+     {
+      "file": "reference/exchange_rates/monthly_csv_2026-11.csv",
+      "row": 152,
+      "excerpt": "USA,Dollar,USD,1.3396,01/11/2026,30/11/2026"
+     }
+    ],
+    "how": "$84.00 at HMRC's 2026-11 rate of 1.3396 USD per GBP"
+   },
+   "status": "ready",
+   "receipt": {
+    "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+    "read": {
+     "supplier": "Renderforge Pro LLC",
+     "number": "RFG-9114",
+     "date": "2026-11-10",
+     "pence": 8400,
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Renderforge_RFG-9114.pdf"
+     },
+     "via": "email"
+    }
+   },
+   "asked": {
+    "who": "Fiona",
+    "when": "2026-11-27",
+    "channel": "email"
+   },
+   "intake": {
+    "asked": {
+     "who": "Fiona",
+     "when": "2026-11-27",
+     "channel": "email",
+     "source": {
+      "file": "clients/jordan-lee/email/25_2026-11-27_1125_fiona_query_list.eml",
+      "message_id": "<jor-25-fiona_query_list-3ee5a1d9b47c4fc2@keane-keith.test>"
+     }
+    },
+    "received": {
+     "via": "email",
+     "when": "2026-12-01",
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Renderforge_RFG-9114.pdf"
+     }
+    },
+    "matched": true,
+    "approved": false
+   },
+   "foreign": {
+    "currency": "USD",
+    "amount": 8400,
+    "display": "$84.00"
+   }
+  },
+  {
+   "id": "jl6",
+   "supplier": "SPLINECRAFT ASSETS (SPL-4640)",
+   "date": "2026-11-15",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.jl6",
+    "label": "SPLINECRAFT ASSETS (SPL-4640) 2026-11-15",
+    "pence": 2613,
+    "display": "£26.13",
+    "sources": [
+     {
+      "file": "clients/jordan-lee/usd/Creekway_USD_2026-11.pdf",
+      "page": 1,
+      "excerpt": "15/11/2026 CARD USD - SPLINECRAFT ASSETS (SPL-4640) $35.00"
+     },
+     {
+      "file": "reference/exchange_rates/monthly_csv_2026-11.csv",
+      "row": 152,
+      "excerpt": "USA,Dollar,USD,1.3396,01/11/2026,30/11/2026"
+     }
+    ],
+    "how": "$35.00 at HMRC's 2026-11 rate of 1.3396 USD per GBP"
+   },
+   "status": "ready",
+   "receipt": {
+    "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+    "read": {
+     "supplier": "Splinecraft Assets Studio",
+     "number": "SPL-4640",
+     "date": "2026-11-15",
+     "pence": 3500,
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Splinecraft_SPL-4640.pdf"
+     },
+     "via": "email"
+    }
+   },
+   "asked": {
+    "who": "Fiona",
+    "when": "2026-11-27",
+    "channel": "email"
+   },
+   "intake": {
+    "asked": {
+     "who": "Fiona",
+     "when": "2026-11-27",
+     "channel": "email",
+     "source": {
+      "file": "clients/jordan-lee/email/25_2026-11-27_1125_fiona_query_list.eml",
+      "message_id": "<jor-25-fiona_query_list-3ee5a1d9b47c4fc2@keane-keith.test>"
+     }
+    },
+    "received": {
+     "via": "email",
+     "when": "2026-12-01",
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Splinecraft_SPL-4640.pdf"
+     }
+    },
+    "matched": true,
+    "approved": false
+   },
+   "foreign": {
+    "currency": "USD",
+    "amount": 3500,
+    "display": "$35.00"
+   }
+  },
+  {
+   "id": "jl7",
+   "supplier": "RENDERFORGE PRO (RFG-9145)",
+   "date": "2026-11-18",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.jl7",
+    "label": "RENDERFORGE PRO (RFG-9145) 2026-11-18",
+    "pence": 4703,
+    "display": "£47.03",
+    "sources": [
+     {
+      "file": "clients/jordan-lee/usd/Creekway_USD_2026-11.pdf",
+      "page": 1,
+      "excerpt": "18/11/2026 CARD USD - RENDERFORGE PRO (RFG-9145) $63.00"
+     },
+     {
+      "file": "reference/exchange_rates/monthly_csv_2026-11.csv",
+      "row": 152,
+      "excerpt": "USA,Dollar,USD,1.3396,01/11/2026,30/11/2026"
+     }
+    ],
+    "how": "$63.00 at HMRC's 2026-11 rate of 1.3396 USD per GBP"
+   },
+   "status": "ready",
+   "receipt": {
+    "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+    "read": {
+     "supplier": "Renderforge Pro LLC",
+     "number": "RFG-9145",
+     "date": "2026-11-18",
+     "pence": 6300,
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Renderforge_RFG-9145.pdf"
+     },
+     "via": "email"
+    }
+   },
+   "asked": {
+    "who": "Fiona",
+    "when": "2026-11-27",
+    "channel": "email"
+   },
+   "intake": {
+    "asked": {
+     "who": "Fiona",
+     "when": "2026-11-27",
+     "channel": "email",
+     "source": {
+      "file": "clients/jordan-lee/email/25_2026-11-27_1125_fiona_query_list.eml",
+      "message_id": "<jor-25-fiona_query_list-3ee5a1d9b47c4fc2@keane-keith.test>"
+     }
+    },
+    "received": {
+     "via": "email",
+     "when": "2026-12-01",
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Renderforge_RFG-9145.pdf"
+     }
+    },
+    "matched": true,
+    "approved": false
+   },
+   "foreign": {
+    "currency": "USD",
+    "amount": 6300,
+    "display": "$63.00"
+   }
+  },
+  {
+   "id": "jl8",
+   "supplier": "TWEENBOX CLOUD (TBX-2026-1122)",
+   "date": "2026-11-22",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.jl8",
+    "label": "TWEENBOX CLOUD (TBX-2026-1122) 2026-11-22",
+    "pence": 1344,
+    "display": "£13.44",
+    "sources": [
+     {
+      "file": "clients/jordan-lee/usd/Creekway_USD_2026-11.pdf",
+      "page": 1,
+      "excerpt": "22/11/2026 CARD USD - TWEENBOX CLOUD (TBX-2026-1122) $18.00"
+     },
+     {
+      "file": "reference/exchange_rates/monthly_csv_2026-11.csv",
+      "row": 152,
+      "excerpt": "USA,Dollar,USD,1.3396,01/11/2026,30/11/2026"
+     }
+    ],
+    "how": "$18.00 at HMRC's 2026-11 rate of 1.3396 USD per GBP"
+   },
+   "status": "ready",
+   "receipt": {
+    "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+    "read": {
+     "supplier": "Tweenbox Cloud Inc.",
+     "number": "TBX-2026-1122",
+     "date": "2026-11-22",
+     "pence": 1800,
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Tweenbox_TBX-2026-1122.pdf"
+     },
+     "via": "email"
+    }
+   },
+   "asked": {
+    "who": "Fiona",
+    "when": "2026-11-27",
+    "channel": "email"
+   },
+   "intake": {
+    "asked": {
+     "who": "Fiona",
+     "when": "2026-11-27",
+     "channel": "email",
+     "source": {
+      "file": "clients/jordan-lee/email/25_2026-11-27_1125_fiona_query_list.eml",
+      "message_id": "<jor-25-fiona_query_list-3ee5a1d9b47c4fc2@keane-keith.test>"
+     }
+    },
+    "received": {
+     "via": "email",
+     "when": "2026-12-01",
+     "source": {
+      "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+      "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+      "attachment": "Tweenbox_TBX-2026-1122.pdf"
+     }
+    },
+    "matched": true,
+    "approved": false
+   },
+   "foreign": {
+    "currency": "USD",
+    "amount": 1800,
+    "display": "$18.00"
+   }
+  },
+  {
+   "id": "jl9",
+   "supplier": "SPLINECRAFT ASSETS (SPL-4698)",
+   "date": "2026-11-25",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.jl9",
+    "label": "SPLINECRAFT ASSETS (SPL-4698) 2026-11-25",
+    "pence": 2314,
+    "display": "£23.14",
+    "sources": [
+     {
+      "file": "clients/jordan-lee/usd/Creekway_USD_2026-11.pdf",
+      "page": 1,
+      "excerpt": "25/11/2026 CARD USD - SPLINECRAFT ASSETS (SPL-4698) $31.00"
+     },
+     {
+      "file": "reference/exchange_rates/monthly_csv_2026-11.csv",
+      "row": 152,
+      "excerpt": "USA,Dollar,USD,1.3396,01/11/2026,30/11/2026"
+     }
+    ],
+    "how": "$31.00 at HMRC's 2026-11 rate of 1.3396 USD per GBP"
+   },
+   "status": "missing",
+   "receipt": null,
+   "asked": {
+    "who": "Fiona",
+    "when": "2026-11-27",
+    "channel": "email"
+   },
+   "intake": {
+    "asked": {
+     "who": "Fiona",
+     "when": "2026-11-27",
+     "channel": "email",
+     "source": {
+      "file": "clients/jordan-lee/email/25_2026-11-27_1125_fiona_query_list.eml",
+      "message_id": "<jor-25-fiona_query_list-3ee5a1d9b47c4fc2@keane-keith.test>"
+     }
+    },
+    "received": null,
+    "matched": false,
+    "approved": false
+   },
+   "foreign": {
+    "currency": "USD",
+    "amount": 3100,
+    "display": "$31.00"
+   }
+  },
+  {
+   "id": "jl10",
+   "supplier": "RENDERFORGE PRO (RFG-9211)",
+   "date": "2026-11-28",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.jl10",
+    "label": "RENDERFORGE PRO (RFG-9211) 2026-11-28",
+    "pence": 5039,
+    "display": "£50.39",
+    "sources": [
+     {
+      "file": "clients/jordan-lee/usd/Creekway_USD_2026-11.pdf",
+      "page": 1,
+      "excerpt": "28/11/2026 CARD USD - RENDERFORGE PRO (RFG-9211) $67.50"
+     },
+     {
+      "file": "reference/exchange_rates/monthly_csv_2026-11.csv",
+      "row": 152,
+      "excerpt": "USA,Dollar,USD,1.3396,01/11/2026,30/11/2026"
+     }
+    ],
+    "how": "$67.50 at HMRC's 2026-11 rate of 1.3396 USD per GBP"
+   },
+   "status": "missing",
+   "receipt": null,
+   "asked": {
+    "who": "Fiona",
+    "when": "2026-11-27",
+    "channel": "email"
+   },
+   "intake": {
+    "asked": {
+     "who": "Fiona",
+     "when": "2026-11-27",
+     "channel": "email",
+     "source": {
+      "file": "clients/jordan-lee/email/25_2026-11-27_1125_fiona_query_list.eml",
+      "message_id": "<jor-25-fiona_query_list-3ee5a1d9b47c4fc2@keane-keith.test>"
+     }
+    },
+    "received": null,
+    "matched": false,
+    "approved": false
+   },
+   "foreign": {
+    "currency": "USD",
+    "amount": 6750,
+    "display": "$67.50"
+   }
+  },
+  {
+   "id": "jl11",
+   "supplier": "CARD 4567 PENNINE WORKSTATION SYS",
+   "date": "2026-10-06",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.jl11",
+    "label": "CARD 4567 PENNINE WORKSTATION SYS 2026-10-06",
+    "pence": 4900,
+    "display": "£49.00",
+    "sources": [
+     {
+      "file": "clients/jordan-lee/bank/transactions-2026-10.json",
+      "line": 514,
+      "excerpt": "CARD 4567 PENNINE WORKSTATION SYS"
+     }
+    ],
+    "how": "Foundry Bank card line"
+   },
+   "status": "missing",
+   "receipt": null,
+   "asked": {
+    "who": "Fiona",
+    "when": "2026-11-27",
+    "channel": "email"
+   },
+   "intake": {
+    "asked": {
+     "who": "Fiona",
+     "when": "2026-11-27",
+     "channel": "email",
+     "source": {
+      "file": "clients/jordan-lee/email/25_2026-11-27_1125_fiona_query_list.eml",
+      "message_id": "<jor-25-fiona_query_list-3ee5a1d9b47c4fc2@keane-keith.test>"
+     }
+    },
+    "received": null,
+    "matched": false,
+    "approved": false
+   }
+  },
+  {
+   "id": "jl12",
+   "supplier": "CARD 4567 PENNINE WORKSTATION SYS",
+   "date": "2026-11-05",
+   "channel": "card",
+   "amount": {
+    "id": "receipts.jl12",
+    "label": "CARD 4567 PENNINE WORKSTATION SYS 2026-11-05",
+    "pence": 8900,
+    "display": "£89.00",
+    "sources": [
+     {
+      "file": "clients/jordan-lee/bank/transactions-2026-11.json",
+      "line": 570,
+      "excerpt": "CARD 4567 PENNINE WORKSTATION SYS"
+     }
+    ],
+    "how": "Foundry Bank card line"
+   },
+   "status": "missing",
+   "receipt": null,
+   "asked": {
+    "who": "Fiona",
+    "when": "2026-11-27",
+    "channel": "email"
+   },
+   "intake": {
+    "asked": {
+     "who": "Fiona",
+     "when": "2026-11-27",
+     "channel": "email",
+     "source": {
+      "file": "clients/jordan-lee/email/25_2026-11-27_1125_fiona_query_list.eml",
+      "message_id": "<jor-25-fiona_query_list-3ee5a1d9b47c4fc2@keane-keith.test>"
+     }
+    },
+    "received": null,
+    "matched": false,
+    "approved": false
+   }
+  }
+ ],
+ "missing": [
+  "£23.14",
+  "£50.39",
+  "£49.00",
+  "£89.00"
+ ],
+ "received_unmatched": [
+  {
+   "name": "Pennine_Workstation_Invoice.pdf",
+   "source": {
+    "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+    "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+    "attachment": "Pennine_Workstation_Invoice.pdf"
+   },
+   "why": "already on file"
+  },
+  {
+   "name": "CottonMill_Oct2026.pdf",
+   "source": {
+    "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+    "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+    "attachment": "CottonMill_Oct2026.pdf"
+   },
+   "why": "already on file"
+  },
+  {
+   "name": "CottonMill_Nov2026.pdf",
+   "source": {
+    "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+    "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+    "attachment": "CottonMill_Nov2026.pdf"
+   },
+   "why": "already on file"
+  },
+  {
+   "name": "Bishopsgate_Oct_Receipt.pdf",
+   "source": {
+    "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+    "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+    "attachment": "Bishopsgate_Oct_Receipt.pdf"
+   },
+   "why": "already on file"
+  },
+  {
+   "name": "Tweenbox_Sep2026.pdf",
+   "source": {
+    "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+    "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+    "attachment": "Tweenbox_Sep2026.pdf"
+   },
+   "why": "already on file"
+  },
+  {
+   "name": "Renderforge_RFG-8941_copy.pdf",
+   "source": {
+    "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
+    "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
+    "attachment": "Renderforge_RFG-8941_copy.pdf"
+   },
+   "why": "already on file"
+  }
+ ],
+ "checks": {
+  "receipt_attached": [
+   8,
+   12
+  ]
+ }
+}
