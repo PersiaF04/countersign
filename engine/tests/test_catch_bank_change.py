@@ -80,11 +80,17 @@ def test_sort_code_and_account_read_with_any_label_or_none():  # #375
                  "Sort Code 40 11 22, Acc No. 87654321", "From today please use: 40-11-22 / 87654321."]:
         assert accounts_in(text) == ["40-11-22 87654321"], text
     assert accounts_in("Delivered 20-03-26, order ref 1234567890") == []
-    assert accounts_in("Delivered 20-03-26 12345678") == [] == accounts_in("Thanks.\n> Use 40-11-22 / 87654321")
-    assert accounts_in("Order shipped.\nPlease use 40-11-22 / 87654321") == ["40-11-22 87654321"]
+    assert accounts_in("Delivered 20-03-26 12345678") == []
+    for text in ["Order shipped.\nPlease use 40-11-22 / 87654321", "Invoice due\n40-11-22 / 87654321"]:
+        assert accounts_in(text) == ["40-11-22 87654321"], text
 
 
 def test_new_bare_details_above_a_quoted_labelled_pair_on_record_still_alert():  # #375 review
     text = "Please pay BCI-5549 to 40-11-22 / 87654321.\n\n> Sort Code: 12-35-10\n> Account Number: 81002345"
     (a,) = bank_change([msg(text, "Bluebell <accounts@bluebell-coffee.test>")], PAYEES)
     assert (a["severity"], a["new_account"], a["invoice"]) == ("red", "40-11-22 87654321", "BCI-5549")
+
+
+def test_quoted_history_is_never_new_details():  # #375 review: a reply quoting old mail holds nothing
+    for quote in ["> Use 40-11-22 / 87654321", "> Our bank details have changed: 12-35-10 / 81002345"]:
+        assert bank_change([msg(f"Thanks, paid BCI-5549.\n\n{quote}")], PAYEES) == [], quote

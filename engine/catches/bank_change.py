@@ -11,8 +11,9 @@ NEGATION = re.compile(r"\b(no|not|never|unchanged)\b|n't", re.I)
 SORT = re.compile(r"\bsort[\s-]*code\b[\s:.-]*(\d\d)[-\s/]?(\d\d)[-\s/]?(\d\d)\b", re.I)  # 40-11-22, 401122, 40 11 22
 ACCOUNT = re.compile(r"\b(?:account|acct|acc|a/c)\.?(?:\s*(?:number|num|no)\.?|\s*#)?[\s:.-]*(\d{8})\b", re.I)
 BARE = re.compile(r"\b(\d\d)-(\d\d)-(\d\d)\s*[/,;:]?\s*(\d{8})\b")  # "40-11-22 / 87654321": no labels
-# Not bare details: a date ("delivered 20-03-26 12345678") or a line quoted from earlier mail ("> 40-11-22 ...").
-NOT_BARE = re.compile(r"(?:\b(?:date|dated|delivered|shipped|due|order|ref)\W{0,3}|^[ \t]*>[^\n]*)\Z", re.I | re.M)
+# Not bare details: a date ("delivered 20-03-26 12345678"). QUOTED: a line quoted from earlier mail ("> 40-11-22 ...").
+NOT_BARE = re.compile(r"\b(?:date|dated|delivered|shipped|due|order|ref)[^\w\n]{0,3}\Z", re.I)
+QUOTED = re.compile(r"^[ \t]*>[^\n]*\Z", re.M)
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b")  # candidates; see iban()
 IBAN_LEN = dict((c[:2], int(c[2:])) for c in (  # per-country length, SWIFT IBAN registry
     "AD24 AE23 AL28 AT20 AZ28 BA20 BE16 BG22 BH22 BR29 BY28 CH21 CR22 CY28 CZ24 DE22 DK18 DO28 EE20 EG29 ES24 FI18 "
@@ -77,7 +78,8 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         key, p = _payee(msg, sender, known_payees)
         spots, wording = _accounts(text), asks_change(text)
         found = [a for a, _ in spots]
-        new = [a for a in found if not p or a not in p["accounts"]]
+        new = [a for a, at in spots if (not p or a not in p["accounts"])  # quoted history counts as known, never new
+               and not QUOTED.search(text[max(0, at[0][0] - 200):at[0][0]])]
         if not (wording or (p and new)) or (found and not new):
             continue
         who = p["name"].title() if p else "the sender"
