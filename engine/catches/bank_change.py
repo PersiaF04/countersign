@@ -28,11 +28,11 @@ def iban(candidate: str) -> str | None:
     return s[:n] if ok else None
 
 
-def _accounts(text: str) -> list[tuple[str, tuple[int, int]]]:
-    """(account, span in text): a sort code + account pair, then each valid IBAN."""
+def _accounts(text: str) -> list[tuple[str, list[tuple[int, int]]]]:
+    """(account, spans of its fields in text): a sort code + account pair, then each valid IBAN."""
     sc, ac = SORT.search(text), ACCOUNT.search(text)
-    pair = [(f"{sc.group(1)} {ac.group(1)}", (min(sc.start(), ac.start()), max(sc.end(), ac.end())))] if sc and ac else []
-    return pair + [(i, (m.start(), m.start() + len(re.match(r"(?:\s*\S){%d}" % len(i), m.group(0)).group(0))))
+    pair = [(f"{sc.group(1)} {ac.group(1)}", [sc.span(), ac.span()])] if sc and ac else []
+    return pair + [(i, [(m.start(), m.start() + len(re.match(r"(?:\s*\S){%d}" % len(i), m.group(0)).group(0)))])
                    for m in IBAN.finditer(text) if (i := iban(m.group(0)))]
 
 
@@ -40,9 +40,9 @@ def accounts_in(text: str) -> list[str]:
     return [a for a, _ in _accounts(text)]
 
 
-def _nearest(text: str, refs: list[str], at: tuple[int, int], invoices: dict) -> str | None:
-    """The invoice cited closest to the new details (span `at`); ties go to the latest due."""
-    gap = lambda i: min(max(at[0] - m.end(), m.start() - at[1], 0) for m in re.finditer(re.escape(i), text))
+def _nearest(text: str, refs: list[str], at: list[tuple[int, int]], invoices: dict) -> str | None:
+    """The invoice cited closest to a field of the new details (spans `at`); ties go to the latest due."""
+    gap = lambda i: min(max(a - m.end(), m.start() - b, 0) for m in re.finditer(re.escape(i), text) for a, b in at)
     return min(sorted(refs, key=lambda i: invoices[i].get("due") or "", reverse=True), key=gap, default=None)
 
 
@@ -75,7 +75,7 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         who = p["name"].title() if p else "the sender"
         unusual = p and (sender.split("@")[-1] not in p["domains"] or first)
         w = WORDING.search(text)
-        at = next((x for a, x in spots if a in new), w.span() if w else (0, 0))
+        at = next((x for a, x in spots if a in new), [w.span() if w else (0, 0)])
         refs = [i for i in (p or {}).get("invoices", {}) if i in text]  # a reply may cite other bills too
         inv = _nearest(text, refs, at, (p or {}).get("invoices", {}))
         bill = p["invoices"][inv] if inv else {}

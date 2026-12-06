@@ -55,10 +55,12 @@ def test_an_earlier_invoice_redirected_while_a_later_one_is_cited_holds_the_earl
     assert (a["invoice"], a["deadline"]) == ("BCI-5512", "2026-11-09")
 
 
-def test_distance_runs_to_the_account_number_not_just_the_sort_code():
-    text = "BCI-5512 queried.\n\nSort Code: 11-22-33 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx Account Number: 12345678 for BCI-5549"
-    (a,) = bank_change([msg(text, "x@bluebel1.test")], TWO)
-    assert a["invoice"] == "BCI-5549"
+def test_distance_counts_the_account_number_as_well_as_the_sort_code():
+    pad = " " + "x" * 20 + " "
+    for between in [pad + pad, pad + "BCI-5512" + pad]:  # the other bill before, or between the two fields
+        text = f"BCI-5512 queried.\n\nSort Code: 11-22-33{between}Account Number: 12345678 for BCI-5549"
+        (a,) = bank_change([msg(text, "x@bluebel1.test")], TWO)
+        assert a["invoice"] == "BCI-5549"
 
 
 def test_wording_only_holds_the_invoice_nearest_the_change_wording():
