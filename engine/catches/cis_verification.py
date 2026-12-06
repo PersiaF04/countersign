@@ -33,7 +33,9 @@ def cis_verification(payments: list[dict], *, status: str, name: str, contractor
     fixes = ([f"ask {contractor} to refund {_gbp(over)} over-deducted and re-verify {name} with HMRC"] if over else []) + \
             ([f"tell {contractor} it under-deducted {_gbp(under)}, which it owes HMRC"] if under else [])
     return [{
-        "id": f"cis.wrong_rate:{contractor}", "kind": "cis.wrong_verification", "severity": "red",
+        # the direction is in the id, so the watch re-raises a refund that turns into a liability of the same size
+        "id": f"cis.wrong_rate:{contractor}:{'over' if over else ''}{'+' if over and under else ''}{'under' if under else ''}",
+        "kind": "cis.wrong_verification", "severity": "red",
         "title": f"{contractor} is deducting CIS at {seen} from {name}, verified at {rate}%",
         "detail": f"On {', '.join(w['invoice'] for w in wrong)} {contractor} took {_gbp(sum(w['taken'] for w in wrong))} "
                   f"where {rate}% of labour is {_gbp(sum(w['due'] for w in wrong))}. {name}'s HMRC status is {status} ({rate}%).",

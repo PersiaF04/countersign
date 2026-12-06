@@ -37,7 +37,7 @@ def test_over_and_under_deduction_are_red():
     [c] = cis_verification([pay(100_000, 20_000)], status="gross", name="A", contractor="B", verification_sources=SRC)
     assert c["pence"] == 20_000 and c["action"].startswith("Ask B to refund £200.00")
     [c] = cis_verification([pay(100_000, 20_000)], status="unmatched", name="A", contractor="B", verification_sources=SRC)
-    assert c["pence"] == 10_000 and "under-deducted £100.00" in c["action"]
+    assert c["pence"] == 10_000 and "under-deducted £100.00" in c["action"] and c["id"] == "cis.wrong_rate:B:under"
 
 
 def test_opposite_errors_do_not_cancel_and_materials_only_does_not_crash():
