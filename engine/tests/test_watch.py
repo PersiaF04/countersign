@@ -92,6 +92,24 @@ def test_ack_for_unknown_batch_is_a_warning_and_changes_nothing(tmp_path, capsys
     assert "1 delivered" in capsys.readouterr().out and _watch(tmp_path, date(2026, 12, 7)) == []
 
 
+def test_one_failed_client_does_not_stop_the_others(tmp_path, capsys):
+    _client(tmp_path, [("2026-11-02", 500)])
+    (tmp_path / "clients" / "bad").mkdir()
+    (tmp_path / "clients" / "bad" / "client.json").write_text(json.dumps({"schemaVersion": 1, "id": "bad", "name": "Bad",
+                                                                          "evidence": [], "checks": [{"check": "nope"}]}), "utf-8")
+    got = _watch(tmp_path)
+    assert [c["key"] for c in got] == ["ada:assistant.contradicts:2026-11-02:50000"]
+    failed = json.loads((tmp_path / "out" / "watch_failures.json").read_text("utf-8"))
+    assert [f["client"] for f in failed] == ["bad"] and failed[0]["error"]
+    assert "watch skipped client 'bad'" in capsys.readouterr().err
+    good = (tmp_path / "clients" / "ada" / "client.json").read_text("utf-8")
+    (tmp_path / "clients" / "ada" / "client.json").write_text("{not json", "utf-8")  # ada breaks for a night
+    assert _watch(tmp_path, date(2026, 12, 7)) == []
+    assert [f["client"] for f in json.loads((tmp_path / "out" / "watch_failures.json").read_text("utf-8"))] == ["ada", "bad"]
+    (tmp_path / "clients" / "ada" / "client.json").write_text(good, "utf-8")
+    assert _watch(tmp_path, date(2026, 12, 8)) == []  # its delivered catch was kept, so it is not raised again
+
+
 def test_cli_over_sample_clients(tmp_path, capsys):
     clients = Path(__file__).resolve().parents[2] / "samples" / "keane-keith" / "clients"
     main(["watch", "--clients", str(clients), "--state", str(tmp_path / "s.json"), "--out", str(tmp_path), "--today", "2026-12-06"])
