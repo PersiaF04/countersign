@@ -34,8 +34,8 @@ evidence store. Until an app is registered it runs only on the synthetic fixture
   expires, so connect again after that. The token file is written owner-only; the engine does not encrypt it itself,
   which is why it must sit on an encrypted disk. Tokens are never printed or put in an error message.
 - Fetches `BankTransactions`, `Invoices` and `Contacts` page by page; after the first sync only what changed.
-- Merges the changes into `<store>/<firm>/<client>_xero/xero/bank-transactions.json` and `invoices.json` (an
-  owner-only folder) and stores them as evidence under client id `<client>_xero`. Each row's source is
+- Merges the changes into `<store>/.xero/<firm>/<client>/xero/bank-transactions.json` and `invoices.json` (an
+  owner-only folder) and stores them as evidence in a store of their own under `<store>/.xero`. Each row's source is
   `{system: "xero", id, url, updated}`, with a link into Xero. Unchanged data adds no rows.
 - `python -m engine run` does not read these rows yet, even with the same `--store`: its checks expect bank CSV
   balances and count every priced document as a sale. They join a client's checks once a Xero parser is registered.

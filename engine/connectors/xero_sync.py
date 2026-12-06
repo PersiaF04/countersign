@@ -1,7 +1,7 @@
 """`python -m engine xero auth-url | connect --code C | sync --client <dir> --store <dir>` (#342). See docs/integrations/xero.md.
 
 A sync fetches what changed since the last one (If-Modified-Since) into snapshot files under
-<store>/<firm>/<client>_xero/xero/ and stores them as evidence; unchanged data adds no rows."""
+<store>/.xero/<firm>/<client>/xero/ and stores them as evidence; unchanged data adds no rows."""
 import argparse
 import json
 import os
@@ -15,7 +15,7 @@ from engine.run import load_manifest
 
 SNAPSHOTS = (("bank-transactions", ("BankTransactions",), "transaction", parse_xero_bank),
              ("invoices", ("Invoices", "Contacts"), "document", parse_xero_documents))
-XERO_CLIENT = "{}_xero"  # the evidence-store client id Xero rows are kept under
+XERO_ROOT = ".xero"  # a store folder of its own: firm ids cannot contain a dot, so no firm or client can collide
 
 
 def _env(name: str) -> str:
@@ -33,9 +33,9 @@ def sync(client_dir, store_dir, transport=xc.urllib_transport) -> dict:
         raise xc.XeroError("no Xero refresh token: run `python -m engine xero connect` first")
     tokens = xc.refresh(tokens["refresh_token"], _env("XERO_CLIENT_ID"), _env("XERO_CLIENT_SECRET"), transport)
     xc.save_tokens(tokens)
-    # Rows go under <client>_xero, apart from the rows `engine run` checks read: those checks assume bank CSV
+    # Rows go in <store>/.xero, apart from the rows `engine run` checks read: those checks assume bank CSV
     # balances and treat priced documents as sales, so Xero rows join them only through a registered parser.
-    store, firm, client = FileEvidenceStore(store_dir), m["firmId"], XERO_CLIENT.format(m["id"])
+    store, firm, client = FileEvidenceStore(Path(store_dir) / XERO_ROOT), m["firmId"], m["id"]
     with store.lock(firm, client):  # creates the client dir owner-only; snapshots hold payee bank details
         state_dir = store._dir(firm, client) / "xero"
         state_dir.mkdir(exist_ok=True)

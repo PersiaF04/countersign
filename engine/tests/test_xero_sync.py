@@ -44,15 +44,15 @@ def client(tmp_path, monkeypatch):
 def test_sync_stores_rows_rotates_token_and_is_idempotent(client, tmp_path):
     assert sync(client, store_dir := tmp_path / "store", Xero()) == {"bank-transactions": 2, "invoices": 2}
     assert json.loads((tmp_path / "tokens.json").read_text())["refresh_token"] == "RT-next"
-    store = FileEvidenceStore(store_dir)
-    bill = [r for r in store.rows("f1", "c1_xero", "document") if r.fields["doc_type"] == "bill"][0]
+    store = FileEvidenceStore(store_dir / ".xero")
+    bill = [r for r in store.rows("f1", "c1", "document") if r.fields["doc_type"] == "bill"][0]
     assert bill.fields["payee_bank"]["account"] == "63019284" and bill.fields["source"]["system"] == "xero"
-    before = len(store.rows("f1", "c1_xero", history=True))
-    assert store.rows("f1", "c1") == []  # kept apart from the rows `engine run` checks read
+    before = len(store.rows("f1", "c1", history=True))
+    assert FileEvidenceStore(store_dir).rows("f1", "c1") == []  # kept apart from the rows `engine run` checks read
     fake = Xero(changed=False)
     assert sync(client, store_dir, fake) == {"bank-transactions": 2, "invoices": 2}
     assert all(h["xero-tenant-id"] == "T-1" and "If-Modified-Since" in h for h in fake.seen[1:])
-    assert len(store.rows("f1", "c1_xero", history=True)) == before  # nothing changed, nothing added
+    assert len(store.rows("f1", "c1", history=True)) == before  # nothing changed, nothing added
 
 
 def test_sync_needs_a_token_file(client, monkeypatch, tmp_path):
