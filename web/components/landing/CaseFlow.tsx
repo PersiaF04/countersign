@@ -10,7 +10,7 @@ export default function CaseFlow({ ask, files }: { ask: string; files: number })
         <li className="lp-step min-w-0 border-t-2 border-line pt-4">
           <Reveal>
             <p className="text-caption text-muted">1 · The client asks</p>
-            <p className="mt-3 max-w-[18rem] rounded-[var(--radius-card)] rounded-bl-[4px] bg-green-soft px-3 py-2 text-body text-ink">&ldquo;{ask}&rdquo;</p>
+            <p className="mt-3 max-w-[18rem] rounded-card rounded-bl-pill bg-green-soft px-3 py-2 text-body text-ink">&ldquo;{ask}&rdquo;</p>
             <p className="mt-3 text-body text-muted">A message or voice note on WhatsApp or Telegram, often with an email forwarded.</p>
           </Reveal>
         </li>

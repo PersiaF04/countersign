@@ -386,11 +386,11 @@ export default function CaseView({ c }: { c: Case }) {
 
           {c.modules.cash && deal && (
             <Section title="Cash forecast by scenario" code="B2">
-              <div className="rounded-[4px] border border-line bg-ground px-3 pb-2 pt-3">
+              <div className="rounded-card border border-line bg-ground px-3 pb-2 pt-3">
                 <CashChart deal={deal} days={days} roast={curLoss} dip={dip?.pence} />
               </div>
               {losses.length > 0 && (
-                <div className="mt-4 space-y-3 rounded-[5px] border border-line bg-ground p-4 text-body">
+                <div className="mt-4 space-y-3 rounded-card border border-line bg-ground p-4 text-body">
                   <div className="text-caption uppercase text-muted">What if · from the engine&apos;s scenario table</div>
                   <label className="flex items-center gap-4">
                     Roast loss
@@ -534,7 +534,7 @@ export default function CaseView({ c }: { c: Case }) {
         <Sheet.Portal>
           <Sheet.Overlay className="fixed inset-0 z-30 bg-black/45" />
           <Sheet.Content aria-describedby={undefined} className="on-dark fixed inset-x-0 bottom-0 z-30 mx-auto flex max-h-[90dvh] max-w-[640px] flex-col rounded-t-card border border-edge-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none">
-            <div aria-hidden="true" className="mx-auto my-3 h-1 w-10 shrink-0 rounded-full bg-edge-3" />
+            <div aria-hidden="true" className="mx-auto my-3 h-1 w-10 shrink-0 rounded-pill bg-edge-3" />
             <div className="mb-3 flex items-center justify-between gap-3">
               <Sheet.Title className="card-title">{draftCatch ? `Draft to ${first}` : `Edit reply to ${first}`}</Sheet.Title>
               <Sheet.Close className="btn-text">Close</Sheet.Close>

@@ -45,10 +45,10 @@ function CountUp({ to, run, ms = 700 }: { to: number; run: boolean; ms?: number 
 
 const STATUS_TEXT: Record<Status, string> = { queued: "Queued", running: "Running", done: "Done", person: "Needs a person", blocked: "Blocked" };
 const ICON: Record<Status, React.ReactNode> = {
-  queued: <span className="h-3 w-3 rounded-full border border-line bg-paper" />,
-  running: <span className="ring-in h-3 w-3 rounded-full bg-green outline-2 outline-offset-2 outline-green/50" />,
+  queued: <span className="h-3 w-3 rounded-pill border border-line bg-paper" />,
+  running: <span className="ring-in h-3 w-3 rounded-pill bg-green outline-2 outline-offset-2 outline-green/50" />,
   done: <span className="bg-paper font-bold text-green">✓</span>,
-  person: <span className="h-3 w-3 rounded-full bg-amber" />,
+  person: <span className="h-3 w-3 rounded-pill bg-amber" />,
   blocked: <span className="bg-paper font-bold text-alert">✕</span>,
 };
 const FINAL = TITLES.length - 1;

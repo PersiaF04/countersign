@@ -8,7 +8,7 @@ export function sourceLabel(s: Source) {
 
 export default function SourceChip({ source, more = 0 }: { source: Source; more?: number }) {
   return (
-    <span title={sourceLabel(source)} className="inline-flex max-w-full items-center gap-1 rounded-[var(--radius-pill)] border border-line px-2 py-0.5 font-mono text-mono text-muted">
+    <span title={sourceLabel(source)} className="inline-flex max-w-full items-center gap-1 rounded-pill border border-line px-2 py-0.5 font-mono text-mono text-muted">
       <span className="truncate">{sourceLabel(source)}</span>
       {more > 0 && <span className="shrink-0">+{more}</span>}
     </span>
