@@ -35,7 +35,7 @@ def test_first_run_lists_everything_then_nothing(tmp_path):
     first = _watch(tmp_path)
     assert [c["id"] for c in first] == ["assistant.contradicts:2026-11-09:70000", "assistant.contradicts:2026-11-02:50000"]
     assert {k: first[0][k] for k in ("gbp", "client", "clientName", "url", "firstSeen", "key", "note")} == {
-        "gbp": "£700.00", "client": "ada", "clientName": "Ada", "url": "https://TEST_HOST/cases/ada", "firstSeen": "2026-12-06",
+        "gbp": "£700.00", "client": "ada", "clientName": "Ada", "url": "https://TEST_HOST/client/ada", "firstSeen": "2026-12-06",
         "key": "ada:assistant.contradicts:2026-11-09:70000", "note": None}
     assert json.loads((tmp_path / "out" / "new_catches.json").read_text("utf-8")) == first
     assert _watch(tmp_path, date(2026, 12, 7)) == []

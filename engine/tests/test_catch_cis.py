@@ -35,6 +35,15 @@ def test_over_and_under_deduction_are_red():
     [c] = cis_verification([pay(100_000, 30_000)], status="registered", name="A", contractor="B", verification_sources=SRC)
     assert c["severity"] == "red" and c["pence"] == 10_000 and c["rule"] == RULE and c["sources"] == SRC
     [c] = cis_verification([pay(100_000, 20_000)], status="gross", name="A", contractor="B", verification_sources=SRC)
-    assert c["pence"] == 20_000 and "refund £200.00" in c["action"]
+    assert c["pence"] == 20_000 and c["action"].startswith("Ask B to refund £200.00")
     [c] = cis_verification([pay(100_000, 20_000)], status="unmatched", name="A", contractor="B", verification_sources=SRC)
-    assert c["pence"] == -10_000 and "under-deducting by £100.00" in c["action"]
+    assert c["pence"] == 10_000 and "under-deducted £100.00" in c["action"]
+
+
+def test_opposite_errors_do_not_cancel_and_materials_only_does_not_crash():
+    both = [pay(100_000, 30_000), pay(100_001, 10_000)]
+    [c] = cis_verification(both, status="registered", name="A", contractor="B", verification_sources=SRC)
+    assert c["pence"] == 20_000 and "refund £100.00" in c["action"] and "under-deducted £100.00" in c["action"]
+    [c] = cis_verification([{**pay(1, 5_000, gross=50_000), "labour": 0}], status="registered", name="A", contractor="B",
+                           verification_sources=SRC)
+    assert c["pence"] == 5_000 and "on materials" in c["title"]
