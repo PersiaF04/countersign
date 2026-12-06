@@ -9,5 +9,6 @@
   "signOff": "Thanks, Fiona",
   "timezone": "Europe/London",
   "channels": ["whatsapp", "telegram", "email"],
+  "telegramBot": "larkhall_fiona_bot",
   "sample": true
 }

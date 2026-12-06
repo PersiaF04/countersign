@@ -1,6 +1,6 @@
 // The reviewing firm, read from its firm.json (engine/firm.py reads the same file). Case data has no reviewer
 // yet, so client-facing views read it from here.
-import firmJson from "../../samples/keane-keith/firm.json";
+import firmJson from "../../samples/keane-keith/firm.json"; // keep in step with FIRM_DIR
 
 export type Person = { id: string; name: string; role: "reviewer" | "preparer" };
 export type EmailLink = { address: string; status: "connected" | "failing"; provider?: string; checkedAt?: string; error?: string };
@@ -13,6 +13,7 @@ export type Firm = {
   signOff: string;
   timezone: string;
   channels: string[];
+  telegramBot?: string;
   sample?: boolean;
   email: FirmEmail;
 };
@@ -36,3 +37,6 @@ export const REVIEWER_TEL = "tel:+442079460190";
 export const IS_SAMPLE_FIRM = firm.sample === true;
 export const SAMPLE_FIRM_HREF = "/desk?firm=sample";
 export const SAMPLE_DATA_LABEL = "Sample data";
+/** Repo-relative folder the loaded firm.json and its client manifests live in. */
+export const FIRM_DIR = ["samples", "keane-keith"];
+export const TELEGRAM_BOT_URL = firm.telegramBot ? `https://t.me/${firm.telegramBot}` : "";

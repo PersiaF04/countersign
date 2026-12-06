@@ -1,6 +1,6 @@
 import json
 
-from engine.bank import PACK
+from engine.paths import PACK
 from engine.clients.carter import OUT, build, flat3_interest
 
 

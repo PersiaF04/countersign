@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 import tempfile
+from contextlib import nullcontext
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -22,6 +23,11 @@ def _put(store, firm_id, client_id, data: bytes, name: str, kind: str, fields: d
         p = Path(d) / (re.sub(r"[^\w.-]", "_", name)[:80] or "file")
         p.write_bytes(data)
         return store.put_file(firm_id, client_id, p, kind, lambda _p: [(fields, 1, name)])
+
+
+def _locked(store, firm_id, client_id):
+    """The store's client write lock, so a check-then-write (upgrade, approve) is not raced by another writer."""
+    return store.lock(firm_id, client_id) if hasattr(store, "lock") else nullcontext()
 
 
 def _iso(d) -> bool:
@@ -46,11 +52,12 @@ def intake(store, firm_id, client_id, *, channel, file_bytes, filename, read) ->
     good = _good(read)
     fields = {"channel": channel, "filename": filename, "status": "read" if good else "unread",
               **({k: read.get(k) for k in ("supplier", "pence", "date")} if good else {})}
-    file_id = _put(store, firm_id, client_id, file_bytes, filename, "document" if good else "file", fields)
-    rows = [r for r in store.rows(firm_id, client_id) if r.file_id == file_id]
-    if good and not any(r.kind == "document" for r in rows):  # first read failed or was replayed: upgrade it
-        store.reread(firm_id, client_id, file_id, "document", [(fields, 1, filename)])
+    with _locked(store, firm_id, client_id):
+        file_id = _put(store, firm_id, client_id, file_bytes, filename, "document" if good else "file", fields)
         rows = [r for r in store.rows(firm_id, client_id) if r.file_id == file_id]
+        if good and not any(r.kind == "document" for r in rows):  # first read failed or was replayed: upgrade
+            store.reread(firm_id, client_id, file_id, "document", [(fields, 1, filename)])
+            rows = [r for r in store.rows(firm_id, client_id) if r.file_id == file_id]
     stored = next((r.fields for r in rows if r.kind == "document"), rows[0].fields)
     return {"file_id": file_id, "status": stored["status"], "channel": stored["channel"]}
 
@@ -87,11 +94,12 @@ def approve(store, firm_id, client_id, match_id: str, reviewer: str) -> dict:
     m = re.fullmatch(r"m-([0-9a-f]{16})\.(f-[0-9a-f]{16})", match_id or "")
     if not m or not (reviewer or "").strip():
         raise ValueError("approve needs a proposed match_id and the reviewer's name")
-    prior = next((d for d in _received(store, firm_id, client_id) if d["match_id"] == match_id), None)
-    if prior:
-        return prior
-    at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    fields = {"match_id": match_id, "line": m[1], "file_id": m[2], "status": "received", "by": reviewer, "at": at}
-    data = json.dumps(fields, sort_keys=True).encode()
-    _put(store, firm_id, client_id, data, f"decision-{match_id}.json", "decision", fields)
-    return fields
+    with _locked(store, firm_id, client_id):
+        prior = next((d for d in _received(store, firm_id, client_id) if d["match_id"] == match_id), None)
+        if prior:
+            return prior
+        at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        fields = {"match_id": match_id, "line": m[1], "file_id": m[2], "status": "received", "by": reviewer, "at": at}
+        data = json.dumps(fields, sort_keys=True).encode()
+        _put(store, firm_id, client_id, data, f"decision-{match_id}.json", "decision", fields)
+        return fields

@@ -42,7 +42,7 @@ it("deal case: STOP alert first, then ask, verdict, figures; evidence collapsed,
   expect(at("Key figures")).toBeLessThan(at(`Draft reply to ${first}`));
   expect(at(`Draft reply to ${first}`)).toBeLessThan(at("Sign-off"));
   expect((document.getElementById("evidence") as HTMLDetailsElement).open).toBe(false);
-  expect(screen.getAllByRole("button", { name: `Approve and save: deal check for ${deal.client.name}` })).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: `Countersign and save: deal check for ${deal.client.name}` })).toHaveLength(2);
 });
 
 it("two alerts share one STOP header, each keeps its own content, one sec-A0 anchor", async () => {
@@ -107,7 +107,7 @@ it("Spotted draft: seeds /api/draft, checks figures, labels replay, and promotes
     url === "/api/draft" ? draftPost(new Request("http://t/api/draft", { method: "POST", body: init?.body })) : new Response(JSON.stringify({ persisted: true, via: "test" }))));
   await act(async () => { render(<CaseView c={carter} />); });
   const draftBtn = screen.getByRole("button", { name: "Draft a message to the client" });
-  const approveBtns = screen.getAllByRole("button", { name: `Approve and save: tax set-aside for ${carter.client.name}` });
+  const approveBtns = screen.getAllByRole("button", { name: `Countersign and save: tax set-aside for ${carter.client.name}` });
   expect(draftBtn.className).not.toContain("primary-action");
   expect(approveBtns[0].className).toContain("primary-action");
 

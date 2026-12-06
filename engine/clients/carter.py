@@ -8,7 +8,8 @@ import json
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
-from engine.bank import PACK, pence
+from engine.bank import pence
+from engine.paths import PACK
 from engine.build import fig, gbp
 from engine.vat import read_xlsx
 
@@ -28,7 +29,7 @@ ALLOWANCE, BASIC_BAND = 1257000, 3770000  # 2026-27 personal allowance and basic
 NOV_COSTS = [(29520 + 30960 + 30240, "Management fees 12% + VAT: 295.20 + 309.60 + 302.40"),
              (-3600, "Fee adjustment credit - refund of October management fee overcharge 36.00"),
              (16800, "Contractor invoice WSE-4189 - Waltham Spark Electrical -168.00")]
-# Dec-Mar, per month: agent fee 12% + VAT of £6,300 rent, insurance, Keane & Keith, bank fee, Nov electricity, 4 cleans.
+# Dec-Mar, per month: agent fee 12% + VAT of £6,300 rent, insurance, accountant's fee, bank fee, Nov electricity, 4 cleans.
 RUN_RATE = 90720 + 11800 + 21000 + 800 + 3860 + 4 * 2400
 
 

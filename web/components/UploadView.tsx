@@ -2,7 +2,7 @@
 // Dropping files and saving a bank's column mapping need file storage (#211), so neither is offered as a control.
 import type { ClientFiles } from "../lib/upload";
 
-const REPO = "https://github.com/PersiaF04/countersign/blob/main/data/pack/";
+const REPO = "https://github.com/PersiaF04/countersign/blob/main/samples/keane-keith/pack/";
 const base = (f: string) => f.split("/").pop();
 const link = "underline decoration-line underline-offset-4 hover:text-ink";
 

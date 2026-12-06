@@ -1,11 +1,11 @@
-"""Run a client's checks from its manifest. Run: python -m engine run --client <dir> [--out <dir>] [--store <dir>]"""
+"""Run a client's checks from its manifest. Run: python -m engine run --client <dir> [--out <dir>] [--store <dir>]
+Nightly watch over every client: python -m engine watch --clients <dir> --state <file> [--out <dir>] [--today]"""
 import argparse
 import json
 import tempfile
 from datetime import date
 from pathlib import Path
 
-from engine.bank import PACK
 from engine.catches.assistant_contradiction import assistant_contradictions
 from engine.catches.missing_receipts import missing_alert, missing_receipts
 from engine.catches.rank import rank
@@ -13,6 +13,7 @@ from engine.catches.tax_pot import RATES_2026_27, tax_pot as pot_rows
 from engine.catches.vat_threshold import vat_threshold as vat_catch
 from engine.evidence import FileEvidenceStore, Row, parse_bank_csv, parse_bank_json, parse_message, parse_xlsx_rows
 from engine.forecast import simulate
+from engine.paths import evidence_path
 
 SCHEMA_VERSION = 1
 PARSERS = {"bank_csv": parse_bank_csv, "bank_json": parse_bank_json, "xlsx_rows": parse_xlsx_rows, "message": parse_message}
@@ -93,14 +94,18 @@ def load_manifest(client_dir) -> dict:
     return m
 
 
-def run(client_dir, out=None, store_dir=None, pack=PACK, today=None) -> dict:
+def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
     """Load evidence into the store, run every check, write <out>/<client>/<check>.json when `out` is given,
-    and <out>/<client>/catches.json: every check's catches in rank() order for `today` (default date.today())."""
+    and <out>/<client>/catches.json: every check's catches in rank() order for `today` (default date.today()).
+    Evidence paths are relative to `root` when given; otherwise to the firm folder (<firm>/clients/<id>),
+    with `pack/...` read from $COUNTERSIGN_PACK when it is set."""
     m = load_manifest(client_dir)
+    firm = Path(client_dir).resolve().parents[1]
     store = FileEvidenceStore(store_dir or tempfile.mkdtemp(prefix="evidence-"))
     for ev in m["evidence"]:
         parse, opts = PARSERS[ev["parser"]], ev.get("options", {})
-        store.put_file(m["firmId"], m["id"], Path(pack) / ev["path"], ev["kind"], lambda p: parse(p, **opts))
+        path = Path(root) / ev["path"] if root else evidence_path(firm, ev["path"])
+        store.put_file(m["firmId"], m["id"], path, ev["kind"], lambda p: parse(p, **opts))
     rows = store.rows(m["firmId"], m["id"])
     results = {}
     for c in m["checks"]:
@@ -124,6 +129,15 @@ def main(argv=None) -> None:
     r.add_argument("--out", default="out")
     r.add_argument("--store")
     r.add_argument("--today", type=date.fromisoformat, help="YYYY-MM-DD for ranking catches (default today)")
+    w = sub.add_parser("watch", help="run every client manifest and list catches not seen in the last run")
+    w.add_argument("--clients", required=True)
+    w.add_argument("--state", required=True)
+    w.add_argument("--out", default="out")
+    w.add_argument("--today", type=date.fromisoformat, help="YYYY-MM-DD (default today)")
     a = ap.parse_args(argv)
+    if a.cmd == "watch":
+        from engine.watch import watch
+        print(f"{len(watch(a.clients, a.state, a.out, a.today))} new: {Path(a.out) / 'new_catches.json'}")
+        return
     for name, res in run(a.client, a.out, a.store, today=a.today).items():
         print(f"{res['client']}/{name}: {Path(a.out) / res['client'] / (name + '.json')}")

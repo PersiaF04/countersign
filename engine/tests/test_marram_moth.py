@@ -1,6 +1,6 @@
 import json
 
-from engine.bank import PACK
+from engine.paths import PACK
 from engine.clients.marram_moth import OUT, build, etsy, shopify
 
 
