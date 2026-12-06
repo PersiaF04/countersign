@@ -69,12 +69,14 @@ def test_deposit_protected_in_two_parts_within_30_days():
     assert alerts(c)["deposit_protection"] == []
 
 
-@GAP(372)
 def test_cis_rate_changes_after_re_verification_mid_year():
     c = _c()
     c["cis"]["status"] = "registered"  # unmatched (30%) until HMRC re-verified the subcontractor
-    c["cis"]["payments"] = [{"invoice": f"CIS-{n}", "gross": 100_000, "labour": 100_000, "net": 100_000 - rate * 1000,
-                             "sources": [_src("cis.csv", n)]} for n, rate in enumerate((30, 30, 20, 20))]
+    c["cis"]["verifications"] = [{"date": "2025-05-01", "status": "unmatched"}, {"date": "2025-10-01", "status": "registered"}]
+    c["cis"]["payments"] = [{"invoice": f"CIS-{n}", "date": d, "gross": 100_000, "labour": 100_000,
+                             "net": 100_000 - rate * 1000, "sources": [_src("cis.csv", n)]}
+                            for n, (d, rate) in enumerate((("2025-06-15", 30), ("2025-08-15", 30),
+                                                           ("2025-11-15", 20), ("2026-01-15", 20)))]
     assert alerts(c)["cis_verification"] == []
 
 

@@ -1,10 +1,13 @@
 // POST /api/whatsapp/send {to, body}: send a WhatsApp message via Twilio, team numbers only.
+import { guard } from "../../../../lib/auth/guard";
 import dealJson from "../../../../public/data/deal.json";
 import type { Deal } from "../../../../lib/deal";
 import { checkDraft } from "../../../../lib/figureCheck";
 import { basicAuth, isAllowed } from "../../../../lib/twilio";
 
 export async function POST(req: Request): Promise<Response> {
+  const who = guard(req, "countersign", true);
+  if (who instanceof Response) return who;
   const sid = process.env.TWILIO_ACCOUNT_SID, token = process.env.TWILIO_AUTH_TOKEN;
   const from = process.env.TWILIO_WHATSAPP_FROM ?? "whatsapp:+14155238886";
   if (!sid || !token) return Response.json({ status: "whatsapp off", reason: "Twilio env not set" });

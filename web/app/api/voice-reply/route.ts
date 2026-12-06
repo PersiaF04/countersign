@@ -2,6 +2,7 @@
 // with the rule line appended, spoken by ElevenLabs when ELEVENLABS_API_KEY is set. Without a key,
 // or if text-to-speech fails, it returns the text only with spoken: false and a fallback_reason.
 // Callers must send the shared VOICE_REPLY_SECRET as x-voice-reply-secret; with it unset, nothing is spoken.
+import { guard } from "../../../lib/auth/guard";
 import { caseById } from "../../../lib/cases";
 import { REVIEWER } from "../../../lib/firm";
 import { composeReply } from "../../../lib/pocketFd";
@@ -13,6 +14,10 @@ export async function POST(req: Request): Promise<Response> {
   const secret = process.env.VOICE_REPLY_SECRET;
   if (secret && req.headers.get("x-voice-reply-secret") !== secret) {
     return Response.json({ error: "Missing or wrong x-voice-reply-secret." }, { status: 401 });
+  }
+  if (!secret) {
+    const who = guard(req, undefined, true); // no shared secret: a signed-in user of this firm (open while auth is off)
+    if (who instanceof Response) return who;
   }
   const body = (await req.json().catch(() => null)) as { case_id?: string; text?: string; action?: string; by?: string } | null;
   const c = caseById(String(body?.case_id ?? ""));
