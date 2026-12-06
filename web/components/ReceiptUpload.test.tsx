@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import ReceiptUpload from "./ReceiptUpload";
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); sessionStorage.clear(); vi.unstubAllGlobals(); });
 
 const jpg = (name = "receipt.jpg") => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0])], name, { type: "image/jpeg" });
 
@@ -44,6 +44,11 @@ it("posts file, client and checked read to /api/intake and surfaces proposed mat
   expect(onDecide).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Approve proposed match LONDON DIRECT ONLINE £47.99" }));
   expect(onDecide).toHaveBeenCalledWith("f-111:2026-10-03:4799:LONDON DIRECT ONLINE", "approve", "LONDON DIRECT ONLINE");
+
+  // Pending upload survives leaving and returning to the tab.
+  cleanup();
+  render(<ReceiptUpload client="larkhall" open={open} onDecide={onDecide} />);
+  expect(await screen.findByText("Proposed match: needs your review")).toBeTruthy();
 });
 
 it("gives duplicate: true its own quiet state with no approval buttons", async () => {

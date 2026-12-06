@@ -1,7 +1,7 @@
 "use client";
 // Web upload consumer for POST /api/intake (#330, contract in docs/api.md and web/lib/intake.ts).
 // Every stored item needs reviewer action; nothing is auto-approved.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { Source } from "../lib/deal";
 import { REVIEWER } from "../lib/firm";
@@ -19,6 +19,7 @@ const ACCEPT = TYPES.map((t) => `.${t}`).join(",");
 const RECEIPT_TYPES = new Set(["jpg", "jpeg", "png", "heic", "pdf"]);
 const isSource = (v: unknown): v is Source => !!v && typeof v === "object" && typeof (v as Source).file === "string";
 const decisionKey = (id: string, line: BankLine) => `${id}:${line.date}:${line.pence}:${line.payee}`;
+const storeKey = (client?: string) => `countersign.intake.${client ?? "_all"}`;
 
 // FileReader works in both browsers and jsdom (where Blob.arrayBuffer is absent).
 const readHead = (f: File) => new Promise<Uint8Array>((ok, fail) => {
@@ -75,12 +76,23 @@ export default function ReceiptUpload({ client, clients, open, saved, busy, onDe
   const [localSaved, setLocalSaved] = useState<Record<string, Done>>({});
   const [localBusy, setLocalBusy] = useState(false);
 
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(storeKey(client));
+      if (raw) setEntries(JSON.parse(raw) as Entry[]);
+    } catch { /* private mode */ }
+  }, [client]);
+
   const isBusy = !!busy || localBusy;
   async function onPick(f: File | undefined) {
     if (!f) return;
     setSending(f.name);
     const out = await submitIntake(f, { client: client ?? (pickedClient || undefined), supplier });
-    setEntries((prev) => [{ key: `${Date.now()}-${f.name}`, name: f.name, ...(out.ok ? { res: out.data } : { error: out.error }) }, ...prev]);
+    setEntries((prev) => {
+      const next = [{ key: `${Date.now()}-${f.name}`, name: f.name, ...(out.ok ? { res: out.data } : { error: out.error }) }, ...prev];
+      try { sessionStorage.setItem(storeKey(client), JSON.stringify(next.filter((x) => x.res))); } catch { /* private mode */ }
+      return next;
+    });
     setSending(null);
   }
   async function act(id: string, action: Action, label: string) {
@@ -132,7 +144,7 @@ export default function ReceiptUpload({ client, clients, open, saved, busy, onDe
                   <div className="break-all text-body font-semibold text-ink">{e.name}</div>
                   {e.error && <p role="alert" className="text-caption text-alert max-md:text-body">{e.error}</p>}
                   {r?.duplicate && <p className="text-caption text-muted max-md:text-body"><span className="pill mr-1">Already on file</span>Not stored twice (<span className="font-mono">{r.stored.path}</span>).</p>}
-                  {r && !r.duplicate && m && (
+                  {r && m && (
                     <p className="mt-1 text-caption text-muted max-md:text-body">
                       <span className="pill info mr-1">Proposed match: needs your review</span>
                       <span className={`pill ${m.confidence === "high" ? "ok" : "info"} mr-1`}>{m.confidence === "high" ? "High" : "Medium"} confidence</span>
@@ -147,7 +159,7 @@ export default function ReceiptUpload({ client, clients, open, saved, busy, onDe
                     </p>
                   )}
                 </div>
-                {r && !r.duplicate && m && (
+                {r && m && (
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     {src && open ? (
                       <button aria-haspopup="dialog" onClick={() => open({ title: `Statement line: ${m.bank_line.payee}`, sources: [src], display: gbp(m.bank_line.pence) })}
