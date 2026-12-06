@@ -1,5 +1,4 @@
 // @vitest-environment node
-// Runs the real engine (python -m engine.intake_cli) against a temporary file store.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -33,7 +32,7 @@ afterEach(() => {
   fs.rmSync(store, { recursive: true, force: true });
 });
 
-describe("POST /api/intake", () => {
+describe("POST /api/intake (the real engine on a temp file store)", () => {
   it("refuses a file over 10 MB with 413", async () => {
     expect((await post({}, new Blob([new Uint8Array(MAX_BYTES + 1)]))).status).toBe(413);
   });

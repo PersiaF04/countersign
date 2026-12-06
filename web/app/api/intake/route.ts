@@ -23,8 +23,7 @@ const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d
 const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
 
 function checkRead(raw: string): IntakeRead | undefined {
-  let r: Partial<IntakeRead>;
-  try { r = JSON.parse(raw); } catch { return undefined; }
+  const r: Partial<IntakeRead> = (() => { try { return JSON.parse(raw) ?? {}; } catch { return {}; } })();
   const okDate = r?.date === null || (typeof r?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date));
   if (!Number.isSafeInteger(r?.amount_pence) || (r.amount_pence as number) <= 0 || !okDate) return undefined;
   if (typeof r.supplier !== "string" || !r.supplier.trim() || r.supplier.length > 200) return undefined;
