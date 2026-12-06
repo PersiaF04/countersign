@@ -106,12 +106,12 @@ it("the header's £ at risk eases up but always reads the final total", () => {
   expect(document.querySelectorAll("li.m-cascade").length).toBe(CASES.length);
 });
 
-it("leads with what the client didn't ask about, in engine rank: Jordan's overdue VAT threshold first", () => {
+it("leads with what the client didn't ask about, in engine rank: Helen's deposit, overdue since 31 Oct, first", () => {
   render(<ReviewQueue />);
   const group = screen.getByRole("region", { name: "Spotted, not asked" });
   expect(group.compareDocumentPosition(screen.getByRole("list", { name: "Cases" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const titles = within(group).getAllByRole("link").map((l) => l.textContent ?? "");
-  expect(titles.map((t) => /Bluebell|deposit|VAT threshold/.exec(t)?.[0]).filter(Boolean)).toEqual(["VAT threshold", "Bluebell", "deposit"]);
+  expect(titles.map((t) => /Bluebell|deposit|VAT threshold/.exec(t)?.[0]).filter(Boolean)).toEqual(["deposit", "VAT threshold", "Bluebell"]);
   const vat = within(group).getByRole("link", { name: /£90,000.00 VAT threshold/ });
   expect(vat.getAttribute("href")).toBe("/cases/jordan-lee-tax-bill-check#sec-A0");
   expect(vat.className).toContain("held");
@@ -146,7 +146,8 @@ it("ranks like engine/catches/rank.py: red before amber, sooner deadline, none l
 
 it("keeps a client's case alerts when the engine has not run for it, and those no engine check covers", () => {
   const ids = (id: string, engine?: Record<string, EngineCatch[]>) => clientCatches(CASES.filter((c) => c.client.id === id), engine).map((x) => x.alert.id);
-  expect(ids("carter")).toEqual(["deposit.unprotected"]);
+  expect(ids("carter")).toEqual(["deposit.unprotected:2026-10-01:248077"]);
+  expect(ids("carter", {})).toEqual(["deposit.unprotected"]);
   expect(ids("jordan-lee")).toEqual(["vat.threshold", "assistant.contradicts:2026-11-06:300000"]);
   expect(ids("jordan-lee", {})).toEqual(["vat.threshold", "assistant.contradicts"]);
 });
