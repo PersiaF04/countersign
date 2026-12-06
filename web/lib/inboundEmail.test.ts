@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-import { extractMessage, looksLikeEmail, readCapped, tokenMatches } from "./inboundEmail";
+import { MAX_ENVELOPE, envelopeRecipients, extractMessage, looksLikeEmail, readCapped, tokenMatches } from "./inboundEmail";
 
 const TOKEN = "t0ken-for-the-sample-firm-0123456789";
 const EML = "From: Bills <bills@unknown-supplier.test>\r\nTo: in@firm.test\r\nSubject: Invoice 42\r\n\r\nPlease find invoice 42.\r\n";
@@ -36,5 +36,23 @@ describe("inbound email helpers", () => {
     expect(await extractMessage(bytes, "multipart/form-data; boundary=x")).toMatchObject({ status: 400 });
     expect(looksLikeEmail(new TextEncoder().encode("just text"))).toBe(false);
     expect(looksLikeEmail(new TextEncoder().encode("From a@b.test Mon Dec  6 10:00:00 2026\nFrom: a@b.test\n"))).toBe(true);
+  });
+
+  it("reads envelope recipients from provider headers, the query or form fields, as bare addresses only", async () => {
+    const hdr = new Request("https://cs.test/?to=Sample%2BCarter%40in.test", { method: "POST",
+      headers: { "x-original-to": "<sample+larkhall@in.test>", "x-envelope-to": "a@b.test; sample+carter@in.test" } });
+    expect(envelopeRecipients(hdr, new Uint8Array(), "message/rfc822").sort())
+      .toEqual(["a@b.test", "sample+carter@in.test", "sample+larkhall@in.test"]);
+    const form = new FormData();
+    form.set("email", EML);
+    form.set("envelope", JSON.stringify({ to: ["sample+hughes@in.test"], from: "x@y.test" }));
+    form.set("envelope[to]", "sample+carter@in.test");
+    form.set("recipient", "Clerk <sample+larkhall@in.test>, not an address");
+    const req = new Request("https://cs.test/", { method: "POST", body: form });
+    const body = new Uint8Array(await req.arrayBuffer()), type = req.headers.get("content-type")!;
+    expect(envelopeRecipients(req, body, type).sort())
+      .toEqual(["sample+carter@in.test", "sample+hughes@in.test", "sample+larkhall@in.test", "x@y.test"]);
+    const many = new Request("https://cs.test/", { headers: { "x-envelope-to": Array.from({ length: 20 }, (_, i) => `a${i}@b.test`).join(",") } });
+    expect(envelopeRecipients(many, new Uint8Array(), "")).toHaveLength(MAX_ENVELOPE);
   });
 });

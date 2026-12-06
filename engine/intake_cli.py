@@ -55,7 +55,7 @@ def xero_for(db=None, store=None):
     return SqliteEvidenceStore(where) if db else FileEvidenceStore(where)
 
 
-def submit(store, firm_id, clients, *, channel, data, filename, client=None, read=None, meta=None, xero=None) -> dict:
+def submit(store, firm_id, clients, *, channel, data, filename, client=None, read=None, meta=None, xero=None, envelope=()) -> dict:
     """`xero()` opens the Xero sync's store; it is read only for a `source: xero` client's bank lines."""
     if channel not in CHANNELS:
         raise ValueError(f"bad channel: {channel!r}")
@@ -63,10 +63,10 @@ def submit(store, firm_id, clients, *, channel, data, filename, client=None, rea
         raise ValueError(f"unknown client: {client!r}")
     digest = hashlib.sha256(data).hexdigest()
     eml = filename.lower().endswith(".eml")
-    cid = (route(parse_eml(data), firm_id, clients)[0] if eml else client) or INBOX
+    cid = (route(parse_eml(data), firm_id, clients, envelope)[0] if eml else client) or INBOX
     duplicate = any(r.content_hash == digest for r in store.rows(firm_id, cid, history=True))
     if eml:  # the engine routes an email itself; its attachments are stored unread for a later read
-        got = ingest(store, firm_id, clients, data, lambda _n, _d: {"ok": False})
+        got = ingest(store, firm_id, clients, data, lambda _n, _d: {"ok": False}, envelope)
         file_id, kind = got["file_id"], "message"
         if got["duplicate"]:  # a redelivery (same Message-ID, other bytes) answers with the email first stored
             duplicate = True
@@ -99,6 +99,7 @@ def main(argv=None) -> int:
     a.add_argument("--sender", default="")
     a.add_argument("--received-at", default="")
     a.add_argument("--read", help="the checked read as JSON")
+    a.add_argument("--envelope-to", action="append", default=[], help="an SMTP envelope recipient of an .eml (#567)")
     args = a.parse_args(argv)
     store = SqliteEvidenceStore(args.db, args.files) if args.db else FileEvidenceStore(args.store)
     try:
@@ -106,7 +107,7 @@ def main(argv=None) -> int:
                      data=args.file.read_bytes(), filename=args.name, client=args.client,
                      read=json.loads(args.read) if args.read else None,
                      meta={"sender": args.sender, "received_at": args.received_at},
-                     xero=lambda: xero_for(args.db, args.store))
+                     xero=lambda: xero_for(args.db, args.store), envelope=args.envelope_to)
     except ValueError as e:
         print(json.dumps({"error": str(e)}))
         return 2

@@ -49,7 +49,7 @@ export function multipartPart(body: Uint8Array, contentType: string, name: strin
   const buf = Buffer.from(body.buffer, body.byteOffset, body.byteLength);
   const open = Buffer.from(`--${boundary}`), next = Buffer.from(`\r\n--${boundary}`);
   // The header name is case-insensitive, the field name is not: an "EMAIL" address field is not the "email" part.
-  const field = new RegExp(`;\\s*name="?${name}"?(;|\\s*$)`);
+  const field = new RegExp(`;\\s*name="?${name.replace(/[[\]\\^$.*+?(){}|]/g, "\\$&")}"?(;|\\s*$)`);
   const named = (head: string) => head.split("\r\n").some((l) => /^content-disposition:/i.test(l) && field.test(l));
   for (let at = buf.indexOf(open); at !== -1;) {
     const start = at + open.length, end = buf.indexOf(next, start);
@@ -74,4 +74,25 @@ export async function extractMessage(body: Uint8Array, contentType: string): Pro
   if (message.byteLength > MAX_BYTES) return { error: "message over 10 MB", status: 413 };
   if (!looksLikeEmail(message)) return { error: "not an RFC 822 message", status: 400 };
   return { message };
+}
+
+/** At most this many envelope recipients are passed on; a real message has one per firm address. */
+export const MAX_ENVELOPE = 10;
+const ADDRESS = /[a-z0-9._%+=-]{1,64}@[a-z0-9.-]{1,190}/gi;
+const ENVELOPE_HEADERS = ["x-envelope-to", "x-original-to"];
+const ENVELOPE_FIELDS = ["envelope[to]", "envelope", "recipient", "to"];
+
+/** The SMTP envelope recipients the provider reported (#567): request headers X-Envelope-To or X-Original-To, the
+ *  `to` query parameter, or a multipart field (`envelope[to]`, SendGrid's `envelope` JSON, Mailgun's `recipient`,
+ *  `to`). Only bare addresses come out; the engine reads them only when no message header has a plus-address. */
+export function envelopeRecipients(req: Request, body: Uint8Array, contentType: string): string[] {
+  const found = [...ENVELOPE_HEADERS.map((h) => req.headers.get(h)), new URL(req.url).searchParams.get("to")];
+  if (/^multipart\/form-data/i.test(contentType.trim())) {
+    for (const name of ENVELOPE_FIELDS) {
+      const part = multipartPart(body, contentType, name);
+      if (part && part.byteLength <= 4096) found.push(new TextDecoder().decode(part));
+    }
+  }
+  const all = found.flatMap((v) => (v ?? "").match(ADDRESS) ?? []).map((a) => a.toLowerCase());
+  return [...new Set(all)].slice(0, MAX_ENVELOPE);
 }

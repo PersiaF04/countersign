@@ -51,4 +51,16 @@ describe("POST /api/inbound-email/<token> (the real engine on a temp file store)
     expect(out.stored.path.startsWith(`${firm.id}/${INBOX}/`)).toBe(true);
     expect((await (await post(EML)).json()).duplicate).toBe(true);
   });
+
+  it("routes a Bcc'd message by the envelope recipient when no header has the plus-address (#567)", async () => {
+    const res = await POST(new Request(`https://cs.test/api/inbound-email/${TOKEN}?to=${encodeURIComponent(`${firm.id}+carter@in.test`)}`,
+      { method: "POST", body: EML, headers: { "content-type": "message/rfc822" } }), { params: Promise.resolve({ token: TOKEN }) });
+    const out = (await res.json()) as IntakeResponse;
+    expect(out.proposal?.client).toBe("carter");
+    expect(out.stored.path.startsWith(`${firm.id}/carter/`)).toBe(true);
+    const odd = await POST(new Request(`https://cs.test/api/inbound-email/${TOKEN}`, { method: "POST", body: EML.replace("42", "43"),
+      headers: { "content-type": "message/rfc822", "x-original-to": `${firm.id}+../../etc@in.test` } }), { params: Promise.resolve({ token: TOKEN }) });
+    expect(((await odd.json()) as IntakeResponse).proposal?.client).toBe(INBOX);
+  });
 });
+

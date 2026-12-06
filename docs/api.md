@@ -71,7 +71,13 @@ messages and stores attachments unread. Anything unrouted goes to `_inbox` for t
   a field named `email`. Other types get 415.
 - **Where it goes:** the firm is the deploy's (`COUNTERSIGN_FIRM`, else the sample firm) and the store is the one
   `/api/intake` uses (`COUNTERSIGN_DB`, else `COUNTERSIGN_EVIDENCE_DIR`). Nothing in the message chooses a path.
-- **Response:** the `/api/intake` response (`proposal.kind` is `message`). The same message twice (same bytes, or a redelivery with the same Message-ID) is `duplicate: true` and points at the first stored copy. Routing reads the message headers (To, Cc, Delivered-To, X-Original-To), not the SMTP envelope.
+- **Response:** the `/api/intake` response (`proposal.kind` is `message`). The same message twice (same bytes, or a redelivery with the same Message-ID) is `duplicate: true` and points at the first stored copy. Routing reads the message headers (To, Cc, Delivered-To, X-Original-To) first.
+- **Envelope recipient (#567):** a message Bcc'd to `<firm>+<client>@` carries that address only in the SMTP
+  envelope. Pass it as the request header `X-Envelope-To` or `X-Original-To`, the query parameter `?to=`, or a multipart
+  field `envelope[to]`, `envelope` (SendGrid's JSON), `recipient` (Mailgun) or `to`. It is read only when no message
+  header carries a plus-address, and only a `<firm>+<known client>@` address routes (two different ones stay in
+  `_inbox`); bare addresses are passed, at most 10. The stored bytes are unchanged, and the store path is still the
+  firm's and client's id, never text from the request.
 - **Errors:** `{"error"}` with 400 (not an email, or no `email` field), 404 (token), 413 (over 10 MB; the body is
   read at most 10 MB plus 64 KB, chunked or not), 415 (content type) or 503 (the engine could not run).
 

@@ -100,3 +100,15 @@ def test_bank_change_split_by_an_html_line_break_is_flagged():
     raw = (b"From: a@b.example\nTo: sample@in.countersign.example\nSubject: Note\nMessage-ID: <h-2@x>\n"
            b"Content-Type: text/html\n\n<p>We have changed our<br>bank details today</p>\n")
     assert flags(parse_eml(raw)) == ["bank_change"]
+
+
+def test_envelope_recipient_routes_only_when_no_header_has_a_plus_address():
+    bcc = parse_eml(eml("plus_address.eml").replace(b"sample+larkhall@", b"in@", 1))
+    assert route(bcc, "sample", CLIENTS) == (None, "unknown sender")
+    assert route(bcc, "sample", CLIENTS, ["Sample+Carter@in.countersign.example"]) == (
+        "carter", "envelope recipient sample+carter")
+    assert route(bcc, "sample", CLIENTS, ["sample+nobody@x.example", "other+carter@x.example"]) == (None, "unknown sender")
+    both = ["sample+carter@x.example", "sample+larkhall@x.example"]
+    assert route(bcc, "sample", CLIENTS, both) == (None, "ambiguous envelope recipients: carter, larkhall")
+    headed = parse_eml(eml("plus_address.eml"))  # the header's plus-address wins over the envelope
+    assert route(headed, "sample", CLIENTS, ["sample+carter@x.example"]) == ("larkhall", "plus address sample+larkhall")

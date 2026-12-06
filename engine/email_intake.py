@@ -68,14 +68,19 @@ def parse_eml(raw: bytes) -> Email:
     return e
 
 
-def route(e: Email, firm_id: str, clients: list[dict]) -> tuple[str | None, str]:
-    """(client id, reason): `<firm>+<client>@` plus-address first, then the original sender against client `emails`."""
+def route(e: Email, firm_id: str, clients: list[dict], envelope=()) -> tuple[str | None, str]:
+    """(client id, reason): `<firm>+<client>@` plus-address first, then the original sender against client `emails`.
+
+    `envelope` is the SMTP recipients the provider reported (#567), read only when no header carries a plus-address,
+    so a Bcc'd message still routes. Only a `<firm>+<known client>@` address counts, as in the headers."""
     ids, tag = {c["id"] for c in clients}, firm_id.lower() + "+"
-    plus = sorted({a.split("@")[0][len(tag):] for a in e.to if a.startswith(tag)} & ids)
-    if len(plus) == 1:
-        return plus[0], f"plus address {tag}{plus[0]}"
-    if plus:
-        return None, f"ambiguous plus addresses: {', '.join(plus)}"
+    for what, many, addrs in (("plus address", "plus addresses", e.to),
+                              ("envelope recipient", "envelope recipients", [a.lower() for a in envelope])):
+        plus = sorted({a.split("@")[0][len(tag):] for a in addrs if a.startswith(tag)} & ids)
+        if len(plus) == 1:
+            return plus[0], f"{what} {tag}{plus[0]}"
+        if plus:
+            return None, f"ambiguous {many}: {', '.join(plus)}"
     for who in dict.fromkeys(x for x in (e.original_sender, e.sender) if x):
         domain = "@" + who.split("@")[-1]
         hits = sorted({c["id"] for c in clients for k in c.get("emails", []) if k.lower() in (who, domain)})
@@ -93,12 +98,12 @@ def flags(e: Email) -> list[str]:
     return ["bank_change"] if bank_change([msg], {}) else []
 
 
-def ingest(store, firm_id: str, clients: list[dict], raw: bytes, read) -> dict:
+def ingest(store, firm_id: str, clients: list[dict], raw: bytes, read, envelope=()) -> dict:
     """Store the .eml as a message row (once per Message-ID or content) and each attachment through intake().
 
     `read(filename, data) -> dict` reads a routed attachment; an unrouted one is stored unread in INBOX."""
     e = parse_eml(raw)
-    client_id, reason = route(e, firm_id, clients)
+    client_id, reason = route(e, firm_id, clients, envelope)
     cid = client_id or INBOX
     prior = next((r for r in store.rows(firm_id, cid, "message")
                   if e.message_id and r.fields.get("message_id") == e.message_id), None)
