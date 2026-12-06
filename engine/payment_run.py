@@ -18,14 +18,10 @@ from statistics import median
 
 from engine.bank import pence as csv_pence, read_bank
 from engine.catches.bank_change import same_account
+from engine.payees import payee_key, payee_keys  # noqa: F401 (payee_key: kept importable from here)
 
 INVOICE = re.compile(r"\b[A-Z]{2,4}(?:-[A-Z0-9]+)+\b")
 LABELS = ("VOL1", "HDR", "UHL", "EOF", "UTL")
-
-
-def payee_key(name: str) -> str:
-    """First word of the name, letters and digits only: 'BLUEBELL COFFEE IMPORT' and 'bluebell_coffee' -> 'bluebell'."""
-    return re.sub(r"[^a-z0-9]", "", (name.replace("_", " ").split() or [""])[0].casefold())
 
 
 def account(sort_code: str, number: str, iban: str = "") -> str:
@@ -114,19 +110,19 @@ def pack_inputs(bank_files: list[str], bills=(), paid=(), catches=()) -> tuple[d
     engine/suppliers.py reads them, with `sources`: a manifest's, or a Xero client's synced bills, #405) and the bank
     CSVs given; `catches` (bank_change's, invoice or not) pass through. `paid`: more bank lines out, {date, pence
     (negative), payee, source}, e.g. from a manifest's evidence."""
-    hist = {}
+    hist, key = {}, payee_keys([b["supplier"] for b in bills])
     for b in bills:
-        k = hist.setdefault(payee_key(b["supplier"]), {"name": payee_key(b["supplier"]), "domains": [], "accounts": {},
+        k = hist.setdefault(key(b["supplier"]), {"name": key(b["supplier"]), "domains": [], "accounts": {},
                                                        "phone": b.get("phone"), "invoices": {}, "paid": []})
         k["domains"] += [b["domain"]] if b.get("domain") else []
         if acct := account(b["sort_code"], b["account"]) if b.get("account") else b.get("iban"):  # a Xero IBAN (#429)
             k["accounts"].setdefault(acct, b["sources"][:1])
         k["invoices"][b["id"]] = {"pence": b["payable_pence"], "due": b["due"], "sources": b["sources"]}
     for r in (r for f in bank_files for r in read_bank(f) if r["out"]):
-        hist.setdefault(payee_key(r["description"]), {"accounts": {}, "paid": []})["paid"].append(
+        hist.setdefault(key(r["description"]), {"accounts": {}, "paid": []})["paid"].append(
             {"date": r["date"], "pence": -r["out"], "payee": r["description"], "source": {**r["source"], "excerpt": r["description"]}})
     for x in paid:
-        hist.setdefault(payee_key(x["payee"]), {"accounts": {}, "paid": []})["paid"].append(x)
+        hist.setdefault(key(x["payee"]), {"accounts": {}, "paid": []})["paid"].append(x)
     return hist, list(catches)
 
 
@@ -135,8 +131,10 @@ def _gbp(p: int) -> str: return f"£{p / 100:,.2f}"  # noqa: E704
 
 def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -> list[dict]:
     out, seen, since = [], set(), (today - timedelta(days=30)).isoformat()
+    key = payee_keys(hist)  # the history's own keys tell which first words two suppliers share (#513)
     for ln in lines:
-        p, who = hist.get(ln["key"], {"accounts": {}, "paid": []}), ln["payee"]
+        k = key(ln["payee"])
+        p, who = hist.get(k, {"accounts": {}, "paid": []}), ln["payee"]
         p = {**p, "paid": [x for x in p["paid"] if x["date"] <= today.isoformat()]}  # posted by the run date
         on_file, hold, check = [s for v in p["accounts"].values() for s in v], [], []
         if p["accounts"] and not same_account(ln["account"], p["accounts"]):  # a GB IBAN by its sort code and account
@@ -144,7 +142,7 @@ def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -
                          "text": f"Pays {ln['account']}; the bills on file for {who} name {', '.join(p['accounts'])}."})
         for c in catches:  # a catch names its payee by supplier or a phish.<payee> id; bank_change.<sender> names none
             named = c.get("supplier") or (c["id"].removeprefix("phish.") if c["id"].startswith("phish.") else None)
-            if (named and ln["key"] == payee_key(named)) or (ln["invoice"] and c.get("invoice") == ln["invoice"]):
+            if (named and k == key(named)) or (ln["invoice"] and c.get("invoice") == ln["invoice"]):
                 hold.append({"code": "bank_change_request", "sources": c["sources"],
                              "text": f"{c['title']}. {c.get('action', 'Phone the payee on a number already on file')} before paying."})
         paid = [-x["pence"] for x in p["paid"]]
@@ -158,7 +156,7 @@ def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -
         if not p["accounts"]:
             check.append({"code": "no_details_on_file", "sources": [ln["source"]],
                           "text": f"No bank details for {who} on file to compare."})
-        dup = (ln["key"], ln["pence"], ln["reference"])
+        dup = (k, ln["pence"], ln["reference"])
         recent = [x for x in p["paid"] if since <= x["date"] and -x["pence"] == ln["pence"]
                   and ln["reference"] and (ln["reference"] in x["payee"].split()  # or its own field (#381)
                                            or ln["reference"].casefold() == (x.get("reference") or "").casefold())]

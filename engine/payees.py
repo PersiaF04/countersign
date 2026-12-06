@@ -1,0 +1,39 @@
+"""One rule for naming a payee (#513), shared by bank_change's payees (engine/suppliers.py) and the payment run's
+history (engine/payment_run.py), so a catch's `supplier` is always the key the run looks the line up by."""
+import re
+
+
+def words(name: str) -> tuple[str, ...]:
+    return tuple(re.findall(r"[a-z0-9]+", name.replace("_", " ").casefold()))
+
+
+def payee_key(name: str) -> str:
+    """First word of the name, letters and digits only: 'BLUEBELL COFFEE IMPORT' and 'bluebell_coffee' -> 'bluebell'."""
+    return re.sub(r"[^a-z0-9]", "", (name.replace("_", " ").split() or [""])[0].casefold())
+
+
+BACS_NAME = 18  # a Standard 18 record's payee name field; longer names are cut at it
+
+
+def payee_keys(names):
+    """Name -> payee key. The first word, unless two of `names` (suppliers, or a history's keys) share it; then the
+    supplier the name is: the longest one whose words start the name ('OAK PACKAGING LTD' -> 'oak_packaging'), else the
+    one shared name the name's words start ('Oak Packaging' -> 'oak_packaging_ltd'). A name that is none of them, or
+    could be several ('OAK'), gets a key of its own, so it never takes another supplier's history or hold."""
+    firsts = {}
+    for n in names:
+        firsts.setdefault(payee_key(n), set()).add(words(n))
+
+    def key(name: str) -> str:
+        w, first = words(name), payee_key(name)
+        shared = firsts.get(first, set())
+        if len(shared) <= 1:
+            return first
+        full = [s for s in shared if w[:len(s)] == s]
+        part = [s for s in shared if s[:len(w)] == w]  # whole words: "Oak Packaging" for Oak Packaging Ltd
+        if not part and len(name.strip()) >= BACS_NAME:  # a BACS name clipped mid-word: "OAK PACKAGING LIMI"
+            part = [s for s in shared if s[:len(w) - 1] == w[:-1] and s[len(w) - 1:len(w)]
+                    and s[len(w) - 1].startswith(w[-1])]
+        pick = max(full, key=len) if full else part[0] if len(part) == 1 else w
+        return "_".join(pick)
+    return key

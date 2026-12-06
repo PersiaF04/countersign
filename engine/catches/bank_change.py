@@ -109,9 +109,19 @@ def accounts_in(text: str) -> list[str]:
     return [a for a, _ in _accounts(text)]
 
 
+def _named(invoice: str, text: str):
+    """Where `text` names the invoice as a whole token (#513): bill 123 is not named by "1234" or "INV-123", nor bill
+    INV-12 by "INV-12-A" (a hyphen joins a longer reference on either side)."""
+    return re.finditer(r"(?<![\w-])" + re.escape(invoice) + r"(?!\w|-\w)", text)
+
+
+def _names(invoice: str, text: str) -> bool:
+    return next(_named(invoice, text), None) is not None
+
+
 def _nearest(text: str, refs: list[str], at: list[tuple[int, int]], invoices: dict) -> str | None:
     """The invoice cited closest to a field of the new details (spans `at`); ties go to the latest due."""
-    gap = lambda i: min(max(a - m.end(), m.start() - b, 0) for m in re.finditer(re.escape(i), text) for a, b in at)
+    gap = lambda i: min(max(a - m.end(), m.start() - b, 0) for m in _named(i, text) for a, b in at)
     return min(sorted(refs, key=lambda i: invoices[i].get("due") or "", reverse=True), key=gap, default=None)
 
 
@@ -126,12 +136,19 @@ def asks_change(text: str) -> bool:
 
 
 def _payee(msg: dict, sender: str, known_payees: dict):
+    """Who a message claims to be (#513): the one payee whose domain it is from; then the payee with the longest name in
+    the sender's name or domain, so "Oak Packaging Services" is never taken for Oak Packaging; then one whose bill it
+    names (invoice numbers repeat across suppliers, and a billing service's domain can sit on several bills); then
+    any payee on that domain."""
     name, domain = parseaddr(msg["from"])[0].casefold(), sender.split("@")[-1]
-    for key, p in known_payees.items():
-        word = p["name"].casefold()
-        if word in name or word in domain or domain in p["domains"] or any(i in msg["text"] for i in p["invoices"]):
-            return key, p
-    return None, None
+    named = lambda p: (re.search(r"(?<!\w)" + re.escape(p["name"].casefold()) + r"(?!\w)", name)  # noqa: E731
+                       or p["name"].casefold().replace(" ", "") in domain)
+    on_domain = [kp for kp in known_payees.items() if domain in kp[1]["domains"]]
+    sole = on_domain if len(on_domain) == 1 else []
+    invoiced = [kp for kp in known_payees.items() if any(_names(i, msg["text"]) for i in kp[1]["invoices"])]
+    by_name = sorted((kp for kp in known_payees.items() if named(kp[1])), key=lambda kp: -len(kp[1]["name"]))
+    ranked = sole + by_name + invoiced + on_domain
+    return ranked[0] if ranked else (None, None)
 
 
 def _reviewers() -> set[str]:
@@ -152,7 +169,8 @@ def _call_back(msg: dict, text: str, sender: str, known_payees: dict, reviewers:
         return None
     for key, p in known_payees.items():
         phone = re.sub(r"\D", "", p.get("phone") or "")
-        if phone and phone in digits and domain not in p["domains"] and key.casefold() not in domain:
+        first = (p["name"].split() or [""])[0].casefold()  # a lookalike of any payee sharing the first word (#513)
+        if phone and phone in digits and domain not in p["domains"] and first not in domain:
             return key, set(accounts_in(text)), clause.strip()
     return None
 
@@ -187,10 +205,10 @@ def bank_change(messages: list[dict], known_payees: dict, own: list[str] = ()) -
         unusual = p and (sender.split("@")[-1] not in p["domains"] or first)
         w = WORDING.search(text)
         at = next((x for a, x in spots if a in new), [w.span() if w else (0, 0)])
-        refs = [i for i in (p or {}).get("invoices", {}) if i in msg["text"]]  # a reply may cite other bills too
+        refs = [i for i in (p or {}).get("invoices", {}) if _names(i, msg["text"])]  # a reply may cite other bills too
         inv = _nearest(msg["text"], refs, at, (p or {}).get("invoices", {}))
         if fwd and not inv:  # the quote names no bill: one the client's note names is held (an extra hold is safe)
-            inv = max((i for i in (p or {}).get("invoices", {}) if i in cover),
+            inv = max((i for i in (p or {}).get("invoices", {}) if _names(i, cover)),
                       key=lambda i: p["invoices"][i].get("due") or "", default=None)
         bill = p["invoices"][inv] if inv else {}
         held = f" Hold {inv} (£{bill['pence'] / 100:,.2f}) until then." if inv else ""
