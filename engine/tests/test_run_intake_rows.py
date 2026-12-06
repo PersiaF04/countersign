@@ -95,3 +95,14 @@ def test_one_bill_stored_by_intake_and_a_manifest_covers_one_payment(make, tmp_p
     put(s, "bank2.json", "transaction", {**pay, "date": "2026-11-03"}, tmp_path)
     assert len(rows(s, "document")) == 2  # two readings of one file
     assert len(missing_receipts_check(rows(s, None), {})["missing"]) == 1
+
+
+def test_a_file_of_many_bills_covers_one_payment_each(make, tmp_path):  # #471 review: a Xero sync or a sheet
+    s, f = make(tmp_path / "store"), tmp_path / "invoices.json"
+    f.write_text("{}")
+    bills = [({**BILL, "id": i, "supplier": "Bean Supply", "due": "2026-11-02"}, i, i) for i in ("B-1", "B-2")]
+    s.put_file("f1", "larkhall", f, "document", lambda _p: bills, logical_path="xero/invoices.json")
+    pay = {"date": "2026-11-02", "out": 84_000, "description": "BEAN SUPPLY"}
+    put(s, "bank.json", "transaction", pay, tmp_path)
+    put(s, "bank2.json", "transaction", {**pay, "date": "2026-11-03"}, tmp_path)
+    assert missing_receipts_check(rows(s, None), {})["missing"] == []

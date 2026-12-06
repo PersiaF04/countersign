@@ -35,9 +35,9 @@ def match_pairs(bank_lines: list[dict], documents: list[dict]) -> list[tuple[int
     """(line index, document index) pairs, each side used once: the most pairs, then the least total gap.
 
     Successive shortest augmenting paths (Bellman-Ford over the residual graph); inputs are a client's
-    lines, so the O(V * E) per augmentation is small. Readings of one stored file (same `source.file_id`, e.g. intake's
-    and a manifest's, #471) share one capacity: the file covers one line, through its closest qualifying reading."""
-    key = [(doc.get("source") or {}).get("file_id") or ("#", j) for j, doc in enumerate(documents)]
+    lines, so the O(V * E) per augmentation is small. Readings of one document (same `one_of`, e.g. intake's and a
+    manifest's of one stored file, #471) share one capacity: it covers one line, through its closest qualifying reading."""
+    key = [doc.get("one_of") or ("#", j) for j, doc in enumerate(documents)]
     files = list(dict.fromkeys(key))
     gap, pick = {}, {}  # (line, file) -> least gap, and the reading that gives it
     for i, ln in enumerate(bank_lines):
