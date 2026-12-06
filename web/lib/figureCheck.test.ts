@@ -99,3 +99,8 @@ test("a date never swallows a quantity, the next date or a filename time", () =>
   const timed = { ...deal, alerts: [{ id: "x", title: "", detail: "calls/2026-12-03-19-12-00.txt" }] } as unknown as Deal;
   assert.deepEqual(checkDraft("Protect the deposit by 19 Dec.", timed).unmatched, [{ text: "19 Dec", kind: "date" }]);
 });
+
+test("an abbreviated month keeps its year, and both ends of a hyphenated range are checked", () => {
+  assert.deepEqual(checkDraft("Reply by 11 Dec. 2027 please.", deal).unmatched, [{ text: "11 Dec. 2027", kind: "date" }]);
+  assert.deepEqual(checkDraft("Term 11/01/2027-11/01/2028.", deal).unmatched, [{ text: "11/01/2028", kind: "date" }]);
+});
