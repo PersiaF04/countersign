@@ -23,7 +23,6 @@
     { "kind": "message", "path": "pack/clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml", "parser": "email" }
   ],
   "checks": [
-    { "check": "bank_change" },
     {
       "check": "cash_forecast",
       "params": {
@@ -35,6 +34,7 @@
         "pack_pence_per_kg": 26.6,
         "supplier_days": 30
       }
-    }
+    },
+    { "check": "bank_change" }
   ]
 }
