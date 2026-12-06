@@ -10,10 +10,13 @@ import { citedFiles, clientFiles } from "../../lib/upload";
 
 export const metadata: Metadata = { title: "Client files · Countersign" };
 
-// Read at build time: the sample firm's client manifests, joined to the inbox each client's case recorded.
+// Read at build time: the loaded firm's client manifests, joined to the inbox each client's case recorded.
 const DIR = path.join(process.cwd(), "..", ...FIRM_DIR, "clients");
-const clients = (fs.existsSync(DIR) ? fs.readdirSync(DIR) : []).sort().map((id) => {
-  const m = JSON.parse(fs.readFileSync(path.join(DIR, id, "client.json"), "utf8"));
+const manifests = (fs.existsSync(DIR) ? fs.readdirSync(DIR) : []).sort()
+  .map((id) => JSON.parse(fs.readFileSync(path.join(DIR, id, "client.json"), "utf8")))
+  .filter((m) => m.firmId === firm.id);
+const clients = manifests.map((m) => {
+  const id = m.id;
   const raws = CASES.filter((c) => c.client.id === id).map((c) => c.raw as { inbox?: object });
   return { ...clientFiles(m, raws.find((r) => r.inbox)?.inbox, raws.flatMap(citedFiles)), foreign: raws.flatMap(foreignFiles) };
 });

@@ -5,7 +5,8 @@ import PocketFdCard from "../../components/channels/PocketFdCard";
 import PhoneMock from "../../components/channels/PhoneMock";
 import { buildDealReply } from "../../components/channels/telegramReply";
 import deal from "../../public/data/deal.json";
-import { FIRM, IS_SAMPLE_FIRM, SAMPLE_DATA_LABEL } from "../../lib/firm";
+import { EmptyState } from "../../components/States";
+import { FIRM, IS_SAMPLE_FIRM, SAMPLE_DATA_LABEL, firm } from "../../lib/firm";
 
 export const metadata: Metadata = {
   title: "Channels · Countersign",
@@ -25,10 +26,19 @@ export default function ChannelsPage() {
           Clients ask from their phone. Every answer comes from the same checked figures the reviewer sees here, and
           the reviewer confirms before anything is sent.
         </p>
-        <TelegramCard>
-          <PhoneMock ask="Can I take it?" reply={buildDealReply(deal)} />
-        </TelegramCard>
-        <PocketFdCard />
+        {firm.channels.length ? (
+          <>
+            <TelegramCard>
+              <PhoneMock ask="Can I take it?" reply={buildDealReply(deal)} />
+            </TelegramCard>
+            <PocketFdCard />
+          </>
+        ) : (
+          <div className="on-dark card">
+            <EmptyState id="channels-empty" title="No channels connected" action={{ label: "Connect a channel", href: "/settings#firm-channels" }}
+              line="Questions clients send by WhatsApp, Telegram or email arrive here for review." />
+          </div>
+        )}
       </main>
     </Workspace>
   );

@@ -2,6 +2,7 @@
 import { CASES, type Case, type Client } from "../../lib/cases";
 import ClientCard from "../../components/ClientCard";
 import Workspace from "../../components/Workspace";
+import { EmptyState } from "../../components/States";
 
 export const metadata = { title: "Clients · Countersign" };
 
@@ -26,7 +27,10 @@ export default function ClientsPage() {
             {groups.map((g) => <ClientCard key={g.client.id} client={g.client} cases={g.cases} />)}
           </div>
         ) : (
-          <p className="on-dark card text-sm text-muted">No cases yet. A client appears here once the engine writes its first case.</p>
+          <div className="on-dark card">
+            <EmptyState id="clients-empty" title="No clients yet" action={{ label: "Add a client", href: "/settings#onboarding" }}
+              line="A card per client goes here, with its open cases and the money at risk." />
+          </div>
         )}
       </main>
     </Workspace>
