@@ -8,11 +8,8 @@ import zlib
 from fractions import Fraction
 
 from engine.bank import pence
-from engine.paths import PACK
+from engine.paths import PACK, client_paths, sample_client_dir
 
-INVOICES = "clients/larkhall/sales-invoices"
-SHEET = "clients/larkhall/spreadsheet/Larkhall accounts 2026-27.xlsx"
-TILL = [f"clients/larkhall/till/items-2026-{m}-01-2026-{m}-{d}.csv" for m, d in (("09", 30), ("10", 31), ("11", 30))]
 STANDARD = re.compile(r"rental|cups|papers|syrup", re.I)  # consumables and machine rental: 20%
 RULE_HOT = {"name": "HMRC VFOOD4220: hot drinks are standard-rated (VAT Notice 701/14)",
             "url": "https://www.gov.uk/hmrc-internal-manuals/vat-food/vfood4220"}
@@ -106,9 +103,15 @@ def read_xlsx(rel: str) -> dict:
     return out
 
 
-def till_hot_drinks() -> dict:
+def vat_files(client_dir=None) -> dict:
+    """The client's manifest `files` (#484; default the sample client): `sales_invoices` (folder of LCR-*.pdf),
+    `spreadsheet` (the client's xlsx) and `till` (TillPoint item exports)."""
+    return client_paths(client_dir or sample_client_dir())["files"]
+
+
+def till_hot_drinks(till) -> dict:
     gross, sources = 0, []
-    for rel in TILL:
+    for rel in till:
         with (PACK / rel).open(newline="", encoding="utf-8-sig") as fh:
             rows = [(i, r) for i, r in enumerate(csv.DictReader(fh), start=2) if r["Category"] == "Hot Drinks"]
         gross += sum(pence(r["Gross Sales"].lstrip("£")) for _, r in rows)
@@ -116,12 +119,13 @@ def till_hot_drinks() -> dict:
     return {"gross_pence": gross, "vat_pence": round(Fraction(gross, 6)), "sources": sources}
 
 
-def check() -> dict:
-    invoices = [invoice_lines(f"{INVOICES}/{p.name}") for p in sorted((PACK / INVOICES).glob("LCR-*.pdf"))]
+def check(client_dir=None) -> dict:
+    f = vat_files(client_dir)
+    invoices = [invoice_lines(f"{f['sales_invoices']}/{p.name}") for p in sorted((PACK / f["sales_invoices"]).glob("LCR-*.pdf"))]
     lines = [ln for inv in invoices for ln in inv["lines"]]
-    wb = read_xlsx(SHEET)
+    wb = read_xlsx(f["spreadsheet"])
     vat = {k: pence(wb["VAT"][k]) for k in ("B4", "B5", "B7", "B9")}
-    hot = till_hot_drinks()
+    hot = till_hot_drinks(f["till"])
     over = hot["vat_pence"] - vat["B5"]
     return {"invoices": invoices, "wrong_lines": [ln for ln in lines if ln["vat_pence"] != ln["correct_vat_pence"]],
             "sales_vat_pence": sum(ln["vat_pence"] for ln in lines), "sheet": vat, "sales_tab_vat_pence": pence(wb["Sales"]["F81"]),
@@ -129,12 +133,12 @@ def check() -> dict:
             "refund_correct_pence": -(vat["B9"] + over)}
 
 
-def vat_flag() -> dict:
-    c = check()
+def vat_flag(client_dir=None) -> dict:
+    c, sheet = check(client_dir), vat_files(client_dir)["spreadsheet"]
     p = c["overstated_pence"]
     display = f"£{p / 100:,.2f}"
-    srcs = c["hot"]["sources"] + [{"file": SHEET, "cell": "VAT!B5", "excerpt": "Output VAT - Saturday Market 0 (All coffee 0%?)"},
-                                  {"file": SHEET, "cell": "Market!E18", "excerpt": "Market VAT column total 0"}]
+    srcs = c["hot"]["sources"] + [{"file": sheet, "cell": "VAT!B5", "excerpt": "Output VAT - Saturday Market 0 (All coffee 0%?)"},
+                                  {"file": sheet, "cell": "Market!E18", "excerpt": "Market VAT column total 0"}]
     return {"id": "vat.refund_overstated", "title": f"VAT refund overstated by at least {display}",
             "detail": (f"Maya's VAT tab treats the Saturday market as 0%, but hot drinks are 20%. Card hot-drink takings "
                        f"£{c['hot']['gross_pence'] / 100:,.2f} × 1/6 = {display} of output VAT missing (cash takings aren't "

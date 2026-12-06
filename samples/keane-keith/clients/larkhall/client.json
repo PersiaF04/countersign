@@ -46,7 +46,17 @@
   "files": {
     "chat": "pack/clients/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/_chat.txt",
     "green_price_list": "pack/clients/larkhall/price-lists/Bluebell_Price_List_2026_H2.pdf",
-    "packaging_price_list": "pack/clients/larkhall/price-lists/Pressmark_Price_List_2026_H2.pdf"
+    "packaging_price_list": "pack/clients/larkhall/price-lists/Pressmark_Price_List_2026_H2.pdf",
+    "sales_invoices": "pack/clients/larkhall/sales-invoices",
+    "spreadsheet": "pack/clients/larkhall/spreadsheet/Larkhall accounts 2026-27.xlsx",
+    "till": [
+      "pack/clients/larkhall/till/items-2026-09-01-2026-09-30.csv",
+      "pack/clients/larkhall/till/items-2026-10-01-2026-10-31.csv",
+      "pack/clients/larkhall/till/items-2026-11-01-2026-11-30.csv"
+    ],
+    "card": "pack/clients/larkhall/card",
+    "receipts": "pack/clients/larkhall/receipts",
+    "query": "pack/clients/larkhall/email/2026-11-27_1415_tom_query_list_q3.eml"
   },
   "checks": [
     {

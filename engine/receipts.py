@@ -7,13 +7,11 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from engine.bank import read_bank
-from engine.paths import PACK, tag_sources
+from engine.paths import PACK, client_paths, sample_client_dir, tag_sources
 from engine.build import fig
 from engine.firm import load_firm
 from engine.sources import money_pence, read_eml
 
-CLIENT = "clients/larkhall"
-QUERY = f"{CLIENT}/email/2026-11-27_1415_tom_query_list_q3.eml"
 WEEK = "this-week/larkhall"
 CHAT = f"{WEEK}/whatsapp/WhatsApp Chat - Maya Fernandes/_chat.txt"
 OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "data" / "receipts.json"
@@ -47,8 +45,15 @@ def amount(text: str) -> int:
     return money_pence(re.sub(r"[^\d.]", "", text.replace("\\001", "")))
 
 
+def receipt_files(client_dir=None) -> dict:
+    """The chase's files from the client's manifest (#484; default the sample client): its bank statements
+    (`bank_csv` evidence) and `files`: `card` and `receipts` (folders of PDFs) and `query` (the preparer's email)."""
+    p = client_paths(client_dir or sample_client_dir())
+    return {"client": p["manifest"]["id"], "bank": p["evidence"]["bank_csv"], **p["files"]}
+
+
 def queries() -> list[dict]:
-    mail = read_eml(QUERY)
+    mail = read_eml(receipt_files()["query"])
     text, src = mail["text"], mail["source"]
     found = []
     for m in re.finditer(r"GBP ([\d,.]+) ([\w ]+?) on (\d{1,2}) (\w+) \(([^)]+)\)", text):
@@ -62,13 +67,14 @@ def queries() -> list[dict]:
 
 
 def statement_lines() -> list[dict]:
-    lines = []
-    for f in sorted((PACK / CLIENT / "bank").glob("*.csv")):
-        for r in read_bank(f.relative_to(PACK).as_posix()):
+    lines, files = [], receipt_files()
+    for rel in sorted(files["bank"]):
+        for r in read_bank(rel):
             lines.append({"channel": "bank", "date": r["date"], "pence": r["out"],
                           "text": r["description"], "source": r["source"]})
-    for f in sorted((PACK / CLIENT / "card").glob("*.pdf")):
-        rel, s = f.relative_to(PACK).as_posix(), pdf_strings(f.relative_to(PACK).as_posix())
+    for f in sorted((PACK / files["card"]).glob("*.pdf")):
+        rel = f"{files['card']}/{f.name}"
+        s = pdf_strings(rel)
         for i in range(len(s) - 2):
             if re.fullmatch(r"\d{2}/\d{2}/\d{4}", s[i]) and re.fullmatch(r"(?:\\001)?[\d,]+\.\d{2}", s[i + 2]):
                 lines.append({"channel": "card", "date": iso(s[i]), "pence": amount(s[i + 2]),
@@ -78,8 +84,9 @@ def statement_lines() -> list[dict]:
 
 def receipt_pdfs() -> list[dict]:
     found = []
-    for f in sorted((PACK / CLIENT / "receipts").glob("*.pdf")):
-        rel = f.relative_to(PACK).as_posix()
+    folder = receipt_files()["receipts"]
+    for f in sorted((PACK / folder).glob("*.pdf")):
+        rel = f"{folder}/{f.name}"
         s = pdf_strings(rel)
         if "Paid" in s and "Date" in s:
             found.append({"file": rel, "read": {"supplier": s[0], "date": iso(s[s.index("Date") + 1]),
@@ -153,8 +160,9 @@ def build() -> dict:
         attached += bool(receipt)
         amt_ok += bool(line) and (not receipt or receipt["read"]["pence"] == line["pence"])
         date_ok += bool(line) and line["date"] == q["date"]
-    total, mail = len(items), read_eml(QUERY)
-    who = {"client": CLIENT.rsplit("/", 1)[1], "name": mail["subject"].split(" - ")[0],
+    files = receipt_files()
+    total, mail = len(items), read_eml(files["query"])
+    who = {"client": files["client"], "name": mail["subject"].split(" - ")[0],
            "contact": CHAT.split("WhatsApp Chat - ")[1].split("/")[0],
            "trigger": {"chat_line": mail["subject"], "source": mail["source"],
                        "when": parsedate_to_datetime(mail["date"]).strftime("%Y-%m-%dT%H:%M:%S")}}

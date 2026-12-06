@@ -1,5 +1,7 @@
 from engine.paths import PACK
-from engine.vat import INVOICES, SHEET, check, invoice_lines, read_xlsx, vat_flag
+from engine.vat import check, invoice_lines, read_xlsx, vat_files, vat_flag
+
+INVOICES, SHEET = vat_files()["sales_invoices"], vat_files()["spreadsheet"]  # #484: from Larkhall's manifest
 
 
 def test_pdf_extractor_reads_lcr1201_lines():
