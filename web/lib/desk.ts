@@ -1,12 +1,22 @@
 // The desk's one row per case: which section it sits in, the next step and the one figure it shows.
 import type { Case, CaseKind } from "./cases";
-import { catchRank, isAsked } from "./catches";
+import { isAsked, spottedNotAsked } from "./catches";
+import type { Alert, Figure } from "./deal";
 import { gbp } from "./scenario";
 
 // heldByYou: this tab held the case (the engine sets on-hold for any alert, so status alone cannot say).
-export type DeskRow = Case & { heldByYou?: boolean };
+// catches/rank: the case's unasked catches and the engine rank (catches.json) of its first one.
+export type DeskRow = Case & { heldByYou?: boolean; catches?: Alert[]; rank?: number };
 
-export const catchesOf = (c: Case) => c.alerts.filter((a) => !isAsked(c, a));
+export function deskRows<T extends Case>(cases: T[]): (T & DeskRow)[] {
+  const ranked = spottedNotAsked(cases);
+  return cases.map((c) => {
+    const mine = ranked.flatMap((x, i) => (x.case.id === c.id ? [{ ...x, i }] : []));
+    return { ...c, catches: mine.map((x) => x.alert), rank: mine[0]?.i };
+  });
+}
+
+export const catchesOf = (c: DeskRow) => c.catches ?? c.alerts.filter((a) => !isAsked(c, a));
 export const heldAlert = (c: Case) => c.alerts.find((a) => a.payment_held);
 export const isHeld = (c: DeskRow) => !!heldAlert(c) || !!c.heldByYou;
 // Needs you: money is held, or something the client did not ask about has to be raised before signing.
@@ -28,18 +38,18 @@ export function nextStep(c: DeskRow): string {
 // Each figure names what its money is, so no two figures with different meanings read alike.
 const ALERT_NOUN: Record<string, string> = { deposit: "deposit", assistant: "to confirm", cis: "to refund" };
 const KIND_NOUN: Partial<Record<CaseKind, string>> = { "receipts-chase": "without receipts", "vat-check": "VAT to add" };
-export function rowFigure(c: Case): string | null {
+export function rowFigure(c: Case): { text: string; figure?: Figure } | null {
   const held = heldAlert(c);
-  if (held?.amount) return `${gbp(held.amount.pence)} on hold`;
+  if (held?.amount) return { text: `${gbp(held.amount.pence)} on hold`, figure: held.amount };
   const a = c.alerts.find((x) => x.amount && ALERT_NOUN[x.id.split(".")[0]]);
-  if (a) return `${gbp(a.amount!.pence)} ${ALERT_NOUN[a.id.split(".")[0]]}`;
+  if (a) return { text: `${gbp(a.amount!.pence)} ${ALERT_NOUN[a.id.split(".")[0]]}`, figure: a.amount };
   const noun = KIND_NOUN[c.kind];
-  return noun && c.atRisk > 0 ? `${gbp(c.atRisk)} ${noun}` : null;
+  return noun && c.atRisk > 0 ? { text: `${gbp(c.atRisk)} ${noun}` } : null;
 }
 
 export const heldPence = (rows: Case[]) => rows.reduce((n, c) => n + (heldAlert(c)?.amount?.pence ?? 0), 0);
 
-// Held money first, then the case's most urgent catch (catches.ts rank), then the earliest due date.
-const urgency = (c: DeskRow) => Math.min(c.heldByYou ? 0 : 99, ...catchesOf(c).map((alert) => catchRank({ alert, case: c })));
+// Held by you first, then the engine rank of the case's first catch, then open checks, then the earliest due date.
+const urgency = (c: DeskRow) => (c.heldByYou ? -1 : c.rank ?? (c.alerts.length ? 1e6 : 2e6));
 export const sortDesk = <T extends DeskRow>(rows: T[]) =>
   [...rows].sort((a, b) => urgency(a) - urgency(b) || (a.due ?? "9").localeCompare(b.due ?? "9") || b.atRisk - a.atRisk);

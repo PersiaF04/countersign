@@ -5,13 +5,14 @@ import ReviewQueue from "./ReviewQueue";
 
 afterEach(() => { cleanup(); sessionStorage.clear(); localStorage.clear(); });
 const group = (name: string) => screen.getByRole("list", { name });
+const cases = (el: HTMLElement) => within(el).getAllByRole("link").filter((a) => a.getAttribute("href")!.startsWith("/cases/"));
 const rowOf = (id: string) => screen.getAllByRole("link").find((a) => a.getAttribute("href") === `/cases/${id}`)!;
 
 it("shows each case once, as one link, split into Needs you and Ready to countersign with counts", () => {
   render(<ReviewQueue />);
-  const needs = within(group("Needs you")).getAllByRole("link").map((a) => a.getAttribute("href"));
-  const ready = within(group("Ready to countersign")).getAllByRole("link").map((a) => a.getAttribute("href"));
-  expect(needs).toEqual(["/cases/larkhall-deal-check", "/cases/jordan-lee-tax-bill-check", "/cases/carter-tax-check", "/cases/hughes-cis-check"]);
+  const needs = cases(group("Needs you")).map((a) => a.getAttribute("href"));
+  const ready = cases(group("Ready to countersign")).map((a) => a.getAttribute("href"));
+  expect(needs).toEqual(["/cases/jordan-lee-tax-bill-check", "/cases/larkhall-deal-check", "/cases/carter-tax-check", "/cases/hughes-cis-check"]);
   expect(ready).toHaveLength(4);
   expect(new Set([...needs, ...ready]).size).toBe(CASES.length);
   expect(screen.getByRole("heading", { name: "Needs you 4" })).toBeTruthy();
@@ -32,6 +33,12 @@ it("attaches a catch to its case as Also spotted, with one labelled figure, a du
   expect(screen.queryByText(/NCSC|GOV\.UK/)).toBeNull();
 });
 
+it("orders Needs you by engine catch rank and links each figure to its source", () => {
+  render(<ReviewQueue />);
+  expect(within(rowOf("jordan-lee-tax-bill-check")).getByText(/Also spotted/).parentElement!.textContent).toMatch(/VAT threshold.*due 30 Nov 2026/);
+  expect(screen.getByRole("link", { name: "BCI-5549.xml" }).closest("li")!.contains(rowOf("larkhall-deal-check"))).toBe(true);
+});
+
 it("gives a red edge only to held payments and never sums unlike money in the header", () => {
   render(<ReviewQueue />);
   const held = screen.getAllByRole("link").filter((a) => a.classList.contains("held")).map((a) => a.getAttribute("href"));
@@ -44,7 +51,7 @@ it("gives a red edge only to held payments and never sums unlike money in the he
 it("shows no held total when nothing is held", () => {
   render(<ReviewQueue cases={CASES.filter((c) => c.kind === "cis-check")} />);
   expect(screen.queryByText(/on hold/)).toBeNull();
-  expect(within(group("Needs you")).getAllByRole("link")).toHaveLength(1);
+  expect(cases(group("Needs you"))).toHaveLength(1);
 });
 
 it("explains how it works until dismissed, and remembers that", async () => {
@@ -60,10 +67,17 @@ it("explains how it works until dismissed, and remembers that", async () => {
   expect(screen.queryByRole("region", { name: "How it works" })).toBeNull();
 });
 
-it("says so honestly when there are no cases", () => {
+it("a firm with no cases gets one action and no figures", () => {
   render(<ReviewQueue cases={[]} />);
+  expect(screen.getByRole("heading", { name: "No cases to review yet" })).toBeTruthy();
+  expect(screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["Connect a client folder", "/upload"]]);
+  expect(screen.queryByText(/£|at risk/)).toBeNull();
+});
+
+it("says so when every case is decided", () => {
+  render(<ReviewQueue cases={CASES.slice(0, 1).map((c) => ({ ...c, status: "decided" as const, alerts: [] }))} />);
   expect(screen.getByText("No open cases.")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "See all clients" }).getAttribute("href")).toBe("/clients");
+  expect(screen.queryByText("Connect a client folder")).toBeNull();
 });
 
 it("moves a case this tab decided into Decided, so the queue empties as you work", async () => {

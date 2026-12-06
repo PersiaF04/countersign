@@ -3,10 +3,12 @@
 // The reviewer's home: one row per case, split into what needs the reviewer and what only needs a signature.
 import { useEffect, useState } from "react";
 import { CASES, morphName, type Case, type CaseStatus } from "../lib/cases";
-import { catchesOf, heldPence, isHeld, needsYou, nextStep, rowFigure, sortDesk, type DeskRow } from "../lib/desk";
+import { figureSource, srcUrl } from "../lib/catches";
+import { catchesOf, deskRows, heldPence, isHeld, needsYou, nextStep, rowFigure, sortDesk, type DeskRow } from "../lib/desk";
 import { NOTIFY_EVENT, readEvents } from "../lib/notifications";
 import { Cascade, CascadeItem } from "../lib/motion";
 import { gbp } from "../lib/scenario";
+import { EmptyState } from "./States";
 
 type Row = DeskRow;
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -33,6 +35,7 @@ function DeskRowItem({ c }: { c: Row }) {
   const k = `q-${c.id}`.replace(/[^\w-]/g, "_");
   const catches = catchesOf(c);
   const figure = rowFigure(c);
+  const src = figure?.figure && figureSource(figure.figure);
   return (
     <CascadeItem as="li" className="border-b border-edge-1 last:border-b-0">
       <a href={`/cases/${c.id}`} className={`qrow ${isHeld(c) ? "held" : ""}`} aria-labelledby={`${k}-who ${k}`} aria-describedby={`${k}-meta`}>
@@ -49,7 +52,7 @@ function DeskRowItem({ c }: { c: Row }) {
         </div>
         <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 sm:w-auto sm:flex-col sm:items-end">
           <dl id={`${k}-meta`} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-caption">
-            {figure && <div><dt className="sr-only">Figure</dt><dd className={`num ${isHeld(c) ? "text-alert" : ""}`}>{figure}</dd></div>}
+            {figure && <div><dt className="sr-only">Figure</dt><dd className={`num ${isHeld(c) ? "text-alert" : ""}`}>{figure.text}</dd></div>}
             {c.due && <div className="flex items-baseline gap-1"><dt className="text-muted">Due</dt><dd className="num">{fmtDate(c.due)}</dd></div>}
           </dl>
           <span className="ml-auto inline-flex items-center gap-1 text-caption font-medium sm:ml-0">
@@ -58,6 +61,11 @@ function DeskRowItem({ c }: { c: Row }) {
           </span>
         </div>
       </a>
+      {src && (
+        <p className="-mt-2 pb-2 text-caption text-muted">
+          Source <a href={srcUrl(src)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-mono underline underline-offset-4 hover:text-ink">{src.file.split("/").pop()}</a>
+        </p>
+      )}
     </CascadeItem>
   );
 }
@@ -98,7 +106,7 @@ export default function ReviewQueue({ cases: given = CASES }: { cases?: Case[] }
     window.addEventListener(NOTIFY_EVENT, sync);
     return () => window.removeEventListener(NOTIFY_EVENT, sync);
   }, [given]);
-  const open = sortDesk(cases.filter((c) => c.status !== "decided"));
+  const open = sortDesk(deskRows(cases).filter((c) => c.status !== "decided"));
   const held = heldPence(open);
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   return (
@@ -111,7 +119,11 @@ export default function ReviewQueue({ cases: given = CASES }: { cases?: Case[] }
         {held > 0 && <p className="text-caption"><span className="num text-alert">{gbp(held)}</span> on hold</p>}
       </div>
       <HowItWorks />
-      {open.length === 0 && (
+      {cases.length === 0 && (
+        <EmptyState id="queue-empty" title="No cases to review yet" action={{ label: "Connect a client folder", href: "/upload" }}
+          line="Each client question lands here once its checks have run, held money first." />
+      )}
+      {cases.length > 0 && open.length === 0 && (
         <p className="flex flex-wrap items-center gap-x-3 py-3 text-body text-muted">
           No open cases.
           <a href="/clients" className="inline-flex min-h-11 items-center text-ink underline underline-offset-4">See all clients</a>
