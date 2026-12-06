@@ -18,6 +18,7 @@ from engine.catches.missing_receipts import missing_alert, missing_receipts
 from engine.catches.rank import rank
 from engine.catches.tax_pot import RATES_2026_27, tax_pot as pot_rows
 from engine.catches.vat_threshold import vat_threshold as vat_catch
+from engine.connectors.xero_map import XERO_ROOT, for_checks
 from engine.deal_params import derive, parse_invoice_pdf, parse_ubl_lines
 from engine.evidence import FileEvidenceStore, Row, parse_bank_csv, parse_bank_json, parse_message, parse_xlsx_rows
 from engine.forecast import simulate
@@ -67,9 +68,11 @@ def _ledger(rows: list[Row]) -> list[dict]:
 
 
 def vat_threshold(rows: list[Row], params: dict) -> dict:
-    """Invoices (document rows with pence) against the VAT threshold; work for customers outside the UK is not counted."""
+    """Sales invoices (document rows with pence, not bills) against the VAT threshold; work for customers outside
+    the UK is not counted. A Xero bill (ACCPAY) is a purchase, never turnover."""
     inv = [{"date": r.fields["date"], "pence": r.fields["pence"], "taxable_uk": r.fields.get("country", "UK") == "UK",
-            "source": _src(r)} for r in rows if r.kind == "document" and "pence" in r.fields]
+            "source": _src(r)} for r in rows
+           if r.kind == "document" and "pence" in r.fields and r.fields.get("doc_type") != "bill"]
     c = vat_catch(inv, **params)
     return {"catches": [c] if c else []}
 
@@ -146,6 +149,8 @@ def cash_forecast(rows: list[Row], params: dict) -> dict:
     The deal's cost, price and terms come from the evidence (engine.deal_params); `inputs` shows each with its rows."""
     bank_rows = [r for r in rows if r.kind == "transaction"]
     bank = [r.fields for r in bank_rows]
+    if "balance" not in bank_rows[-1].fields:
+        raise ValueError("cash_forecast needs bank balances: give a Xero client xero.openingBalancePence in client.json")
     p, inputs = derive(rows, params)
     dates, base = simulate(**p, rows=bank, with_deal=False)
     _, deal = simulate(**p, rows=bank)
@@ -176,6 +181,14 @@ def load_manifest(client_dir) -> dict:
     return m
 
 
+def xero_rows(store_dir, m: dict) -> list[Row]:
+    """A `source: xero` client's rows from `python -m engine xero sync` (<store>/.xero), shaped for the checks (#405)."""
+    if not store_dir:
+        raise ValueError(f"{m['id']} has source xero: pass the --store the Xero sync wrote to")
+    synced = FileEvidenceStore(Path(store_dir) / XERO_ROOT).rows(m["firmId"], m["id"])
+    return for_checks(synced, (m.get("xero") or {}).get("openingBalancePence"))
+
+
 def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
     """Load evidence into the store, run every check, write <out>/<client>/<check>.json when `out` is given,
     and <out>/<client>/catches.json: every check's catches in rank() order for `today` (default date.today()).
@@ -186,12 +199,13 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
     store = FileEvidenceStore(store_dir or tempfile.mkdtemp(prefix="evidence-"))
     ids = []  # manifest order: a revised file's rows keep their place in the series
     with store.lock(m["firmId"], m["id"]):  # one manifest at a time: an overlapping run cannot revive a retired path
-        store.retire(m["firmId"], m["id"], [ev["path"] for ev in m["evidence"]])  # first, so a failed import is recorded (#358)
-        for ev in m["evidence"]:
+        store.retire(m["firmId"], m["id"], [ev["path"] for ev in m.get("evidence", [])])  # first, so a failed import is recorded (#358)
+        for ev in m.get("evidence", []):
             parse, opts = PARSERS[ev["parser"]], ev.get("options", {})
             path = Path(root) / ev["path"] if root else evidence_path(firm, ev["path"])
             ids.append(store.put_file(m["firmId"], m["id"], path, ev["kind"], lambda p: parse(p, **opts), logical_path=ev["path"]))
     rows = sorted(store.rows(m["firmId"], m["id"]), key=lambda r: ids.index(r.file_id) if r.file_id in ids else len(ids))
+    rows += xero_rows(store_dir, m) if m.get("source") == "xero" else []
     pack = Path(root) / "pack" if root else pack_root() if os.environ.get("COUNTERSIGN_PACK") else firm / "pack"
     results = {}
     for c in m["checks"]:
