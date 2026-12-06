@@ -7,6 +7,7 @@ import CaseFlow from "../components/landing/CaseFlow";
 import Catches, { type Catch } from "../components/landing/Catches";
 import SourceProof from "../components/landing/SourceProof";
 import Navbar from "../components/landing/Navbar";
+import Footer from "../components/landing/Footer";
 import { replaySteps } from "../components/landing/replaySteps";
 import "../components/landing/landing.css";
 
@@ -57,7 +58,7 @@ export default function ProductPage() {
   return (
     <>
     <Navbar links={links} />
-    <main className="min-h-screen overflow-x-clip pt-14">
+    <main id="top" className="min-h-screen overflow-x-clip pt-14">
       <div className="mx-auto max-w-6xl px-4 sm:px-8">
         <Hero steps={replaySteps(deal)} ask={ask} />
         <CaseFlow ask={ask} files={files} />
@@ -65,6 +66,7 @@ export default function ProductPage() {
         {sourced && <SourceProof figure={sourced} />}
       </div>
     </main>
+    <Footer links={links} />
     </>
   );
 }

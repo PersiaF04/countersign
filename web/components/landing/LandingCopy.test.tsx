@@ -9,6 +9,9 @@ const PACK_NAMES = /(keane|keith|fiona|larkhall|bluebell|steamline|brixmoor|tham
 
 it("landing page uses neutral product copy with no hard-coded sample-firm or pack names", () => {
   const { container } = render(<ProductPage />);
+  const credit = container.querySelector("[data-credit]");
+  expect(credit?.textContent).toMatch(/synthetic data, Alfrd, CC BY 4\.0/);
+  credit!.remove();
   expect(container.textContent).not.toMatch(PACK_NAMES);
   for (const el of container.querySelectorAll("[title]")) {
     expect(el.getAttribute("title")).not.toMatch(PACK_NAMES);
