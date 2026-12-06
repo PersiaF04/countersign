@@ -70,3 +70,12 @@ def test_run_retires_evidence_removed_from_the_manifest(tmp_path):
     run(client, store_dir=store.root, root=firm)
     assert not gone & {r.file_id for r in store.rows(m["firmId"], m["id"])}
     assert gone <= {r.file_id for r in store.rows(m["firmId"], m["id"], history=True)}
+
+
+def test_path_added_by_a_failed_run_is_retired_once_dropped(tmp_path):
+    store, put_at, a, b = _store(tmp_path)
+    store.retire("kk", "larkhall", ["pack/a.csv"])
+    store.retire("kk", "larkhall", ["pack/a.csv", "pack/b.csv"])  # run() retires first, then imports, then fails
+    fb = put_at(b, "pack/b.csv")
+    assert store.retire("kk", "larkhall", ["pack/a.csv"]) == ["pack/b.csv"]
+    assert fb not in {r.file_id for r in store.rows("kk", "larkhall")}
