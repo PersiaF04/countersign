@@ -101,7 +101,7 @@ export default function PaymentRun({ client, url, heldCsv }: { client: string; u
                   <div className="min-w-0 space-y-1">
                     {l.reasons.map((r) => (
                       <p key={r.code} className="text-body text-ink">{r.text}{" "}
-                        {r.sources.map((s, i) => <a key={i} href={href(s)} className={`mr-2 inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap align-bottom text-caption text-muted ${link}`}>{label(s)}</a>)}
+                        {r.sources.map((s, i) => <a key={i} href={href(s)} title={s.file} className={`mr-2 inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap align-bottom text-caption text-muted ${link}`}>{label(s)}</a>)}
                       </p>
                     ))}
                   </div>
