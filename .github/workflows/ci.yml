@@ -20,8 +20,7 @@ jobs:
       - run: npm test
       - run: npm run build
   n8n:
-    # Node 20 searches a directory argument for tests (Node 22 loads it as a module).
-    # The runtime is a throwaway local n8n from npm: no secrets, no Cloud account, nothing published.
+    # Node 20 finds tests in a directory argument. Runtime: pinned local n8n from npm, no secrets or Cloud.
     runs-on: ubuntu-latest
     permissions: {contents: read}
     steps:
@@ -29,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 20}
       - uses: actions/cache@v4
-        with: {path: ~/.npm/_npx, key: "n8n-npx-${{ hashFiles('n8n/testing/runtime.mjs') }}"}
+        with: {path: ~/.cache/n8n-runtime-*, key: "n8n-runtime-${{ hashFiles('n8n/testing/runtime.mjs') }}"}
       - run: node n8n/build.mjs --check
       - run: node --test --test-concurrency=1 n8n/
   e2e:
