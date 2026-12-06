@@ -113,7 +113,8 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
           <div className="mt-auto"><Footer /></div>
         </aside>
 
-        <div className="min-w-0 overflow-x-clip bg-workspace lg:rounded-card">
+        {/* --ws-banner: the sample banner's fixed desktop height, so a sticky panel can rest exactly below it (CaseView). */}
+        <div className="min-w-0 overflow-x-clip bg-workspace lg:rounded-card has-[>[data-sample-banner]]:[--ws-banner:41px]">
           <SampleBanner />
           {children}
         </div>
