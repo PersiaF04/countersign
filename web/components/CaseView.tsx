@@ -25,6 +25,7 @@ import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
 import { resultLine } from "../lib/signedOn";
+import { kindOf } from "../lib/decisionLog";
 import { FIRM, REVIEWER } from "../lib/firm";
 import { evidenceChips } from "../lib/evidence";
 import { sourceUrl } from "../lib/sourceLink";
@@ -155,8 +156,8 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
   // Catches already dealt with in the decision log stay dealt with on revisit.
   useEffect(() => {
     const ids = new Set(c.alerts.map((a) => `alert:${a.id}`));
-    fetch("/api/decisions").then((r) => r.json()).then((j: { decisions?: { item: string; note: string; persisted: boolean }[] }) =>
-      setResolved((r) => [...new Set([...r, ...(j.decisions ?? []).filter((d) => d.persisted && d.note === "catch.resolved" && ids.has(d.item)).map((d) => d.item.slice(6))])])).catch(() => {});
+    fetch("/api/decisions").then((r) => r.json()).then((j: { decisions?: { item: string; note: string; kind?: string; persisted: boolean }[] }) =>
+      setResolved((r) => [...new Set([...r, ...(j.decisions ?? []).filter((d) => d.persisted && (kindOf(d) === "catch.resolved" || d.note === "catch.resolved") && ids.has(d.item)).map((d) => d.item.slice(6))])])).catch(() => {});
   }, [c]);
 
   // Workspace sidebar links: "#receipts" opens the Receipts tab, "#sec-XX" returns to the case.
@@ -246,7 +247,8 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
     }, done);
   }
 
-  // "Mark as dealt with" logs a catch.resolved decision; the route has no `kind` field yet, so it rides in the note too.
+  // "Mark as dealt with" logs a catch.resolved decision (#456); entries logged before the route stored `kind`
+  // are still read back through the note they carried.
   function resolve(a: Alert) {
     const it = `alert:${a.id}`;
     const done = () => { setQueued(false); setActing(null); };
@@ -257,7 +259,7 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
       try {
         const r = await fetch("/api/decisions", {
           method: "POST", keepalive: true, headers: { "content-type": "application/json" },
-          body: JSON.stringify({ item: it, action: "approve", kind: "catch.resolved", note: "catch.resolved", by: REVIEWER, at: new Date().toISOString(), case_id: c.id, client_id: c.client.id }),
+          body: JSON.stringify({ item: it, action: "approve", kind: "catch.resolved", by: REVIEWER, at: new Date().toISOString(), case_id: c.id, client_id: c.client.id }),
         });
         const j = await r.json();
         if (!r.ok) throw new Error();
