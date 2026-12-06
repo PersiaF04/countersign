@@ -67,11 +67,27 @@ needs owner or reviewer (403 for a preparer); the decision's `by` is the signed-
 
 - Each route calls `guard(req, permission?, firmData?)` (`web/lib/auth/guard.ts`); a test fails if a new route doesn't.
 - `/api/whatsapp` keeps its Twilio signature check; `/api/voice-reply` takes `VOICE_REPLY_SECRET`, else a session.
-- The client page's answer form posts to `/api/decisions`, so with auth on it needs a signed-in reviewer until
-  client links land (#400).
+- The client page's answer form posts to `/api/decisions`; with auth on it should post to `/api/client-reply`
+  with the client link's token instead (see Client links).
 - n8n sends `Authorization: Bearer $COUNTERSIGN_SERVICE_TOKEN` and acts as a preparer of `COUNTERSIGN_SERVICE_FIRM`
   (reads cases, posts receipts, never countersigns).
 - This deploy serves one firm's data (`firm.json`): another firm's session sees an empty case list and 404s.
+
+## Client links (#400)
+
+A client has no account, so the firm sends a signed link for one reply to one case (`web/lib/auth/clientLink.ts`).
+
+- Token: `base64url(JSON) "." base64url(HMAC-SHA256)` over `{ firm, client, case, exp, purpose: "client-reply" }`,
+  keyed by `COUNTERSIGN_CLIENT_LINK_SECRET` (32+ characters; without it no link signs or verifies). `signClientLink`
+  caps `exp` at 7 days and `verifyClientLink` refuses a tampered, expired or longer-lived token.
+- `POST /api/client-reply` with `Authorization: Bearer <token>` and `{ note, item? }`. Firm, client and case come
+  from the token; `item`, if sent, must be `question:<case>` (403 otherwise). The answer is logged as
+  `{ item, action: "client_reply", by: <client contact>, note }`: a client message, never a countersign decision,
+  never `text` and never sent to n8n. Each one writes an audit row `client_reply` by `client:<client id>`.
+  Answers `{ persisted, via, decision, log, error? }` like `/api/decisions` (`persisted` only on a durable log).
+- 401 for a missing, tampered or expired link; 404 when the case isn't this firm's or the client's. Any other
+  `/api` route sent a valid client link answers 403, so it can't countersign.
+- The route checks the link itself, with auth on or off; with auth off nothing else changes.
 
 ## Audit log
 
