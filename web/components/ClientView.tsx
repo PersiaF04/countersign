@@ -4,6 +4,7 @@
 import { Fragment, useState } from "react";
 import type { Case } from "../lib/cases";
 import { FIRM, REVIEWER, REVIEWER_TEL } from "../lib/firm";
+import { Cascade, CascadeItem } from "../lib/motion";
 
 type Saved = { ok: boolean; text: string; reason?: string };
 
@@ -33,10 +34,10 @@ const AGENT = `${REVIEWER} (via her agent)`;
 
 function Bubble({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
-    <article className="rise-in min-w-0 rounded-[16px] rounded-tl-[4px] border border-line bg-paper px-4 py-4">
+    <CascadeItem as="article" className="min-w-0 rounded-[16px] rounded-tl-[4px] border border-line bg-paper px-4 py-4">
       {label && <p className="mb-2 text-caption font-medium text-ink">{label}</p>}
       {children}
-    </article>
+    </CascadeItem>
   );
 }
 
@@ -46,7 +47,7 @@ function CaseMessages({ c, many }: { c: Case; many: boolean }) {
   const figs = c.figures.filter((f) => ids.includes(f.id));
   const held = c.alerts.filter((a) => a.payment_held === true);
   return (
-    <section id={c.id} aria-label={c.title} className="flex scroll-mt-20 flex-col gap-3">
+    <Cascade as="section" id={c.id} aria-label={c.title} className="flex scroll-mt-20 flex-col gap-3">
       {c.ask.text && (
         <p className="ml-8 self-end rounded-[16px] rounded-tr-[4px] bg-paper/60 px-4 py-3 text-body-lg break-words text-ink">
           <span className="sr-only">You asked: </span>{c.ask.text}
@@ -101,7 +102,7 @@ function CaseMessages({ c, many }: { c: Case; many: boolean }) {
           </dl>
         </Bubble>
       ))}
-    </section>
+    </Cascade>
   );
 }
 

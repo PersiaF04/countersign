@@ -2,6 +2,7 @@
 
 // Shared one-shot motion. Keyframes live in app/motion.css; these components only flip
 // `data-shown` once, so nothing loops and nothing is measured per frame except CountUp.
+import { MotionConfig, animate, motion as m, useReducedMotion, type HTMLMotionProps } from "motion/react";
 import { createElement, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type RefObject } from "react";
 
 import { gbp } from "./scenario";
@@ -83,6 +84,46 @@ export function CountUp({ pence, duration = 900, className = "" }: { pence: numb
   return (
     <span ref={ref} className={`num ${className}`}>
       <span aria-hidden="true">{gbp(value)}</span>
+      <span className="sr-only">{gbp(pence)}</span>
+    </span>
+  );
+}
+
+// The desk's one easing (--ease in globals.css) and its short duration, for `motion` components.
+const EASE = [0.2, 0.7, 0.2, 1] as const;
+type MTag = "main" | "section" | "article" | "div" | "ul" | "li";
+type MProps = Omit<HTMLMotionProps<"div">, "ref"> & { as?: MTag };
+const tag = (as: MTag) => m[as] as typeof m.div;
+
+/** Releases its CascadeItems (at any depth) 50 ms apart on mount, 200 ms each. Off under reduced motion. */
+export function Cascade({ as = "div", ...rest }: MProps) {
+  const C = tag(as);
+  return (
+    <MotionConfig reducedMotion="user" transition={{ duration: 0.2, ease: EASE }}>
+      <C initial="hidden" animate="shown" variants={{ shown: { transition: { staggerChildren: 0.05 } } }} {...rest} />
+    </MotionConfig>
+  );
+}
+
+const item = { hidden: { opacity: 0, y: 8 }, shown: { opacity: 1, y: 0 } };
+export function CascadeItem({ as = "div", className = "", ...rest }: MProps) {
+  const C = tag(as);
+  return <C variants={item} className={`m-cascade ${className}`} {...rest} />;
+}
+
+/** A £ total that eases up from zero once (200 ms). The server and screen readers get the final figure. */
+export function Tally({ pence, className = "" }: { pence: number; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reduced) return;
+    const run = animate(0, pence, { duration: 0.2, ease: EASE, onUpdate: (v) => { el.textContent = gbp(Math.round(v)); } });
+    return () => run.stop();
+  }, [pence, reduced]);
+  return (
+    <span className={`num ${className}`}>
+      <span ref={ref} aria-hidden="true">{gbp(pence)}</span>
       <span className="sr-only">{gbp(pence)}</span>
     </span>
   );

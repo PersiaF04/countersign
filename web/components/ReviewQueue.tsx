@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { CASES, STATUS_PILL, morphName, type Case, type CaseStatus } from "../lib/cases";
 import { NOTIFY_EVENT, readEvents } from "../lib/notifications";
+import { Cascade, CascadeItem, Tally } from "../lib/motion";
 import { gbp } from "../lib/scenario";
 
 const RANK: Record<CaseStatus, number> = { "on-hold": 0, "needs-review": 1, decided: 2 };
@@ -50,7 +51,7 @@ export default function ReviewQueue({ cases: given = CASES }: { cases?: Case[] }
         {open.length > 0 && (
           <p className="text-caption text-muted">
             <span className="num">{open.length}</span> {open.length === 1 ? "case needs" : "cases need"} you
-            {atRisk > 0 && <> · <span className="num text-alert">{gbp(atRisk)}</span> at risk</>}
+            {atRisk > 0 && <> · <Tally pence={atRisk} className="text-alert" /> at risk</>}
           </p>
         )}
       </div>
@@ -61,11 +62,11 @@ export default function ReviewQueue({ cases: given = CASES }: { cases?: Case[] }
         </p>
       )}
       {rows.length > 0 && (
-        <ul>
+        <Cascade as="ul">
           {rows.map((c) => {
             const pill = STATUS_PILL[c.status];
             return (
-              <li key={c.id} className="aprow relative">
+              <CascadeItem as="li" key={c.id} className="aprow relative">
                 <div className="min-w-0 flex-1 basis-full sm:basis-64">
                   <p className="text-caption text-muted">{c.client.name}</p>
                   <h2 className="text-body font-medium" style={{ viewTransitionName: morphName(c.id, "title") }}>{c.title || c.ask.text}</h2>
@@ -89,10 +90,10 @@ export default function ReviewQueue({ cases: given = CASES }: { cases?: Case[] }
                   {pill && <span className={`pill shrink-0 ${pill[0]}`} style={{ viewTransitionName: morphName(c.id, "pill") }}><span className="sr-only">Status: </span>{pill[1]}</span>}
                   <a href={`/cases/${c.id}`} className="btn-ghost ml-auto min-h-11! shrink-0 px-3! text-caption! after:absolute after:inset-0" aria-label={`Open ${c.client.name}: ${c.title || c.ask.text}`}>Open <span aria-hidden="true">→</span></a>
                 </div>
-              </li>
+              </CascadeItem>
             );
           })}
-        </ul>
+        </Cascade>
       )}
     </section>
   );
