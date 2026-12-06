@@ -143,7 +143,15 @@ def _atomic_write(path: Path, text: str) -> None:
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".part")
     with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
+        fh.flush()
+        os.fsync(fh.fileno())  # durable before the rename, so the index is never published ahead of the rows
     Path(tmp).replace(path)
+    if os.name != "nt":  # make the rename itself durable; Windows cannot open a directory to fsync it
+        dfd = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(dfd)
+        finally:
+            os.close(dfd)
 
 
 def _safe(part: str) -> str:
