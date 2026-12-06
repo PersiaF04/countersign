@@ -46,11 +46,14 @@ def test_changed_file_gets_new_id(tmp_path, csv_copy):
 
 
 def test_entry_stored_before_297_is_superseded_by_its_revision(tmp_path, csv_copy):
-    store = FileEvidenceStore(tmp_path / "ev")
-    a = put(store, csv_copy)  # no manifest path, as every entry was before #297
-    csv_copy.write_bytes(csv_copy.read_bytes() + b"\r\n")
-    b = store.put_file("kk", "larkhall", csv_copy, "transaction", parse_bank_csv, logical_path="pack/in/bank.csv")
-    assert a != b and {r.file_id for r in store.rows("kk", "larkhall")} == {b}
+    store, same = FileEvidenceStore(tmp_path / "ev"), tmp_path / "bank.csv"  # same name, other folder
+    same.write_bytes(csv_copy.read_bytes() + b"\r\n")
+    a, s = put(store, csv_copy), put(store, same)  # no manifest path, as every entry was before #297
+    def put_at(p, at): return store.put_file("kk", "larkhall", p, "transaction", parse_bank_csv, logical_path=at)
+    assert put_at(same, "pack/sep/bank.csv") == s and {r.file_id for r in store.rows("kk", "larkhall")} == {a, s}
+    csv_copy.write_bytes(csv_copy.read_bytes() + b"\r\n\r\n")
+    b = put_at(csv_copy, "pack/in/bank.csv")
+    assert a != b and {r.file_id for r in store.rows("kk", "larkhall")} == {s, b}
 
 
 def test_firms_never_see_each_others_rows(tmp_path, csv_copy):
