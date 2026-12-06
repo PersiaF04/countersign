@@ -22,7 +22,7 @@ it("shows each case once, as one link, split into Needs you and Ready to counter
 it("attaches a catch to its case as Also spotted, with one labelled figure, a due date and a next step", () => {
   render(<ReviewQueue />);
   const deal = rowOf("larkhall-deal-check");
-  expect(within(deal).getByText(/Also spotted/).parentElement!.textContent).toMatch(/Bluebell bank details 'changed', due 9 Dec 2026/);
+  expect(within(deal).getByText(/Also spotted/).parentElement!.textContent).toMatch(/Bluebell bank details 'changed', due 9 Dec 2026 \(payment held\)/);
   expect(within(deal).getByText("£4,324.00 on hold")).toBeTruthy();
   expect(within(deal).getByText("11 Dec 2026")).toBeTruthy();
   expect(within(deal).getByText("Call Bluebell on the number on file")).toBeTruthy();

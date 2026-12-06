@@ -43,7 +43,7 @@ function DeskRowItem({ c }: { c: Row }) {
           {catches.length > 0 && (
             <p className="mt-1 text-caption">
               <span className="font-medium">Also spotted: </span>
-              {catches.map((a) => { const due = (a.due ?? a.deadline) as string | undefined; return `${a.title}${due ? `, due ${fmtDate(due)}` : ""}`; }).join("; ")}
+              {catches.map((a) => { const due = (a.due ?? a.deadline) as string | undefined; return `${a.title}${due ? `, due ${fmtDate(due)}` : ""}${a.payment_held ? " (payment held)" : ""}`; }).join("; ")}
             </p>
           )}
         </div>
