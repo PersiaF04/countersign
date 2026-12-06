@@ -1,1 +1,33 @@
-[]
+[
+ {
+  "id": "bank_change.bluebell",
+  "kind": "bank_change",
+  "severity": "red",
+  "title": "Bluebell asks to be paid to new bank details",
+  "detail": "accounts@bluebell-coffee.test is not a usual address for Bluebell; new details: 12-39-99 99887766; on record: 12-35-10 81002345. Phone Bluebell on a number already on file, never one in the email. Hold BCI-5549 (\u00a34,324.00) until then.",
+  "action": "Phone Bluebell on a number already on file",
+  "pence": 432400,
+  "deadline": "2026-12-09",
+  "rule": {
+   "name": "Verify by phoning a number already on file, never one in the email (NCSC: payment diversion)",
+   "url": "https://www.ncsc.gov.uk/guidance/business-email-compromise"
+  },
+  "sources": [
+   {
+    "file_id": "f-5c7688b1ff9cb71a",
+    "row": "bank-update-20261120@bluebell-coffee.test",
+    "excerpt": "Dear Accounts,\n\nDue to an internal banking migration this week, please update our payment details on your system with immediate effect for all open and future invoices (including BCI-5549):\n\nAccount N"
+   },
+   {
+    "file_id": "f-cfa9a7e326d1f44a",
+    "row": 1,
+    "excerpt": "\u00a34,324.00"
+   }
+  ],
+  "supplier": "bluebell",
+  "invoice": "BCI-5549",
+  "sender": "accounts@bluebell-coffee.test",
+  "new_account": "12-39-99 99887766",
+  "known_phone": "020 7946 0320"
+ }
+]

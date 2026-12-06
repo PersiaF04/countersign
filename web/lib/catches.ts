@@ -20,8 +20,10 @@ export interface EngineCatch {
   id: string; kind?: string; severity: string; title: string; detail: string; action?: string;
   pence?: number; deadline?: string | null; rule?: Alert["rule"];
   sources?: ({ file_id: string; row?: string | number; excerpt?: string } | Source)[]; // Source: given in manifest params
-
+  invoice?: string | null; // bank_change: the bill a diverted payment would pay
 }
+// A case alert the engine catch stands for: same id, its kind, or (bank_change vs the deal's phish alert) the same invoice.
+const same = (a: Alert, e: EngineCatch) => a.id === e.id || a.id === e.kind || (!!e.invoice && a.invoice === e.invoice);
 // Clients the engine has run; any other client's catches come from its case alerts.
 export const ENGINE_CATCHES: Record<string, EngineCatch[]> = { carter, "jordan-lee": jordanLee, larkhall } as Record<string, EngineCatch[]>;
 
@@ -35,7 +37,7 @@ export function isAsked(c: Case, a: Alert): boolean {
 // The engine's catch with the case alert it stands for. Engine sources carry a store file id, not a pack path,
 // so the source links come from the case alert; with no case alert the figure has no link and is not shown.
 function fromEngine(e: EngineCatch, alerts: Alert[]): Alert {
-  const was = alerts.find((a) => a.id === e.id || a.id === e.kind);
+  const was = alerts.find((a) => same(a, e));
   const sources = was?.amount?.sources ?? was?.sources ?? [];
   const amount = e.pence != null && sources.length ? { id: was?.amount?.id ?? e.id, label: "Amount", pence: e.pence, display: gbp(e.pence), sources } : was?.amount;
   return { ...was, ...e, amount, sources, due: e.deadline ?? was?.due } as Alert;
@@ -46,9 +48,9 @@ export function clientCatches(cases: Case[], engine = ENGINE_CATCHES): Catch[] {
   const ranked = engine[cases[0]?.client.id];
   const all = cases.flatMap((c) => c.alerts.map((alert) => ({ alert, case: c })));
   if (!ranked) return all;
-  const covered = (a: Alert) => ranked.some((e) => a.id === e.id || a.id === e.kind);
+  const covered = (a: Alert) => ranked.some((e) => same(a, e));
   const mine = ranked.map((e) => {
-    const home = all.find(({ alert: a }) => a.id === e.id || a.id === e.kind)?.case ?? cases[0];
+    const home = all.find(({ alert: a }) => same(a, e))?.case ?? cases[0];
     return { alert: fromEngine(e, home.alerts), case: home };
   });
   return [...mine, ...all.filter(({ alert }) => !covered(alert))];
