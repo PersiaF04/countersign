@@ -236,15 +236,10 @@ def xero_rows(store_dir, m: dict) -> list[Row]:
     return for_checks(synced, (m.get("xero") or {}).get("openingBalancePence"))
 
 
-def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
-    """Load evidence into the store, run every check, write <out>/<client>/<check>.json when `out` is given,
-    and <out>/<client>/catches.json: every check's catches in rank() order for `today` (default date.today()).
-    The store comes from evidence_store(store_dir). Evidence paths are relative to `root` when given; otherwise to
-    the firm folder (<firm>/clients/<id>), with `pack/...` read from $COUNTERSIGN_PACK when it is set."""
-    m = load_manifest(client_dir)
-    firm = Path(client_dir).resolve().parents[1]
-    store = evidence_store(store_dir)
-    ids = []  # manifest order: a revised file's rows keep their place in the series
+def load_evidence(m: dict, firm: Path, store: EvidenceStore, root=None) -> tuple[list[Row], dict]:
+    """Put a manifest's evidence in `store`; its rows in manifest order (a revised file's rows keep their place in the
+    series) and {file_id: manifest path}, so a caller can cite a row by its file. Paths are relative to `root` or `firm`."""
+    ids = []
     with store.lock(m["firmId"], m["id"]):  # one manifest at a time: an overlapping run cannot revive a retired path
         store.retire(m["firmId"], m["id"], [ev["path"] for ev in m.get("evidence", [])])  # first, so a failed import is recorded (#358)
         for ev in m.get("evidence", []):
@@ -254,6 +249,17 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
             ids.append(store.put_file(m["firmId"], m["id"], path, ev["kind"], lambda p: parse(p, **opts),
                                       logical_path=ev["path"], parser_version=version))
     rows = sorted(store.rows(m["firmId"], m["id"]), key=lambda r: ids.index(r.file_id) if r.file_id in ids else len(ids))
+    return rows, {i: ev["path"] for i, ev in zip(ids, m.get("evidence", []))}
+
+
+def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
+    """Load evidence into the store, run every check, write <out>/<client>/<check>.json when `out` is given,
+    and <out>/<client>/catches.json: every check's catches in rank() order for `today` (default date.today()).
+    The store comes from evidence_store(store_dir). Evidence paths are relative to `root` when given; otherwise to
+    the firm folder (<firm>/clients/<id>), with `pack/...` read from $COUNTERSIGN_PACK when it is set."""
+    m = load_manifest(client_dir)
+    firm = Path(client_dir).resolve().parents[1]
+    rows, _ = load_evidence(m, firm, evidence_store(store_dir), root)
     rows += xero_rows(store_dir, m) if m.get("source") == "xero" else []
     pack = Path(root) / "pack" if root else pack_root() if os.environ.get("COUNTERSIGN_PACK") else firm / "pack"
     results = {}
