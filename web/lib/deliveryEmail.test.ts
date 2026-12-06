@@ -39,6 +39,10 @@ describe("deliveryStatus for an email client", () => {
     vi.stubEnv("COUNTERSIGN_FIRM", path.join(dir, "firm.json")); // absolute, so the repo-root resolve keeps it
     try {
       expect((await deliveryStatus("acme", "Jo")).ready).toBe(true);
+      const tg = { ...FIRM, sample: false, channels: ["telegram"], clientChannels: { acme: "telegram" } };
+      fs.writeFileSync(path.join(dir, "firm.json"), JSON.stringify(tg)); // a real firm's Telegram would reach the test chat
+      expect((await deliveryStatus("acme", "Jo", { hook: "https://n8n.test/webhook/x" })).reason).toBe("Sending to Jo by Telegram isn't available for this firm yet");
+      fs.writeFileSync(path.join(dir, "firm.json"), JSON.stringify(FIRM));
       vi.stubEnv("COUNTERSIGN_MAIL_FROM", "not an address");
       expect((await deliveryStatus("acme", "Jo")).ready).toBe(false);
     } finally {

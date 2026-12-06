@@ -20,7 +20,9 @@ let cached: { url: string; transport: MailTransport } | undefined;
 export function smtpTransport(): MailTransport {
   const url = process.env.COUNTERSIGN_SMTP_URL?.trim() ?? "";
   if (cached?.url !== url) {
-    cached = { url, transport: nodemailer.createTransport({ url, requireTLS: true, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000 }) };
+    const bare = new URL(url);
+    bare.search = ""; // URL options would override the ones below, e.g. ?ignoreTLS=true; host, port and login are kept
+    cached = { url, transport: nodemailer.createTransport({ url: bare.toString(), requireTLS: true, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000 }) };
   }
   return cached.transport;
 }

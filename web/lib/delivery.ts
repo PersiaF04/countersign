@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { loadedFirm } from "./engineOutput";
 import { firm, loadFirm, type DeliveryChannel, type Firm } from "./firm";
 import { mailError, mailFrom, smtpTransport, type MailTransport } from "./mail";
 
@@ -36,10 +37,11 @@ async function reachable(hook: string, now: number): Promise<boolean> {
   return ok;
 }
 
-/** The firm deliveries use: COUNTERSIGN_FIRM's firm.json (relative to the repo root, as the engine reads it), else the sample. */
+/** The firm deliveries use: COUNTERSIGN_FIRM's firm.json (relative to the repo root, as the engine reads it), else the
+ *  bundled sample, which is never read from disk (a deploy may not ship samples/). */
 export function deliveryFirm(): Firm {
-  const config = process.env.COUNTERSIGN_FIRM;
-  return config ? loadFirm(JSON.parse(readFileSync(path.resolve(process.cwd(), "..", config), "utf8"))) : firm;
+  if (loadedFirm(false).sample) return firm;
+  return loadFirm(JSON.parse(readFileSync(path.resolve(process.cwd(), "..", process.env.COUNTERSIGN_FIRM ?? ""), "utf8")));
 }
 
 /** `who` is the name the reason uses, e.g. the client contact's first name. No URL or secret goes in the result. */
@@ -52,6 +54,8 @@ export async function deliveryStatus(clientId: string, who: string, opts: { firm
     if (!f.clientEmails?.[clientId]) return { channel, ready: false, reason: `Sending isn't set up for ${who} yet: no email address` };
     return { channel, ready: true, reason: `Ready to send to ${who} by email` };
   }
+  // The Telegram workflow sends to one test chat (n8n/countersigned-to-client.json), so only the sample firm uses it.
+  if (channel === "telegram" && !f.sample) return { channel, ready: false, reason: `Sending to ${who} by Telegram isn't available for this firm yet` };
   if (!SENDS_ON.includes(channel)) return { channel, ready: false, reason: `Sending to ${who} by ${LABEL[channel]} isn't available yet` };
   const hook = "hook" in opts ? opts.hook : process.env.N8N_DELIVERY_WEBHOOK;
   if (!hook) return { channel, ready: false, reason: "Sending isn't set up yet: the delivery service isn't connected" };
