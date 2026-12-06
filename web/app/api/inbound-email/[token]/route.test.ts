@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -50,5 +51,13 @@ describe("POST /api/inbound-email/<token> (the real engine on a temp file store)
     expect(out.proposal).toMatchObject({ client: INBOX, kind: "message" });
     expect(out.stored.path.startsWith(`${firm.id}/${INBOX}/`)).toBe(true);
     expect((await (await post(EML)).json()).duplicate).toBe(true);
+  });
+
+  it("routes by the SMTP envelope recipient when the headers lack the plus-address, storing the bytes unchanged (#567)", async () => {
+    const res = await POST(new Request(`https://cs.test/api/inbound-email/${TOKEN}?to=${encodeURIComponent(`${firm.id}+larkhall@in.firm.test`)}`,
+      { method: "POST", body: EML, headers: { "content-type": "message/rfc822" } }), { params: Promise.resolve({ token: TOKEN }) });
+    const out = (await res.json()) as IntakeResponse;
+    expect(out.proposal).toMatchObject({ client: "larkhall", kind: "message" });
+    expect(out.stored.hash).toBe(createHash("sha256").update(EML).digest("hex"));
   });
 });

@@ -75,3 +75,15 @@ export async function extractMessage(body: Uint8Array, contentType: string): Pro
   if (!looksLikeEmail(message)) return { error: "not an RFC 822 message", status: 400 };
   return { message };
 }
+
+const ADDRESS = /^[^\s@<>"(),;:\[\]]{1,64}@[a-z0-9.-]{1,253}$/i;
+/** SMTP envelope recipients the provider passed beside the message (#567): a Bcc'd plus-address is only there. From
+ *  `?to=` (comma-separated, e.g. a Cloudflare Worker's `message.to`) or the multipart `recipient` field (Mailgun).
+ *  Routing metadata only, never stored in the message; at most 10 plain addresses, anything else is dropped, and the
+ *  engine acts only on `<firm>+<client>@` for a known client. */
+export function envelopeRecipients(url: string, body: Uint8Array, contentType: string): string[] {
+  const multipart = contentType.split(";")[0].trim().toLowerCase() === "multipart/form-data";
+  const field = multipart ? multipartPart(body, contentType, "recipient") : undefined;
+  const raw = `${new URL(url).searchParams.get("to") ?? ""},${field ? new TextDecoder().decode(field) : ""}`;
+  return [...new Set(raw.split(",").map((a) => a.trim().toLowerCase()).filter((a) => ADDRESS.test(a)))].slice(0, 10);
+}

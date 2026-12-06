@@ -4,7 +4,7 @@
 // the reviewer's inbox; the store, firm and name come from server config, never from the message.
 import { NextResponse } from "next/server";
 
-import { BODY_LIMIT, extractMessage, readCapped, tokenMatches } from "../../../../lib/inboundEmail";
+import { BODY_LIMIT, envelopeRecipients, extractMessage, readCapped, tokenMatches } from "../../../../lib/inboundEmail";
 import { configuredFirmId, runIntake } from "../../../../lib/intakeEngine";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +19,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const got = await extractMessage(body, req.headers.get("content-type") ?? "");
   if ("error" in got) return err(got.error, got.status);
   const out = await runIntake(configuredFirmId(), got.message, "message.eml",
-    ["--channel=email", "--sender=inbound-email", `--received-at=${new Date().toISOString()}`]);
+    ["--channel=email", "--sender=inbound-email", `--received-at=${new Date().toISOString()}`,
+      ...envelopeRecipients(req.url, body, req.headers.get("content-type") ?? "").map((a) => `--envelope-to=${a}`)]);
   return NextResponse.json(out.body, { status: out.status });
 }

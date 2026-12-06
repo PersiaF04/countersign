@@ -68,14 +68,16 @@ def parse_eml(raw: bytes) -> Email:
     return e
 
 
-def route(e: Email, firm_id: str, clients: list[dict]) -> tuple[str | None, str]:
-    """(client id, reason): `<firm>+<client>@` plus-address first, then the original sender against client `emails`."""
+def route(e: Email, firm_id: str, clients: list[dict], envelope: tuple[str, ...] = ()) -> tuple[str | None, str]:
+    """(client id, reason): `<firm>+<client>@` plus-address first (the headers, then the SMTP envelope recipients the
+    provider passed, #567: a Bcc'd address is only there), then the original sender against client `emails`."""
     ids, tag = {c["id"] for c in clients}, firm_id.lower() + "+"
-    plus = sorted({a.split("@")[0][len(tag):] for a in e.to if a.startswith(tag)} & ids)
-    if len(plus) == 1:
-        return plus[0], f"plus address {tag}{plus[0]}"
-    if plus:
-        return None, f"ambiguous plus addresses: {', '.join(plus)}"
+    for where, label in ((e.to, "plus address"), ([a.lower() for a in envelope], "envelope plus address")):
+        plus = sorted({a.split("@")[0][len(tag):] for a in where if a.startswith(tag)} & ids)
+        if len(plus) == 1:
+            return plus[0], f"{label} {tag}{plus[0]}"
+        if plus:
+            return None, f"ambiguous {label}es: {', '.join(plus)}"
     for who in dict.fromkeys(x for x in (e.original_sender, e.sender) if x):
         domain = "@" + who.split("@")[-1]
         hits = sorted({c["id"] for c in clients for k in c.get("emails", []) if k.lower() in (who, domain)})
@@ -93,19 +95,20 @@ def flags(e: Email) -> list[str]:
     return ["bank_change"] if bank_change([msg], {}) else []
 
 
-def ingest(store, firm_id: str, clients: list[dict], raw: bytes, read) -> dict:
+def ingest(store, firm_id: str, clients: list[dict], raw: bytes, read, envelope: tuple[str, ...] = ()) -> dict:
     """Store the .eml as a message row (once per Message-ID or content) and each attachment through intake().
 
     `read(filename, data) -> dict` reads a routed attachment; an unrouted one is stored unread in INBOX."""
     e = parse_eml(raw)
-    client_id, reason = route(e, firm_id, clients)
+    client_id, reason = route(e, firm_id, clients, envelope)
     cid = client_id or INBOX
     prior = next((r for r in store.rows(firm_id, cid, "message")
                   if e.message_id and r.fields.get("message_id") == e.message_id), None)
     fields = {"channel": "email", "message_id": e.message_id, "from": e.sender, "to": e.to, "subject": e.subject,
               "text": e.subject + "\n" + e.text, "date": e.date, "original_from": e.original_sender,
               "original_date": e.original_date,
-              "route": reason, "attachments": [a[0] for a in e.attachments], "flags": flags(e)}
+              "route": reason, "attachments": [a[0] for a in e.attachments], "flags": flags(e),
+              **({"envelope_to": list(envelope)} if envelope else {})}
     file_id = prior.file_id if prior else _put(store, firm_id, cid, raw, "message.eml", "message", fields)
     # A redelivery still runs every attachment (intake is idempotent), so one that failed last time is retried;
     # an attachment already read is not read again. They come from the archived email, never the redelivered bytes.

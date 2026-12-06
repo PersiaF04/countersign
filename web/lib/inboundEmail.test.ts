@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-import { extractMessage, looksLikeEmail, readCapped, tokenMatches } from "./inboundEmail";
+import { envelopeRecipients, extractMessage, looksLikeEmail, readCapped, tokenMatches } from "./inboundEmail";
 
 const TOKEN = "t0ken-for-the-sample-firm-0123456789";
 const EML = "From: Bills <bills@unknown-supplier.test>\r\nTo: in@firm.test\r\nSubject: Invoice 42\r\n\r\nPlease find invoice 42.\r\n";
@@ -36,5 +36,13 @@ describe("inbound email helpers", () => {
     expect(await extractMessage(bytes, "multipart/form-data; boundary=x")).toMatchObject({ status: 400 });
     expect(looksLikeEmail(new TextEncoder().encode("just text"))).toBe(false);
     expect(looksLikeEmail(new TextEncoder().encode("From a@b.test Mon Dec  6 10:00:00 2026\nFrom: a@b.test\n"))).toBe(true);
+  });
+
+  it("reads envelope recipients from ?to= and the multipart recipient field, dropping anything not a plain address (#567)", () => {
+    const type = "multipart/form-data; boundary=b";
+    const body = new TextEncoder().encode("--b\r\nContent-Disposition: form-data; name=\"recipient\"\r\n\r\nSample+Carter@in.firm.test\r\n--b--\r\n");
+    expect(envelopeRecipients("https://cs.test/x?to=sample%2Blarkhall%40in.firm.test,%3Cbad%3E,-x", body, type))
+      .toEqual(["sample+larkhall@in.firm.test", "sample+carter@in.firm.test"]);
+    expect(envelopeRecipients("https://cs.test/x", new Uint8Array(), "message/rfc822")).toEqual([]);
   });
 });

@@ -69,9 +69,13 @@ messages and stores attachments unread. Anything unrouted goes to `_inbox` for t
   The token stands in for sign-in, so this route is open even with `COUNTERSIGN_AUTH=1`; keep the URL secret.
 - **Body:** the raw RFC 822 message as `Content-Type: message/rfc822`, or `multipart/form-data` with the message in
   a field named `email`. Other types get 415.
+- **Envelope recipient (optional, #567):** a Bcc'd plus-address is only in the SMTP envelope, so pass it as `?to=`
+  (comma-separated, e.g. a Cloudflare Worker's `message.to`) or a multipart `recipient` field (Mailgun). It is
+  routing metadata only: the stored bytes don't change, at most 10 plain addresses are kept (others are dropped),
+  and only a `<firm>+<client>@` address for a known client routes, after any plus-address in the headers.
 - **Where it goes:** the firm is the deploy's (`COUNTERSIGN_FIRM`, else the sample firm) and the store is the one
   `/api/intake` uses (`COUNTERSIGN_DB`, else `COUNTERSIGN_EVIDENCE_DIR`). Nothing in the message chooses a path.
-- **Response:** the `/api/intake` response (`proposal.kind` is `message`). The same message twice (same bytes, or a redelivery with the same Message-ID) is `duplicate: true` and points at the first stored copy. Routing reads the message headers (To, Cc, Delivered-To, X-Original-To), not the SMTP envelope.
+- **Response:** the `/api/intake` response (`proposal.kind` is `message`). The same message twice (same bytes, or a redelivery with the same Message-ID) is `duplicate: true` and points at the first stored copy. Routing reads the message headers (To, Cc, Delivered-To, X-Original-To), then the envelope recipients above.
 - **Errors:** `{"error"}` with 400 (not an email, or no `email` field), 404 (token), 413 (over 10 MB; the body is
   read at most 10 MB plus 64 KB, chunked or not), 415 (content type) or 503 (the engine could not run).
 
