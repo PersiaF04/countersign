@@ -11,6 +11,7 @@ import { signedOn } from "../../../lib/signedOn";
 
 const ITEM = /^(deal|question_for_maya|question:[\w.-]+|receipt:[\w.-]+|alert:[\w.-]+|case:[\w.-]+)$/;
 const ACTIONS = ["approve", "edit", "hold", "reject"];
+const SAVE_ONLY = "saved without sending, as the button said";
 
 type Out = { persisted: boolean; via?: string; id?: string | number | null; mode?: string; reason?: string; error?: string };
 
@@ -104,6 +105,8 @@ export async function POST(req: Request) {
   // #456: a missing kind is an answer; anything other than the two kinds is refused, never guessed.
   const kind = (body.kind ?? "answer") as DecisionKind;
   if (!DECISION_KINDS.includes(kind)) return NextResponse.json({ error: `kind must be ${DECISION_KINDS.join(" or ")}` }, { status: 400 });
+  // #453: `deliver` is the button's promise at click time; false means save-only, absent keeps today's behaviour.
+  if (body.deliver !== undefined && typeof body.deliver !== "boolean") return NextResponse.json({ error: "deliver must be true or false" }, { status: 400 });
   const ctx = context(body, String(body.item));
   const signed = signedCase(String(body.item), ctx.case_id);
   const decision: Decision = {
@@ -119,7 +122,9 @@ export async function POST(req: Request) {
   const hook = process.env.N8N_DECISION_WEBHOOK;
   if (gate.dropped) (decision as Signed).text_dropped = gate.dropped;
   // Only an approved answer sends; a resolved catch is a record and never delivers (#456).
-  if (decision.action === "approve" && kind === "answer") decision.delivery = await sendIfReady(decision, ctx, who.open, gate.dropped);
+  if (decision.action === "approve" && kind === "answer") {
+    decision.delivery = body.deliver === false ? { state: "not_sent", reason: SAVE_ONLY } : await sendIfReady(decision, ctx, who.open, gate.dropped);
+  }
   // With no webhook the log is the only copy, so it keeps the checked reply and its case/client too.
   if (!hook) return reply({ persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" }, { ...decision, ...ctx }, durableStore());
   try {

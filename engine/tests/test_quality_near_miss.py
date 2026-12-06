@@ -83,7 +83,6 @@ def _payee(c):
     return key, p, f"{p['name'].title()} <accounts@{p['domains'][0]}>"
 
 
-@GAP(373)
 def test_genuine_bank_change_confirmed_by_a_call_back_note():
     c = _c()
     key, p, sender = _payee(c)

@@ -1,6 +1,7 @@
 import replay from "../../../public/data/replay/draft.json";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryAuthStore, setAuthStore, sha256 } from "../../../lib/auth/store";
+import { list } from "../../../lib/decisionLog";
 import { resetHealthCache } from "../../../lib/delivery";
 import { firm } from "../../../lib/firm";
 import { POST } from "./route";
@@ -100,6 +101,15 @@ describe("POST /api/decisions delivery (#412)", () => {
     expect(sends).toHaveLength(1);
     n8n(async () => Response.json({ error: "Could not find data table Deliveries" }));
     expect((await approve({ text: `${replay.draft} ` })).delivery).toEqual({ state: "sent", reason: "Sent by Telegram (its Deliveries log row was not written)" });
+  });
+
+  it("saves without sending when the button promised no send, keeping the text, even with delivery ready (#453)", async () => {
+    const sends = n8n(async () => delivered());
+    const out = await approve({ deliver: false });
+    expect(out.delivery).toEqual({ state: "not_sent", reason: "saved without sending, as the button said" });
+    expect(sends).toHaveLength(0);
+    expect((await list()).decisions[0]).toMatchObject({ action: "approve", text: replay.draft, delivery: out.delivery });
+    expect((await approve({ deliver: "no" })).error).toBe("deliver must be true or false");
   });
 
   it("never sends a resolved catch, even approved with checked text (#456)", async () => {
