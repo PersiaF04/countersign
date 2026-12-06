@@ -48,12 +48,14 @@ export function multipartPart(body: Uint8Array, contentType: string, name: strin
   if (!boundary) return undefined;
   const buf = Buffer.from(body.buffer, body.byteOffset, body.byteLength);
   const open = Buffer.from(`--${boundary}`), next = Buffer.from(`\r\n--${boundary}`);
-  const named = new RegExp(`^content-disposition:[^\\r\\n]*;\\s*name="?${name}"?(;|\\s*$)`, "im");
+  // The header name is case-insensitive, the field name is not: an "EMAIL" address field is not the "email" part.
+  const field = new RegExp(`;\\s*name="?${name}"?(;|\\s*$)`);
+  const named = (head: string) => head.split("\r\n").some((l) => /^content-disposition:/i.test(l) && field.test(l));
   for (let at = buf.indexOf(open); at !== -1;) {
     const start = at + open.length, end = buf.indexOf(next, start);
     if (end === -1) return undefined;
     const part = buf.subarray(start, end), split = part.indexOf("\r\n\r\n");
-    if (split !== -1 && named.test(part.subarray(0, split).toString("latin1"))) return new Uint8Array(part.subarray(split + 4));
+    if (split !== -1 && named(part.subarray(0, split).toString("latin1"))) return new Uint8Array(part.subarray(split + 4));
     at = end + 2;
   }
   return undefined;

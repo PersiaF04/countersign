@@ -66,7 +66,11 @@ def submit(store, firm_id, clients, *, channel, data, filename, client=None, rea
     cid = (route(parse_eml(data), firm_id, clients)[0] if eml else client) or INBOX
     duplicate = any(r.content_hash == digest for r in store.rows(firm_id, cid, history=True))
     if eml:  # the engine routes an email itself; its attachments are stored unread for a later read
-        file_id, kind = ingest(store, firm_id, clients, data, lambda _n, _d: {"ok": False})["file_id"], "message"
+        got = ingest(store, firm_id, clients, data, lambda _n, _d: {"ok": False})
+        file_id, kind = got["file_id"], "message"
+        if got["duplicate"]:  # a redelivery (same Message-ID, other bytes) answers with the email first stored
+            duplicate = True
+            digest = next(r.content_hash for r in store.rows(firm_id, cid, "message") if r.file_id == file_id)
     else:
         got = intake(store, firm_id, cid, channel=channel, file_bytes=data, filename=filename, read=_read(read), meta=meta)
         file_id = got["file_id"]

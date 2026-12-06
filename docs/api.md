@@ -57,6 +57,24 @@ The route runs `python -m engine.intake_cli` from the repo root, so it needs Pyt
 `COUNTERSIGN_FILES`, else `<db>.files/`, the folder `engine run` uses; a relative one is read from the repo root), else the file store at
 `COUNTERSIGN_EVIDENCE_DIR` (default `web/.data/evidence`). Firm and clients: `COUNTERSIGN_FIRM`, else the sample firm.
 
+## `POST /api/inbound-email/<token>` (#227)
+
+The firm's inbound address. Any provider that can forward the raw message (Cloudflare Email Workers, Postmark,
+Mailgun or SendGrid inbound parse, an n8n IMAP trigger) posts each email here; the route stores it as a `.eml` through
+the same engine intake as `/api/intake` (channel `email`), which routes it by plus-address or sender, holds bank-change
+messages and stores attachments unread. Anything unrouted goes to `_inbox` for the reviewer. Nothing is approved here.
+
+- **Token:** `<token>` must equal `COUNTERSIGN_INBOUND_EMAIL_TOKEN` (at least 16 characters; generate 32 random bytes,
+  e.g. `openssl rand -hex 32`). It is compared in constant time. A wrong token, or none configured, gets 404.
+  The token stands in for sign-in, so this route is open even with `COUNTERSIGN_AUTH=1`; keep the URL secret.
+- **Body:** the raw RFC 822 message as `Content-Type: message/rfc822`, or `multipart/form-data` with the message in
+  a field named `email`. Other types get 415.
+- **Where it goes:** the firm is the deploy's (`COUNTERSIGN_FIRM`, else the sample firm) and the store is the one
+  `/api/intake` uses (`COUNTERSIGN_DB`, else `COUNTERSIGN_EVIDENCE_DIR`). Nothing in the message chooses a path.
+- **Response:** the `/api/intake` response (`proposal.kind` is `message`). The same message twice (same bytes, or a redelivery with the same Message-ID) is `duplicate: true` and points at the first stored copy. Routing reads the message headers (To, Cc, Delivered-To, X-Original-To), not the SMTP envelope.
+- **Errors:** `{"error"}` with 400 (not an email, or no `email` field), 404 (token), 413 (over 10 MB; the body is
+  read at most 10 MB plus 64 KB, chunked or not), 415 (content type) or 503 (the engine could not run).
+
 ## `POST /api/payment-runs` (#461)
 
 Checks a payment run before it goes to the bank, from the browser: the same check as `python -m engine payments`
