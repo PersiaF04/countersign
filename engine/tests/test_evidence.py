@@ -12,6 +12,7 @@ import pytest
 from engine.bank import read_bank
 from engine.paths import PACK
 from engine.evidence import FileEvidenceStore, parse_bank_csv
+from engine.evidence_sqlite import SqliteEvidenceStore
 
 BANK = "clients/larkhall/bank/2026-11.csv"
 
@@ -24,7 +25,7 @@ def csv_copy(tmp_path):
     return dst
 
 
-ADAPTERS = {"file": FileEvidenceStore}  # every EvidenceStore adapter joins this map
+ADAPTERS = {"file": FileEvidenceStore, "sqlite": lambda root: SqliteEvidenceStore(Path(root) / "evidence.db")}
 
 
 @pytest.fixture(params=ADAPTERS)

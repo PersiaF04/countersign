@@ -1,0 +1,147 @@
+"""EvidenceStore on SQLite (WAL): rows, files and logical paths in one DB, original bytes content-addressed on disk (#339)."""
+import hashlib
+import json
+import os
+import sqlite3
+from contextlib import closing, contextmanager
+from pathlib import Path
+
+from engine.evidence import EXTS, KINDS, _FILE_ID, Row, _open_private, _private_dirs, _safe, _write_all, client_lock
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS files (firm_id TEXT, client_id TEXT, digest TEXT, file_id TEXT NOT NULL, name TEXT, kind TEXT,
+  blob TEXT NOT NULL, PRIMARY KEY (firm_id, client_id, digest));
+CREATE TABLE IF NOT EXISTS rows (seq INTEGER PRIMARY KEY AUTOINCREMENT, firm_id TEXT NOT NULL, client_id TEXT NOT NULL,
+  kind TEXT, fields TEXT, file_id TEXT, content_hash TEXT, locator TEXT, excerpt TEXT);
+CREATE INDEX IF NOT EXISTS rows_by_client ON rows (firm_id, client_id, kind);
+CREATE TABLE IF NOT EXISTS paths (firm_id TEXT, client_id TEXT, kind TEXT, path TEXT, file_id TEXT NOT NULL,
+  PRIMARY KEY (firm_id, client_id, kind, path));
+CREATE TABLE IF NOT EXISTS superseded (firm_id TEXT, client_id TEXT, file_id TEXT, path TEXT, by_file_id TEXT,
+  PRIMARY KEY (firm_id, client_id, file_id, path));
+"""
+_COLS = "firm_id, client_id, kind, fields, file_id, content_hash, locator, excerpt"
+
+
+class SqliteEvidenceStore:
+    """Same contract as FileEvidenceStore. Every query names firm_id and client_id; originals live under
+    <files>/<firm>/<client>/<sha256><ext>. Writes hold the client lock and one IMMEDIATE transaction."""
+
+    def __init__(self, db, files=None):
+        self.db = Path(db)
+        self.files = Path(files) if files else self.db.with_name(self.db.name + ".files")
+        _private_dirs(self.db.parent)
+        with closing(self._connect()) as c:
+            c.execute("PRAGMA journal_mode=WAL")
+            c.executescript(SCHEMA)
+
+    def _connect(self) -> sqlite3.Connection:
+        return sqlite3.connect(self.db, timeout=30, isolation_level=None)
+
+    @contextmanager
+    def _tx(self, firm_id, client_id):
+        with self.lock(firm_id, client_id), closing(self._connect()) as c:
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                yield c
+                c.execute("COMMIT")
+            except BaseException:
+                c.execute("ROLLBACK")
+                raise
+
+    def _dir(self, firm_id, client_id) -> Path:
+        return self.files / _safe(firm_id) / _safe(client_id)
+
+    def lock(self, firm_id, client_id):
+        """The file adapter's cross-process, re-entrant client lock, so intake can hold it across calls."""
+        return client_lock(self._dir(firm_id, client_id))
+
+    def put_file(self, firm_id, client_id, path, kind, parse, logical_path=None) -> str:
+        if kind not in KINDS:
+            raise ValueError(f"bad kind: {kind!r}")
+        path = Path(path)
+        data = path.read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        with self._tx(firm_id, client_id) as c:
+            hit = c.execute("SELECT file_id, blob FROM files WHERE firm_id=? AND client_id=? AND digest=?",
+                            (firm_id, client_id, digest)).fetchone()
+            ext = path.suffix.lower() if path.suffix.lower() in EXTS else ".bin"
+            file_id, blob = hit or ("f-" + digest[:16], digest + ext)
+            self._write_blob(self._dir(firm_id, client_id) / blob, data, digest)  # also heals a lost or cut original
+            if not hit:
+                c.execute("INSERT INTO files VALUES (?,?,?,?,?,?,?)", (firm_id, client_id, digest, file_id, path.name, kind, blob))
+                self._insert(c, firm_id, client_id, kind, file_id, digest, parse(path))
+            if logical_path is not None:
+                self._supersede(c, (firm_id, client_id, kind, logical_path), file_id)
+            return file_id
+
+    @staticmethod
+    def _write_blob(blob: Path, data: bytes, digest: str) -> None:
+        if blob.exists() and hashlib.sha256(blob.read_bytes()).hexdigest() == digest:
+            return
+        _private_dirs(blob.parent)
+        part = blob.with_name(blob.name + ".part")
+        fd = _open_private(part, os.O_WRONLY | os.O_TRUNC)
+        try:
+            _write_all(fd, data)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        part.replace(blob)
+
+    @staticmethod
+    def _insert(c, firm_id, client_id, kind, file_id, digest, parsed) -> None:
+        c.executemany(f"INSERT INTO rows ({_COLS}) VALUES (?,?,?,?,?,?,?,?)", [
+            (firm_id, client_id, kind, json.dumps(f, ensure_ascii=False), file_id, digest, json.dumps(loc), ex[:200])
+            for f, loc, ex in parsed])
+
+    @staticmethod
+    def _supersede(c, key, file_id) -> None:
+        """Make `file_id` current for (kind, logical_path); the file current there before is superseded for that path."""
+        firm_id, client_id, _, path = key
+        old = c.execute("SELECT file_id FROM paths WHERE firm_id=? AND client_id=? AND kind=? AND path=?", key).fetchone()
+        if old and old[0] == file_id:
+            return
+        if old:
+            c.execute("INSERT OR REPLACE INTO superseded VALUES (?,?,?,?,?)", (firm_id, client_id, old[0], path, file_id))
+        c.execute("DELETE FROM superseded WHERE firm_id=? AND client_id=? AND file_id=? AND path=?",
+                  (firm_id, client_id, file_id, path))
+        c.execute("INSERT OR REPLACE INTO paths VALUES (?,?,?,?,?)", (*key, file_id))
+
+    @staticmethod
+    def _file(c, firm_id, client_id, file_id) -> tuple[str, str]:
+        if not _FILE_ID.match(file_id or ""):
+            raise ValueError(f"bad file id: {file_id!r}")
+        hit = c.execute("SELECT digest, blob FROM files WHERE firm_id=? AND client_id=? AND file_id=?",
+                        (_safe(firm_id), _safe(client_id), file_id)).fetchone()
+        if hit is None:
+            raise KeyError(file_id)
+        return hit
+
+    def open_file(self, firm_id, client_id, file_id) -> bytes:
+        with closing(self._connect()) as c:
+            digest, blob = self._file(c, firm_id, client_id, file_id)
+        data = (self._dir(firm_id, client_id) / blob).read_bytes()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError(f"stored bytes do not match {file_id}")
+        return data
+
+    def reread(self, firm_id, client_id, file_id, kind, parsed) -> None:
+        if kind not in KINDS:
+            raise ValueError(f"bad kind: {kind!r}")
+        with self._tx(firm_id, client_id) as c:
+            digest, _ = self._file(c, firm_id, client_id, file_id)
+            for seq, fields in c.execute("SELECT seq, fields FROM rows WHERE firm_id=? AND client_id=? AND file_id=?"
+                                         " AND kind='file'", (firm_id, client_id, file_id)).fetchall():
+                fields = json.dumps({**json.loads(fields), "status": "superseded"}, ensure_ascii=False)
+                c.execute("UPDATE rows SET fields=? WHERE seq=?", (fields, seq))
+            self._insert(c, firm_id, client_id, kind, file_id, digest, parsed)
+
+    def rows(self, firm_id, client_id, kind=None, history=False) -> list[Row]:
+        sql = f"SELECT {_COLS} FROM rows r WHERE firm_id=? AND client_id=? AND (? IS NULL OR kind=?)"
+        if not history:  # hide a file superseded at every path it was current for
+            sql += (" AND file_id NOT IN (SELECT s.file_id FROM superseded s WHERE s.firm_id=r.firm_id AND s.client_id="
+                    "r.client_id AND s.file_id NOT IN (SELECT file_id FROM paths p WHERE p.firm_id=s.firm_id"
+                    " AND p.client_id=s.client_id))")
+        with closing(self._connect()) as c:
+            got = c.execute(sql + " ORDER BY seq", (_safe(firm_id), _safe(client_id), kind, kind)).fetchall()
+        return [Row(f, cl, k, json.loads(fl), fid, h, json.loads(loc), ex) for f, cl, k, fl, fid, h, loc, ex in got]
