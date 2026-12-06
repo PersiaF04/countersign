@@ -1,10 +1,12 @@
+import replay from "../../../public/data/replay/draft.json";
+import { list } from "../../../lib/decisionLog";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 
 const req = (body: object) =>
   new Request("http://localhost/api/decisions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
-async function sent(body: object) {
+async function sentWithReply(body: object) {
   vi.stubEnv("N8N_DECISION_WEBHOOK", "https://n8n.test/webhook/decision");
   const fetchMock = vi.fn(async () => new Response(JSON.stringify({ id: 7 })));
   vi.stubGlobal("fetch", fetchMock);
@@ -12,8 +14,9 @@ async function sent(body: object) {
   expect(res.status).toBe(200);
   expect(fetchMock).toHaveBeenCalledOnce();
   const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-  return JSON.parse(String(init.body));
+  return { p: JSON.parse(String(init.body)), out: await res.json() };
 }
+const sent = async (body: object) => (await sentWithReply(body)).p;
 
 describe("POST /api/decisions webhook payload", () => {
   afterEach(() => {
@@ -30,6 +33,37 @@ describe("POST /api/decisions webhook payload", () => {
     const p = await sent({ item: "case:larkhall-deal-check", action: "approve" });
     expect(p).not.toHaveProperty("text");
     expect(p.case_id).toBe("larkhall-deal-check");
+  });
+
+  it("forwards a draft whose figures all match the case (#165)", async () => {
+    const p = await sent({ item: "deal", action: "approve", text: replay.draft });
+    expect(p.text).toBe(replay.draft);
+    expect(p).not.toHaveProperty("text_dropped");
+  });
+
+  it("logs the decision but drops text with a wrong £ amount", async () => {
+    const text = "Please hold the Bluebell £4,234.00 payment.";
+    const { p, out } = await sentWithReply({ item: "case:larkhall-deal-check", action: "hold", text });
+    expect(p).not.toHaveProperty("text");
+    expect(p).toMatchObject({ action: "hold", case_id: "larkhall-deal-check" });
+    expect(out.textDropped).toBe("£4,234.00 matches no checked figure");
+    const { decisions } = await list();
+    expect(decisions[0]).toMatchObject({ item: "case:larkhall-deal-check", action: "hold", text_dropped: out.textDropped });
+  });
+
+  it("drops text quoting a figure from a different case", async () => {
+    const { p, out } = await sentWithReply({ item: "case:larkhall-deal-check", action: "approve", text: "CIS owed: £5,346.00." });
+    expect(p).not.toHaveProperty("text");
+    expect(out.textDropped).toMatch(/£5,346\.00/);
+  });
+
+  it("refuses signed text for an unknown case without forwarding", async () => {
+    vi.stubEnv("N8N_DECISION_WEBHOOK", "https://n8n.test/webhook/decision");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await POST(req({ item: "case:nope", action: "approve", text: "yes" }));
+    expect(res.status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("derives the deal case and omits client_id when the case is unknown", async () => {

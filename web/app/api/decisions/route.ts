@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 
 import { caseById } from "../../../lib/cases";
+import type { Deal } from "../../../lib/deal";
 import { kvConfigured, list, record, type Decision } from "../../../lib/decisionLog";
+import { checkDraft } from "../../../lib/figureCheck";
 import { REVIEWER } from "../../../lib/firm";
 
 const ITEM = /^(deal|question_for_maya|question:[\w.-]+|receipt:[\w.-]+|alert:[\w.-]+|case:[\w.-]+)$/;
@@ -10,6 +12,26 @@ const ACTIONS = ["approve", "edit", "hold"];
 type Out = { persisted: boolean; via?: string; id?: string | number | null; mode?: string; reason?: string; error?: string };
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined);
+
+// Server-side re-check (#165): signed text reaches n8n only when every £ amount and date in it matches
+// that case's engine figures, so a hand-made POST can't push an unchecked figure to the client.
+// A failing text is dropped (the decision is still kept); text for a case we don't know is refused.
+type Signed = Decision & { text_dropped?: string };
+function gateText(body: Record<string, unknown> | null): { refuse?: string; dropped?: string } {
+  if (!body || !str(body.text)) return {};
+  const { case_id } = context(body, String(body.item));
+  const kase = case_id ? caseById(case_id) : undefined;
+  if (!kase) return { refuse: `unknown case ${case_id ?? "(none)"}: signed text not accepted` };
+  let why: string | undefined;
+  try {
+    const { ok, unmatched } = checkDraft(String(body.text), kase.raw as Deal);
+    if (!ok) why = `${unmatched.map((u) => u.text).join(", ")} ${unmatched.length > 1 ? "match" : "matches"} no checked figure`;
+  } catch {
+    why = "text could not be checked against the case figures";
+  }
+  if (why) delete body.text;
+  return { dropped: why };
+}
 
 // The signed reply and its case/client ride along to n8n; keys are left out when unknown, never guessed.
 function context(body: Record<string, unknown>, item: string) {
@@ -29,15 +51,17 @@ export async function GET() {
 
 // Every outcome, saved to n8n or not, goes into the history with its real n8n state. Per CONTRACT.md,
 // with no n8n webhook a successful durable KV write counts as the save (`via: "kv"`).
-async function reply(out: Out, decision: Decision, kvSaves = false) {
+async function reply(out: Out, decision: Signed, kvSaves = false) {
   const why = kvSaves ? "N8N_DECISION_WEBHOOK not set: kept in the KV log only" : out.error ?? out.reason;
   const log = await record({ ...decision, persisted: out.persisted, via: out.via ?? null, id: out.id ?? null, error: why });
   const res = kvSaves && log.store === "kv" && !log.error ? { persisted: true, via: "kv", id: null } : out;
-  return NextResponse.json({ ...res, decision, log });
+  return NextResponse.json({ ...res, decision, log, ...(decision.text_dropped && { textDropped: decision.text_dropped }) });
 }
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
+  const gate = gateText(body);
+  if (gate.refuse) return NextResponse.json({ error: gate.refuse }, { status: 404 });
   if (!body || !ITEM.test(String(body.item)) || !ACTIONS.includes(body.action)) {
     return NextResponse.json({ error: "item and action required" }, { status: 400 });
   }
@@ -49,6 +73,7 @@ export async function POST(req: Request) {
     at: new Date().toISOString(),
   };
   const hook = process.env.N8N_DECISION_WEBHOOK;
+  if (gate.dropped) (decision as Signed).text_dropped = gate.dropped;
   if (!hook) return reply({ persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" }, decision, kvConfigured());
   try {
     const res = await fetch(hook, {
