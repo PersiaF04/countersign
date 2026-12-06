@@ -29,7 +29,7 @@ containers:
   run: {name: engine run (engine/run.py), tech: Python, part_of: engine, note: "loads a client manifest, puts its evidence through the EvidenceStore, runs each check and writes one file per check plus catches.json in ranked order"}
   catches: {name: Catch library (engine/catches/), tech: Python, part_of: engine, note: "pure functions over evidence rows: vat_threshold, assistant_contradiction, missing_receipts, tax_pot, bank_change, deposit_protection, cis_verification; rank orders them by severity, days to deadline, then money at risk"}
   watch: {name: Nightly watch (engine/watch.py), tech: Python, part_of: engine, note: "runs every client and lists only catches that are new, changed or never acknowledged; watch-ack marks a batch delivered"}
-  sqlite: {name: SQLite + file adapters, status: in progress, issue: 339, note: "self-hosted adapters behind the same port tests: SqliteEvidenceStore and the SQLite CaseStore have landed, decisions are next"}
+  sqlite: {name: SQLite + file adapters, issue: 339, note: "self-hosted storage, on when COUNTERSIGN_DB is set: SqliteEvidenceStore (originals content-addressed under COUNTERSIGN_FILES, else <db>.files/), the SQLite CaseStore, the decisions and audit tables and the SQLite AuthStore, all in one WAL file with firm_id in every query; each passes the same port tests as its file or memory adapter"}
   passkey: {name: Passkey sign-in, planned: true, issue: 340, part_of: web, note: "reviewer sign-in, roles and an audit log of decisions, no third-party provider"}
   chat_api: {name: "/api/voice, /api/voice-reply, /api/transcribe and /api/whatsapp", tech: Next.js route handlers, note: "what-if answers from precomputed scenarios"}
 flows:
