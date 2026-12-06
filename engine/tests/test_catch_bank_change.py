@@ -1,4 +1,4 @@
-from engine.catches.bank_change import bank_change
+from engine.catches.bank_change import accounts_in, bank_change, iban
 
 SRC = {"file": "email/x.eml", "message_id": "<x>"}
 INV = {"pence": 432_400, "due": "2026-12-09", "sources": [{"file": "bills/BCI-5549.xml", "line": 40}]}
@@ -41,7 +41,26 @@ def test_details_on_record_or_negated_wording_raise_nothing():
     assert bank_change(msgs, PAYEES) == []
 
 
-def test_a_reply_citing_an_older_invoice_holds_the_latest_due():
-    payees = {"bluebell": {**PAYEES["bluebell"], "invoices": {"BCI-5512": {**INV, "due": "2026-11-09"}, "BCI-5549": INV}}}
-    (a,) = bank_change([msg("Re: BCI-5512\nPay BCI-5549 to GB33 BUKB 2020 1555 5555 55", "x@bluebel1.test")], payees)
+TWO = {"bluebell": {**PAYEES["bluebell"], "invoices": {"BCI-5512": {**INV, "due": "2026-11-09"}, "BCI-5549": INV}}}
+
+
+def test_a_reply_citing_an_older_invoice_holds_the_one_beside_the_new_details():
+    (a,) = bank_change([msg("Re: BCI-5512\nPay BCI-5549 to GB33 BUKB 2020 1555 5555 55", "x@bluebel1.test")], TWO)
     assert a["invoice"] == "BCI-5549"
+
+
+def test_an_earlier_invoice_redirected_while_a_later_one_is_cited_holds_the_earlier():
+    text = "Please pay BCI-5512 to GB33 BUKB 2020 1555 5555 55 today.\n\nBCI-5549 is not due until 9 December."
+    (a,) = bank_change([msg(text, "x@bluebel1.test")], TWO)
+    assert (a["invoice"], a["deadline"]) == ("BCI-5512", "2026-11-09")
+
+
+def test_wording_only_holds_the_invoice_nearest_the_change_wording():
+    (a,) = bank_change([msg("Re: BCI-5512 paid, thanks.\n\nOur bank details have changed for BCI-5549.")], TWO)
+    assert a["invoice"] == "BCI-5549"
+
+
+def test_iban_stops_at_the_checksum_not_a_following_currency_code():  # mirrors n8n/lib/triage.test.mjs
+    assert accounts_in("Pay BE68 5390 0754 7034 EUR today") == ["BE68539007547034"]
+    assert accounts_in("IBAN: DE89370400440532013000 EUR 1,200") == ["DE89370400440532013000"]
+    assert iban("GB33BUKB20201555555556") is None and accounts_in("Ref AB12 CDEF GHIJ KLMN") == []
