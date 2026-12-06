@@ -58,6 +58,8 @@ export default function CashChart({ deal, days, roast, dip }: { deal: Deal; days
   const halo = { stroke: "var(--color-ground)", strokeWidth: 4, paintOrder: "stroke" } as const;
   const tone = (k: string) => (k === "base" ? "var(--color-muted)" : "var(--color-green)");
 
+  const lowY = y(lp.v) + fs + 10;
+  const dipY = dip === undefined ? 0 : Math.abs(lowY - (y(dip) + fs + 3)) < fs + 4 ? y(dip) - 5 : y(dip) + fs + 3;
   return (
     <div ref={box}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block h-auto max-w-full" role="img"
@@ -73,7 +75,7 @@ export default function CashChart({ deal, days, roast, dip }: { deal: Deal; days
         {dip ? (
           <g opacity="0.7">
             <line x1={L} x2={W - R} y1={y(dip)} y2={y(dip)} stroke="var(--color-muted)" strokeDasharray="2 5" />
-            <text x={L + 4} y={y(dip) + fs + 3} fontSize={fs} fill="var(--color-muted)" {...halo}>Usual dip{phone ? "" : ` ${gbp(dip)}`}</text>
+            <text x={L + 4} y={dipY} fontSize={fs} fill="var(--color-muted)" {...halo}>Usual dip{phone ? "" : ` ${gbp(dip)}`}</text>
           </g>
         ) : null}
         {months.map(([d, i]) => (
@@ -92,7 +94,7 @@ export default function CashChart({ deal, days, roast, dip }: { deal: Deal; days
             fontWeight={e.key === "sel" ? 600 : 400} fill={e.key === "sel" ? "var(--color-ink)" : tone(e.key)} {...halo}>{e.label}</text>
         ))}
         <circle cx={x(lp.i)} cy={y(lp.v)} r="5" fill="var(--color-alert)" stroke="var(--color-ground)" strokeWidth="2" />
-        <text x={x(lp.i)} y={y(lp.v) + fs + 10} textAnchor={x(lp.i) > W * 0.6 ? "end" : "middle"} fontSize={fs + 1} fontWeight="600"
+        <text x={x(lp.i)} y={lowY} textAnchor={x(lp.i) > W * 0.6 ? "end" : "middle"} fontSize={fs + 1} fontWeight="600"
           fill={low.pence < 0 ? "var(--color-alert)" : "var(--color-ink)"} className="num" {...halo}>
           Low {gbp(low.pence)} · {dayMonth(low.date)}
         </text>
