@@ -17,8 +17,9 @@ def _gbp(p: int) -> str:
 
 
 def _protects(p: dict, d: dict, deadline: str) -> bool:
-    same = p.get("property") == d.get("property") if p.get("property") and d.get("property") else p["pence"] == d["pence"]
-    return same and d["date"] <= p["date"] <= deadline
+    """The whole deposit, for the same property when both name one, dated within its 30 days."""
+    same = not (p.get("property") and d.get("property")) or p["property"] == d["property"]
+    return same and p["pence"] >= d["pence"] and d["date"] <= p["date"] <= deadline
 
 
 def deposit_protection(deposits: list[dict], protections: list[dict], *, as_of: str, name: str,
@@ -26,10 +27,12 @@ def deposit_protection(deposits: list[dict], protections: list[dict], *, as_of: 
     """One alert per deposit with no protection dated within 30 days of receipt, judged on `as_of`."""
     if not landlord:
         return []
-    out = []
-    for d in deposits:
+    out, used = [], set()  # each protection covers one deposit
+    for d in sorted(deposits, key=lambda d: d["date"]):
         deadline = (date.fromisoformat(d["date"]) + timedelta(days=DAYS)).isoformat()
-        if any(_protects(p, d, deadline) for p in protections):
+        hit = next((i for i, p in enumerate(protections) if i not in used and _protects(p, d, deadline)), None)
+        if hit is not None:
+            used.add(hit)
             continue
         late = as_of > deadline
         what = f"{d['property']}'s {_gbp(d['pence'])} deposit" if d.get("property") else f"A {_gbp(d['pence'])} deposit"

@@ -37,7 +37,7 @@
     {
       "check": "deposit_protection",
       "params": {
-        "as_of": "2026-12-06", "name": "Helen", "landlord": true, "protections": [],
+        "name": "Helen", "landlord": true, "protections": [],
         "deposits": [
           { "date": "2026-10-01", "pence": 248077, "property": "Flat 2", "sources": [
             { "file": "clients/carter/tenancy/Flat2_Tenancy_Summary_2026-10-03.pdf", "page": 1, "excerpt": "Security Deposit £2,480.77 · received by agent 01/10/2026 · Deposit Held By: Landlord" },

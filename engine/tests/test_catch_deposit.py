@@ -34,6 +34,18 @@ def test_late_or_other_flat_protection_is_still_red():
         assert c["severity"] == "red" and c["rule"] == RULE
 
 
+def test_one_protection_covers_one_whole_deposit():
+    two = [dep(prop=None), dep("2026-10-02", prop=None)]
+    [c] = deposit_protection(two, [dep("2026-10-10", prop=None)], as_of="2026-12-06", name="A")
+    assert c["deadline"] == "2026-11-01"
+    assert len(deposit_protection([dep()], [dep("2026-10-10", 50_000)], as_of="2026-12-06", name="A")) == 1  # part only
+
+
+def test_run_judges_on_the_run_day(tmp_path):
+    res = run(sample_firm_root() / "clients" / "carter", None, tmp_path / "s", today=date(2026, 10, 20))
+    assert res["deposit_protection"]["catches"][0]["severity"] == "amber"
+
+
 def test_inside_the_window_is_amber_and_non_landlords_are_skipped():
     [c] = deposit_protection([dep()], [], as_of="2026-10-15", name="A")
     assert c["severity"] == "amber" and c["deadline"] == "2026-10-31"

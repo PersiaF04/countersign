@@ -102,6 +102,7 @@ def cash_forecast(rows: list[Row], params: dict) -> dict:
 CHECKS = {"cash_forecast": cash_forecast, "vat_threshold": vat_threshold, "assistant_contradiction": assistant_contradiction,
           "missing_receipts": missing_receipts_check, "tax_pot": tax_pot,
           "deposit_protection": deposit_protection}
+DATED = {"deposit_protection"}  # checks given `as_of` = the run's `today` unless the manifest sets it
 
 
 def load_manifest(client_dir) -> dict:
@@ -129,7 +130,10 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
     pack = Path(root) / "pack" if root else pack_root() if os.environ.get("COUNTERSIGN_PACK") else firm / "pack"
     results = {}
     for c in m["checks"]:
-        result = tag_sources({"client": m["id"], "check": c["check"], **CHECKS[c["check"]](rows, c.get("params", {}))}, pack)
+        params = c.get("params", {})
+        if c["check"] in DATED:  # judged on the run's day, so the nightly watch sees a deadline pass
+            params = {"as_of": (today or date.today()).isoformat(), **params}
+        result = tag_sources({"client": m["id"], "check": c["check"], **CHECKS[c["check"]](rows, params)}, pack)
         results[c["check"]] = result
         if out:
             d = Path(out) / m["id"]
