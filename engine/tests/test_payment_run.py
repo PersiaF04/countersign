@@ -66,6 +66,9 @@ def test_catch_without_invoice_holds_same_day_payment_repeats_later_ones_ignored
     assert check_run([line("Bank Rent Ltd", "11-22-33 12345678", 1000, "R-1")], hist, [anon], TODAY)[0]["status"] != "hold"
     (tmp_path / "run.csv").write_text("payee,sort_code,account,amount\nAcme,11-22-33,12345678,\n")
     (tmp_path / "bad.txt").write_text("not a standard 18 record\n")
-    for f, where in (("run.csv", "row 2"), ("bad.txt", "line 1")):  # blank amount; unreadable BACS record
+    (tmp_path / "bare.csv").write_text("Acme,11-22-33,12345678,10.00\n")  # #486: its one payment is no header
+    (tmp_path / "wide.csv").write_text("payee,amount\nAcme,10.00\nAcme,10.00,A-1\n")
+    for f, where in (("run.csv", "row 2"), ("bad.txt", "line 1"), ("bare.csv", "bare.csv: line 1 is not a header"),
+                     ("wide.csv", "wide.csv: row 3 has more fields")):  # blank amount; unreadable BACS record
         with pytest.raises(ValueError, match=where):
             read_run(tmp_path / f)
