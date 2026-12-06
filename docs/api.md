@@ -55,3 +55,58 @@ nothing is approved or sent until a reviewer acts on it (`/api/decisions`). Type
 The route runs `python -m engine.intake_cli` from the repo root, so it needs Python next to Node (static deploys answer 503);
 `COUNTERSIGN_PYTHON` names it (default `python3`, `py` on Windows). The store is `COUNTERSIGN_DB`, else the file store at
 `COUNTERSIGN_EVIDENCE_DIR` (default `web/.data/evidence`). Firm and clients: `COUNTERSIGN_FIRM`, else the sample firm.
+
+## `POST /api/payment-runs` (#461)
+
+Checks a payment run before it goes to the bank, from the browser: the same check as `python -m engine payments`
+(`engine/payment_run.py`), on an uploaded file, for one client of the firm. Nothing is stored and nothing is sent: the
+answer is the check, and the person takes the held lines out of the bank upload. Types: `web/lib/paymentRuns.ts`.
+
+### Request
+
+`multipart/form-data`:
+
+| Field | Required | Value |
+|---|---|---|
+| `file` | yes | the run, at most 5 MB: a `.csv` (`payee, sort_code, account, iban, amount, reference, invoice`, amount in pounds) or a synthetic BACS Standard 18-style `.txt` (subset in `engine/payment_run.py`) |
+| `client` | yes | a client id of the firm (`<firm>/clients/<client>/client.json`) |
+| `date` | no | `YYYY-MM-DD`, the pay date the run is checked for: payee history counts up to it and the duplicate window is the 30 days before it. Default: the server's today |
+
+- **Types:** `.csv` or `.txt` by extension, and the bytes must be text (no NUL byte; a `.txt` must be ASCII). Anything else is 415.
+- **Filename:** sanitised as for `/api/intake`; the engine reads a temp copy under that name, deleted after the check.
+- **Auth:** off unless `COUNTERSIGN_AUTH=1`. Off, the route checks against the sample firm only (`samples/keane-keith`),
+  whatever `COUNTERSIGN_FIRM` says, since the open deploy is the public demo. On, any signed-in role with `upload`
+  (owner, reviewer, preparer) may run it; `firmId` comes from the session and must be the loaded firm's
+  (`COUNTERSIGN_FIRM`, else the sample firm), otherwise 404.
+- **Audit:** with auth on, each check writes a row `payment_run_checked`, target `client:<client>`, detail
+  `<n> lines: <p> pass, <h> hold, <c> check`. Counts only: no payees, accounts or amounts.
+
+### Response `200`
+
+The `payment_run.json` shape (`engine/CONTRACT.md`, `schemaVersion: 1`) plus `heldCsv`, the held lines as
+`payment_run_held.csv` inline (just the header row when nothing is held):
+
+```json
+{"schemaVersion": 1, "client": "larkhall", "name": "Larkhall Coffee Roasters", "date": "2026-12-07",
+ "run": {"file": "2026-12-07.csv", "format": "csv", "lines": 4, "pence": 547000, "display": "£5,470.00"},
+ "summary": {"pass": 3, "hold": 1, "check": 0, "held_pence": 432400, "held_display": "£4,324.00"},
+ "lines": [{"n": 1, "payee": "Bluebell Coffee Imports", "status": "hold", "reasons": [...], ...}],
+ "heldCsv": "line,payee,account,amount,reference,invoice,reasons\n2,Bluebell Coffee Imports,...\n"}
+```
+
+- `run.file` and the run lines' `source.file` are the sanitised upload name (`root: "firm"`, no folder). The upload is
+  not kept, so those sources have no link; their `excerpt` is the line as uploaded.
+
+### Errors
+
+`{"error": string}` with 400 (missing `file` or `client`, bad `date`, or a run file the engine can't read: the
+reason names the row or line), 401 (auth on, no session), 403 (role can't upload), 404 (unknown client, or another
+firm's session), 411 (no Content-Length), 413 (over 5 MB), 415 (not `.csv` or text `.txt`) or 503 (Python is not
+available on this deploy, or the engine could not run).
+
+### Running it
+
+The route runs `python -m engine payments --client <firm>/clients/<client> --run <temp file> --out <temp dir>
+[--today <date>]` from the repo root and reads `payment_run.json` and `payment_run_held.csv` back. Python as for
+`/api/intake` (`COUNTERSIGN_PYTHON`). A `source: xero` client also needs its synced store: `--store
+COUNTERSIGN_EVIDENCE_DIR`.
