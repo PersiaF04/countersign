@@ -17,6 +17,9 @@ Thirteen workflows run beside the app on n8n Cloud. They read the same JSON the 
 | VAT quarter reminders | `n8n/vat-reminders.json` | Daily 08:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Weekly audit pack | `n8n/weekly-audit-pack.json` | Fridays 17:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Friday client round-up | `n8n/friday-roundup.json` | Fridays 16:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
+| Desk digest | `n8n/desk-digest.json` | Weekdays 08:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
+| Overdue-question watch | `n8n/deadline-watch.json` | Hourly | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
+| Workflow error alert | `n8n/error-alert.json` | Error trigger (set as other workflows' Error workflow) | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 
 ## Importing a workflow
 
