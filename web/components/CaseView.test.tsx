@@ -74,7 +74,11 @@ it("Edit opens the draft in a sheet instead of queueing a decision", async () =>
   expect(sheet.contains(document.activeElement)).toBe(true);
 });
 
-it("case header title carries the queue row's view-transition name", () => {
+it("case header carries the queue row's title and pill morph, and at risk opens its sources", () => {
   render(<CaseView c={hughes} />);
   expect(screen.getByRole("heading", { level: 1 }).style.getPropertyValue("view-transition-name")).toBe(morphName(hughes.id, "title"));
+  const head = within(screen.getByRole("banner"));
+  expect(head.getByText("On hold").style.getPropertyValue("view-transition-name")).toBe(morphName(hughes.id, "pill"));
+  fireEvent.click(head.getByRole("button", { name: /£578.00 at risk/ }));
+  expect(within(screen.getByRole("dialog")).getAllByRole("link").length).toBeGreaterThan(0);
 });

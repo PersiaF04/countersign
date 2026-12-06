@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { Drawer as Sheet } from "vaul";
 
-import { morphName, type Case } from "../lib/cases";
+import { STATUS_PILL, morphName, type Case } from "../lib/cases";
 import { gbp as money } from "../lib/scenario";
 import type { Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "./VoiceAsk";
@@ -241,6 +241,7 @@ export default function CaseView({ c }: { c: Case }) {
   const email = deal?.trigger?.email;
   const dip = c.figures.find((f) => f.id === "bank.mid_month_dip");
   const mine = decided.find((d) => d.item === item);
+  const pill = STATUS_PILL[c.status];
   const LABEL: Record<string, string> = { approve: "Approve and save", edit: "Edit", hold: "Hold payment" };
   // With a draft to edit, Edit opens it in a bottom sheet; approving there signs the checked edit.
   const edit = () => { setEditing(true); if (!draft) runDraft(); };
@@ -288,6 +289,15 @@ export default function CaseView({ c }: { c: Case }) {
           <div className="min-w-0">
             <p className="mb-2 text-caption text-muted">{FIRM} · {tab === "deal" ? kind : "Receipts"} · {c.client.name}</p>
             <h1 className="display-title text-display max-md:text-title" style={tab === "deal" ? { viewTransitionName: morphName(c.id, "title") } : undefined}>{tab === "deal" ? c.title : c.client.name}</h1>
+            {tab === "deal" && (pill || c.atRisk > 0) && (
+              <p className="mt-2 flex flex-wrap items-center gap-3 text-caption">
+                {pill && <span className={`pill ${pill[0]}`} style={{ viewTransitionName: morphName(c.id, "pill") }}><span className="sr-only">Status: </span>{pill[1]}</span>}
+                {c.atRisk > 0 && (
+                  <button aria-haspopup="dialog" onClick={() => open({ title: "Money at risk", display: money(c.atRisk), sources: c.alerts.flatMap((a) => a.amount?.sources ?? []), how: c.alerts.filter((a) => a.amount).map((a) => `${a.title}: ${a.amount!.display}`).join(" + ") })}
+                    className="min-h-11 text-left underline decoration-dotted underline-offset-2 md:min-h-0"><span className="num text-alert">{money(c.atRisk)}</span> <span className="text-muted">at risk</span></button>
+                )}
+              </p>
+            )}
             {tab === "deal" && <p className="mt-2 max-w-[700px] text-body text-ink max-md:hidden">Every figure is checked against the books. Clear any alert first, read the verdict, then approve, edit or hold.</p>}
           </div>
           <div className="flex flex-col items-start gap-3 md:items-end max-md:w-full max-md:flex-row max-md:items-center max-md:justify-between">
