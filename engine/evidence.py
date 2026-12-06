@@ -422,17 +422,23 @@ def parse_xlsx_rows(path, sheet: str, first_row: int, date_col: str, amounts: li
 
 def parse_bank_json(path) -> list[Parsed]:
     """Open Banking transactions: credits positive pence, debits negative; `reference` is TransactionReference when
-    given. Locator: the TransactionId's line, pretty-printed or minified (#381); without an id, the transaction's
-    index in the file (1-based)."""
+    given. Locator: the file line of the TransactionId, pretty-printed or minified (#381); without an id, the line
+    where the transaction object starts."""
     text = Path(path).read_text(encoding="utf-8")
-    at = {m: i for i, ln in enumerate(text.splitlines(), 1) for m in re.findall(r'"TransactionId"\s*:\s*"([^"]+)"', ln)}
+    at = {m[1]: text.count("\n", 0, m.start()) + 1 for m in re.finditer(r'"TransactionId"\s*:\s*"([^"]+)"', text)}
+    starts, gap = [], re.compile(r"[\s,]*")
+    if m := re.search(r'"Transaction"\s*:\s*\[', text):  # each object's start, read as the decoder reads it
+        i = m.end()
+        while (i := gap.match(text, i).end()) < len(text) and text[i] == "{":
+            starts.append(text.count("\n", 0, i) + 1)
+            i = json.JSONDecoder().raw_decode(text, i)[1]
     out = []
     for n, t in enumerate(json.loads(text)["Data"]["Transaction"], start=1):
         p = pence(t["Amount"]["Amount"]) * (1 if t["CreditDebitIndicator"] == "Credit" else -1)
         f = {"date": t["BookingDateTime"][:10], "pence": p, "payee": t["TransactionInformation"]}
         if ref := (t.get("TransactionReference") or "").strip():
             f["reference"] = ref
-        out.append((f, at.get(t.get("TransactionId"), n), f"{f['date']} {f['payee']} {p / 100:.2f}"))
+        out.append((f, at.get(t.get("TransactionId")) or (starts[n - 1] if n <= len(starts) else 1), f"{f['date']} {f['payee']} {p / 100:.2f}"))
     return out
 
 

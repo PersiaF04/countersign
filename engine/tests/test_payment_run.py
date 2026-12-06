@@ -81,7 +81,10 @@ def test_minified_open_banking_json_keeps_its_reference_and_a_repeat_by_it_is_a_
          "BookingDateTime": "2026-12-01T09:00:00", "Amount": {"Amount": "10.00"}, "TransactionInformation": "ACME LTD"}
     (tmp_path / "tx.json").write_text(json.dumps({"Data": {"Transaction": [t, {**t, "TransactionId": None}]}}))
     (f, loc, _), (_, n, _) = parse_bank_json(tmp_path / "tx.json")
-    assert (f["reference"], f["pence"], loc, n) == ("INV-7", -1000, 1, 2)  # no id: its index
+    assert (f["reference"], f["pence"], loc, n) == ("INV-7", -1000, 1, 1)  # no id: the line its object starts on
+    (tmp_path / "tx.json").write_text('{"Data": {"Transaction": [\n' + json.dumps(t).replace(': "t1"', ':\n"t1"')
+                                      + ',\n' + json.dumps({k: v for k, v in t.items() if k != "TransactionId"}) + "]}}")
+    assert [loc for _, loc, _ in parse_bank_json(tmp_path / "tx.json")] == [2, 4]  # id split over lines; no id
     src = {"file": "x", "row": 2}
     paid = [{"date": "2026-12-01", "pence": -1000, "payee": "ACME LTD", "reference": "INV-7", "source": src}]
     hist = {"acme": {"accounts": {"11-22-33 12345678": [src]}, "paid": paid}}
@@ -92,5 +95,8 @@ def test_minified_open_banking_json_keeps_its_reference_and_a_repeat_by_it_is_a_
 def test_a_quoted_multiline_field_is_cited_at_its_first_line(tmp_path):  # #381 (from #383)
     (tmp_path / "run.csv").write_bytes(b'payee,amount,reference\r\n\r\n"Acme\r\nLtd",10.00,A-1\r\nBeta,5.00,B-2\r\n')
     a, b = read_run(tmp_path / "run.csv")
-    assert (a["payee"], a["source"]["row"], a["source"]["excerpt"]) == ("Acme\r\nLtd", 3, '"Acme\nLtd",10.00,A-1')
+    assert (a["payee"], a["source"]["row"], a["source"]["excerpt"]) == ("Acme Ltd", 3, '"Acme\nLtd",10.00,A-1')
     assert (b["source"]["row"], b["source"]["excerpt"]) == (5, "Beta,5.00,B-2")
+    (tmp_path / "cr.csv").write_bytes(b'payee,amount\r"Acme\rLtd",10.00\rBeta,5.00\r')  # CR-only line endings
+    a, b = read_run(tmp_path / "cr.csv")
+    assert (a["payee"], a["source"]["row"], b["source"]["row"], b["source"]["excerpt"]) == ("Acme Ltd", 2, 4, "Beta,5.00")

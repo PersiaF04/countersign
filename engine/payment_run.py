@@ -44,8 +44,8 @@ def _line(payee, acct, pence, reference, invoice, source) -> dict:
 def read_csv(path, rel: str) -> list[dict]:
     with open(path, encoding="utf-8-sig", newline="") as fh:  # a quoted field may hold a newline (#381)
         raw = fh.read()
-    text = [ln.removesuffix("\r") for ln in raw.split("\n")]
-    out, rows = [], csv.DictReader(io.StringIO(raw))
+    text = re.split(r"\r\n|\r|\n", raw)  # lines as StringIO(newline="") yields them: LF, CRLF or CR-only files
+    out, rows = [], csv.DictReader(io.StringIO(raw, newline=""))
     if not {"payee", "amount"} <= {re.sub(r"\W+", "_", k.strip().lower()) for k in rows.fieldnames or []}:
         raise ValueError(f"{rel}: line 1 is not a header naming payee and amount (has the file no header row?)")
     end = rows.line_num
@@ -56,7 +56,8 @@ def read_csv(path, rel: str) -> list[dict]:
         end = rows.line_num
         if None in r:  # DictReader keeps the extra fields under None
             raise ValueError(f"{rel}: row {n} has more fields than the header")
-        r = {re.sub(r"\W+", "_", k.strip().lower()): (v or "").strip() for k, v in r.items()}
+        # a cell's line breaks are spaces, so the held CSV never splits a payment across records
+        r = {re.sub(r"\W+", "_", k.strip().lower()): " ".join((v or "").split()) for k, v in r.items()}
         if not re.fullmatch(r"[+-]?\d[\d,]*(\.\d{1,2})?", r.get("amount", "")):
             raise ValueError(f"{rel}: row {n} has no amount in pounds ({r.get('amount')!r})")
         out.append(_line(r["payee"], account(r.get("sort_code", ""), r.get("account", ""), r.get("iban", "")),
