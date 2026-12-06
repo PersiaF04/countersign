@@ -23,8 +23,8 @@ from engine.catches.vat_threshold import vat_threshold as vat_catch
 from engine.cis_history import parse_cis_verifications
 from engine.connectors.xero_map import XERO_ROOT, for_checks
 from engine.deal_params import derive, parse_invoice_pdf, parse_ubl_lines
-from engine.evidence import (EvidenceStore, FileEvidenceStore, Row, parse_bank_csv, parse_bank_json, parse_message,
-                             parse_xlsx_rows)
+from engine.evidence import (EvidenceStore, FileEvidenceStore, Row, kept_on_reparse, parse_bank_csv, parse_bank_json,
+                             parse_message, parse_xlsx_rows)
 from engine.evidence_sqlite import SqliteEvidenceStore
 from engine.forecast import simulate
 from engine.paths import evidence_path, pack_root, tag_sources
@@ -115,7 +115,8 @@ def vat_threshold(rows: list[Row], params: dict) -> dict:
     the UK is not counted. A Xero bill (ACCPAY) or an intake receipt is a purchase, never turnover."""
     inv = [{"date": r.fields["date"], "pence": r.fields["pence"], "taxable_uk": r.fields.get("country", "UK") == "UK",
             "source": _src(r)} for r in rows
-           if r.kind == "document" and "pence" in r.fields and r.fields.get("doc_type") not in ("bill", "receipt")]
+           if r.kind == "document" and "pence" in r.fields and r.fields.get("doc_type") not in ("bill", "receipt")
+           and not kept_on_reparse(r.kind, r.fields, None)]  # an intake row from before doc_type is a receipt (#471)
     c = vat_catch(inv, **params)
     return {"catches": [c] if c else []}
 
@@ -128,8 +129,11 @@ def assistant_contradiction(rows: list[Row], params: dict) -> dict:
 def missing_receipts_check(rows: list[Row], params: dict) -> dict:
     """Money out with no receipt: documents carrying a supplier are the receipts (a bill_pdf row by its payable amount)."""
     out = [{**ln, "pence": -ln["pence"]} for ln in _ledger(rows) if ln["pence"] < 0]
+    # a file intake read is one receipt: all its readings are one document (#471); a sheet or a Xero sync holds many
+    one = {r.file_id for r in rows if r.kind == "document" and kept_on_reparse(r.kind, r.fields, None)}
     docs = [{"date": r.fields.get("date", r.fields.get("due")), "pence": r.fields.get("pence", r.fields.get("payable_pence")),
-             "supplier": r.fields["supplier"].replace("_", " "), "source": _src(r)} for r in rows if r.kind == "document"
+             "supplier": r.fields["supplier"].replace("_", " "), "source": _src(r),
+             **({"one_of": r.file_id} if r.file_id in one else {})} for r in rows if r.kind == "document"
             and "supplier" in r.fields and r.fields.get("pence", r.fields.get("payable_pence")) is not None]
     p = dict(params)
     name = p.pop("name", "the client")

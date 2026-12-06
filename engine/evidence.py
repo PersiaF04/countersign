@@ -382,9 +382,11 @@ class FileEvidenceStore:
             return []
         gone = set() if history else {e["file_id"] for e in self._index(f.parent).values()
                                        if e.get("superseded_by") and not e.get("paths")}
-        out = [Row(**{k: v for k, v in json.loads(line).items() if k != "parsed_by"}) for line in _whole_lines(f)]
-        return [r for r in out if r.firm_id == firm_id and r.client_id == client_id
-                and (kind is None or r.kind == kind) and r.file_id not in gone]
+        out = [json.loads(line) for line in _whole_lines(f)]
+        # supersession hides a file's parser rows only: intake's reading of the same bytes stays (#471)
+        return [Row(**{k: v for k, v in r.items() if k != "parsed_by"}) for r in out
+                if r["firm_id"] == firm_id and r["client_id"] == client_id and (kind is None or r["kind"] == kind)
+                and (r["file_id"] not in gone or kept_on_reparse(r["kind"], r["fields"], r.get("parsed_by")))]
 
 
 def parse_bank_csv(path) -> list[Parsed]:

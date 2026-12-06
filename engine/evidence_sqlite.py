@@ -180,11 +180,13 @@ class SqliteEvidenceStore:
             self._insert(c, firm_id, client_id, kind, file_id, digest, parsed)
 
     def rows(self, firm_id, client_id, kind=None, history=False) -> list[Row]:
-        sql = f"SELECT {_COLS} FROM rows r WHERE firm_id=? AND client_id=? AND (? IS NULL OR kind=?)"
-        if not history:  # hide a file superseded at every path it was current for
-            sql += (" AND file_id NOT IN (SELECT s.file_id FROM superseded s WHERE s.firm_id=r.firm_id AND s.client_id="
-                    "r.client_id AND s.file_id NOT IN (SELECT file_id FROM paths p WHERE p.firm_id=s.firm_id"
-                    " AND p.client_id=s.client_id))")
+        # one statement, one snapshot: `gone` = superseded at every path it was current for (an uncorrelated
+        # subquery, so SQLite works it out once); history skips it
+        gone = "0" if history else ("file_id IN (SELECT file_id FROM superseded WHERE firm_id=:f AND client_id=:c AND "
+                                    "file_id NOT IN (SELECT file_id FROM paths WHERE firm_id=:f AND client_id=:c))")
+        sql = f"SELECT {_COLS}, parsed_by, {gone} FROM rows WHERE firm_id=:f AND client_id=:c AND (:k IS NULL OR kind=:k)"
         with closing(self._connect()) as c:
-            got = c.execute(sql + " ORDER BY seq", (_safe(firm_id), _safe(client_id), kind, kind)).fetchall()
-        return [Row(f, cl, k, json.loads(fl), fid, h, json.loads(loc), ex) for f, cl, k, fl, fid, h, loc, ex in got]
+            got = c.execute(sql + " ORDER BY seq", {"f": _safe(firm_id), "c": _safe(client_id), "k": kind}).fetchall()
+        rows = ((Row(*x[:3], json.loads(x[3]), x[4], x[5], json.loads(x[6]), x[7]), by, gone) for *x, by, gone in got)
+        # supersession hides a file's parser rows only: intake's reading of the same bytes stays (#471)
+        return [r for r, by, gone in rows if not gone or kept_on_reparse(r.kind, r.fields, by)]
