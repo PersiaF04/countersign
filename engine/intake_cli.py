@@ -8,6 +8,7 @@ import json
 import sys
 from pathlib import Path
 
+from engine.connectors.xero_map import XERO_ROOT
 from engine.email_intake import INBOX, ingest, parse_eml, route
 from engine.evidence import EXTS, FileEvidenceStore
 from engine.evidence_sqlite import SqliteEvidenceStore
@@ -30,9 +31,11 @@ def _read(read: dict | None) -> dict:
             "supplier": read.get("supplier"), "date": read.get("date")}
 
 
-def _match(store, firm_id, client_id, file_id) -> dict | None:
-    """The engine's proposed bank line for this document, if the client's open payments out pair it with one."""
-    out = [{**ln, "pence": -ln["pence"]} for ln in _ledger(store.rows(firm_id, client_id, "transaction")) if ln["pence"] < 0]
+def _match(store, firm_id, client_id, file_id, xero=None) -> dict | None:
+    """The engine's proposed bank line for this document, if the client's open payments out pair it with one.
+    A `source: xero` client's bank lines are also read from `xero`, the store `xero sync` writes (#444)."""
+    rows = store.rows(firm_id, client_id, "transaction") + (xero.rows(firm_id, client_id, "transaction") if xero else [])
+    out = [{**ln, "pence": -ln["pence"]} for ln in _ledger(rows) if ln["pence"] < 0]
     p = next((p for p in match_pending(store, firm_id, client_id, out)["proposals"]
               if p["document"]["file_id"] == file_id), None)
     if not p:
@@ -41,7 +44,13 @@ def _match(store, firm_id, client_id, file_id) -> dict | None:
     return {"bank_line": p["line"], "confidence": confidence, "reason": reason}
 
 
-def submit(store, firm_id, clients, *, channel, data, filename, client=None, read=None, meta=None) -> dict:
+def xero_for(db=None, store=None):
+    """The Xero sync's store beside intake's, as engine.run.xero_store: <db>.xero for --db, else <store>/.xero."""
+    return SqliteEvidenceStore(db + XERO_ROOT) if db else FileEvidenceStore(Path(store) / XERO_ROOT) if store else None
+
+
+def submit(store, firm_id, clients, *, channel, data, filename, client=None, read=None, meta=None, xero=None) -> dict:
+    """`xero()` opens the Xero sync's store; it is read only for a `source: xero` client's bank lines."""
     if channel not in CHANNELS:
         raise ValueError(f"bad channel: {channel!r}")
     if client not in (None, INBOX, *(c["id"] for c in clients)):
@@ -57,7 +66,8 @@ def submit(store, firm_id, clients, *, channel, data, filename, client=None, rea
         file_id = got["file_id"]
         kind = {"read": "document", "unread": "file"}.get(got["status"]) or next(  # bytes a manifest imported keep their kind
             (r.kind for r in store.rows(firm_id, cid) if r.file_id == file_id), "file")
-    match = _match(store, firm_id, cid, file_id) if kind == "document" and cid != INBOX else None
+    synced = xero and any(c["id"] == cid and c.get("source") == "xero" for c in clients)
+    match = _match(store, firm_id, cid, file_id, xero() if synced else None) if kind == "document" and cid != INBOX else None
     ext = Path(filename).suffix.lower()
     return {"id": file_id, "stored": {"hash": digest, "path": f"{firm_id}/{cid}/{digest}{ext if ext in EXTS else '.bin'}"},
             "duplicate": duplicate, "proposal": {"client": cid, "kind": kind, **({"match": match} if match else {})},
@@ -83,7 +93,8 @@ def main(argv=None) -> int:
         out = submit(store, args.firm, firm_clients(args.firm_dir, args.firm), channel=args.channel,
                      data=args.file.read_bytes(), filename=args.name, client=args.client,
                      read=json.loads(args.read) if args.read else None,
-                     meta={"sender": args.sender, "received_at": args.received_at})
+                     meta={"sender": args.sender, "received_at": args.received_at},
+                     xero=lambda: xero_for(args.db, args.store))
     except ValueError as e:
         print(json.dumps({"error": str(e)}))
         return 2

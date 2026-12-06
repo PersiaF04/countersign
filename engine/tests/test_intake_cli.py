@@ -75,3 +75,20 @@ def test_run_checks_read_an_intake_store(make, tmp_path):
     rows = s.rows("sample", "larkhall")
     assert bank_change(rows, {}) == {"catches": []}  # the email row carries its text
     assert [r.fields["doc_type"] for r in rows if r.kind == "document"] == ["receipt"]  # a purchase, for the VAT check
+
+
+@pytest.mark.parametrize("source", ["xero", None])
+def test_a_xero_clients_receipt_matches_its_synced_bank_line(tmp_path, capsys, source):  # #444
+    from engine.connectors.xero_map import XERO_ROOT
+    from engine.evidence import FileEvidenceStore
+    (c := tmp_path / "firm" / "clients" / "x").mkdir(parents=True)
+    c.joinpath("client.json").write_text(json.dumps({"id": "x", "firmId": "sample", **({"source": source} if source else {})}))
+    (snap := tmp_path / "bank-transactions.json").write_text("{}")
+    line = {**LINE, "type": "SPEND"}
+    FileEvidenceStore(tmp_path / "s" / XERO_ROOT).put_file("sample", "x", snap, "transaction", lambda _p: [(line, 1, "x")],
+                                                           logical_path="xero/bank-transactions.json")
+    (f := tmp_path / "r.jpg").write_bytes(b"\xff\xd8\xffjpeg")
+    assert main(["--firm", "sample", "--firm-dir", str(tmp_path / "firm"), "--store", str(tmp_path / "s"), "--file", str(f),
+                 "--name", "r.jpg", "--channel", "upload", "--client", "x", "--read", json.dumps(READ)]) == 0
+    match = json.loads(capsys.readouterr().out)["proposal"].get("match")
+    assert (match and match["bank_line"]["pence"]) == (4799 if source else None)
