@@ -79,6 +79,15 @@ def test_unacked_catch_is_sent_again_labelled_and_acked_one_is_not(tmp_path):
     assert _watch(tmp_path, date(2026, 12, 8)) == []
 
 
+def test_two_catches_sharing_an_id_are_sent_together_and_stay_quiet_once_acked(tmp_path):
+    _client(tmp_path, [("2026-11-02", 500), ("2026-11-02", 500)])
+    (tmp_path / "pack" / "1-AUDIO-2026-11-02.txt").write_text("Again: the £500.00 was a payment for a client job.", "utf-8")
+    first = watch(tmp_path / "clients", tmp_path / "state.json", tmp_path / "out", TODAY)
+    assert [c["key"] for c in first] == ["ada:assistant.contradicts:2026-11-02:50000"] * 2
+    watch_ack(tmp_path / "state.json", first[0]["batch"], [c["key"] for c in first], TODAY)
+    assert _watch(tmp_path, date(2026, 12, 7)) == []
+
+
 def test_ack_for_unknown_batch_is_a_warning_and_changes_nothing(tmp_path, capsys):
     _client(tmp_path, [("2026-11-02", 500)])
     first = _watch(tmp_path, ack=False)

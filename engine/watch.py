@@ -58,19 +58,28 @@ def watch(clients, state_file, out, today: date | None = None, root=None, case_u
         with tempfile.TemporaryDirectory(prefix="watch-") as tmp:
             run(d, Path(tmp) / "out", Path(tmp) / "store", root=root, today=today)
             catches = json.loads((Path(tmp) / "out" / m["id"] / "catches.json").read_text("utf-8"))
-        found += [(m, c, f"{m['id']}:{c['id']}", catch_hash(c)) for c in catches]
-    batch = f"{day}-{hashlib.sha256(json.dumps(sorted([k, h] for _, _, k, h in found)).encode()).hexdigest()[:8]}"
-    current, fresh = {}, []
-    for m, c, key, h in found:
-        p = prev.get(key)
-        if p and p["hash"] is None:  # migrated from v1: adopt tonight's hash without re-raising
-            p = {**p, "hash": h}
-        if p and p["hash"] == h and p["delivered"]:
-            current[key] = p
+        found += [(m, c, f"{m['id']}:{c['id']}") for c in catches]
+    # Catches sharing an id (two messages making the same claim) are one delivery unit with one hash over them all.
+    group = {}
+    for _, c, key in found:
+        group.setdefault(key, []).append(catch_hash(c))
+    hashes = {k: v[0] if len(v) == 1 else hashlib.sha256("".join(sorted(v)).encode()).hexdigest()[:16] for k, v in group.items()}
+    batch = f"{day}-{hashlib.sha256(json.dumps(sorted(hashes.items())).encode()).hexdigest()[:8]}"
+    current, fresh, notes = {}, [], {}
+    for m, c, key in found:
+        if key not in current:  # decide once per key; every catch under a raised key is listed
+            h, p = hashes[key], prev.get(key)
+            if p and p["hash"] is None:  # migrated from v1: adopt tonight's hash without re-raising
+                p = {**p, "hash": h}
+            if p and p["hash"] == h and p["delivered"]:
+                current[key] = p
+                continue
+            notes[key] = None if not p else (f"changed since {p['delivered'] or p['raised']}" if p["hash"] != h
+                                             else f"not delivered {p['raised']}")
+            current[key] = {"hash": h, "firstSeen": p["firstSeen"] if p else day, "batch": batch, "raised": day, "delivered": None}
+        if key not in notes:
             continue
-        note = None if not p else (f"changed since {p['delivered'] or p['raised']}" if p["hash"] != h
-                                   else f"not delivered {p['raised']}")
-        current[key] = {"hash": h, "firstSeen": p["firstSeen"] if p else day, "batch": batch, "raised": day, "delivered": None}
+        note = notes[key]
         fresh.append({**c, "client": m["id"], "clientName": m["name"], "gbp": _gbp(c), "url": case_url.format(client=m["id"]),
                       "firstSeen": current[key]["firstSeen"], "key": key, "batch": batch, "raised": day, "note": note})
     fresh = rank(fresh, today)
