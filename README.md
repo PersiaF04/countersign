@@ -88,6 +88,7 @@ A deposit protection catch and a generic CIS catch are in progress and not merge
 
 ### Not decided yet, and sample-only
 - **Needs a decision:** the database, file storage and sign-in provider for real firms, and which inbound email provider forwards `.eml` files to the intake.
+- **Security & data:** `/security` (linked from the landing footer) states where data lives, encryption, retention, deletion and the services that see it.
 - **Sample-only today:** all three clients and their files are synthetic. The Receipts tab shows a recorded intake run, not the live store. The n8n exports carry placeholders (`TEST_CHAT_ID`, `WATCH_URL`, `TEST_HOST`) to replace at import. There is no upload screen or sign-in yet, and no real client data is in scope.
 
 ## Cases
