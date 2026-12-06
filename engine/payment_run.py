@@ -80,17 +80,21 @@ def _cite(path: str, loc, excerpt: str) -> dict:
     return {**where, at: loc, "excerpt": excerpt}
 
 
-def manifest_inputs(client_dir, store_dir=None) -> tuple[list[dict], list[dict]]:
+def manifest_inputs(client_dir, store_dir=None, synced=()) -> tuple[list[dict], list[dict]]:
     """The bills and bank_change catches in a client's manifest evidence (#396), loaded through the run's evidence
-    store (engine.run.evidence_store) and judged by engine.run's bank_change check; sources cite the manifest files."""
+    store (engine.run.evidence_store) and judged by engine.run's bank_change check with `synced` (a Xero client's rows,
+    so an email can name a synced bill, #488); sources cite the manifest files or the synced Xero records."""
     from engine.run import bank_change, evidence_store, load_evidence, load_manifest
     m = load_manifest(client_dir)
     rows, paths = load_evidence(m, Path(client_dir).resolve().parents[1], evidence_store(store_dir))
     rows = [r for r in rows if r.file_id in paths]  # manifest files only (not intake rows), so every source has a file
     bills = [{**r.fields, "sources": [_cite(paths[r.file_id], r.locator, r.excerpt)]} for r in rows
              if r.kind == "document" and "payable_pence" in r.fields]
-    cite = lambda s: _cite(paths[s["file_id"]], s["row"], s["excerpt"])  # noqa: E731
-    return bills, [{**c, "sources": [cite(s) for s in c["sources"]]} for c in bank_change(rows, {})["catches"]]
+    xero = {(r.file_id, r.locator): r.fields["source"] for r in synced if "source" in r.fields}  # one record per row
+    cite = lambda s: (_cite(paths[s["file_id"]], s["row"], s["excerpt"]) if s["file_id"] in paths  # noqa: E731
+                      else {**xero[(s["file_id"], s["row"])], "row": s["row"], "excerpt": s["excerpt"]})
+    catches = bank_change(rows + [r for r in synced if "source" in r.fields], {})["catches"]
+    return bills, [{**c, "sources": [cite(s) for s in c["sources"]]} for c in catches]
 
 
 def pack_inputs(bank_files: list[str], bills=(), paid=(), catches=()) -> tuple[dict, list[dict]]:
@@ -127,7 +131,7 @@ def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -
             hold.append({"code": "bank_details_differ", "sources": [ln["source"]] + on_file,
                          "text": f"Pays {ln['account']}; the bills on file for {who} name {', '.join(p['accounts'])}."})
         for c in catches:
-            if ln["key"] == (c.get("supplier") or c["id"].removeprefix("phish.")) or (ln["invoice"] and c.get("invoice") == ln["invoice"]):
+            if ln["key"] == payee_key(c.get("supplier") or c["id"].removeprefix("phish.")) or (ln["invoice"] and c.get("invoice") == ln["invoice"]):
                 hold.append({"code": "bank_change_request", "sources": c["sources"],
                              "text": f"{c['title']}. {c.get('action', 'Phone the payee on a number already on file')} before paying."})
         paid = [-x["pence"] for x in p["paid"]]
@@ -181,7 +185,7 @@ def report(client_dir, run_file, today: date, store_dir=None) -> dict:
     lines = read_run(path, rel)
     for ln in lines:
         ln["source"]["root"] = "firm"
-    on_file, catches = manifest_inputs(client_dir, store_dir)
+    on_file, catches = manifest_inputs(client_dir, store_dir, xero)
     out = check_run(lines, *pack_inputs([], bills=on_file + bills, paid=paid, catches=catches), today)
     total, held = sum(o["pence"] for o in out), sum(o["pence"] for o in out if o["status"] == "hold")
     return {"schemaVersion": 1, "client": m["id"], "name": m["name"], "date": today.isoformat(),
