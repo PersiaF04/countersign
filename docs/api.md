@@ -210,3 +210,25 @@ expires. With `COUNTERSIGN_CLIENT_LINK_SINGLE_USE=1` it answers once (`web/lib/c
 `{"error": string}` with 400 (no note), 401 (missing, tampered or expired link), 403 (another case's `item`), 404
 (case not this firm's or client's), 410 (single-use on, and this link has already answered) or 503 (single-use on,
 the used-link store can't be reached, or neither `COUNTERSIGN_DB` nor KV is set in production; nothing is logged).
+
+## `GET /api/client-reply` (#533)
+
+What the client reply page shows, loaded with the same signed link (`Authorization: Bearer <token>`) and the same
+checks as POST. Firm, client and case come from the token, so it works for any firm's client. It never claims a
+single-use link: only a POST reply spends one. `Cache-Control: no-store`. Shape: `ClientReplyView` in `web/lib/auth/types.ts`.
+
+```json
+{ "firm": { "name": "Keane & Keith" },
+  "client": { "id": "larkhall", "name": "Larkhall Coffee Roasters", "contact": "Maya Fernandes" },
+  "case": { "id": "larkhall-deal-check", "title": "…", "question": "…", "why": "…", "due": "2027-02-09" },
+  "expires": "2026-12-13T21:00:00.000Z" }
+```
+
+`question`, `why` and `due` are `null` when the case has none. No figures, alerts or verdict: the link answers the
+question only.
+
+### Errors
+
+`{"error": string}` with 401 (missing, tampered or expired link; an expired one says `link has expired`), 404 (case
+not this firm's or the link's client's) or 503 (single-use on and neither `COUNTERSIGN_DB` nor KV is set in
+production, so a reply could not be sent).

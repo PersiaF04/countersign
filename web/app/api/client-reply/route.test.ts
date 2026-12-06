@@ -6,7 +6,7 @@ import { memoryAuthStore, setAuthStore } from "../../../lib/auth/store";
 import { CASES } from "../../../lib/cases";
 import { firm } from "../../../lib/firm";
 import { POST as decide } from "../decisions/route";
-import { POST as clientReply } from "./route";
+import { GET as clientReplyView, POST as clientReply } from "./route";
 
 const [A, B] = CASES;
 const link = (c = A, ttl?: number, now?: number) => signClientLink({ firm: firm.id, client: c.client.id, case: c.id }, ttl, now);
@@ -113,6 +113,48 @@ describe("signed client links", () => {
       vi.stubEnv("KV_REST_API_URL", "");
       vi.stubEnv("NODE_ENV", "production");
       expect((await reply({ note: "x" }, t)).status).toBe(503);
+    });
+
+    // #533: what the reply page loads with the link; checked like POST, never spends a single-use link.
+    describe("GET", () => {
+      const view = (token?: string) => clientReplyView(new Request("https://cs.test/api/client-reply", { headers: token ? { authorization: `Bearer ${token}` } : {} }));
+      const Q = CASES.find((c) => c.question)!;
+
+      it("returns the firm, client and case question only, no figures", async () => {
+        const t = link(Q);
+        const res = await view(t);
+        expect(res.status).toBe(200);
+        expect(res.headers.get("cache-control")).toBe("no-store");
+        expect(await res.json()).toEqual({
+          firm: { name: firm.name },
+          client: { id: Q.client.id, name: Q.client.name, contact: Q.client.contact },
+          case: { id: Q.id, title: Q.title ?? Q.ask.text, question: Q.question!.text, why: Q.question!.why ?? null, due: Q.due ?? null },
+          expires: new Date((verifyClientLink(t) as { exp: number }).exp).toISOString(),
+        });
+      });
+
+      it("answers 401 for a missing, expired or tampered link and 404 for another client, case or firm", async () => {
+        expect((await view()).status).toBe(401);
+        const expired = await view(link(A, 1000, Date.now() - 2000));
+        expect([expired.status, (await expired.json()).error]).toEqual([401, "link has expired"]);
+        expect((await view(`${link()}x`)).status).toBe(401);
+        const sign = (to: { firm?: string; client?: string; case?: string }) => signClientLink({ firm: firm.id, client: A.client.id, case: A.id, ...to });
+        const otherClient = CASES.find((c) => c.client.id !== A.client.id)!.client.id;
+        expect((await view(sign({ client: otherClient }))).status).toBe(404);
+        expect((await view(sign({ case: "no-such-case" }))).status).toBe(404);
+        expect((await view(sign({ firm: "firm-b" }))).status).toBe(404);
+      });
+
+      it("never spends a single-use link, and answers 503 where POST can't check one", async () => {
+        for (const [k, v] of [["COUNTERSIGN_CLIENT_LINK_SINGLE_USE", "1"], ["KV_REST_API_URL", ""], ["COUNTERSIGN_DB", ""]]) vi.stubEnv(k, v);
+        const t = link(A, 60_000);
+        expect((await view(t)).status).toBe(200);
+        expect((await view(t)).status).toBe(200);
+        expect((await reply({ note: "first" }, t)).status).toBe(200);
+        expect((await view(t)).status).toBe(200);
+        vi.stubEnv("NODE_ENV", "production");
+        expect((await view(t)).status).toBe(503);
+      });
     });
 
     it("refuses a countersign decision made with a client link (403)", async () => {

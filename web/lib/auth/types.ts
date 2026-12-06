@@ -73,6 +73,13 @@ export interface TeamResponse { members: Pick<User, "id" | "name" | "role" | "cr
 /** POST /api/client-links (owner, reviewer; auth on). `url` holds the token in its #fragment; `expires` is ISO, ≤ 7 days. */
 export interface ClientLinkRequest { client: string; case: string }
 export interface ClientLinkResponse { url: string; expires: string }
+/** GET /api/client-reply (#533), sent `Authorization: Bearer <link>`: what the reply page shows. No figures; ISO dates. */
+export interface ClientReplyView {
+  firm: { name: string };
+  client: { id: string; name: string; contact: string };
+  case: { id: string; title: string; question: string | null; why: string | null; due: string | null };
+  expires: string;
+}
 
 /** GET /api/audit?offset=N (owner). Most recent first, this firm only, 500 a page; `next` is the next offset. */
 export interface AuditResponse { rows: AuditRow[]; next?: number }

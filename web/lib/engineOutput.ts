@@ -14,12 +14,13 @@ const PUBLIC = path.join(WEB, "public");
 export const PUBLIC_DATA = path.join(PUBLIC, "data");
 const SAMPLE = path.join(ROOT, "samples", "keane-keith", "firm.json");
 
-export interface LoadedFirm { firmId: string; firmDir: string; sample: boolean }
+export interface LoadedFirm { firmId: string; name: string; firmDir: string; sample: boolean }
 /** COUNTERSIGN_FIRM's firm.json (relative to the repo root), else the sample firm's; auth off, always the sample. */
 export function loadedFirm(open: boolean): LoadedFirm {
   const config = !open && process.env.COUNTERSIGN_FIRM ? path.resolve(ROOT, process.env.COUNTERSIGN_FIRM) : SAMPLE;
-  if (config === SAMPLE) return { firmId: sampleFirm.id, firmDir: path.dirname(SAMPLE), sample: true }; // bundled: no read
-  return { firmId: JSON.parse(readFileSync(config, "utf8")).id, firmDir: path.dirname(config), sample: false };
+  if (config === SAMPLE) return { firmId: sampleFirm.id, name: sampleFirm.name, firmDir: path.dirname(SAMPLE), sample: true }; // bundled: no read
+  const { id, name } = JSON.parse(readFileSync(config, "utf8"));
+  return { firmId: id, name: typeof name === "string" ? name : "", firmDir: path.dirname(config), sample: false };
 }
 /** The firm whose data this server holds: auth off is the open demo (the sample firm); on, the loaded firm. */
 export const currentFirm = () => loadedFirm(!authEnabled());
