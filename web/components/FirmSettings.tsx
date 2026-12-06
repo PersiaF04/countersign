@@ -63,7 +63,8 @@ export default function FirmSettings({ firm }: { firm: Firm }) {
               {firm.channels.map((c) => <li key={c} className="pill">{CHANNEL[c] ?? c}</li>)}
             </ul>
             <p className="text-caption text-muted">
-              Whether each one is live is on <a href="/channels" className="underline decoration-line underline-offset-4 hover:text-ink">Channels</a>.
+              firm.json lists the channels, not whether each is live. Telegram and voice status are on{" "}
+              <a href="/channels" className="underline decoration-line underline-offset-4 hover:text-ink">Channels</a>.
             </p>
           </>
         ) : (
