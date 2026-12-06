@@ -8,6 +8,7 @@ from engine.paths import PACK
 from engine.sources import read_eml
 
 STEAMLINE = "this-week/larkhall/email/2026-12-01_1830_fwd_steamline_supply.eml"
+MONTH = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
 WORDS = {"one": 1, "two": 2, "three": 3, "six": 6, "twelve": 12, "ten": 10}
 
 
@@ -28,13 +29,17 @@ def _day(found, sent: str):
 
 def offer_terms(text: str, source: dict, sent: str) -> dict:
     """Terms from an offer email's plain text sent on `sent` (ISO), each with a field check citing `source`;
-    failed fields in needs_person. A date without a year is the next one after the email."""
+    failed fields in needs_person. A date without a year is the next one after the email (after the original's
+    Date line when the offer is forwarded)."""
     t = text.replace("=\n", "")
+    fwd = re.search(r"Date:\s+\w+,\s+(\d{1,2}\s+[a-z]{3})[a-z]*\s+(\d{4})", t, re.I)
+    if fwd:
+        sent = datetime.strptime(f"{fwd[1]} {fwd[2]}", "%d %b %Y").date().isoformat()
     kg = _find(r"about\s+([\d,]+)\s*kg\s+a\s+month", t)
-    start = _find(r"from\s+(\d{1,2}\s+[a-z]+(?:\s+\d{4})?)", t)
+    start = _find(rf"from\s+(\d{{1,2}}\s+{MONTH}(?:\s+\d{{4}})?)", t)
     days = _find(r"terms are\s+(\d+)\s+days", t)
     months = _find(r"(\d+)-month agreement", t)
-    reply = _find(r"by\s+(\d{1,2}\s+[a-z]+(?:\s+\d{4})?)", t)
+    reply = _find(rf"by\s+(\d{{1,2}}\s+{MONTH}(?:\s+\d{{4}})?)", t)
     fixed = bool(re.search(r"price fixed for the year", t, re.I))
     offer = {
         "kg_per_month": int(kg.replace(",", "")) if kg else None,
