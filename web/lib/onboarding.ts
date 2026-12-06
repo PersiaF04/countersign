@@ -38,3 +38,26 @@ export function onboardingEvents(before: Step[], after: Step[]): OnboardingEvent
   if (out.some((e) => e.name === "onboarding_step_completed" && e.step === last)) out.push({ name: "activated" });
   return out;
 }
+
+// ---- Firm-wide record (#458): POST /api/onboarding {step, case?} and GET /api/onboarding (docs/api.md). ----
+
+/** The step ids POST /api/onboarding accepts, in checklist order. */
+export const STEP_IDS: readonly string[] = STEPS.map((s) => s.id);
+
+/** POST body: `step` is one of STEP_IDS; `case` names a case the caller just opened (a `case_open` audit row each time). */
+export interface OnboardingRequest { step: string; case?: string }
+/** Both methods answer with the firm's record. `recorded: false` means sign-in is off and nothing is kept server-side. */
+export interface OnboardingState { recorded: boolean; steps: { id: string; at: string }[]; activated: string | null }
+
+type Row = { action: string; target: string; at: string };
+
+/** The firm's record from its audit rows (any order): each step's first completion, and when it was activated. */
+export function onboardingState(rows: Row[], recorded = true): OnboardingState {
+  const first = new Map<string, string>();
+  let activated: string | null = null;
+  for (const r of [...rows].sort((a, b) => a.at.localeCompare(b.at))) {
+    if (r.action === "onboarding_step_completed" && STEP_IDS.includes(r.target) && !first.has(r.target)) first.set(r.target, r.at);
+    if (r.action === "activated") activated ??= r.at;
+  }
+  return { recorded, steps: STEP_IDS.filter((id) => first.has(id)).map((id) => ({ id, at: first.get(id)! })), activated };
+}

@@ -53,6 +53,8 @@ All bodies are JSON. Errors are `{ "error": string }` with 400 (bad body), 401 (
 | `GET /api/auth/team` | owner, reviewer | | `{ members: [{ id, name, role, createdAt }] }` |
 | `GET /api/audit?offset=N` | owner | | `{ rows: AuditRow[], next? }`, newest first, 500 a page |
 | `POST /api/client-links` | owner, reviewer | `{ client, case }` | `{ url, expires }` (see Client links) |
+| `POST /api/onboarding` | any signed-in role | `{ step, case? }` | `OnboardingState` (see Onboarding record) |
+| `GET /api/onboarding` | any signed-in role | | `OnboardingState` |
 
 Page flow for #345:
 
@@ -105,9 +107,26 @@ A client has no account, so the firm sends a signed link for one reply to one ca
 - Auth off: 404 with the reason (links only matter when sign-in is on). 503 when `COUNTERSIGN_ORIGIN` or
   `COUNTERSIGN_CLIENT_LINK_SECRET` is not set.
 
+## Onboarding record (#458)
+
+The onboarding checklist (#441) is kept firm-wide in the audit log, so it survives a new browser. Types:
+`OnboardingRequest`, `OnboardingState`, `STEP_IDS` and `onboardingState()` in `web/lib/onboarding.ts`.
+
+- `POST /api/onboarding { step, case? }`: `step` is one of `STEP_IDS` (`firm`, `reviewer`, `client`, `bank`, `case`),
+  else 400. The first time the firm completes a step it writes `onboarding_step_completed`, target the step id;
+  a repeat writes nothing. When the last step (`case`) is first recorded it also writes `activated`, target the
+  firm id: once per firm, ever.
+- `case` (optional) names a case the caller just opened. It must be a case of the caller's firm (else 404), and
+  it writes a `case_open` row, target `case:<id>`, on every open.
+- `GET /api/onboarding` and both answers: `OnboardingState`,
+  `{ "recorded": true, "steps": [{ "id", "at" }], "activated": "<ISO>" | null }`: each recorded step with its
+  first completion time, in checklist order, and when the firm was activated.
+- Auth off: nothing is kept (there is no audit log), so both answer `{ recorded: false, steps: [], activated: null }`
+  and the checklist stays browser-only.
+
 ## Audit log
 
-One row per sign-in, decision, upload and invite: `{ id, at, firmId, userId, action, target, detail? }`.
+One row per sign-in, decision, upload and invite, plus the onboarding rows above: `{ id, at, firmId, userId, action, target, detail? }`.
 Rows are append-only and filtered by firm.
 
 ## Storage
