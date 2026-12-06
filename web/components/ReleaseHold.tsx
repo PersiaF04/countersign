@@ -5,6 +5,8 @@
 // on file; a preparer or sign-in off gets 403, so the control only renders for a role that may countersign.
 import { useEffect, useState } from "react";
 import { can, type SessionResponse } from "../lib/auth/types";
+import { clientDataUrl } from "../lib/clientData";
+import type { EngineCatch } from "../lib/catches";
 
 export default function ReleaseHold({ catchId, client, supplier, knownPhone, newAccount, onReleased }: {
   catchId: string; client: string; supplier: string; knownPhone?: string | null; newAccount?: string | null; onReleased: (at: string) => void;
@@ -15,17 +17,25 @@ export default function ReleaseHold({ catchId, client, supplier, knownPhone, new
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [live, setLive] = useState<EngineCatch | null>(null);
   useEffect(() => {
     fetch("/api/auth/session").then((r) => (r.ok ? r.json() : null)).then((j: SessionResponse | null) => {
       setAllowed(!!j && "user" in j && can(j.user.role, "countersign"));
     }).catch(() => {});
   }, []);
+  // The bundled catch can be older than the output the route checks; fetch the live one so a 409 is real (#496).
+  useEffect(() => {
+    fetch(clientDataUrl(client, "catches")).then((r) => (r.ok ? r.json() : null))
+      .then((list: EngineCatch[] | null) => setLive(list?.find((x) => x.id === catchId) ?? null)).catch(() => {});
+  }, [client, catchId]);
+  const phoneOnFile = live?.known_phone ?? knownPhone;
+  const account = live ? (live.new_account ?? null) : (newAccount ?? null);
   if (!allowed) return null;
   const release = async () => {
     setBusy(true); setErr("");
     try {
       const r = await fetch("/api/decisions", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ kind: "bank_change.released", catch_id: catchId, client_id: client, phone_called: phone.trim(), note: note.trim(), new_account: newAccount ?? null }) });
+        body: JSON.stringify({ kind: "bank_change.released", catch_id: catchId, client_id: client, phone_called: phone.trim(), note: note.trim(), new_account: account }) });
       const j = await r.json().catch(() => null);
       if (!r.ok) { setErr(r.status === 409 ? "These details changed since you opened the case. Reload before releasing." : j?.error ?? `The hold was not released (${r.status})`); return; }
       // persisted:false means the engine never sees the release, so the hold stands: show the reason, keep the catch.
@@ -40,7 +50,7 @@ export default function ReleaseHold({ catchId, client, supplier, knownPhone, new
   if (!open) return <button type="button" className="btn-text" onClick={() => setOpen(true)}>I called them, release the hold</button>;
   return (
     <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-card border border-line p-3">
-      <p className="text-caption text-muted">Release only if you called {supplier} on the number on file{knownPhone ? ` (${knownPhone})` : ""} and they confirmed the change.</p>
+      <p className="text-caption text-muted">Release only if you called {supplier} on the number on file{phoneOnFile ? ` (${phoneOnFile})` : ""}{account ? ` and they confirmed the details ${account}` : " and they confirmed the change"}.</p>
       <label className="flex flex-col gap-1 text-caption text-muted">The number you called
         <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off"
           className="min-h-11 rounded-button border border-line bg-transparent px-2 text-body text-ink" />
