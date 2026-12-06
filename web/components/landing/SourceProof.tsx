@@ -13,7 +13,7 @@ export default function SourceProof({ figure }: { figure: Figure }) {
         <Reveal className="card min-w-0 bg-paper">
           <p className="text-caption text-muted">Draft reply, waiting for you</p>
           <p className="mt-3 text-body-lg text-ink">
-            {figure.label}: <mark className="num rounded-[3px] bg-green-soft px-1 text-green">{figure.display}</mark>.
+            {figure.label}: <mark className="num rounded-pill bg-green-soft px-1 text-green">{figure.display}</mark>.
           </p>
           <p className="mt-3"><SourceChip source={src} more={figure.sources.length - 1} /></p>
         </Reveal>

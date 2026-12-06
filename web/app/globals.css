@@ -2,8 +2,8 @@
 @import "tailwindcss";
 
 /* Approvals language: dark-only near-black ground, slate cards with hairline borders and
-   14px radius, dense approval rows (avatar, title, meta, status pill, amount, action),
-   round status pills with a dot (ok mint, pending amber, missing coral, info blue), flat
+   8px radius, dense approval rows (avatar, title, meta, status tag, amount, action),
+   4px-cornered status tags (never pills) with a dot (ok mint, pending amber, missing coral, info blue), flat
    amber primary action. Tokens and rules: docs/DESIGN.md. Karthik's sidebar shell is kept. Strong red is reserved for
    the Bluebell alert; inside cards negative cash turns a soft coral instead. */
 @theme {
@@ -31,10 +31,11 @@
   --font-sans: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
-  --radius-sm: 3px;
-  --radius: 3px;
-  --radius-md: 5px;
-  --radius-lg: 5px;
+  /* Stock rounded-* utilities snap to the three tokens below; nothing is ever a pill. */
+  --radius-sm: 4px;
+  --radius: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
 
   --color-amber: #f2b705;
   --color-amber-line: rgba(242, 183, 5, 0.32);
@@ -73,6 +74,8 @@
   --shadow-*: initial;
   --drop-shadow-*: initial;
 
+  /* Square with slightly soft corners: buttons 6px, cards 8px, tags and segments 4px
+     (--radius-pill is a tag, not a pill; only spinners stay round). */
   --radius-button: 6px;
   --radius-card: 8px;
   --radius-pill: 4px;
@@ -170,7 +173,7 @@ body {
 @media (hover: hover) { .qrow:hover { background: var(--color-edge-1); } }
 .qrow:active { background: var(--color-edge-2); }
 .qrow:focus-visible { outline-offset: -2px; }
-.avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #171c22; border: 1px solid rgba(232, 238, 242, 0.08); font-size: var(--text-caption); font-weight: 600; color: rgba(242, 245, 247, 0.86); }
+.avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-card); background: #171c22; border: 1px solid rgba(232, 238, 242, 0.08); font-size: var(--text-caption); font-weight: 600; color: rgba(242, 245, 247, 0.86); }
 }
 
 /* Buttons: .btn-light primary (one per screen), .btn-ghost secondary, .btn-text tertiary, .btn-danger destructive. */

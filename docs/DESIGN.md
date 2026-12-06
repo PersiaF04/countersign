@@ -23,7 +23,7 @@ All tokens live in `web/app/globals.css` under `@theme` / `@theme static`.
 | Space | `--spacing` | 4px grid | Only 0 4 8 12 16 24 32 40 48 64 96 px: `p-1`, `p-2`, `p-3`, `p-4`, `p-6` ...; cards pad 16px |
 | Elevation | `--color-edge-1/2/3` | white at 8% / 14% / 22% | Resting card / control, popover / hover, raised |
 | Elevation | `--shadow-*`, `--drop-shadow-*` | cleared | Shadow utilities render nothing |
-| Radius | `--radius-button` / `--radius-card` / `--radius-pill` | 12px / 14px / 999px | Flat buttons, cards, status pills |
+| Radius | `--radius-button` / `--radius-card` / `--radius-pill` | 6px / 8px / 4px | Buttons / cards, panels, avatars / status tags, segments, dots, chips. No pills: no `rounded-full`, no `rounded-[Npx]`; only spinners are round |
 | Motion | `--dur-quick` / `--dur-enter` | 150ms / 400ms | Hover, colour, press / entrances and travel (also Tailwind's default `transition`) |
 | Motion | `--ease` | `cubic-bezier(.2,.7,.2,1)` | The one easing |
 | Focus | `--focus-ring-color/width/offset` | amber `#f2b705`, 2px, 2px | Every `:focus-visible` (9.99:1 on cards) |

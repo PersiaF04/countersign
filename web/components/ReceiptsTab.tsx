@@ -101,7 +101,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
         <section className="on-dark card">
           <h2 className="card-title">No receipts data — run the engine</h2>
           <p className="mt-1 text-body text-muted"><span className="font-mono">receipts.json</span> has not been built yet. No sample data is shown.</p>
-          <code className="mt-3 block rounded-md border border-line px-3 py-2 font-mono text-caption">python -m engine.receipts</code>
+          <code className="mt-3 block rounded-pill border border-line px-3 py-2 font-mono text-caption">python -m engine.receipts</code>
         </section>
       </main></Crossfade>
     );

@@ -1,6 +1,6 @@
 // Loading and error surfaces. Skeletons pulse via opacity only and sit still under reduced motion.
 export function Bone({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`skeleton rounded-md bg-ink/10 ${className}`} />;
+  return <div aria-hidden="true" className={`skeleton rounded-pill bg-ink/10 ${className}`} />;
 }
 
 export function CardSkeleton({ lines = 3 }: { lines?: number }) {

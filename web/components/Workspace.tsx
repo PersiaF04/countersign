@@ -23,7 +23,7 @@ const ITEMS: Item[] = [
 ];
 
 const Brand = () => (
-  <a href="/" title="Back to the Countersign home page" className="-mx-2 flex min-h-11 items-center gap-2 rounded-[5px] px-2 text-shell-ink transition-colors duration-150 hover:bg-shell-surface">
+  <a href="/" title="Back to the Countersign home page" className="-mx-2 flex min-h-11 items-center gap-2 rounded-button px-2 text-shell-ink transition-colors duration-150 hover:bg-shell-surface">
     <svg width="16" height="13" viewBox="0 0 16 13" fill="none" aria-hidden="true">
       <path d="M1 12L5.5 1.5L8.5 7.5L11.5 2.5L15 12" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
     </svg>

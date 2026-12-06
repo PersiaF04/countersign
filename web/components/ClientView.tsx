@@ -147,7 +147,7 @@ export default function ClientView({ cases }: { cases: Case[] }) {
       )}
       <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col sm:border-x sm:border-line">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-ground px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-body font-semibold text-green">
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border border-line bg-paper text-body font-semibold text-green">
             {REVIEWER[0]}{FIRM[0]}
           </span>
           <div className="min-w-0 flex-1">

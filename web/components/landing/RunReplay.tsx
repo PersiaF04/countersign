@@ -39,7 +39,7 @@ export default function RunReplay({ steps }: { steps: ReplayStep[] }) {
               <span className="pt-1 text-center" aria-hidden>
                 {held ? <b className="text-alert">✕</b> : state === "done" ? <b className="text-green">✓</b>
                   : state === "running" ? <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-line border-t-green" />
-                  : <span className="inline-block h-2.5 w-2.5 rounded-full border border-line" />}
+                  : <span className="inline-block h-2.5 w-2.5 rounded-pill border border-line" />}
               </span>
               <span className="min-w-0 md:flex md:flex-wrap md:items-baseline md:gap-x-2">
                 <span className="flex flex-wrap items-center gap-2 font-medium">
