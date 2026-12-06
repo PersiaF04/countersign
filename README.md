@@ -93,7 +93,7 @@ A deposit protection catch and a generic CIS catch are in progress and not merge
 - The Telegram bot answers only chats on the `ALLOWED_CHAT_IDS` allow-list. Any other chat gets one line and nothing else.
 
 ### Not decided yet, and sample-only
-- **Needs a decision:** the database, file storage and sign-in provider for real firms, and which inbound email provider forwards `.eml` files to the intake.
+- **Needs a decision:** the database, file storage and sign-in provider for real firms. Inbound email needs no provider choice: any service that forwards the raw message posts it to `/api/inbound-email/<token>` ([docs/api.md](docs/api.md)).
 - **Security & data:** `/security` (linked from the landing footer) states where data lives, encryption, retention, deletion and the services that see it.
 - **Sample-only today:** all three clients and their files are synthetic. The Receipts tab shows a recorded intake run, not the live store. The n8n exports carry placeholders (`TEST_CHAT_ID`, `WATCH_URL`, `TEST_HOST`) to replace at import. There is no upload screen or sign-in yet, and no real client data is in scope.
 

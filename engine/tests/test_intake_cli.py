@@ -44,6 +44,13 @@ def test_an_email_is_routed_by_the_engine_and_stored_as_a_message(make, tmp_path
     assert out["proposal"] == {"client": "larkhall", "kind": "message"} and out["stored"]["path"].endswith(".bin")
 
 
+def test_a_redelivered_email_points_at_the_first_stored_copy(make, tmp_path):  # #227
+    s, raw = make(tmp_path), (FIX / "plain_pdf.eml").read_bytes()
+    first = submit(s, "sample", CLIENTS, channel="email", data=raw, filename="m.eml")
+    again = submit(s, "sample", CLIENTS, channel="email", data=b"Received: by relay.example\r\n" + raw, filename="m.eml")
+    assert again["duplicate"] is True and (again["id"], again["stored"]) == (first["id"], first["stored"])
+
+
 def test_unknown_client_and_bad_channel_are_refused(make, tmp_path):
     with pytest.raises(ValueError, match="unknown client"):
         submit(make(tmp_path), "sample", CLIENTS, channel="upload", data=b"a", filename="a.csv", client="nobody")
