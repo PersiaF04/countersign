@@ -32,8 +32,13 @@ class SqliteEvidenceStore:
         _private_dirs(self.db.parent)
         # Switching to WAL can fail at once with "database is locked" rather than wait, so set-up is serialised.
         # The DB is created owner-only first; SQLite gives its -wal and -shm files the DB file's mode.
+        # Never open and close a descriptor on a live DB: on POSIX that drops SQLite's locks for this process.
         with client_lock(self.files):
-            os.close(_open_private(self.db, os.O_RDWR))
+            try:
+                os.close(_open_private(self.db, os.O_RDWR | os.O_EXCL))
+            except FileExistsError:
+                if os.name != "nt":
+                    os.chmod(self.db, 0o600)
             with closing(self._connect()) as c:
                 c.execute("PRAGMA journal_mode=WAL")
                 c.executescript(SCHEMA)
