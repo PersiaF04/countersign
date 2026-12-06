@@ -61,6 +61,11 @@ python -m engine watch --clients samples/keane-keith/clients --state <state.json
 ```
 The nightly watch runs every client and lists only the catches the reviewer has not been told about: new ones, ones whose figures or sources changed, and ones whose earlier batch was never acknowledged. The n8n *Nightly watch* workflow sends that list to the reviewer on Telegram at 02:00, never to the client. After sending, it posts an ack (`python -m engine watch-ack`); a catch without an ack is sent again, labelled "not delivered". Setup: [`docs/n8n.md`](docs/n8n.md).
 
+```bash
+python -m engine payments --client samples/keane-keith/clients/larkhall --run <run.csv|std18.txt> --out web/public/data
+```
+The payment-run check marks each line of a payment file `pass`, `hold` or `check` before it goes to the bank, with a sourced reason for each. It compares the payee's bank details with those on the bills, looks for bank-change emails, first-time payees, unusual amounts and duplicates, and writes `payment_run.json` plus a CSV of held lines. Sample runs are synthetic, in `samples/keane-keith/clients/larkhall/payment-runs/`.
+
 ### Catch library (`engine/catches/`)
 Each catch is a pure function over evidence rows. It returns an alert with a severity, an amount, a deadline, the rule it relies on and the rows it came from.
 
