@@ -4,7 +4,7 @@
 // the reviewer's inbox; the store, firm and name come from server config, never from the message.
 import { NextResponse } from "next/server";
 
-import { BODY_LIMIT, extractMessage, readCapped, tokenMatches } from "../../../../lib/inboundEmail";
+import { BODY_LIMIT, envelopeRecipients, extractMessage, readCapped, tokenMatches } from "../../../../lib/inboundEmail";
 import { configuredFirmId, runIntake } from "../../../../lib/intakeEngine";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   if (!body) return err("message over 10 MB", 413);
   const got = await extractMessage(body, req.headers.get("content-type") ?? "");
   if ("error" in got) return err(got.error, got.status);
-  const out = await runIntake(configuredFirmId(), got.message, "message.eml",
-    ["--channel=email", "--sender=inbound-email", `--received-at=${new Date().toISOString()}`]);
+  // Envelope recipients are routing hints only (#567): the engine checks each against the firm's plus-addresses.
+  const firmId = configuredFirmId();
+  const envelope = envelopeRecipients(req, body, req.headers.get("content-type") ?? "", firmId).map((a) => `--envelope-to=${a}`);
+  const out = await runIntake(firmId, got.message, "message.eml",
+    ["--channel=email", "--sender=inbound-email", `--received-at=${new Date().toISOString()}`, ...envelope]);
   return NextResponse.json(out.body, { status: out.status });
 }
