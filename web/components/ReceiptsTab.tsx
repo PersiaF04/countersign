@@ -6,7 +6,7 @@ import type { Figure, Source } from "../lib/deal";
 import { readEvents, record } from "../lib/notifications";
 import { Crossfade } from "../lib/motion";
 import Button from "./Button";
-import { CardSkeleton } from "./States";
+import { CardSkeleton, EmptyState } from "./States";
 import { queueWithUndo, showToast } from "../lib/toast";
 import { REVIEWER } from "../lib/firm";
 
@@ -150,6 +150,15 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
     );
 
   const items = data.items ?? [];
+  if (!items.length)
+    return (
+      <Crossfade k="empty"><main className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+        <div className="on-dark card">
+          <EmptyState id="receipts-empty" title="No bank lines yet" action={{ label: "Upload bank lines", href: "/upload" }}
+            line="Each bank or card payment that needs a receipt is listed here, with where its chase is up to." />
+        </div>
+      </main></Crossfade>
+    );
   const ready = items.filter((i) => i.status === "ready" && !saved[i.id]);
   const missing = items.filter((i) => i.status === "missing");
   const explained = items.filter((i) => i.status === "explained");

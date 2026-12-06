@@ -23,3 +23,11 @@ it("shows each item's intake from the engine, and each step with evidence opens 
   expect(missing.getByText("Not received")).toBeTruthy();
   expect(missing.getByText("Not matched")).toBeTruthy();
 });
+
+it("a receipts file with no lines asks for bank lines, once, without sample figures", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [] }))));
+  render(<ReceiptsTab open={() => {}} url="/data/receipts-new.json" />);
+  expect(await screen.findByRole("heading", { name: "No bank lines yet" })).toBeTruthy();
+  expect(screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["Upload bank lines", "/upload"]]);
+  expect(screen.queryByRole("button")).toBeNull();
+});

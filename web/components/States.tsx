@@ -37,3 +37,14 @@ export function LoadError({ title, detail, retry }: { title: string; detail?: st
     </main>
   );
 }
+
+/** A firm with nothing here yet: what goes here, and the one thing to do about it. No sample figures. */
+export function EmptyState({ id, title, line, action }: { id: string; title: string; line: string; action: { label: string; href: string } }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col items-start gap-2 py-2">
+      <h2 id={id} className="card-title">{title}</h2>
+      <p className="text-body text-muted">{line}</p>
+      <a href={action.href} className="btn-light mt-1">{action.label}</a>
+    </section>
+  );
+}

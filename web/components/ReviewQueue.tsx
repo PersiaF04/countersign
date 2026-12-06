@@ -8,6 +8,7 @@ import { NOTIFY_EVENT, readEvents } from "../lib/notifications";
 import { Cascade, CascadeItem, Tally } from "../lib/motion";
 import { IS_SAMPLE_FIRM, SAMPLE_DATA_LABEL } from "../lib/firm";
 import { gbp } from "../lib/scenario";
+import { EmptyState } from "./States";
 
 const DAY = 86_400_000;
 // Every open row needs review, so a row only gets a status when it says more than that.
@@ -120,7 +121,11 @@ export default function ReviewQueue({ cases: given = CASES, now }: { cases?: Cas
           </ul>
         </section>
       )}
-      {open.length === 0 && (
+      {cases.length === 0 && (
+        <EmptyState id="queue-empty" title="No cases to review yet" action={{ label: "Connect a client folder", href: "/upload" }}
+          line="Each client question lands here once its checks have run, held money first." />
+      )}
+      {cases.length > 0 && open.length === 0 && (
         <p className="flex flex-wrap items-center gap-x-3 py-3 text-body text-muted">
           No open cases.
           <a href="/clients" className="inline-flex min-h-11 items-center text-ink underline underline-offset-4">See all clients</a>

@@ -5,6 +5,7 @@ import type { Alert, Figure, Source } from "./deal";
 import { fileCaseStore } from "./caseStore";
 import { CASE_FILES, MANIFEST } from "./caseManifest";
 import { gbp } from "./scenario";
+import { firm } from "./firm";
 
 export type CaseKind = "deal-check" | "cis-check" | "receipts-chase" | "tax-bill-check" | "tax-check" | "vat-check" | "channel-check";
 export type CaseStatus = "needs-review" | "on-hold" | "decided";
@@ -153,9 +154,9 @@ const ADAPTERS: Record<string, (r: Raw) => (Case | undefined)[]> = {
   "tax-check": (r) => [fromTax(r)],
   "channel-check": (r) => [fromChannel(r)],
 };
-// The sample firm is the only firm until reviewer sign-in (#199 phase 2) names one.
+// The loaded firm.json names the firm; a new firm with no cases in the manifest gets an empty desk.
 const store = fileCaseStore(MANIFEST, (file) => CASE_FILES[file]);
-export const CASES: Case[] = store.list("sample")
+export const CASES: Case[] = store.list(firm.id)
   .flatMap((c) => {
     const adapt = ADAPTERS[c.kind];
     if (!adapt) throw new Error(`case ${c.id}: no adapter for kind ${c.kind}`);

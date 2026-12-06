@@ -58,10 +58,17 @@ it("marks a held payment with a red rule and the reason in words, never an On ho
   expect(screen.queryByText("On hold")).toBeNull();
 });
 
-it("says so honestly when there are no cases", () => {
+it("a firm with no cases gets one action and no figures", () => {
   render(<ReviewQueue cases={[]} />);
+  expect(screen.getByRole("heading", { name: "No cases to review yet" })).toBeTruthy();
+  expect(screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["Connect a client folder", "/upload"]]);
+  expect(screen.queryByText(/£|at risk/)).toBeNull();
+});
+
+it("says so when every case is decided", () => {
+  render(<ReviewQueue cases={CASES.slice(0, 1).map((c) => ({ ...c, status: "decided" as const, alerts: [] }))} />);
   expect(screen.getByText("No open cases.")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "See all clients" }).getAttribute("href")).toBe("/clients");
+  expect(screen.queryByText("Connect a client folder")).toBeNull();
 });
 
 it("marks a case this tab decided, so the queue empties as you work", async () => {
