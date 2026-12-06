@@ -77,6 +77,8 @@ def derive(rows, params: dict) -> tuple[dict, dict]:
     start = date.fromisoformat(o["start"])
     y, m = divmod(start.month - 1 + o["months"], 12)  # deliveries stop when the agreement ends
     deal_end = date(start.year + y, m + 1, min(start.day, monthrange(start.year + y, m + 1)[1])) - timedelta(days=1)
+    first_paid = start + timedelta(days=o["payment_days"])  # the horizon always reaches the first payment in (#357)
     p.update(green_pence=inputs["green"]["pence"], price_pence=inputs["price"]["pence"], kg_per_month=o["kg_per_month"],
-             payment_days=o["payment_days"], start=start, end=date.fromisoformat(p["end"]), deal_end=deal_end)
+             payment_days=o["payment_days"], start=start, end=max(date.fromisoformat(p["end"]), first_paid),
+             deal_end=deal_end)
     return p, inputs

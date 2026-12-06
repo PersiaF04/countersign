@@ -48,3 +48,28 @@ def test_offer_with_a_field_failing_its_check_needs_a_person():
     text = f"about 1,400 kg a month from 11 January. Our terms are 400 days from invoice, a 12-month agreement, {TERMS}"
     with pytest.raises(ValueError, match="needs a person: payment_days$"):
         offer([msg(text)], sender="S")
+
+
+def test_a_quoted_older_date_line_is_not_the_offers_send_date():
+    text = (f"about 1,400 kg a month from 11 January. Our terms are 60 days, a 12-month agreement, {TERMS}\n\n"
+            "> Date: Mon, 3 Mar 2025 at 09:00\n> our earlier note")  # a fresh offer quoting an old email
+    assert offer_terms(text, {}, "2026-12-01")["start"] == "2027-01-11"
+
+
+def test_the_horizon_reaches_the_first_payment():
+    price = Row("f", "c", "document", {"invoice": "I", "item": "Blend", "unit_pence": 1950}, "f-p", "h", "p1l1", "")
+    rows = [doc("A", "2026-09-01", 100, 80_000), price,
+            msg(f"about 1,400 kg a month from 11 January. Our terms are 60 days, a 12-month agreement, {TERMS}")]
+    p, _ = derive(rows, {"end": "2027-02-01", "green": {"item": "green", "last": 3}, "price": {"invoice": "I", "item": "blend"},
+                         "offer": {"sender": "S"}})
+    assert p["end"] == date(2027, 3, 12)  # 11 Jan + 60 days, past the 1 Feb end asked for
+
+
+def test_build_reports_an_unread_start_and_keeps_deal_json(monkeypatch, tmp_path):
+    import engine.build as b
+    text = f"about 1,400 kg a month from next January. Our terms are 60 days, a 12-month agreement, {TERMS}"
+    monkeypatch.setattr(b, "parse_offer", lambda: {**offer_terms(text, {}, "2026-12-01"), "source": {"file": "o.eml"}})
+    monkeypatch.setattr(b, "OUT", tmp_path / "deal.json")
+    with pytest.raises(SystemExit, match=r"deal\.json not rebuilt: offer needs a person to read start in o\.eml"):
+        b.main()
+    assert not (tmp_path / "deal.json").exists()

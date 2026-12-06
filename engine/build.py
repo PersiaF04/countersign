@@ -28,8 +28,14 @@ def low(dates, series):
     return dates[i], series[i]
 
 
+class NeedsPerson(ValueError):
+    """An offer field failed its check: a person reads the email before any forecast is built (#357)."""
+
+
 def build() -> dict:
     offer = parse_offer()
+    if offer["needs_person"]:
+        raise NeedsPerson(f"offer needs a person to read {', '.join(offer['needs_person'])} in {offer['source']['file']}")
     h, g = history(), green_cost_per_kg()
     alert = bluebell_phish()
     params = dict(kg_per_month=offer["kg_per_month"], price_pence=PRICE["pence"], green_pence=g["pence"],
@@ -133,8 +139,12 @@ def build() -> dict:
 
 
 def main():
+    try:
+        deal = build()
+    except NeedsPerson as e:  # leave the last good deal.json in place and say which field to check
+        raise SystemExit(f"{OUT.name} not rebuilt: {e}") from None
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(tag_sources(build()), indent=1, ensure_ascii=False), encoding="utf-8")
+    OUT.write_text(json.dumps(tag_sources(deal), indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {OUT}")
     __import__("engine.clients.hughes", fromlist=["main"]).main()  # second client, same engine
     __import__("engine.clients.carter", fromlist=["main"]).main()  # landlord tax set-aside

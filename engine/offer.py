@@ -32,8 +32,9 @@ def offer_terms(text: str, source: dict, sent: str) -> dict:
     failed fields in needs_person. A date without a year is the next one after the email (after the original's
     Date line when the offer is forwarded)."""
     t = text.replace("=\n", "")
-    fwd = re.search(r"Date:\s+\w+,\s+(\d{1,2}\s+[a-z]{3})[a-z]*\s+(\d{4})", t, re.I)
-    if fwd:
+    head = re.search(r"-{5,} ?Forwarded message ?-{5,}\n(.*?)(?:\n\s*\n|$)", t, re.I | re.S)  # only its header block
+    fwd = head and re.search(r"^\s*Date:\s+\w+,\s+(\d{1,2}\s+[a-z]{3})[a-z]*\s+(\d{4})", head[1], re.I | re.M)
+    if fwd:  # a quoted older email's Date line elsewhere in the body is not the offer's
         sent = datetime.strptime(f"{fwd[1]} {fwd[2]}", "%d %b %Y").date().isoformat()
     kg = _find(r"about\s+([\d,]+)\s*kg\s+a\s+month", t)
     start = _find(rf"from\s+(\d{{1,2}}\s+{MONTH}(?:\s+\d{{4}})?)", t)
