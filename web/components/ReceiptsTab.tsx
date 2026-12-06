@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { Figure, Source } from "../lib/deal";
-import { record } from "../lib/notifications";
+import { readEvents, record } from "../lib/notifications";
 import { Crossfade } from "../lib/motion";
 import Button from "./Button";
 import { CardSkeleton } from "./States";
@@ -53,6 +53,13 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
   const pending = useRef<(() => void) | null>(null);
   // Leaving the tab drops the approval state, so a send after unmount would let the same receipt be approved twice.
   useEffect(() => () => pending.current?.(), []);
+  // Approvals saved earlier in this tab (another case or a revisit) stay approved, so they can't be sent twice.
+  useEffect(() => {
+    const prior: Record<string, Saved> = {};
+    for (const e of readEvents())
+      if (e.kind === "decision" && e.item.startsWith("receipt:") && e.saved.startsWith("Saved")) prior[e.item.slice(8)] ??= { ok: true, text: e.saved };
+    setSaved((m) => ({ ...prior, ...m }));
+  }, []);
 
   useEffect(() => {
     fetch(url, { cache: "no-store" })
