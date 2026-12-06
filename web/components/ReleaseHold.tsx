@@ -25,7 +25,10 @@ export default function ReleaseHold({ catchId, client, supplier, knownPhone, new
   }, []);
   // The bundled catch can be older than the output the route checks; fetch the live one so a 409 is real (#496).
   useEffect(() => {
-    fetch(clientDataUrl(client, "catches")).then((r) => (r.ok ? r.json() : null))
+    fetch(clientDataUrl(client, "catches")).then(async (r) => {
+      if (!r.ok) { await r.body?.cancel(); return null; }
+      return r.json();
+    })
       .then((list: EngineCatch[] | null) => setLive(list?.find((x) => x.id === catchId) ?? null)).catch(() => {});
   }, [client, catchId]);
   const phoneOnFile = live?.known_phone ?? knownPhone;

@@ -8,7 +8,11 @@ test("payment run holds Bluebell and checks an uploaded file honestly", async ({
   const lines = page.getByRole("list", { name: "Payment lines" }).getByRole("listitem");
   await expect(lines).toHaveCount(4);
   await expect(lines.filter({ hasText: "Bluebell Coffee Imports" })).toContainText("Hold");
-  await expect(page.getByRole("link", { name: "Download held lines (CSV)" })).toHaveAttribute("href", "/data/larkhall/payment_run_held.csv");
+  const heldCsv = page.getByRole("link", { name: "Download held lines (CSV)" });
+  // The held CSV now comes inline in the payment-run response (#496), so the link is a data: URL.
+  await expect(heldCsv).toHaveAttribute("href", /^data:text\/csv/);
+  await expect(heldCsv).toHaveAttribute("download", "payment_run_held.csv");
+  expect(decodeURIComponent((await heldCsv.getAttribute("href")) ?? "")).toContain("Bluebell Coffee Imports");
   // A file the engine cannot read is named as an error — never shown as checked — and the sample run stays.
   await page.locator("input[type=file]").setInputFiles({ name: "next-week.csv", mimeType: "text/csv", buffer: Buffer.from("payee,amount\n") });
   await expect(page.getByRole("alert").filter({ hasText: "next-week.csv" })).toBeVisible();

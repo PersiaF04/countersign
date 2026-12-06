@@ -25,8 +25,9 @@ export async function fetchEngineCatches(clients: string[], get: typeof fetch = 
   const ids = [...new Set(clients)].filter((c) => CLIENT_ID.test(c));
   const got = await Promise.all(ids.map(async (id) => {
     const res = await get(clientDataUrl(id, "catches"), { cache: "no-store" });
-    if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`catches for ${id}: ${res.status}`);
+    // The body must be consumed or cancelled: an unread response stays in-flight in the browser.
+    if (res.status === 404) { await res.body?.cancel(); return null; }
+    if (!res.ok) { await res.body?.cancel(); throw new Error(`catches for ${id}: ${res.status}`); }
     return [id, (await res.json()) as EngineCatch[]] as const;
   }));
   return Object.fromEntries(got.filter((x) => x !== null));
