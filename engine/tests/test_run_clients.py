@@ -3,6 +3,8 @@ import json
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from engine.paths import sample_firm_root
 from engine.run import main, run
 
@@ -59,3 +61,6 @@ def test_larkhall_bci_5549_hold_stays_until_a_release_decision(tmp_path, monkeyp
     (tmp_path / "released.json").write_text(json.dumps([{**rel, "client_id": "larkhall"}]), "utf-8")
     (r,) = held()
     assert r["released"]["phone_called"] == c["known_phone"] and {**r, "released": None} == {**c, "released": None}
+    monkeypatch.setenv("COUNTERSIGN_RELEASES", "released.json")  # relative: refused, never read as "no releases"
+    with pytest.raises(ValueError, match="absolute"):
+        held()

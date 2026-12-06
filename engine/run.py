@@ -188,6 +188,8 @@ def releases(firm: Path) -> list[dict]:
     $COUNTERSIGN_RELEASES, else <firm>/decisions/released.json; [] when there is none. run() passes a client's
     bank_change check only the decisions with its `client_id`."""
     p = Path(os.environ.get("COUNTERSIGN_RELEASES") or Path(firm) / "decisions" / "released.json")
+    if not p.is_absolute():  # the web app runs from web/, the engine from the repo root: one path must name one file
+        raise ValueError(f"COUNTERSIGN_RELEASES must be an absolute path, got {p}")
     return json.loads(p.read_text("utf-8")) if p.is_file() else []
 
 

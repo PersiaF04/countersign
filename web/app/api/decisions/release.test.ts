@@ -52,7 +52,7 @@ describe("POST /api/decisions bank_change.released (#479)", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("refuses a preparer, open mode, a wrong phone, a missing field and an unknown catch", async () => {
+  it("refuses a preparer, open mode, a wrong phone, a missing field, an unknown catch and a relative path", async () => {
     expect((await post(RELEASE, "pre")).status).toBe(403);
     vi.stubEnv("COUNTERSIGN_AUTH", "");
     expect((await post(RELEASE)).status).toBe(403);
@@ -62,5 +62,7 @@ describe("POST /api/decisions bank_change.released (#479)", () => {
     expect((await post({ ...RELEASE, catch_id: "vat.threshold" })).status).toBe(404);
     expect((await post({ ...RELEASE, client_id: "carter" })).status).toBe(404);
     expect(store.listAudit(firm.id).filter((r) => r.action === "hold_released")).toEqual([]);
+    vi.stubEnv("COUNTERSIGN_RELEASES", "released.json"); // relative: web/ and the engine would read different files
+    expect(await (await post(RELEASE)).json()).toMatchObject({ persisted: false, error: "COUNTERSIGN_RELEASES must be an absolute path" });
   });
 });
