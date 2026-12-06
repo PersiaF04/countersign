@@ -163,6 +163,7 @@ Screens from the live site (https://larkhall-deal-check.vercel.app), taken with 
 - **What is mocked:** nothing in the engine; every figure is computed from the pack files. Around it:
   - **Draft replay fallback:** with no API key, a model timeout/error or an empty reply, `/api/draft` returns the recorded `web/public/data/replay/draft.json` (which passes the figure check) with `replayed: true` and a `replay_reason`. The agent run shows "Recorded replay, not a live model call (reason)"; the review screen shows "Replayed draft: no model key configured."
   - **Decisions:** stored only when `N8N_DECISION_WEBHOOK` is set. Otherwise `/api/decisions` returns `persisted: false` and the UI says "Not saved: …" (e.g. "no decision store connected, shown here only").
+  - **Intake proposals:** the Receipts tab reads `web/public/data/intake-larkhall.json`, a recorded run of `engine/intake.py` matching on the WhatsApp receipts (labelled "Recorded replay" in the UI). Approve/Reject go to `/api/decisions` as `receipt:<match_id>`, not to the engine evidence store.
   - **Bank-change hold:** `/api/hold` posts to the live n8n bank-change webhook (default URL built in), so holds are logged for real; on failure it returns `logged: false, mode: "offline"`.
   - **WhatsApp off:** without Twilio env, `/api/whatsapp` and `/api/whatsapp/send` return `status: "whatsapp off"` and send nothing.
   - **Voice off:** without an ElevenLabs key the UI shows "Voice off: no ElevenLabs key" and falls back to typed input.

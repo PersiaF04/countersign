@@ -10,6 +10,7 @@
   },
   "when": "2026-11-27T14:15:00"
  },
+ "intake": "intake-larkhall.json",
  "items": [
   {
    "id": "q1",

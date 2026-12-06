@@ -1,0 +1,111 @@
+{
+ "replayed": true,
+ "client": "larkhall",
+ "proposals": [
+  {
+   "match_id": "m-028b6aba81d55c67.f-885253df03d4cb43",
+   "status": "awaiting_reviewer",
+   "line": {
+    "date": "2026-09-09",
+    "pence": 6840,
+    "payee": "VAUXHALL PACKAGING CO",
+    "source": {
+     "file": "clients/larkhall/card/Thameside_Card_2026-09-20.pdf",
+     "page": 1
+    }
+   },
+   "document": {
+    "date": null,
+    "pence": 6840,
+    "supplier": "Vauxhall Packaging Co",
+    "channel": "whatsapp",
+    "filename": "00000009-PHOTO-2026-12-02-07-42-10.jpg",
+    "file_id": "f-885253df03d4cb43",
+    "source": {
+     "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/_chat.txt",
+     "line": 70
+    },
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/00000009-PHOTO-2026-12-02-07-42-10.jpg",
+    "excerpt": "found this one (Vauxhall Packaging Co £68.40)"
+   },
+   "confidence": "medium",
+   "reason": "Same amount to the penny and the supplier name matches the statement; the receipt is undated, so its date is not checked"
+  },
+  {
+   "match_id": "m-8f0848dd019f84ae.f-d555bdce244723be",
+   "status": "awaiting_reviewer",
+   "line": {
+    "date": "2026-10-07",
+    "pence": 12600,
+    "payee": "LONDON BARISTA SUPPLY",
+    "source": {
+     "file": "clients/larkhall/card/Thameside_Card_2026-10-20.pdf",
+     "page": 1
+    }
+   },
+   "document": {
+    "date": null,
+    "pence": 12600,
+    "supplier": "London Barista Supply",
+    "channel": "whatsapp",
+    "filename": "00000010-PHOTO-2026-12-02-07-42-35.jpg",
+    "file_id": "f-d555bdce244723be",
+    "source": {
+     "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/_chat.txt",
+     "line": 72
+    },
+    "file": "this-week/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/00000010-PHOTO-2026-12-02-07-42-35.jpg",
+    "excerpt": "found this one (London Barista Supply £126.00)"
+   },
+   "confidence": "medium",
+   "reason": "Same amount to the penny and the supplier name matches the statement; the receipt is undated, so its date is not checked"
+  }
+ ],
+ "missing": [
+  {
+   "date": "2026-11-14",
+   "pence": 30000,
+   "payee": "ATM Brixton",
+   "source": {
+    "file": "clients/larkhall/bank/2026-11.csv",
+    "row": 31
+   }
+  },
+  {
+   "date": "2026-10-03",
+   "pence": 8400,
+   "payee": "LONDON DIRECT ONLINE",
+   "source": {
+    "file": "clients/larkhall/bank/2026-10.csv",
+    "row": 7
+   }
+  },
+  {
+   "date": "2026-10-16",
+   "pence": 8280,
+   "payee": "PETROL STATION BRIXTON",
+   "source": {
+    "file": "clients/larkhall/card/Thameside_Card_2026-10-20.pdf",
+    "page": 1
+   }
+  },
+  {
+   "date": "2026-11-11",
+   "pence": 14400,
+   "payee": "WANDSWORTH BANNER PRINT",
+   "source": {
+    "file": "clients/larkhall/card/Thameside_Card_2026-11-20.pdf",
+    "page": 1
+   }
+  },
+  {
+   "date": "2026-11-18",
+   "pence": 9240,
+   "payee": "SOUTH LONDON PRINT HUB",
+   "source": {
+    "file": "clients/larkhall/card/Thameside_Card_2026-11-20.pdf",
+    "page": 1
+   }
+  }
+ ]
+}
