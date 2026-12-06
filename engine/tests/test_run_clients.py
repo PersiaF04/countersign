@@ -1,6 +1,7 @@
 """Known answers: Jordan Lee and Helen Carter run from their client.json through the generic catches (issue #202)."""
 import json
 from datetime import date
+from pathlib import Path
 
 from engine.paths import sample_firm_root
 from engine.run import main, run
