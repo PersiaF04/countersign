@@ -31,7 +31,7 @@ test('a dated invoice is not a sort code; dates and bare pairs read as the engin
   assert.equal(classifyInbound(dated).label, 'invoice');
   // mirrors test_sort_code_and_account_read_with_any_label_or_none in engine/tests/test_catch_bank_change.py
   for (const body of ['Delivered 20-03-26 12345678', 'Delivery date:\n20-03-26 12345678', '30-11-26 30-11-26',
-    'Qty\tPrice\tOrder number\n12\t34\t1234567890'])
+    'Qty\tPrice\tOrder number\n12\t34\t1234567890', 'Invoice dated 30-11-26\t12\t12345678'])
     assert.notEqual(classifyInbound({ subject: 'Delivery', body }).label, 'bank-details-change', body);
   for (const body of ['Order shipped.\nPlease use 40-11-22 / 87654321', 'Invoice due\n40-11-22 / 87654321',
     'Please pay to 40 11 22 / 87654321.'])
