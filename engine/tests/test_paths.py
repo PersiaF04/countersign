@@ -57,3 +57,18 @@ def test_rebuilt_web_data_is_byte_identical(module, tmp_path, monkeypatch):
     else:
         mod.main()
     assert out.read_bytes() == (DATA / OUTPUTS[module]).read_bytes(), OUTPUTS[module]
+
+
+def test_a_dot_slash_pack_path_reads_the_env_pack_and_is_cited_pack_relative(monkeypatch, tmp_path):  # #518
+    import json
+    from engine.paths import client_paths
+    monkeypatch.setenv("COUNTERSIGN_PACK", str(tmp_path / "other"))
+    assert evidence_path(tmp_path, "./pack/a.csv") == evidence_path(tmp_path, "pack/a.csv") == (tmp_path / "other").resolve() / "a.csv"
+    assert evidence_path(tmp_path, "pack//b/./a.csv") == (tmp_path / "other").resolve() / "b" / "a.csv"
+    monkeypatch.setenv("COUNTERSIGN_PACK", str(PACK))
+    client = tmp_path / "firm" / "clients" / "x"
+    client.mkdir(parents=True)
+    bank = "pack/clients/larkhall/bank/2026-09.csv"
+    client.joinpath("client.json").write_text(json.dumps({"schemaVersion": 1, "id": "x", "evidence": [
+        {"kind": "transaction", "path": "./" + bank, "parser": "bank_csv"}]}), encoding="utf-8")
+    assert client_paths(client)["evidence"] == {"bank_csv": [bank.removeprefix("pack/")]}
