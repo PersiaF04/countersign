@@ -38,14 +38,14 @@ def green_cost_per_kg():
 
 
 def simulate(*, kg_per_month, payment_days, price_pence, roast_loss, green_pence, pack_pence_per_kg,
-             start=date(2027, 1, 11), end=date(2027, 6, 30), supplier_days=30, with_deal=True, rows=None):
+             start=date(2027, 1, 11), end=date(2027, 6, 30), supplier_days=30, with_deal=True, rows=None, deal_end=None):
     h = history(rows)
     day, bal = date(2026, 12, 1), h["close"]["balance"]
     flows = {}
     if with_deal:
         kg_week = kg_per_month * 12 / 52
         d = start
-        while d <= end:
+        while d <= min(end, deal_end or end):  # deal_end: last day of the agreement
             invoice = round(kg_week * price_pence)
             flows[d + timedelta(days=payment_days)] = flows.get(d + timedelta(days=payment_days), 0) + invoice
             green = round(kg_week / (1 - roast_loss) * green_pence)

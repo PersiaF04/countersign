@@ -1,5 +1,6 @@
 """Build web/public/data/deal.json from the pack. Run: python -m engine.build"""
 import json
+from datetime import date
 from pathlib import Path
 
 from engine.alerts import bluebell_phish
@@ -32,7 +33,7 @@ def build() -> dict:
     h, g = history(), green_cost_per_kg()
     alert = bluebell_phish()
     params = dict(kg_per_month=offer["kg_per_month"], price_pence=PRICE["pence"], green_pence=g["pence"],
-                  pack_pence_per_kg=PACKAGING["pence_per_kg"])
+                  start=date.fromisoformat(offer["start"]), pack_pence_per_kg=PACKAGING["pence_per_kg"])
     dates, base = simulate(**params, payment_days=offer["payment_days"], roast_loss=ROAST_LOSS, with_deal=False)
     _, deal = simulate(**params, payment_days=offer["payment_days"], roast_loss=ROAST_LOSS)
     _, deal30 = simulate(**params, payment_days=30, roast_loss=ROAST_LOSS)

@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 // (text sliding while scrolling, layout shift while content animates in, sideways scroll, unreadable text).
 // Each check measures the rendered page; a failure names the page, width and element.
 
-const PAGES = ["/", "/desk", "/cases/larkhall-deal-check", "/client/larkhall", "/client/carter", "/client/jordan-lee", "/clients", "/channels", "/product", "/automations", "/settings", "/upload"];
+const PAGES = ["/", "/desk", "/cases/larkhall-deal-check", "/client/larkhall", "/client/carter", "/client/jordan-lee", "/clients", "/channels", "/product", "/automations", "/settings", "/upload", "/security"];
 const WIDTHS = [
   { name: "phone", width: 390, height: 844 },
   { name: "desktop", width: 1440, height: 900 },
