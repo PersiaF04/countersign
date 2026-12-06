@@ -95,3 +95,10 @@ test("synthetic delivery and activity fixtures state provenance and the contract
     assert.ok(data.records.length > 0 && data.records.every((r) => keys.every((k) => k in r)));
   }
 });
+
+test("decision-log maps every decision-log column the app sends", () => {
+  const w = JSON.parse(readFileSync(new URL("./decision-log.json", import.meta.url)));
+  const cols = w.nodes.find((n) => n.name === "Decisions log").parameters.columns.value;
+  for (const key of ["item", "action", "by", "note", "at", "kind", "signed_on", "delivery_state", "delivery_reason"])
+    assert.ok(cols[key], `Decisions log is missing the ${key} column`);
+});

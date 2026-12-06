@@ -40,7 +40,11 @@
             "action": "={{ $json.body.action }}",
             "by": "={{ $json.body.by }}",
             "note": "={{ $json.body.note }}",
-            "at": "={{ $json.body.at }}"
+            "at": "={{ $json.body.at }}",
+            "kind": "={{ $json.body.kind ?? 'answer' }}",
+            "signed_on": "={{ $json.body.signed_on ? JSON.stringify($json.body.signed_on) : \"\" }}",
+            "delivery_state": "={{ $json.body.delivery?.state ?? \"\" }}",
+            "delivery_reason": "={{ $json.body.delivery?.reason ?? \"\" }}"
           }
         },
         "options": {}

@@ -53,7 +53,7 @@ These two take a recurring finance task off Fiona's desk and still leave the dec
 
 ## Set up (about 5 minutes)
 
-1. **Data Table.** In n8n, open *Overview → Data tables → Create data table*, name it `Decisions log`, and add five string columns: `item`, `action`, `by`, `note`, `at`.
+1. **Data Table.** In n8n, open *Overview → Data tables → Create data table*, name it `Decisions log`, and add nine string columns: `item`, `action`, `by`, `note`, `at`, `kind`, `signed_on`, `delivery_state`, `delivery_reason`. On an existing table add the last four in order (open the table → *Add column*) before importing this version of the workflow, or the insert fails on the unknown column. Rows written before `kind` existed count as `answer`.
 2. **Import.** *Workflows → Create workflow → ⋯ menu → Import from file*, pick `n8n/decision-log.json`. Repeat in a new workflow for `n8n/bank-change-hold.json`.
 3. **Point the Data Table nodes at the table.** Open each node called *Decisions log* / *Log Fiona's decision* and pick `Decisions log` from the list if it isn't already selected (it is matched by name).
 4. **Email node** (bank-change hold only). Open *Email Fiona (TEST)*, create an SMTP credential for a test mailbox, and replace `TEST_SENDER` and `TEST_RECIPIENT` with addresses the team controls. Never a real supplier or client.
