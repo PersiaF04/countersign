@@ -11,6 +11,7 @@ export const CAN = {
   invite: ["owner"],
   readTeam: ["owner", "reviewer"],
   readAudit: ["owner"],
+  issueClientLink: ["owner", "reviewer"],
 } as const satisfies Record<string, readonly Role[]>;
 export type Permission = keyof typeof CAN;
 export const can = (role: Role, p: Permission) => (CAN[p] as readonly Role[]).includes(role);
@@ -29,7 +30,8 @@ export interface Challenge { challenge: string; kind: "register" | "login"; invi
 /** Server-side session: the cookie carries a random token and only its SHA-256 is stored. 12 h. */
 export interface Session { tokenHash: string; userId: string; firmId: string; expiresAt: string }
 
-export type AuditAction = "sign_in" | "decision" | "upload" | "invite" | "client_reply";
+export type AuditAction = "sign_in" | "decision" | "upload" | "invite" | "client_reply" | "client_link_issued"
+  | "onboarding_step_completed" | "activated" | "case_open";
 export interface AuditRow { id: string; at: string; firmId: string; userId: string; action: AuditAction; target: string; detail?: string }
 
 export const SESSION_COOKIE = "__Host-cs_session";
@@ -67,6 +69,10 @@ export interface CreateInviteResponse { link: string; role: Role; expiresAt: str
 
 /** GET /api/auth/team (owner, reviewer). This firm only. */
 export interface TeamResponse { members: Pick<User, "id" | "name" | "role" | "createdAt">[] }
+
+/** POST /api/client-links (owner, reviewer; auth on). `url` holds the token in its #fragment; `expires` is ISO, ≤ 7 days. */
+export interface ClientLinkRequest { client: string; case: string }
+export interface ClientLinkResponse { url: string; expires: string }
 
 /** GET /api/audit?offset=N (owner). Most recent first, this firm only, 500 a page; `next` is the next offset. */
 export interface AuditResponse { rows: AuditRow[]; next?: number }

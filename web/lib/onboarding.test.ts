@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { checklist, onboardingEvents, STEPS } from "./onboarding";
+import { checklist, onboardingEvents, onboardingState, STEPS } from "./onboarding";
 
 const fresh = { reviewers: 0, clients: 0, casesOpened: false };
 const bank = { file: "clients/larkhall/bank/2026-11.csv", row: 2 };
@@ -23,4 +23,22 @@ it("sends a step event per newly done step, and activated when the last step com
     { name: "activated" },
   ]);
   expect(onboardingEvents(checklist(fresh), checklist({ ...fresh, reviewers: 1 }))).toEqual([{ name: "onboarding_step_completed", step: "reviewer" }]);
+});
+
+it("reads the firm's record from its audit rows: first completion per step, activated once (#458)", () => {
+  const rows = [
+    { action: "activated", target: "firm-a", at: "2026-12-06T10:05:00Z" },
+    { action: "onboarding_step_completed", target: "case", at: "2026-12-06T10:04:00Z" },
+    { action: "onboarding_step_completed", target: "reviewer", at: "2026-12-06T11:00:00Z" },
+    { action: "onboarding_step_completed", target: "reviewer", at: "2026-12-06T10:00:00Z" },
+    { action: "onboarding_step_completed", target: "nope", at: "2026-12-06T10:00:00Z" },
+    { action: "case_open", target: "case:x", at: "2026-12-06T10:04:00Z" },
+    { action: "activated", target: "firm-a", at: "2026-12-06T12:00:00Z" },
+  ];
+  expect(onboardingState(rows)).toEqual({
+    recorded: true,
+    steps: [{ id: "reviewer", at: "2026-12-06T10:00:00Z" }, { id: "case", at: "2026-12-06T10:04:00Z" }],
+    activated: "2026-12-06T10:05:00Z",
+  });
+  expect(onboardingState([], false)).toEqual({ recorded: false, steps: [], activated: null });
 });

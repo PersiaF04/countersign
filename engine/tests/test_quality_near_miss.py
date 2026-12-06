@@ -97,11 +97,11 @@ def test_genuine_bank_change_confirmed_by_a_call_back_note():
 
 
 @pytest.mark.parametrize("text", [
-    pytest.param("Your trade account details have been updated: your credit limit is now £5,000.", marks=GAP(374)),
-    pytest.param("Thanks, we received your payment from Sort Code: 20-00-00 Account Number: 12345678.", marks=GAP(374)),
+    "Your trade account details have been updated: your credit limit is now £5,000.",
+    "Thanks, we received your payment from Sort Code: 20-00-00 Account Number: 12345678.",
     "Here are the new details for Tuesday's delivery slot: 8am to 10am.",
     "Our new account manager is Sam Reid; she will call you about the spring catalogue.",
-    pytest.param("Please log in and update your account information on our trade portal.", marks=GAP(374)),
+    "Please log in and update your account information on our trade portal.",
 ], ids=["account-details-credit-limit", "customer-sort-code", "new-delivery-details", "account-manager", "portal-login"])
 def test_supplier_email_about_something_else(text):
     c = _c()

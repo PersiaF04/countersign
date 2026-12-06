@@ -112,3 +112,61 @@ The route runs `python -m engine payments --client <firm>/clients/<client> --run
 [--today <date>]` from the repo root and reads `payment_run.json` and `payment_run_held.csv` back. Python as for
 `/api/intake` (`COUNTERSIGN_PYTHON`). A `source: xero` client also needs its synced store: `--store
 COUNTERSIGN_EVIDENCE_DIR`.
+
+## `POST /api/uploads/inspect` (#457)
+
+Reads the header of a bank CSV and says which saved column mapping (bank profile) fits it, for the column-mapping
+screen. Nothing is stored. Types: `web/lib/bankProfiles.ts`.
+
+- **Request:** multipart/form-data with `file` (a `.csv`, at most 10 MB; `Content-Length` required).
+- **Auth:** `guard(req, "upload")`: owner, reviewer or preparer when `COUNTERSIGN_AUTH=1`; `firmId` from the session.
+- **Profiles searched:** the built-in ones (`engine/bank_profiles/*.json`) and the caller's firm's saved ones, never
+  another firm's. The most specific `match` wins, as `engine/bank_profiles.py` `detect_file()`.
+
+### Response `200`
+
+Either a fit, which is also parsed so a mapping that detects but can't read the rows is caught here:
+
+```json
+{"profile": {"id": "paid-out-paid-in", "match": ["Date", "..."], "...": "..."}, "origin": "builtin", "rows": 42}
+```
+
+or the engine's unknown-layout shape (`UnknownLayout.to_json()`):
+
+```json
+{"unknown": true, "headers": ["Posted", "Narrative", "Value"], "sample_rows": [["03/10/2026", "LONDON DIRECT", "-47.99"]]}
+```
+
+`origin` is `builtin` or `firm`. `headers` is the first non-blank line's cells; `sample_rows` the next (up to 5) lines.
+
+### Errors
+
+`{"error": string}` with 400 (no file, or a fitting profile that can't parse a row: the reason names the line),
+401, 403, 411, 413 (over 10 MB), 415 (not a CSV) or 503 (the engine could not run).
+
+## `POST /api/bank-profiles` (#457)
+
+Saves a reviewer's column mapping as a profile of the caller's firm, so the same layout parses on the next upload.
+
+- **Request:** `{"profile": BankProfile}` (JSON).
+- **Auth:** `guard(req, "countersign")`: owner or reviewer only. Each save writes an audit row `bank_profile_saved`,
+  target the profile `id`.
+- **Validation** (engine `validate_profile()`, the profile schema in `engine/bank_profiles.py`): `id` matches
+  `^[a-z0-9][a-z0-9-]{0,63}$` and is not a built-in id; `match` is 1 to 40 distinct non-blank header names; every
+  column the profile names (`date.column`, `amount.column` or `amount.debit` + `amount.credit`, `description`, and
+  `type`/`balance` when given) is in `match`; `date.format` is a `strptime` format that has a day, month and year;
+  `skip_rows` is 0 to 20; `encoding` is `utf-8` or `cp1252`; `decimal` is `.` or `,`; `footers` is at most 10 labels.
+  Unknown keys are refused.
+- **Storage:** one JSON file per profile at `<COUNTERSIGN_PROFILES_DIR>/<firmId>/<id>.json` (default
+  `web/.data/bank_profiles`). Saving an id the firm already has replaces it (a corrected mapping).
+
+### Response `201`
+
+`{"profile": BankProfile, "origin": "firm"}`, the profile as stored.
+
+### Errors
+
+`{"error": string}` with 400 (bad JSON or a failed validation; the reason names the field), 401, 403 (a preparer),
+409 (the id is a built-in profile's) or 503 (the engine could not run).
+
+Both routes run `python -m engine.bank_profiles_cli` from the repo root, as `/api/intake` runs its engine.

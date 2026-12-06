@@ -102,6 +102,16 @@ describe("POST /api/decisions delivery (#412)", () => {
     expect((await approve({ text: `${replay.draft} ` })).delivery).toEqual({ state: "sent", reason: "Sent by Telegram (its Deliveries log row was not written)" });
   });
 
+  it("never sends a resolved catch, even approved with checked text (#456)", async () => {
+    const sends = n8n(async () => delivered());
+    const out = await approve({ kind: "catch.resolved" });
+    expect(out).not.toHaveProperty("delivery");
+    expect(out.decision).toMatchObject({ action: "approve", kind: "catch.resolved" });
+    expect(out.decision).not.toHaveProperty("delivery");
+    expect(sends).toHaveLength(0);
+    expect((await approve()).decision.kind).toBe("answer");
+  });
+
   it("never sends with sign-in off, to a caller-supplied client that isn't the case's, or on hold", async () => {
     const sends = n8n(async () => delivered());
     expect((await approve({ client_id: "carter" })).delivery.state).toBe("not_sent");

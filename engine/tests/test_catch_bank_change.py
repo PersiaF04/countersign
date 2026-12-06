@@ -144,3 +144,24 @@ def test_a_request_in_the_cover_note_is_the_forwarders():
     (a,) = bank_change([msg(quote("Thanks, received.", "Our bank details have changed: Sort Code 11-22-33 Account 12345678"),
                             "Bluebell New <clerk@bluebellcoffee.test>")], PAYEES)
     assert (a["sender"], a["severity"]) == ("clerk@bluebellcoffee.test", "red")
+
+
+def test_the_readers_own_account_is_not_a_change_but_ours_still_is():  # #374
+    assert bank_change([msg("Your trade account details have been updated."),
+                        msg("We received your payment from Sort Code: 20-00-00 Account Number: 12345678.")], PAYEES) == []
+    for text in ["Please update your records: our bank details have changed.",
+                 "Please send your payment to Sort Code: 20-00-00 Account Number: 12345678."]:
+        (a,) = bank_change([msg(text, "x@bluebell-pay.test")], PAYEES)
+        assert a["supplier"] == "bluebell", text
+    for text in ["We received your payment from Sort Code: 20-00-00 Account Number: 12345678. Please pay BCI-5549 to "
+                 "Sort Code: 40-11-22 Account Number: 87654321.",  # the customer's pair first, then ours
+                 "Please update your payment details for BCI-5549. Our new sort code will follow separately.",
+                 "We sent your refund from Sort Code: 40-11-22 Account Number: 87654321; pay BCI-5549 there too.",
+                 "You received payment from Sort Code: 40-11-22 Account Number: 87654321; pay BCI-5549 there."]:
+        (a,) = bank_change([msg(text)], PAYEES)  # #374 review: still caught
+        assert a["invoice"] == "BCI-5549" and a["new_account"] in (None, "40-11-22 87654321"), text
+    old_after = ("Pay BCI-5549 to Account Number: 87654321, Sort Code: 40-11-22. "
+                 "Old: Sort Code: 12-35-10, Account Number: 81002345.")
+    assert [a["new_account"] for a in bank_change([msg(old_after)], PAYEES)] == ["40-11-22 87654321"]
+    paid = "Thanks, we received payment for BCI-5549 from Sort Code: 20-00-00 Account Number: 12345678."
+    assert bank_change([msg(paid)], PAYEES) == []

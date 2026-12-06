@@ -13,7 +13,7 @@ to anyone. Set it on a deploy that holds a real firm's files. Both modes are tes
 | Role | Can |
 |---|---|
 | owner | everything below, plus invite people and read the audit log |
-| reviewer | countersign (approve, edit, hold or reject a decision), upload, see the team |
+| reviewer | countersign (approve, edit, hold or reject a decision), upload, see the team, issue client links |
 | preparer | read cases, upload, draft. **Cannot** post a countersign decision (403) |
 
 ## Sessions
@@ -52,6 +52,9 @@ All bodies are JSON. Errors are `{ "error": string }` with 400 (bad body), 401 (
 | `POST /api/auth/invites` | owner | `{ role }` | `{ link, role, expiresAt }` |
 | `GET /api/auth/team` | owner, reviewer | | `{ members: [{ id, name, role, createdAt }] }` |
 | `GET /api/audit?offset=N` | owner | | `{ rows: AuditRow[], next? }`, newest first, 500 a page |
+| `POST /api/client-links` | owner, reviewer | `{ client, case }` | `{ url, expires }` (see Client links) |
+| `POST /api/onboarding` | any signed-in role | `{ step, case? }` | `OnboardingState` (see Onboarding record) |
+| `GET /api/onboarding` | any signed-in role | | `OnboardingState` |
 
 Page flow for #345:
 
@@ -89,9 +92,41 @@ A client has no account, so the firm sends a signed link for one reply to one ca
   `/api` route sent a valid client link answers 403, so it can't countersign.
 - The route checks the link itself, with auth on or off; with auth off nothing else changes.
 
+### Issuing a link: `POST /api/client-links` (#452)
+
+`{ client, case }` → `{ url, expires }` (`ClientLinkRequest` / `ClientLinkResponse` in `web/lib/auth/types.ts`).
+
+- Owner or reviewer session only (`issueClientLink`): 401 without one, 403 for a preparer or a client link.
+- firmId comes from the session. Another firm, an unknown case or a case of another client: 404. Missing field: 400.
+- `url` is `<COUNTERSIGN_ORIGIN>/client/<client>#case=<case>&link=<token>`. The base is the configured origin,
+  never the request Host; the token sits in the fragment so it stays out of server logs and Referer headers.
+  The client page sends it as `Authorization: Bearer <token>` to `/api/client-reply`.
+- `expires` is ISO, 7 days from now (the most `signClientLink` allows). The link lets the client reply to that
+  case's question only: no figures, no countersign.
+- Each link writes an audit row `client_link_issued`, target `question:<case>`, detail `client:<client>`.
+- Auth off: 404 with the reason (links only matter when sign-in is on). 503 when `COUNTERSIGN_ORIGIN` or
+  `COUNTERSIGN_CLIENT_LINK_SECRET` is not set.
+
+## Onboarding record (#458)
+
+The onboarding checklist (#441) is kept firm-wide in the audit log, so it survives a new browser. Types:
+`OnboardingRequest`, `OnboardingState`, `STEP_IDS` and `onboardingState()` in `web/lib/onboarding.ts`.
+
+- `POST /api/onboarding { step, case? }`: `step` is one of `STEP_IDS` (`firm`, `reviewer`, `client`, `bank`, `case`),
+  else 400. The first time the firm completes a step it writes `onboarding_step_completed`, target the step id;
+  a repeat writes nothing. When the last step (`case`) is first recorded it also writes `activated`, target the
+  firm id: once per firm, ever.
+- `case` (optional) names a case the caller just opened. It must be a case of the caller's firm (else 404), and
+  it writes a `case_open` row, target `case:<id>`, on every open.
+- `GET /api/onboarding` and both answers: `OnboardingState`,
+  `{ "recorded": true, "steps": [{ "id", "at" }], "activated": "<ISO>" | null }`: each recorded step with its
+  first completion time, in checklist order, and when the firm was activated.
+- Auth off: nothing is kept (there is no audit log), so both answer `{ recorded: false, steps: [], activated: null }`
+  and the checklist stays browser-only.
+
 ## Audit log
 
-One row per sign-in, decision, upload and invite: `{ id, at, firmId, userId, action, target, detail? }`.
+One row per sign-in, decision, upload and invite, plus the onboarding rows above: `{ id, at, firmId, userId, action, target, detail? }`.
 Rows are append-only and filtered by firm.
 
 ## Storage

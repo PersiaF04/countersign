@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Drawer as Sheet } from "vaul";
 
 import { morphName, receiptsUrl, type Case } from "../lib/cases";
-import { catchesOf, needsYou, nextStep } from "../lib/desk";
+import { catchesOf, isHeld, needsYou, nextStep } from "../lib/desk";
 import type { Alert, Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "./VoiceAsk";
 import ReceiptsTab from "./ReceiptsTab";
@@ -277,7 +277,7 @@ export default function CaseView({ c }: { c: Case }) {
   // Approve signs the drafted reply; a case the engine drafts nothing for has nothing to countersign.
   const unsigned = !deal && (!draft || draftCatch) ? "No drafted reply to countersign: the engine builds none for this case" : undefined;
   // With no reply to sign, clearing the catches doesn't make the case ready: the desk's next step still stands.
-  const status = c.status === "decided" || signed ? "Decided" : needsYou(left) || unsigned ? `Needs you: ${nextStep(unsigned ? c : left)}` : "Ready to countersign";
+  const status = c.status === "decided" || signed ? "Decided" : isHeld(left) ? "Held: payment stopped" : needsYou(left) || unsigned ? `Needs you: ${nextStep(unsigned ? c : left)}` : "Ready to countersign";
   const gate = openCatches.length ? `Mark ${openCatches.length === 1 ? "the catch" : `all ${openCatches.length} catches`} as dealt with first` : unsigned;
   const actions = ["approve", "edit", ...(c.alerts.some((a) => a.payment_held) ? ["hold"] : [])];
   const chips = evidenceChips(c);
@@ -346,6 +346,7 @@ export default function CaseView({ c }: { c: Case }) {
             {tab === "deal" && (
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                 <p className="text-body font-semibold"><span className="sr-only">Status: </span>{status}</p>
+                {isHeld(left) && status === "Held: payment stopped" && <p className="text-caption text-muted">{nextStep(left)}</p>}
                 <ol aria-label="Order of work" className="flex flex-wrap items-center gap-x-2 text-caption">
                   {STEPS.map((t, i) => (c.alerts.length > 0 || i > 0) && (
                     <li key={t} aria-current={i === step ? "step" : undefined} className={i === step ? "font-semibold text-ink" : "text-muted"}>
