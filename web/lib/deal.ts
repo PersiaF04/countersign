@@ -9,6 +9,7 @@ export interface Source {
   cell?: string;
   excerpt?: string;
   pack?: string; // only on a source from a pack other than the bundled sample (#297)
+  system?: string; url?: string; // a Xero-synced record (#385): sourceUrl opens it in Xero
 }
 export interface Figure {
   id: string;
