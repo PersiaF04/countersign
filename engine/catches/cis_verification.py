@@ -32,11 +32,11 @@ def cis_verification(payments: list[dict], *, status: str, name: str, contractor
     pence = over-deducted + under-deducted: each is its own correction, so they never cancel."""
     wrong, verifications = [], verifications or []
     for p in payments:
-        rate = RATES[_status_on(p, verifications, status)]
+        rate = RATES[st := _status_on(p, verifications, status)]
         due, taken = round(p["labour"] * rate / 100), p["gross"] - p["net"]
         if abs(taken - due) > 1:
             pct = round(100 * taken / p["labour"], 1) if p["labour"] else None  # None: deducted from materials only
-            wrong.append({**p, "due": due, "taken": taken, "rate_taken": pct, "rate_due": rate})
+            wrong.append({**p, "due": due, "taken": taken, "rate_taken": pct, "rate_due": rate, "status": st})
     if not wrong:
         return []
     over = sum(w["taken"] - w["due"] for w in wrong if w["taken"] > w["due"])
@@ -51,7 +51,9 @@ def cis_verification(payments: list[dict], *, status: str, name: str, contractor
         "kind": "cis.wrong_verification", "severity": "red",
         "title": f"{contractor} is deducting CIS at {seen} from {name}, verified at {rate}",
         "detail": f"On {', '.join(w['invoice'] for w in wrong)} {contractor} took {_gbp(sum(w['taken'] for w in wrong))} "
-                  f"where {rate} of labour is {_gbp(sum(w['due'] for w in wrong))}. {name}'s HMRC status is {status} ({RATES[status]}%).",
+                  f"where {rate} of labour is {_gbp(sum(w['due'] for w in wrong))}. " + (
+                      f"{name}'s HMRC status when paid was {'/'.join(sorted({w['status'] for w in wrong}))}." if verifications
+                      else f"{name}'s HMRC status is {status} ({RATES[status]}%)."),
         "action": (a := "; ".join(fixes))[0].upper() + a[1:],
         "pence": over + under, "deadline": None, "rule": RULE, "sources": verification_sources,
         "payments": [{k: w[k] for k in ("invoice", "labour", "taken", "due", "rate_taken")} | {"sources": w["sources"]}

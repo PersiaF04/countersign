@@ -20,10 +20,17 @@ def test_parser_maps_hmrc_statuses_and_keeps_the_line():
     ]
 
 
-def test_parser_rejects_an_unknown_status(tmp_path):
-    (bad := tmp_path / "v.csv").write_text("date,status,verification_number\n2026-01-01,net25,V1\n", "utf-8")
-    with pytest.raises(ValueError, match="net25"):
+@pytest.mark.parametrize("row,why", [("2026-01-01,net25,V1", "net25"), ("2026-2-01,net20,V1", "YYYY-MM-DD"),
+                                     ("2026-02-30,net20,V1", "day is out of range")])
+def test_parser_rejects_an_unknown_status_or_a_non_iso_date(tmp_path, row, why):
+    (bad := tmp_path / "v.csv").write_text(f"date,status,verification_number\n{row}\n", "utf-8")
+    with pytest.raises(ValueError, match=why):
         parse_cis_verifications(bad)
+
+
+def test_parser_reads_a_csv_saved_with_a_bom(tmp_path):
+    (bom := tmp_path / "v.csv").write_text(FIXTURE.read_text("utf-8"), "utf-8-sig")
+    assert parse_cis_verifications(bom) == parse_cis_verifications(FIXTURE)
 
 
 def test_reverified_hughes_alerts_only_payments_before_the_change(tmp_path, monkeypatch):
@@ -39,7 +46,7 @@ def test_reverified_hughes_alerts_only_payments_before_the_change(tmp_path, monk
     (client / "client.json").write_text(json.dumps(m), "utf-8")
     [c] = run(client, None, tmp_path / "s")["cis_verification"]["catches"]
     assert [p["invoice"] for p in c["payments"]] == ["HB-0425", "HB-0430"]
-    assert "verified at 20%" in c["title"]
+    assert "verified at 20%" in c["title"] and "status when paid was registered" in c["detail"]
     assert c["pence"] == (150_000 + 142_000) * 10 // 100  # 30% taken where 20% was due, on labour only
     assert [s["excerpt"] for s in c["sources"][-2:]] == ["2022-03-14 net20 V9012345001", "2026-11-01 net30 V9012345099"]
 
