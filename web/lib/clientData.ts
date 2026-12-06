@@ -1,0 +1,16 @@
+// GET /api/clients/:client/:file contract (#496): one client's engine output, read at request time behind guard().
+// Prose: docs/api.md. Owned by web/lib (Claude); pages (Devin) fetch through clientDataUrl instead of /data/<client>/.
+import type { EngineCatch } from "./catches";
+import type { PaymentRunResponse } from "./paymentRuns";
+
+/** Route segment → the file `python -m engine run|payments --out <dir>` writes under `<dir>/<client>/`. */
+export const CLIENT_FILES = { catches: "catches.json", "payment-run": "payment_run.json", "tax-pot": "tax_pot.json" } as const;
+export type ClientFile = keyof typeof CLIENT_FILES;
+
+/** 200 bodies. tax_pot.json is passed through as the engine wrote it (engine/CONTRACT.md; TaxPotData in the UI). */
+export interface ClientData { catches: EngineCatch[]; "payment-run": PaymentRunResponse; "tax-pot": unknown }
+
+export const isClientFile = (s: string): s is ClientFile => Object.hasOwn(CLIENT_FILES, s);
+/** A client id the route accepts: the folder name under `<firm>/clients/`. */
+export const CLIENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+export const clientDataUrl = (client: string, file: ClientFile) => `/api/clients/${encodeURIComponent(client)}/${file}`;

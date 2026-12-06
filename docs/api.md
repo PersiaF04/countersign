@@ -170,3 +170,30 @@ Saves a reviewer's column mapping as a profile of the caller's firm, so the same
 409 (the id is a built-in profile's) or 503 (the engine could not run).
 
 Both routes run `python -m engine.bank_profiles_cli` from the repo root, as `/api/intake` runs its engine.
+
+## `GET /api/clients/:client/:file` (#496)
+
+One client's engine output, read from disk on every request, so an engine rerun shows without a rebuild. Pages fetch
+it here, not from `/data/<client>/…`: with auth on, a firm's output never sits under `web/public`. Types:
+`web/lib/clientData.ts` (`clientDataUrl(client, file)`). Not under `/api/cases/`, whose `:id` is a case id.
+
+| `:file` | Engine file under `<out>/<client>/` | `200` body |
+|---|---|---|
+| `catches` | `catches.json` | `EngineCatch[]` (`web/lib/catches.ts`), in engine rank order |
+| `payment-run` | `payment_run.json` (+ `payment_run_held.csv`) | `PaymentRunResponse` (`web/lib/paymentRuns.ts`): the file plus `heldCsv` inline, `""` when no CSV was written |
+| `tax-pot` | `tax_pot.json` | the file as written (`engine/CONTRACT.md`) |
+
+- **Auth:** `guard(req)`: any signed-in role (owner, reviewer, preparer, the n8n service token). Off, the open demo.
+- **Firm scope:** the session's `firmId` must be the loaded firm's (`COUNTERSIGN_FIRM`, else the sample firm), and
+  `:client` a client of that firm (`<firm>/clients/<client>/client.json`, id `^[A-Za-z0-9_-]{1,64}$`). Otherwise 404,
+  the same answer as a client with no such file, so another firm learns nothing.
+- **Where it reads (`<out>`):** auth off, always `web/public/data` (the sample firm's committed output, whatever the
+  env says). Auth on, `COUNTERSIGN_OUT` (absolute, or relative to `web/`), the `--out` folder the engine writes to;
+  unset, `web/public/data` only while the loaded firm is the sample firm. A real firm with no `COUNTERSIGN_OUT`, or a
+  `COUNTERSIGN_OUT` inside `web/public`, is 503: the route never serves a firm's output from the public folder.
+- **Caching:** `Cache-Control: no-store`.
+
+### Errors
+
+`{"error": string}` with 401 (auth on, no session), 404 (unknown `:file`, unknown client, another firm's session, or
+the engine has not written that file for the client) or 503 (output folder not configured, or inside `web/public`).
