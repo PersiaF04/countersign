@@ -116,7 +116,7 @@ def explanation(q: dict) -> dict | None:
 
 def intake(q: dict, line: dict | None, receipt: dict | None, status: str) -> dict:
     """Where each queried item is: asked, received (which channel, when), matched to the statement, approved."""
-    got = receipt and {"via": receipt["read"].get("via", "folder"), "when": receipt.get("when") or receipt["read"].get("date"),
+    got = receipt and {"via": receipt["read"].get("via", "folder"), "when": receipt.get("when"),
                        "source": receipt["read"]["source"]}
     return {"asked": {**ASKED, "source": q["source"]}, "received": got or None,
             "matched": bool(receipt and line and receipt["read"]["pence"] == line["pence"]), "approved": status == "approved"}
