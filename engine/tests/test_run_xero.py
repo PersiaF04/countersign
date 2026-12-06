@@ -136,3 +136,19 @@ def test_nightly_watch_on_countersign_db_reads_xero_rows_synced_beside_it(tmp_pa
     main(["watch", "--clients", str(clients), "--state", str(tmp_path / "s.json"), "--out", str(out), "--today", "2026-12-06"])
     assert json.loads((out / "watch_failures.json").read_text("utf-8")) == []
     assert len(json.loads((out / "new_catches.json").read_text("utf-8"))) == 3
+
+
+def test_a_payment_in_a_bank_csv_and_the_xero_sync_is_one_line(tmp_path):  # #473
+    csv = [{"kind": "transaction", "path": "bank.csv", "parser": "bank_csv"}]
+    d = xero_client(tmp_path, [{"check": "missing_receipts"}], evidence=csv)
+    (tmp_path / "x" / "bank.csv").write_text(BANK_CSV, "utf-8")
+    both = run(d, store_dir=tmp_path / "store")["missing_receipts"]
+    (tmp_path / "y").mkdir()
+    only = run(xero_client(tmp_path / "y", [{"check": "missing_receipts"}]), store_dir=tmp_path / "y" / "store")
+    assert [(m["date"], m["pence"]) for m in both["missing"]] == \
+        [(m["date"], m["pence"]) for m in only["missing_receipts"]["missing"]]
+    [moved] = both["missing"]  # the £1,000 transfer: in both, missing once
+    assert moved["pence"] == 100_000 and moved["source"]["row"] == 4  # the CSV row, also citing the Xero row
+    synced = only["missing_receipts"]["missing"][0]["source"]
+    assert [s["file_id"] for s in moved["sources"]] == [moved["source"]["file_id"], synced["file_id"]]
+    assert both["catches"][0]["sources"] == moved["sources"]

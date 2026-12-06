@@ -92,3 +92,20 @@ def test_a_xero_clients_receipt_matches_its_synced_bank_line(tmp_path, capsys, s
                  "--name", "r.jpg", "--channel", "upload", "--client", "x", "--read", json.dumps(READ)]) == 0
     match = json.loads(capsys.readouterr().out)["proposal"].get("match")
     assert (match and match["bank_line"]["pence"]) == (4799 if source else None)
+
+
+def test_a_payment_in_the_bank_csv_and_the_xero_sync_takes_one_receipt(tmp_path):  # #473
+    from engine.connectors.xero_map import XERO_ROOT
+    from engine.evidence import FileEvidenceStore
+    s, xero = FileEvidenceStore(tmp_path / "s"), FileEvidenceStore(tmp_path / "s" / XERO_ROOT)
+    (bank := tmp_path / "bank.csv").write_text("x")
+    s.put_file("sample", "x", bank, "transaction", lambda _p: [(LINE, 2, "03/10 LONDON DIRECT ONLINE 47.99")])
+    (snap := tmp_path / "bank-transactions.json").write_text("{}")
+    synced = {**LINE, "payee": "London Direct", "type": "SPEND", "source": {"system": "xero", "id": "t1"}}
+    xero.put_file("sample", "x", snap, "transaction", lambda _p: [(synced, "t1", "x")])
+    clients = [{"id": "x", "source": "xero"}]
+    got = [submit(s, "sample", clients, channel="upload", data=data, filename="r.jpg", client="x",
+                  read={**READ, "date": day}, xero=lambda: xero)["proposal"].get("match")
+           for data, day in ((b"\xff\xd8\xffone", "2026-10-04"), (b"\xff\xd8\xfftwo", "2026-10-05"))]
+    assert got[0]["bank_line"]["pence"] == 4799 and len(got[0]["bank_line"]["sources"]) == 2
+    assert got[1] is None  # one payment: the second receipt has no line left to cover
