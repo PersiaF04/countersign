@@ -43,7 +43,7 @@ it("posts file, client and checked read to /api/intake and surfaces proposed mat
 
   expect(onDecide).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Approve proposed match LONDON DIRECT ONLINE £47.99" }));
-  expect(onDecide).toHaveBeenCalledWith("f-111", "approve", "LONDON DIRECT ONLINE");
+  expect(onDecide).toHaveBeenCalledWith("f-111:2026-10-03:4799:LONDON DIRECT ONLINE", "approve", "LONDON DIRECT ONLINE");
 });
 
 it("gives duplicate: true its own quiet state with no approval buttons", async () => {

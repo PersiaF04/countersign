@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import type { Source } from "../lib/deal";
 import { REVIEWER } from "../lib/firm";
-import { fileType, INBOX, MAX_BYTES, sanitiseName, TYPES, type IntakeRead, type IntakeResponse } from "../lib/intake";
+import { fileType, INBOX, MAX_BYTES, sanitiseName, TYPES, type BankLine, type IntakeRead, type IntakeResponse } from "../lib/intake";
 import { gbp } from "../lib/scenario";
 import { sourceUrl } from "../lib/sourceLink";
 import Button from "./Button";
@@ -18,6 +18,7 @@ type Props = { client?: string; clients?: { id: string; name: string }[]; open?:
 const ACCEPT = TYPES.map((t) => `.${t}`).join(",");
 const RECEIPT_TYPES = new Set(["jpg", "jpeg", "png", "heic", "pdf"]);
 const isSource = (v: unknown): v is Source => !!v && typeof v === "object" && typeof (v as Source).file === "string";
+const decisionKey = (id: string, line: BankLine) => `${id}:${line.date}:${line.pence}:${line.payee}`;
 
 // FileReader works in both browsers and jsdom (where Blob.arrayBuffer is absent).
 const readHead = (f: File) => new Promise<Uint8Array>((ok, fail) => {
@@ -122,7 +123,8 @@ export default function ReceiptUpload({ client, clients, open, saved, busy, onDe
       {entries.length > 0 && (
         <ul className="divide-y divide-line">
           {entries.map((e) => {
-            const r = e.res, m = r?.proposal?.match, d = r ? (saved?.[r.id] ?? localSaved[r.id]) : undefined;
+            const r = e.res, m = r?.proposal?.match, keyId = r && m ? decisionKey(r.id, m.bank_line) : r?.id;
+            const d = keyId ? (saved?.[keyId] ?? localSaved[keyId]) : undefined;
             const src = m && isSource(m.bank_line.source) ? m.bank_line.source : null, href = src ? sourceUrl(src) : null;
             return (
               <li key={e.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -156,8 +158,8 @@ export default function ReceiptUpload({ client, clients, open, saved, busy, onDe
                     {d?.ok ? <span className={`pill ${d.action !== "reject" ? "ok" : "missing"} whitespace-normal`}>{d.action === "reject" ? "Rejected" : "Approved"}: {d.text}</span> : (
                       <>
                         {d && <span className="pill missing whitespace-normal">{d.text}</span>}
-                        <Button reason={isBusy ? "Saving the last decision" : undefined} onClick={() => void act(r.id, "reject", m.bank_line.payee)} aria-label={`Reject proposed match ${m.bank_line.payee} ${gbp(m.bank_line.pence)}`}>Reject</Button>
-                        <Button reason={isBusy ? "Saving the last decision" : undefined} onClick={() => void act(r.id, "approve", m.bank_line.payee)} aria-label={`Approve proposed match ${m.bank_line.payee} ${gbp(m.bank_line.pence)}`}>Approve</Button>
+                        <Button reason={isBusy ? "Saving the last decision" : undefined} onClick={() => void act(keyId!, "reject", m.bank_line.payee)} aria-label={`Reject proposed match ${m.bank_line.payee} ${gbp(m.bank_line.pence)}`}>Reject</Button>
+                        <Button reason={isBusy ? "Saving the last decision" : undefined} onClick={() => void act(keyId!, "approve", m.bank_line.payee)} aria-label={`Approve proposed match ${m.bank_line.payee} ${gbp(m.bank_line.pence)}`}>Approve</Button>
                       </>
                     )}
                   </div>
