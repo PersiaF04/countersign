@@ -45,7 +45,7 @@ it("deal case: answer first, then the catch, the files, the sign-off; countersig
   expect(at(deal.alerts[0].title)).toBeLessThan(at("Built from"));
   expect(at("Built from")).toBeLessThan(at("Sign-off"));
   expect((document.getElementById("evidence") as HTMLDetailsElement).open).toBe(false);
-  const approve = screen.getAllByRole("button", { name: `Countersign and save: deal check for ${deal.client.name}` });
+  const approve = screen.getAllByRole("button", { name: `Countersign: deal check for ${deal.client.name}` });
   expect(approve).toHaveLength(2);
   for (const b of approve) expect(b.getAttribute("aria-disabled")).toBe("true");
   expect(screen.getAllByText("Mark the catch as dealt with first").length).toBeGreaterThan(0);
@@ -134,7 +134,7 @@ it("Spotted draft: seeds /api/draft and checks figures as a secondary action; no
     url === "/api/draft" ? draftPost(new Request("http://t/api/draft", { method: "POST", body: init?.body })) : new Response(JSON.stringify({ persisted: true, via: "test" }))));
   await act(async () => { render(<CaseView c={carter} />); });
   const draftBtn = screen.getByRole("button", { name: "Draft a note to Helen" });
-  const approveBtns = screen.getAllByRole("button", { name: `Countersign and save: tax set-aside for ${carter.client.name}` });
+  const approveBtns = screen.getAllByRole("button", { name: `Countersign: tax set-aside for ${carter.client.name}` });
   expect(draftBtn.className).toContain("btn-ghost");
   expect(approveBtns[0].className).not.toContain("primary-action");
   expect(approveBtns[0].getAttribute("aria-disabled")).toBe("true");
@@ -166,7 +166,7 @@ it("after a saved approval, the case and Just decided say what was signed and th
   await act(async () => { render(<CaseView c={larkhall()} />); });
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Mark as dealt with" })); });
   await act(async () => { flushPending(); });
-  const approve = screen.getAllByRole("button", { name: /^Countersign and (save|send)/ })[0];
+  const approve = screen.getAllByRole("button", { name: /^Countersign(:| and send)/ })[0];
   expect(approve.className).toContain("primary-action");
   await act(async () => { fireEvent.click(approve); });
   await act(async () => { flushPending(); });

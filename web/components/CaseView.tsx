@@ -25,7 +25,7 @@ import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
 import { resultLine } from "../lib/signedOn";
-import { FIRM, REVIEWER, firm } from "../lib/firm";
+import { FIRM, REVIEWER } from "../lib/firm";
 import { evidenceChips } from "../lib/evidence";
 import { sourceUrl } from "../lib/sourceLink";
 
@@ -121,6 +121,7 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
   const [tab, setTab] = useState<"deal" | "receipts">(initialTab === "receipts" && receipts ? "receipts" : "deal");
   const [editing, setEditing] = useState(false);
   const [resolved, setResolved] = useState<string[]>([]);
+  const [delivery, setDelivery] = useState<{ channel: string | null; ready: boolean; reason: string } | null>(null);
   const pin = useRef<HTMLDivElement>(null);
   const split = !(tab === "receipts" && receipts);
 
@@ -138,6 +139,17 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
   }, [split]);
+
+  // Whether this client's reply could actually be sent right now: gates the "send" promise on the approve
+  // button (#409). A missing or failed response reads as not-ready, so the button never overclaims.
+  useEffect(() => {
+    let on = true;
+    fetch(`/api/delivery-status?client=${encodeURIComponent(c.client.id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (on) setDelivery(j); })
+      .catch(() => {});
+    return () => { on = false; };
+  }, [c.client.id]);
 
   // Catches already dealt with in the decision log stay dealt with on revisit.
   useEffect(() => {
@@ -204,7 +216,7 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
       const j = await r.json();
       id = j.persisted ? j.id ?? null : null;
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
-      if (result) result = resultLine({ by: REVIEWER, signed_on: j.decision?.signed_on, persisted: Boolean(j.persisted), via: j.via, error: j.error ?? j.reason });
+      if (result) result = resultLine({ by: REVIEWER, signed_on: j.decision?.signed_on, persisted: Boolean(j.persisted), via: j.via, delivery: j.delivery ?? j.decision?.delivery, error: j.error ?? j.reason });
     } catch {
       if (tracksQueue) record({ kind: "decision", item: it, action, saved: "failed", at: new Date().toISOString() });
     }
@@ -272,9 +284,11 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
   const answerFigs = (c.verdict.figures as unknown as (string | Figure)[])
     .map((f) => (typeof f === "string" ? c.figures.find((x) => x.id === f) : f)).filter((f): f is Figure => !!f);
   const keyFigs = c.figures.filter((f) => !answerFigs.some((a) => a.id === f.id));
-  // Only a checked draft goes out on approve (n8n gateDecision); without one, approving just saves.
-  const sends = firm.channels.length > 0 && !draftCatch && draft?.status === "ok" && Boolean(text.trim()) && text === draft.draft;
-  const LABEL: Record<string, string> = { approve: sends ? `Countersign and send to ${first}` : "Countersign and save", edit: "Edit", hold: "Hold payment" };
+  // "Send" is promised only while /api/delivery-status says it can happen right now (#409); otherwise the
+  // button stays plain "Countersign" with the service's reason written under it.
+  const draftOk = !draftCatch && draft?.status === "ok" && Boolean(text.trim()) && text === draft.draft;
+  const sendable = draftOk && delivery?.ready === true;
+  const LABEL: Record<string, string> = { approve: sendable ? `Countersign and send to ${first}` : "Countersign", edit: "Edit", hold: "Hold payment" };
   // Approve signs the drafted reply; a case the engine drafts nothing for has nothing to countersign.
   const unsigned = !deal && (!draft || draftCatch) ? "No drafted reply to countersign: the engine builds none for this case" : undefined;
   // With no reply to sign, clearing the catches doesn't make the case ready: the desk's next step still stands.
@@ -547,6 +561,7 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
               <h3 className="mb-2 text-caption font-medium text-muted">Reply to {first}</h3>
               {editing ? <p className="text-body text-muted">Open in the editor below.</p> : editor}
               <div className="mt-3 hidden gap-2 lg:grid">{signOff()}</div>
+              {draftOk && delivery && !delivery.ready && <p className="mt-2 text-caption text-muted">{delivery.reason}</p>}
               {gate && <p className="mt-2 text-caption text-muted">{gate}.</p>}
               {mine?.result && <p className="mt-2 text-caption text-muted">{mine.result}</p>}
             </Section>
