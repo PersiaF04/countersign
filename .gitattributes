@@ -5,4 +5,4 @@
 *.xlsx binary
 *.opus binary
 *.docx binary
-data/pack/** -text
+samples/keane-keith/pack/** -text

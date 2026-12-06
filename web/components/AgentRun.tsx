@@ -17,7 +17,7 @@ const TITLES: [string, string][] = [
   ["Rebuild cash from the bank", "sec-B2"], ["Forecast the deal", "sec-B2"], ["Verdict", "sec-B1"],
   ["Draft reply to client", "sec-F1"], ["Figure checker", "sec-F1"], ["Reviewer sign-off", "sec-Z1"],
 ];
-// From/Subject headers of the alert's source email (data/pack/clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml).
+// From/Subject headers of the alert's source email (samples/keane-keith/pack/clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml).
 const BANK_EMAIL = { from: "accounts@bluebell-coffee.test", subject: "URGENT: Updated Bank Details for Bluebell Coffee Imports Ltd", source: "clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml" };
 const fresh = (): Step[] => TITLES.map(([title, to]) => ({ title, to, status: "queued" }));
 const gbp = (p: number) => (p < 0 ? "-" : "") + "£" + (Math.abs(p) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

@@ -6,7 +6,6 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from engine.bank import PACK
 from engine.catches.rank import rank
 from engine.run import load_manifest, run
 
@@ -19,7 +18,7 @@ def _gbp(c: dict) -> str | None:
     return None if p is None else f"{'-' if p < 0 else ''}£{abs(p) / 100:,.2f}"
 
 
-def watch(clients, state_file, out, today: date | None = None, pack=PACK, case_url=CASE_URL) -> list[dict]:
+def watch(clients, state_file, out, today: date | None = None, root=None, case_url=CASE_URL) -> list[dict]:
     """Write <out>/new_catches.json (unseen catches, ranked) and the updated state; return the new catches."""
     today = today or date.today()
     state_path = Path(state_file)
@@ -28,7 +27,7 @@ def watch(clients, state_file, out, today: date | None = None, pack=PACK, case_u
     for d in sorted(p.parent for p in Path(clients).glob("*/client.json")):
         m = load_manifest(d)
         with tempfile.TemporaryDirectory(prefix="watch-") as tmp:
-            run(d, Path(tmp) / "out", Path(tmp) / "store", pack=pack, today=today)
+            run(d, Path(tmp) / "out", Path(tmp) / "store", root=root, today=today)
             catches = json.loads((Path(tmp) / "out" / m["id"] / "catches.json").read_text("utf-8"))
         for c in catches:
             key = f"{m['id']}:{c['id']}"
