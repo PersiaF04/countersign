@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    { "id": "larkhall-deal-check", "firmId": "sample", "file": "../deal.json", "kind": "deal-check" },
+    { "id": "hughes-cis-check", "firmId": "sample", "file": "../hughes.json", "kind": "cis-check" },
+    { "id": "larkhall-receipts-chase", "firmId": "sample", "file": "../receipts.json", "kind": "receipts-chase" },
+    { "id": "jordan-lee-tax-bill-check", "firmId": "sample", "file": "../jordan-lee.json", "kind": "tax-bill-check" },
+    { "id": "carter-tax-check", "firmId": "sample", "file": "../carter.json", "kind": "tax-check" },
+    { "id": "marram-moth-channel-check", "firmId": "sample", "file": "../marram-moth.json", "kind": "channel-check" }
+  ]
+}
