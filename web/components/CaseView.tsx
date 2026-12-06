@@ -162,6 +162,7 @@ export default function CaseView({ c }: { c: Case }) {
     let id: string | number | null = null;
     // Logged before the request so the queue still sees it if the page is closing (keepalive sends it anyway).
     record({ kind: "decision", item: it, action, saved: "sent", at: new Date().toISOString() });
+    const draftItem = draftCatch ? `alert:${draftCatch.id}` : item;
     try {
       const r = await fetch("/api/decisions", {
         method: "POST",
@@ -169,7 +170,7 @@ export default function CaseView({ c }: { c: Case }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           item: it, action, by: REVIEWER, at: new Date().toISOString(), case_id: c.id, client_id: c.client.id,
-          ...((action === "approve" || action === "edit") && text.trim() && draft?.status === "ok" && text === draft.draft && { text }),
+          ...((action === "approve" || action === "edit") && it === draftItem && text.trim() && draft?.status === "ok" && text === draft.draft && { text }),
         }),
       });
       if (!r.ok) throw new Error(String(r.status));

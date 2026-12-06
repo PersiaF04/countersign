@@ -125,6 +125,8 @@ it("Spotted draft: seeds /api/draft, checks figures, labels replay, and promotes
 
   await act(async () => { fireEvent.click(approveBtns[0]); });
   await act(async () => { flushPending(); });
+  const decCall = (fetch as ReturnType<typeof vi.fn>).mock.calls.find(([u]) => u === "/api/decisions");
+  expect(JSON.parse(String(decCall?.[1]?.body)).text).toBeUndefined();
   expect(draftBtn.className).toContain("primary-action");
   expect(approveBtns[0].className).not.toContain("primary-action");
 });
