@@ -18,7 +18,7 @@ def test_jordan_assistant_contradicts_his_voice_note_known_answer():
     ledger = [{"date": "2026-10-06", "pence": 300_000, "payee": "J LEE", "source": {"file": "decoy", "line": 1}},
               {"date": "2026-11-06", "pence": 300_000, "payee": "J LEE", "source": lee}]
     [a] = assistant_contradictions(jordan_messages(), ledger, name="Jordan")
-    assert a["id"] == "assistant.contradicts" and a["severity"] == "amber" and a["rule"]["name"].startswith("HMRC BIM31015")
+    assert a["id"] == "assistant.contradicts:2026-11-06:300000" and a["kind"] == "assistant.contradicts" and a["severity"] == "amber" and a["rule"]["name"].startswith("HMRC BIM31015")
     assert a["pence"] == 300_000 and a["date"] == "2026-11-06"
     assert "6 Nov is client income" in a["detail"] and "their own money" in a["detail"]
     assert a["sources"] == [line_of(ASSISTANT, "record it as income"), line_of(VOICE, "own savings"), lee]

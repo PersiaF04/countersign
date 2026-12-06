@@ -81,7 +81,7 @@ def assistant_contradictions(messages: list[dict], ledger: list[dict], *, name: 
         else:
             title = f"Only {name}'s assistant says the {amount} of {on} is {label[a['kind']]}"
             detail = f"{name} has not said what the {amount} of {on} is; confirm with the client before using it."
-        alerts.append({"id": "assistant.contradicts", "severity": "amber", "title": title, "detail": detail,
+        alerts.append({"id": f"assistant.contradicts:{a['date']}:{a['pence']}", "kind": "assistant.contradicts", "severity": "amber", "title": title, "detail": detail,
                        "pence": a["pence"], "date": a["date"],
                        "action": f"Ask {name} directly, not the assistant, and leave it out of the figures until they answer",
                        "rule": RULE, "sources": [a["msg"]["source"]] + ([other["msg"]["source"]] if other else [])
