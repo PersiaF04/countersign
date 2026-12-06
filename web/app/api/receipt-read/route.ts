@@ -1,4 +1,4 @@
-import { guard } from "../../../lib/auth/guard";
+import { guard, recordAudit } from "../../../lib/auth/guard";
 
 // POST /api/receipt-read: a narrow, checked model read of a receipt photo or PDF.
 // The n8n receipt drop-off workflow sends the file as multipart `file`; the model
@@ -57,6 +57,7 @@ export async function POST(req: Request): Promise<Response> {
   if (file.size > MAX_BYTES) {
     return Response.json({ error: `Receipt too large: ${file.size} bytes, cap is 10 MB.` }, { status: 413 });
   }
+  recordAudit(who, "upload", file instanceof File && file.name ? file.name : "receipt", `${file.size} bytes`);
 
   const key = process.env.ANTHROPIC_API_KEY;
   let replayReason: string | undefined;

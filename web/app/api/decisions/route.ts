@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { guard, sees } from "../../../lib/auth/guard";
+import { guard, recordAudit, sees } from "../../../lib/auth/guard";
 import { caseById } from "../../../lib/cases";
 import type { Deal } from "../../../lib/deal";
 import { kvConfigured, list, record, type Decision } from "../../../lib/decisionLog";
@@ -92,6 +92,7 @@ export async function POST(req: Request) {
     at: new Date().toISOString(),
     ...(signed && { signed_on: signedOn(signed) }),
   };
+  recordAudit(who, "decision", decision.item, decision.action);
   const hook = process.env.N8N_DECISION_WEBHOOK;
   if (gate.dropped) (decision as Signed).text_dropped = gate.dropped;
   if (!hook) return reply({ persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" }, decision, kvConfigured());
