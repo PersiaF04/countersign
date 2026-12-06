@@ -1,4 +1,5 @@
 """EvidenceStore port and its file adapter. Every parsed row keeps firm, file id, content hash, locator and excerpt."""
+import errno
 import hashlib
 import json
 import os
@@ -6,13 +7,17 @@ import re
 import tempfile
 import threading
 import time
-import uuid
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Callable, Iterable, Protocol, Union
 
 from engine.bank import read_bank
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 KINDS = ("transaction", "document", "message", "file", "decision")  # file: stored but unread; decision: reviewer
 Locator = Union[int, str]  # CSV line number or page
@@ -20,7 +25,6 @@ Parsed = tuple[dict, Locator, str]  # (fields, locator, raw excerpt)
 Parser = Callable[[Path], Iterable[Parsed]]
 _ID = re.compile(r"^[A-Za-z0-9_-]+$")
 _FILE_ID = re.compile(r"^f-[0-9a-f]{16}$")
-STALE_LOCK_SECONDS = 30.0  # a lock older than this was left by a crashed writer and is broken
 EXTS = (".jpg", ".jpeg", ".png", ".pdf", ".heic", ".txt", ".csv")  # anything else is kept as .bin
 
 
@@ -49,26 +53,31 @@ class EvidenceStore(Protocol):
 _held = threading.local()  # lock paths this thread holds, so nested store.lock() calls do not deadlock
 
 
-def _break_if_stale(path: str, stale: float) -> None:
-    """Remove a lock whose mtime is older than `stale`. Waiters only stat it: an open handle would stop the
-    holder deleting it on Windows. It is renamed aside first, and put back if a fresh lock was renamed instead."""
-    st = os.stat(path)
-    if time.time() - st.st_mtime <= stale:
+def _os_lock(fd: int) -> None:
+    """Block until this process holds byte 0 of the lock file."""
+    if os.name != "nt":
+        fcntl.flock(fd, fcntl.LOCK_EX)
         return
-    aside = f"{path}.{uuid.uuid4().hex}.stale"
-    os.rename(path, aside)
-    moved = os.stat(aside)
-    if (moved.st_ino, moved.st_mtime_ns) != (st.st_ino, st.st_mtime_ns):
-        os.link(aside, path)
-    os.remove(aside)
+    delay = 0.005
+    while True:  # msvcrt's blocking mode gives up after 10 s, so poll the non-blocking one
+        try:
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            return
+        except OSError as e:
+            if e.errno not in (errno.EACCES, errno.EDEADLK):  # held by someone else; anything else is real
+                raise
+            time.sleep(delay)
+            delay = min(delay * 2, 0.1)
 
 
 @contextmanager
-def client_lock(d: Path, stale: float = STALE_LOCK_SECONDS):
-    """Exclusive, re-entrant lock on one client dir, held across processes by <d>/.lock ("pid time").
+def client_lock(d: Path):
+    """Exclusive, re-entrant lock on one client dir, held across processes on <d>/.lock.
 
-    O_CREAT|O_EXCL is atomic and behaves the same on Windows and POSIX, where msvcrt.locking and fcntl.flock
-    differ in semantics and need two code paths; a crashed holder's lock is broken once older than `stale`.
+    An OS lock (fcntl.flock / msvcrt.locking) rather than an O_CREAT|O_EXCL lock file: the OS drops it when
+    the holder exits or crashes, so there is no stale-lock timeout that could hand a slow live writer's lock
+    to a second writer. The file is never deleted, and records the holder's pid and start time.
     """
     d.mkdir(parents=True, exist_ok=True)
     path = str(d / ".lock")
@@ -76,33 +85,23 @@ def client_lock(d: Path, stale: float = STALE_LOCK_SECONDS):
     if path in held:
         yield
         return
-    delay = 0.005
-    while True:
-        try:
-            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            break
-        except (FileExistsError, PermissionError):  # Windows: PermissionError while a delete is pending
-            with suppress(OSError):  # released, broken or restored by someone else meanwhile
-                _break_if_stale(path, stale)
-            time.sleep(delay)
-            delay = min(delay * 2, 0.1)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT)  # a store we cannot write to fails here, not in a retry loop
     try:
-        os.write(fd, f"{os.getpid()} {time.time()}".encode())
+        _os_lock(fd)
+        os.lseek(fd, 1, os.SEEK_SET)  # byte 0 is the locked one; keep the note after it
+        os.write(fd, f"{os.getpid()} {time.time():.0f}\n".encode())
+        held.add(path)
+        try:
+            yield
+        finally:
+            held.discard(path)
+            if os.name == "nt":
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(fd, fcntl.LOCK_UN)
     finally:
         os.close(fd)
-    held.add(path)
-    try:
-        yield
-    finally:
-        held.discard(path)
-        for _ in range(50):  # Windows: a waiter's stat can hold the file for a moment
-            try:
-                os.remove(path)
-                break
-            except FileNotFoundError:  # broken as stale by a waiter after a stall over `stale` seconds
-                break
-            except PermissionError:
-                time.sleep(0.01)
 
 
 def _atomic_write(path: Path, text: str) -> None:

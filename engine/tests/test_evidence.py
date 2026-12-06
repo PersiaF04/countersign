@@ -1,3 +1,4 @@
+import errno
 import json
 import multiprocessing
 import os
@@ -9,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from engine.bank import PACK, read_bank
-from engine.evidence import STALE_LOCK_SECONDS, FileEvidenceStore, parse_bank_csv
+from engine.evidence import FileEvidenceStore, parse_bank_csv
 
 BANK = "clients/larkhall/bank/2026-11.csv"
 
@@ -158,17 +159,29 @@ def test_two_processes_import_into_one_client_without_losing_entries(tmp_path):
     d = tmp_path / "ev" / "kk" / "larkhall"
     index = json.loads((d / "index.json").read_text("utf-8"))
     assert len(index) == 40 and len(FileEvidenceStore(tmp_path / "ev").rows("kk", "larkhall")) == 40
-    assert not list(d.glob("*.part")) and not (d / ".lock").exists()
+    assert not list(d.glob("*.part"))
 
 
-def test_stale_lock_is_broken(tmp_path, csv_copy):
-    lock = tmp_path / "ev" / "kk" / "larkhall" / ".lock"
-    lock.parent.mkdir(parents=True)
-    old = time.time() - STALE_LOCK_SECONDS - 5
-    lock.write_text(f"99999 {old}", "utf-8")
-    os.utime(lock, (old, old))
+def _crash_holding_lock(root):
+    FileEvidenceStore(root).lock("kk", "larkhall").__enter__()
+    os._exit(1)  # no release: the OS must drop the lock with the process
+
+
+def test_lock_left_by_a_crashed_writer_does_not_block(tmp_path, csv_copy):
+    p = multiprocessing.get_context("spawn").Process(target=_crash_holding_lock, args=(str(tmp_path / "ev"),))
+    p.start()
+    p.join(60)
+    assert p.exitcode == 1 and (tmp_path / "ev" / "kk" / "larkhall" / ".lock").exists()
     put(FileEvidenceStore(tmp_path / "ev"), csv_copy)
-    assert not lock.exists() and not list(lock.parent.glob("*.stale"))
+    assert FileEvidenceStore(tmp_path / "ev").rows("kk", "larkhall")
+
+
+def test_unwritable_store_raises_instead_of_waiting(tmp_path, csv_copy, monkeypatch):
+    def denied(*a, **k):
+        raise PermissionError(errno.EACCES, "read-only store")
+    monkeypatch.setattr(os, "open", denied)
+    with pytest.raises(PermissionError):
+        put(FileEvidenceStore(tmp_path / "ev"), csv_copy)
 
 
 def test_fresh_lock_makes_a_second_writer_wait(tmp_path, csv_copy):
