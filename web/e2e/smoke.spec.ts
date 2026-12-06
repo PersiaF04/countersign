@@ -11,7 +11,7 @@ test("review desk loads and shows a case", async ({ page }) => {
 
 test("landing page renders its h1 and links to the desk", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("link", { name: /open the review desk/i }).first()).toHaveAttribute("href", "/desk");
+  await expect(page.getByRole("link", { name: /try the sample firm/i }).first()).toHaveAttribute("href", "/desk?firm=sample");
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
 });
 
