@@ -102,7 +102,7 @@ The `payment_run.json` shape (`engine/CONTRACT.md`, `schemaVersion: 1`) plus `he
 ### Errors
 
 `{"error": string}` with 400 (missing `file` or `client`, bad `date`, or a run file the engine can't read: the
-reason names the row or line), 401 (auth on, no session), 403 (role can't upload), 404 (unknown client, or another
+reason names the row or line where the engine gives one; a run with no payment lines, so it never reads as all pass), 401 (auth on, no session), 403 (role can't upload), 404 (unknown client, or another
 firm's session), 411 (no Content-Length), 413 (over 5 MB), 415 (not `.csv` or text `.txt`) or 503 (Python is not
 available on this deploy, or the engine could not run).
 
