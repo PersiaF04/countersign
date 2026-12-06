@@ -20,8 +20,8 @@ NOT_BARE = re.compile(r"\b(?:date|dated|delivered|shipped|due|order|ref)(?:\s*:\
 QUOTED = re.compile(r"^[ \t]*>.*$", re.M)  # a line quoted from earlier mail: history, not this message's request
 YOURS = re.compile(r"\byour\s+(?:\w+\s+)?$", re.I)  # "your trade account details": the customer's account
 # "we received your payment from <details>": the customer's own account (a refund "from" ours is still ours)
-THEIRS = re.compile(r"\byour\s+(?:payment|transfer|remittance)s?\b[^.\n]{0,25}\bfrom\s*:?\s*$|\bfrom\s+your\s+(?:own\s+)?"
-                    r"(?:bank\s+)?(?:account)?\s*:?\s*$", re.I)
+THEIRS = re.compile(r"\b(?:your|received)\s+(?:your\s+)?(?:payment|transfer|remittance)s?\b[^.\n]{0,25}\bfrom\s*:?\s*$"
+                    r"|\bfrom\s+your\s+(?:own\s+)?(?:bank\s+)?(?:account)?\s*:?\s*$", re.I)
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b")  # candidates; see iban()
 IBAN_LEN = dict((c[:2], int(c[2:])) for c in (  # per-country length, SWIFT IBAN registry
     "AD24 AE23 AL28 AT20 AZ28 BA20 BE16 BG22 BH22 BR29 BY28 CH21 CR22 CY28 CZ24 DE22 DK18 DO28 EE20 EG29 ES24 FI18 "
@@ -43,8 +43,9 @@ def iban(candidate: str) -> str | None:
 def _accounts(text: str) -> list[tuple[str, list[tuple[int, int]]]]:
     """(account, spans of its fields in text): a labelled sort code + account pair, each bare pair, then each IBAN."""
     acs, pair = list(ACCOUNT.finditer(text)), []  # labelled ("Sort-code", "A/C No"): each sort code with the account
-    for sc in SORT.finditer(text):  # number after it, else the first one in the text
-        if ac := next((a for a in acs if a.start() >= sc.end()), acs[0] if acs else None):
+    gap = lambda sc, a: max(a.start() - sc.end(), sc.start() - a.end(), 0)  # number nearest it, either side
+    for sc in SORT.finditer(text):
+        if ac := min(acs, key=lambda a: gap(sc, a), default=None):
             if (a := f"{'-'.join(sc.group(1, 2, 3))} {ac.group(1)}") not in [x for x, _ in pair]:
                 pair.append((a, [sc.span(), ac.span()]))
     for m in BARE.finditer(text):  # a dashed sort code with the account number right after it, even beside a quote

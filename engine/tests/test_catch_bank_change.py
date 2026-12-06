@@ -159,3 +159,8 @@ def test_the_readers_own_account_is_not_a_change_but_ours_still_is():  # #374
                  "We sent your refund from Sort Code: 40-11-22 Account Number: 87654321; pay BCI-5549 there too."]:
         (a,) = bank_change([msg(text)], PAYEES)  # #374 review: still caught
         assert a["invoice"] == "BCI-5549" and a["new_account"] in (None, "40-11-22 87654321"), text
+    old_after = ("Pay BCI-5549 to Account Number: 87654321, Sort Code: 40-11-22. "
+                 "Old: Sort Code: 12-35-10, Account Number: 81002345.")
+    assert [a["new_account"] for a in bank_change([msg(old_after)], PAYEES)] == ["40-11-22 87654321"]
+    paid = "Thanks, we received payment for BCI-5549 from Sort Code: 20-00-00 Account Number: 12345678."
+    assert bank_change([msg(paid)], PAYEES) == []
