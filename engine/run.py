@@ -154,7 +154,8 @@ def receipts_chase(m: dict, missing: list[dict], paths: dict, today: date, synce
         if s.get("file_id") in paths:
             return _cite(paths[s["file_id"]], s["row"], s["excerpt"])
         x = (synced or {}).get((s.get("file_id"), s.get("row"))) or {}
-        return {"file": f"xero/{x.get('id', s.get('file_id'))}", "url": x.get("url"), "excerpt": s.get("excerpt")}
+        return {"file": f"xero/{x.get('id', s.get('file_id'))}", "system": "xero", "id": x.get("id"), "url": x.get("url"),
+                "excerpt": s.get("excerpt")}
     items = [{"id": f"mr{n}", "supplier": ln["payee"], "date": ln["date"], "channel": "bank", "status": "missing",
               "receipt": None, "amount": {
                   "id": f"receipts.mr{n}", "label": f"{ln['payee']} {ln['date']}", "pence": ln["pence"],
@@ -172,10 +173,11 @@ def receipts_chase(m: dict, missing: list[dict], paths: dict, today: date, synce
 
 def write_chase(out: Path, m: dict, doc: dict | None) -> None:
     """<out>/missing-receipts-<client>.json and its `receipts-chase` entry in <out>/cases/index.json, so the Receipts
-    tab and the desk show it; both go when nothing is missing. Its own id and file name, so a chase built from a
-    reviewer's query (receipts.json, receipts-jordan-lee.json) is never touched. When <out> is the web app's data
-    folder, web/lib/caseManifest.ts (the bundled imports) is regenerated with it."""
-    case = {"id": f"{m['id']}-missing-receipts", "firmId": m["firmId"], "file": f"../missing-receipts-{m['id']}.json",
+    tab and the desk show it (the web routes a client's chase as <client>-receipts-chase); both go when nothing is
+    missing. A chase built from a reviewer's query under that id (receipts.json, receipts-jordan-lee.json) wins: the
+    check then writes nothing. When <out> is the web app's data folder, web/lib/caseManifest.ts (the bundled imports)
+    is regenerated with it."""
+    case = {"id": f"{m['id']}-receipts-chase", "firmId": m["firmId"], "file": f"../missing-receipts-{m['id']}.json",
             "kind": "receipts-chase"}
     idx = out / "cases" / "index.json"
     man = json.loads(idx.read_text("utf-8")) if idx.is_file() else {"schemaVersion": 1, "cases": []}
