@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "larkhall",
+  "firmId": "sample",
+  "name": "Larkhall Coffee Roasters",
+  "evidence": [
+    { "kind": "transaction", "path": "clients/larkhall/bank/2026-09.csv", "parser": "bank_csv" },
+    { "kind": "transaction", "path": "clients/larkhall/bank/2026-10.csv", "parser": "bank_csv" },
+    { "kind": "transaction", "path": "clients/larkhall/bank/2026-11.csv", "parser": "bank_csv" }
+  ],
+  "checks": [
+    {
+      "check": "cash_forecast",
+      "params": {
+        "start": "2027-01-11",
+        "end": "2027-06-30",
+        "kg_per_month": 1400,
+        "payment_days": 60,
+        "price_pence": 1950,
+        "green_pence": 839,
+        "roast_loss": 0.15,
+        "pack_pence_per_kg": 26.6,
+        "supplier_days": 30
+      }
+    }
+  ]
+}
