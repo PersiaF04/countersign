@@ -1,6 +1,6 @@
 # n8n workflows
 
-Fifteen workflows run beside the app on n8n Cloud. They read the same JSON the live site serves, keep money maths in Code nodes or the engine, and leave every decision with Fiona.
+Nineteen workflows run beside the app on n8n Cloud. They read the same JSON the live site serves, keep money maths in Code nodes or the engine, and leave every decision with Fiona.
 
 | Workflow | File | Trigger | Credentials to set | Setup |
 | --- | --- | --- | --- | --- |

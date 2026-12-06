@@ -118,7 +118,7 @@ def payee_alerts(bills=None) -> list[dict]:
             continue  # the deal check holds a named invoice that the email asks to pay to new details
         word, b, rel = c["supplier"], payees[c["supplier"]]["invoices"][c["invoice"]]["bill"], c["sources"][0]["file"]
         known, new, m = payees[word], c["new_account"].split(" "), read_eml(rel)
-        raw = (PACK / rel).read_text("utf-8").splitlines()
+        raw = (PACK / rel).read_text("utf-8", errors="replace").splitlines()  # any charset
         line = next((i for i, t in enumerate(raw, 1) if new[0] in t), None)  # None: encoded body, cite the message
         esrc = ({"file": rel, "message_id": m["message_id"], "line": line, "excerpt": raw[line - 1]}
                 if line else c["sources"][0])

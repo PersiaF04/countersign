@@ -24,20 +24,29 @@ def csv_copy(tmp_path):
     return dst
 
 
+ADAPTERS = {"file": FileEvidenceStore}  # every EvidenceStore adapter joins this map
+
+
+@pytest.fixture(params=ADAPTERS)
+def make(request):
+    """The port's contract tests run against every adapter (#339)."""
+    return ADAPTERS[request.param]
+
+
 def put(store, path, firm="kk"):
     return store.put_file(firm, "larkhall", path, "transaction", parse_bank_csv)
 
 
-def test_same_hash_is_a_no_op(tmp_path, csv_copy):
-    store = FileEvidenceStore(tmp_path / "ev")
+def test_same_hash_is_a_no_op(tmp_path, csv_copy, make):
+    store = make(tmp_path / "ev")
     a = put(store, csv_copy)
     n = len(store.rows("kk", "larkhall"))
     assert put(store, csv_copy) == a
     assert len(store.rows("kk", "larkhall")) == n
 
 
-def test_changed_file_gets_new_id(tmp_path, csv_copy):
-    store = FileEvidenceStore(tmp_path / "ev")
+def test_changed_file_gets_new_id(tmp_path, csv_copy, make):
+    store = make(tmp_path / "ev")
     a = put(store, csv_copy)
     csv_copy.write_bytes(csv_copy.read_bytes() + b"\r\n")
     b = put(store, csv_copy)
@@ -56,15 +65,16 @@ def test_entry_stored_before_297_is_superseded_by_its_revision(tmp_path, csv_cop
     assert a != b and {r.file_id for r in store.rows("kk", "larkhall")} == {s, b}
 
 
-def test_identical_files_at_two_paths_share_one_entry_until_one_is_revised(tmp_path, csv_copy):
+def test_identical_files_at_two_paths_share_one_entry_until_one_is_revised(tmp_path, csv_copy, make):
     """#323: one entry is current for both paths; revising one supersedes it for that path only."""
-    store, twin = FileEvidenceStore(tmp_path / "ev"), tmp_path / "twin.csv"
+    store, twin = make(tmp_path / "ev"), tmp_path / "twin.csv"
     twin.write_bytes(csv_copy.read_bytes())
     def put_at(p, at): return store.put_file("kk", "larkhall", p, "transaction", parse_bank_csv, logical_path=at)
     def index(): return json.loads((tmp_path / "ev" / "kk" / "larkhall" / "index.json").read_text("utf-8"))
+    file = isinstance(store, FileEvidenceStore)  # the index layout is the file adapter's own
     a = put_at(csv_copy, "pack/a.csv")
     assert put_at(twin, "pack/b.csv") == a and put_at(csv_copy, "pack/a.csv") == a
-    assert [e["paths"] for e in index().values()] == [["pack/a.csv", "pack/b.csv"]]
+    assert not file or [e["paths"] for e in index().values()] == [["pack/a.csv", "pack/b.csv"]]
     n = len(store.rows("kk", "larkhall"))
     csv_copy.write_bytes(csv_copy.read_bytes() + b"\r\n")
     b = put_at(csv_copy, "pack/a.csv")
@@ -72,13 +82,14 @@ def test_identical_files_at_two_paths_share_one_entry_until_one_is_revised(tmp_p
         assert (put_at(csv_copy, "pack/a.csv"), put_at(twin, "pack/b.csv")) == (b, a)
     rows = store.rows("kk", "larkhall")
     assert len(rows) == 2 * n and {r.file_id for r in rows} == {a, b}
-    old = next(e for e in index().values() if e["file_id"] == a)
-    assert (old["paths"], old["superseded_by"]) == (["pack/b.csv"], {"pack/a.csv": b})
+    old = file and next(e for e in index().values() if e["file_id"] == a)
+    assert not file or (old["paths"], old["superseded_by"]) == (["pack/b.csv"], {"pack/a.csv": b})
     twin.write_bytes(twin.read_bytes() + b"\r\n\r\n")
     c = put_at(twin, "pack/b.csv")
     assert {r.file_id for r in store.rows("kk", "larkhall")} == {b, c}
-    old = next(e for e in index().values() if e["file_id"] == a)
-    assert (old["paths"], old["superseded_by"]) == ([], {"pack/a.csv": b, "pack/b.csv": c})
+    assert {r.file_id for r in store.rows("kk", "larkhall", history=True)} == {a, b, c}
+    old = file and next(e for e in index().values() if e["file_id"] == a)
+    assert not file or (old["paths"], old["superseded_by"]) == ([], {"pack/a.csv": b, "pack/b.csv": c})
 
 
 def test_entry_with_one_path_from_before_323_is_still_read(tmp_path, csv_copy):
@@ -91,21 +102,23 @@ def test_entry_with_one_path_from_before_323_is_still_read(tmp_path, csv_copy):
     assert [e.get("superseded_by") for e in json.loads(f.read_text("utf-8")).values()] == [{"pack/a.csv": b}, None]
 
 
-def test_firms_never_see_each_others_rows(tmp_path, csv_copy):
-    store = FileEvidenceStore(tmp_path / "ev")
+def test_firms_never_see_each_others_rows(tmp_path, csv_copy, make):
+    store = make(tmp_path / "ev")
     put(store, csv_copy, firm="firm-a")
     assert store.rows("firm-b", "larkhall") == []
+    with pytest.raises(ValueError):
+        store.rows("../firm-a", "larkhall")
+    if not isinstance(store, FileEvidenceStore):
+        return
     # Rows stamped firm-a but planted in firm-b's folder are still filtered out at the port.
     planted = tmp_path / "ev" / "firm-b" / "larkhall"
     planted.mkdir(parents=True)
     shutil.copyfile(tmp_path / "ev" / "firm-a" / "larkhall" / "rows.jsonl", planted / "rows.jsonl")
     assert store.rows("firm-b", "larkhall") == []
-    with pytest.raises(ValueError):
-        store.rows("../firm-a", "larkhall")
 
 
-def test_bank_rows_match_bank_loader(tmp_path, csv_copy):
-    store = FileEvidenceStore(tmp_path / "ev")
+def test_bank_rows_match_bank_loader(tmp_path, csv_copy, make):
+    store = make(tmp_path / "ev")
     fid = put(store, csv_copy)
     rows = store.rows("kk", "larkhall", kind="transaction")
     today = read_bank(BANK)
@@ -118,21 +131,22 @@ def test_bank_rows_match_bank_loader(tmp_path, csv_copy):
     assert store.rows("kk", "larkhall", kind="document") == []
 
 
-def test_rebuild_gives_identical_rows(tmp_path, csv_copy):
-    store = FileEvidenceStore(tmp_path / "ev")
+def test_rebuild_gives_identical_rows(tmp_path, csv_copy, make):
+    store = make(tmp_path / "ev")
     put(store, csv_copy)
     before = store.rows("kk", "larkhall")
     shutil.rmtree(tmp_path / "ev")
+    store = make(tmp_path / "ev")
     put(store, csv_copy)
     assert store.rows("kk", "larkhall") == before
 
 
-def test_original_bytes_round_trip_once_per_hash(tmp_path, csv_copy):
-    store = FileEvidenceStore(tmp_path / "ev")
+def test_original_bytes_round_trip_once_per_hash(tmp_path, csv_copy, make):
+    store = make(tmp_path / "ev")
     fid = put(store, csv_copy)
     put(store, csv_copy)
     assert store.open_file("kk", "larkhall", fid) == csv_copy.read_bytes()
-    files = list((tmp_path / "ev" / "kk" / "larkhall" / "files").iterdir())
+    files = list((tmp_path / "ev").rglob("*.csv"))
     assert len(files) == 1 and files[0].suffix == ".csv" and len(files[0].stem) == 64
 
 
@@ -171,15 +185,16 @@ def test_interrupted_index_write_keeps_the_old_index(tmp_path, csv_copy, monkeyp
     assert store.open_file("kk", "larkhall", fid) == csv_copy.read_bytes()
 
 
-def test_open_file_is_firm_scoped_and_refuses_traversal(tmp_path, csv_copy):
-    store = FileEvidenceStore(tmp_path / "ev")
+def test_open_file_is_firm_scoped_and_refuses_traversal(tmp_path, csv_copy, make):
+    store = make(tmp_path / "ev")
     fid = put(store, csv_copy, firm="firm-a")
     with pytest.raises(KeyError):
         store.open_file("firm-b", "larkhall", fid)
-    # firm-a's index and bytes planted in firm-b's folder still don't open: no firm-b row names the file.
-    shutil.copytree(tmp_path / "ev" / "firm-a", tmp_path / "ev" / "firm-b")
-    with pytest.raises(KeyError):
-        store.open_file("firm-b", "larkhall", fid)
+    if isinstance(store, FileEvidenceStore):
+        # firm-a's index and bytes planted in firm-b's folder still don't open: no firm-b row names the file.
+        shutil.copytree(tmp_path / "ev" / "firm-a", tmp_path / "ev" / "firm-b")
+        with pytest.raises(KeyError):
+            store.open_file("firm-b", "larkhall", fid)
     for bad in ("../firm-a/larkhall/files/x", "f-../../etc", ""):
         with pytest.raises(ValueError):
             store.open_file("firm-a", "larkhall", bad)
@@ -187,26 +202,38 @@ def test_open_file_is_firm_scoped_and_refuses_traversal(tmp_path, csv_copy):
         store.open_file("..", "larkhall", fid)
 
 
-def _import_many(root, tag):
-    store = FileEvidenceStore(root)
+def test_reread_supersedes_the_unread_file_row(tmp_path, make):
+    store, p = make(tmp_path / "ev"), tmp_path / "receipt.txt"
+    p.write_text("receipt", "utf-8")
+    fid = store.put_file("kk", "larkhall", p, "file", lambda _p: [({"status": "received"}, 1, "receipt.txt")])
+    store.reread("kk", "larkhall", fid, "document", [({"pence": 4_324_00}, "page 1", "BCI-5549")])
+    rows = store.rows("kk", "larkhall")
+    assert [(r.kind, r.fields, r.locator) for r in rows] == [
+        ("file", {"status": "superseded"}, 1), ("document", {"pence": 432_400}, "page 1")]
+    with pytest.raises(KeyError):
+        store.reread("other", "larkhall", fid, "document", [])
+
+
+def _import_many(adapter, root, tag):
+    store = ADAPTERS[adapter](root)
     for i in range(20):
         p = Path(root).parent / f"{tag}-{i}.txt"
         p.write_text(f"{tag} {i}", "utf-8")
         store.put_file("kk", "larkhall", p, "file", lambda _p: [({"n": 1}, 1, _p.name)])
 
 
-def test_two_processes_import_into_one_client_without_losing_entries(tmp_path):
+@pytest.mark.parametrize("adapter", ADAPTERS)
+def test_two_processes_import_into_one_client_without_losing_entries(tmp_path, adapter):
     ctx = multiprocessing.get_context("spawn")
-    procs = [ctx.Process(target=_import_many, args=(str(tmp_path / "ev"), t)) for t in ("a", "b")]
+    procs = [ctx.Process(target=_import_many, args=(adapter, str(tmp_path / "ev"), t)) for t in ("a", "b")]
     for p in procs:
         p.start()
     for p in procs:
         p.join(60)
         assert p.exitcode == 0
-    d = tmp_path / "ev" / "kk" / "larkhall"
-    index = json.loads((d / "index.json").read_text("utf-8"))
-    assert len(index) == 40 and len(FileEvidenceStore(tmp_path / "ev").rows("kk", "larkhall")) == 40
-    assert not list(d.glob("*.part"))
+    rows = ADAPTERS[adapter](tmp_path / "ev").rows("kk", "larkhall")
+    assert len(rows) == 40 and len({r.file_id for r in rows}) == 40
+    assert not list((tmp_path / "ev").rglob("*.part"))
 
 
 def _crash_holding_lock(root):
@@ -230,11 +257,11 @@ def test_unwritable_store_raises_instead_of_waiting(tmp_path, csv_copy, monkeypa
         put(FileEvidenceStore(tmp_path / "ev"), csv_copy)
 
 
-def test_fresh_lock_makes_a_second_writer_wait(tmp_path, csv_copy):
-    store = FileEvidenceStore(tmp_path / "ev")
+def test_fresh_lock_makes_a_second_writer_wait(tmp_path, csv_copy, make):
+    store = make(tmp_path / "ev")
     out = []
     with store.lock("kk", "larkhall"):
-        t = threading.Thread(target=lambda: out.append(put(FileEvidenceStore(tmp_path / "ev"), csv_copy)))
+        t = threading.Thread(target=lambda: out.append(put(make(tmp_path / "ev"), csv_copy)))
         t.start()
         time.sleep(0.3)
         assert t.is_alive() and out == []

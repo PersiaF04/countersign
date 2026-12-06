@@ -6,9 +6,26 @@ const BANK_PHRASES = [
   /\b(sort\s*code|iban|account\s+(number|no\.?))\b/i,
 ];
 const SORT_CODE = /\b\d{2}[-\s]\d{2}[-\s]\d{2}\b/;
-const IBAN = /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/;
+const IBAN = /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/g; // candidates; see iban()
+// Per-country length (SWIFT IBAN registry), mirrored in engine/catches/bank_change.py.
+const IBAN_LEN = Object.fromEntries((
+  'AD24 AE23 AL28 AT20 AZ28 BA20 BE16 BG22 BH22 BR29 BY28 CH21 CR22 CY28 CZ24 DE22 DK18 DO28 EE20 EG29 ES24 FI18 ' +
+  'FO18 FR27 GB22 GE22 GI23 GL18 GR27 GT28 HR21 HU28 IE22 IL23 IQ23 IS26 IT27 JO30 KW30 KZ20 LB28 LC32 LI21 LT20 ' +
+  'LU20 LV21 MC27 MD24 ME22 MK19 MR27 MT31 MU30 NL18 NO15 PK24 PL28 PS29 PT25 QA29 RO24 RS22 SA24 SC31 SE24 SI19 ' +
+  'SK24 SM27 ST25 SV28 TL23 TN24 TR26 UA29 VA22 VG24 XK20').split(' ').map((c) => [c.slice(0, 2), Number(c.slice(2))]));
 const STATEMENT = /\b(statement|stmt)\b/i;
 const INVOICE = /\b(invoice|inv[-_\s]?\d+)/i;
+
+// The country's IBAN length, if it passes mod-97, so a trailing "EUR" is not read as the last group.
+export function iban(candidate) {
+  const s = candidate.replace(/\s/g, '');
+  const n = IBAN_LEN[s.slice(0, 2)] ?? 99;
+  if (s.length < n) return null;
+  const digits = [...(s.slice(4, n) + s.slice(0, 4))].map((c) => parseInt(c, 36)).join('');
+  return [...digits].reduce((r, d) => (r * 10 + Number(d)) % 97, 0) === 1 ? s.slice(0, n) : null;
+}
+
+export const ibans = (text) => [...text.matchAll(IBAN)].map((m) => iban(m[0])).filter(Boolean);
 
 const names = (attachments) =>
   (Array.isArray(attachments) ? attachments : [])
@@ -18,7 +35,7 @@ const names = (attachments) =>
 export function classifyInbound(msg = {}) {
   const words = `${msg.subject ?? ''}\n${msg.body ?? ''}`;
   const files = names(msg.attachments).replace(/[_.-]/g, ' ');
-  if (BANK_PHRASES.some((re) => re.test(words)) || SORT_CODE.test(words) || IBAN.test(words)) {
+  if (BANK_PHRASES.some((re) => re.test(words)) || SORT_CODE.test(words) || ibans(words).length) {
     return { label: 'bank-details-change', via: 'rules' };
   }
   if (STATEMENT.test(words) || STATEMENT.test(files)) return { label: 'statement', via: 'rules' };

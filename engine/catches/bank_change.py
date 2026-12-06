@@ -10,15 +10,40 @@ WORDING = re.compile(r"\b(new|chang\w*|updat\w*|amended|switch\w*)\b[^.]{0,40}?\
 NEGATION = re.compile(r"\b(no|not|never|unchanged)\b|n't", re.I)
 SORT = re.compile(r"Sort\s*Code:?\s*(\d\d-\d\d-\d\d)", re.I)
 ACCOUNT = re.compile(r"Account(?:\s+Number|\s+No\.?)?:?\s*(\d{8})\b", re.I)
-IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b")
+IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b")  # candidates; see iban()
+IBAN_LEN = dict((c[:2], int(c[2:])) for c in (  # per-country length, SWIFT IBAN registry
+    "AD24 AE23 AL28 AT20 AZ28 BA20 BE16 BG22 BH22 BR29 BY28 CH21 CR22 CY28 CZ24 DE22 DK18 DO28 EE20 EG29 ES24 FI18 "
+    "FO18 FR27 GB22 GE22 GI23 GL18 GR27 GT28 HR21 HU28 IE22 IL23 IQ23 IS26 IT27 JO30 KW30 KZ20 LB28 LC32 LI21 LT20 "
+    "LU20 LV21 MC27 MD24 ME22 MK19 MR27 MT31 MU30 NL18 NO15 PK24 PL28 PS29 PT25 QA29 RO24 RS22 SA24 SC31 SE24 SI19 "
+    "SK24 SM27 ST25 SV28 TL23 TN24 TR26 UA29 VA22 VG24 XK20").split())
 RULE = {"name": "Verify by phoning a number already on file, never one in the email (NCSC: payment diversion)",
         "url": "https://www.ncsc.gov.uk/guidance/business-email-compromise"}
 
 
-def accounts_in(text: str) -> list[str]:
+def iban(candidate: str) -> str | None:
+    """The country's IBAN length, if it passes mod-97, so a trailing "EUR" is not read as the last group."""
+    s = re.sub(r"\s", "", candidate)
+    n = IBAN_LEN.get(s[:2], 99)
+    ok = len(s) >= n and int("".join(str(int(c, 36)) for c in s[4:n] + s[:4])) % 97 == 1
+    return s[:n] if ok else None
+
+
+def _accounts(text: str) -> list[tuple[str, list[tuple[int, int]]]]:
+    """(account, spans of its fields in text): a sort code + account pair, then each valid IBAN."""
     sc, ac = SORT.search(text), ACCOUNT.search(text)
-    pair = [f"{sc.group(1)} {ac.group(1)}"] if sc and ac else []
-    return pair + [m.group(0).replace(" ", "") for m in IBAN.finditer(text)]
+    pair = [(f"{sc.group(1)} {ac.group(1)}", [sc.span(), ac.span()])] if sc and ac else []
+    return pair + [(i, [(m.start(), m.start() + len(re.match(r"(?:\s*\S){%d}" % len(i), m.group(0)).group(0)))])
+                   for m in IBAN.finditer(text) if (i := iban(m.group(0)))]
+
+
+def accounts_in(text: str) -> list[str]:
+    return [a for a, _ in _accounts(text)]
+
+
+def _nearest(text: str, refs: list[str], at: list[tuple[int, int]], invoices: dict) -> str | None:
+    """The invoice cited closest to a field of the new details (spans `at`); ties go to the latest due."""
+    gap = lambda i: min(max(a - m.end(), m.start() - b, 0) for m in re.finditer(re.escape(i), text) for a, b in at)
+    return min(sorted(refs, key=lambda i: invoices[i].get("due") or "", reverse=True), key=gap, default=None)
 
 
 def asks_change(text: str) -> bool:
@@ -42,14 +67,17 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         first, text = sender not in seen, msg["text"]
         seen.add(sender)
         key, p = _payee(msg, sender, known_payees)
-        found, wording = accounts_in(text), asks_change(text)
+        spots, wording = _accounts(text), asks_change(text)
+        found = [a for a, _ in spots]
         new = [a for a in found if not p or a not in p["accounts"]]
         if not (wording or (p and new)) or (found and not new):
             continue
         who = p["name"].title() if p else "the sender"
         unusual = p and (sender.split("@")[-1] not in p["domains"] or first)
-        refs = [i for i in (p or {}).get("invoices", {}) if i in text]  # latest due: a reply may cite older ones
-        inv = max(refs, key=lambda i: p["invoices"][i].get("due") or "", default=None)
+        w = WORDING.search(text)
+        at = next((x for a, x in spots if a in new), [w.span() if w else (0, 0)])
+        refs = [i for i in (p or {}).get("invoices", {}) if i in text]  # a reply may cite other bills too
+        inv = _nearest(text, refs, at, (p or {}).get("invoices", {}))
         bill = p["invoices"][inv] if inv else {}
         held = f" Hold {inv} (£{bill['pence'] / 100:,.2f}) until then." if inv else ""
         alerts.append({
