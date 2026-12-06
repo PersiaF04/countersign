@@ -73,7 +73,9 @@ needs owner or reviewer (403 for a preparer); the decision's `by` is the signed-
 - The client page's answer form posts to `/api/decisions`; with auth on it should post to `/api/client-reply`
   with the client link's token instead (see Client links).
 - n8n sends `Authorization: Bearer $COUNTERSIGN_SERVICE_TOKEN` and acts as a preparer of `COUNTERSIGN_SERVICE_FIRM`
-  (reads cases, posts receipts, never countersigns).
+  (reads cases, posts receipts, never countersigns). Every workflow node that calls a Countersign `/api` route is
+  built (n8n/build.mjs, #417) to use the header-auth credential named `Countersign service token` — create it once
+  on the instance with `Authorization` = `Bearer <token>`; the token itself is never in the repo.
 - This deploy serves one firm's data (`firm.json`): another firm's session sees an empty case list and 404s.
 
 ### Deploying a real firm: engine output outside `public/` (#496)

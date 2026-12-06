@@ -51,6 +51,16 @@ export const SAMPLE_IDS = fileURLToPath(new URL("./ids.json", import.meta.url));
 export const loadIds = (path = process.env.COUNTERSIGN_N8N_IDS || SAMPLE_IDS) => JSON.parse(readFileSync(path, "utf8"));
 const sameIds = (ids) => JSON.stringify(ids) === JSON.stringify(loadIds(SAMPLE_IDS));
 
+// The app's /api routes take the n8n service token when sign-in is on (#417): every request to a Countersign
+// deploy is built with the header-auth credential, so an imported workflow works under COUNTERSIGN_AUTH without
+// edits. The token itself lives in the n8n "Countersign service token" credential, never in the repo.
+const APP_HOSTS = ["larkhall-deal-check.vercel.app", "harmony.tailb80b97.ts.net", "TEST_HOST", "COUNTERSIGN_BASE_URL"];
+export const SERVICE_CREDENTIAL = { httpHeaderAuth: { id: "", name: "Countersign service token" } };
+const callsApp = (node) => {
+  const url = String(node.parameters?.url ?? "");
+  return node.type === "n8n-nodes-base.httpRequest" && url.includes("/api/") && APP_HOSTS.some((h) => url.includes(h));
+};
+
 // A non-sample firm is written to `out`, so the committed exports stay the sample render.
 export async function build({ dir, workflow, check = false, inventory = INVENTORY, firm = loadFirm(), ids = loadIds(), out }) {
   const errors = [], written = [], legacy = [];
@@ -73,6 +83,23 @@ export async function build({ dir, workflow, check = false, inventory = INVENTOR
       }
       const code = nodeCode(dir, binding[node.name], firm);
       if (node.parameters.jsCode !== code) { stale = true; node.parameters.jsCode = code; }
+    }
+    for (const node of wf.nodes.filter(callsApp)) {
+      // Strip any hand-set Authorization header: the credential is the one place the token is held.
+      const hp = node.parameters.headerParameters?.parameters ?? [];
+      const rest = hp.filter((h) => String(h.name).toLowerCase() !== "authorization");
+      if (hp.length !== rest.length) {
+        stale = true;
+        node.parameters.headerParameters = { parameters: rest };
+        if (!rest.length) { delete node.parameters.sendHeaders; delete node.parameters.headerParameters; }
+      }
+      if (node.parameters.authentication !== "genericCredentialType" || node.parameters.genericAuthType !== "httpHeaderAuth"
+          || JSON.stringify(node.credentials?.httpHeaderAuth) !== JSON.stringify(SERVICE_CREDENTIAL.httpHeaderAuth)) {
+        stale = true;
+        node.parameters.authentication = "genericCredentialType";
+        node.parameters.genericAuthType = "httpHeaderAuth";
+        node.credentials = { ...(node.credentials ?? {}), ...SERVICE_CREDENTIAL };
+      }
     }
     for (const node of wf.nodes.filter((n) => n.type === "n8n-nodes-base.executeWorkflow")) {
       const key = `${name}:${node.name}`, mode = node.parameters.workflowId?.mode;

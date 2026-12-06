@@ -48,7 +48,15 @@
       ],
       "parameters": {
         "url": "https://TEST_HOST/api/cases",
-        "options": {}
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Countersign service token"
+        }
       }
     },
     {

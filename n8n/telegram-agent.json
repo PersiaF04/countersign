@@ -118,6 +118,14 @@
         },
         "options": {
           "timeout": 60000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Countersign service token"
         }
       }
     },
@@ -281,6 +289,14 @@
         "jsonBody": "={{ JSON.stringify({ text: $('Read message').first().json.text }) }}",
         "options": {
           "timeout": 60000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Countersign service token"
         }
       }
     },

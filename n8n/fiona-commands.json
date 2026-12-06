@@ -77,6 +77,14 @@
         "url": "https://COUNTERSIGN_BASE_URL/api/cases",
         "options": {
           "timeout": 15000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Countersign service token"
         }
       }
     },
