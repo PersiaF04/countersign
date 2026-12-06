@@ -6,7 +6,8 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 
 // @ts-expect-error plain-JS server CLI, no types
 import { createInvite, defaultFile } from "../../scripts/invite.mjs";
-import { fileAuthStore, memoryAuthStore, sha256 } from "./store";
+import { fileAuthStore, MAX_CHALLENGES, memoryAuthStore, sha256 } from "./store";
+import { CHALLENGE_TTL_MS } from "./types";
 
 const now = new Date("2026-12-06T12:00:00Z");
 const later = (ms: number) => new Date(now.getTime() + ms);
@@ -40,6 +41,17 @@ describe("auth store and invite CLI", () => {
     vi.stubEnv("COUNTERSIGN_AUTH_FILE", ".data/x.json");
     expect(defaultFile()).toBe(path.resolve(process.cwd(), ".data/x.json"));
     vi.unstubAllEnvs();
+  });
+
+  it("keeps unfinished challenges bounded: expired ones go, then the oldest", () => {
+    const s = memoryAuthStore();
+    const at = (ms: number) => ({ kind: "login" as const, expiresAt: later(ms).toISOString() });
+    s.putChallenge({ challenge: "old", ...at(0) });
+    s.putChallenge({ challenge: "new", ...at(CHALLENGE_TTL_MS + 1) });
+    expect(s.takeChallenge("old", later(-1))).toBeUndefined();
+    for (let i = 0; i < MAX_CHALLENGES; i++) s.putChallenge({ challenge: `c${i}`, ...at(CHALLENGE_TTL_MS) });
+    expect(s.takeChallenge("new", now)).toBeUndefined();
+    expect(s.takeChallenge(`c${MAX_CHALLENGES - 1}`, now)).toBeDefined();
   });
 
   it("hands a challenge out once, lists by firm and drops what has expired", () => {
