@@ -1,8 +1,12 @@
 """Bank-details change (payment diversion, #213). Messages: {"from", "date", "text", "source"} in order received.
 known_payees: key -> {"name", "domains", "accounts" ("12-34-56 12345678" or IBAN), "phone", "invoices": {id: {"pence",
-"due", "sources"}}}. Red: new details from an unusual domain or first-time sender; amber: wording only or usual sender."""
+"due", "sources"}}}. Red: new details from an unusual domain or first-time sender; amber: wording only or usual sender.
+A forwarded copy (#389) is judged as its original sender's (the From in the quoted header), and when a direct copy asks
+for the same new details it adds its source to that catch instead of raising another."""
 import re
 from email.utils import parseaddr
+
+FORWARDED = re.compile(r"-{5,} ?Forwarded message ?-{5,}.*?^\s*From:\s*(.+?)\s*$", re.S | re.I | re.M)
 
 WORDING = re.compile(r"\b(new|chang\w*|updat\w*|amended|switch\w*)\b[^.]{0,40}?\b(bank|banking|account|payment)\s+"
                      r"(details|account|information)|\b(bank|banking|account|payment)\s+details\s+(have|has)\s+"
@@ -61,8 +65,11 @@ def _payee(msg: dict, sender: str, known_payees: dict):
 
 
 def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
-    alerts, seen = [], set()
+    alerts, seen, forwards = [], set(), set()
     for msg in messages:
+        fwd = FORWARDED.search(msg["text"])
+        if fwd and parseaddr(fwd.group(1))[1]:  # judge the original sender, not the client who forwarded it
+            msg = {**msg, "from": fwd.group(1)}
         sender = parseaddr(msg["from"])[1].lower()
         first, text = sender not in seen, msg["text"]
         seen.add(sender)
@@ -91,4 +98,16 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
             "supplier": key, "invoice": inv, "sender": sender, "new_account": new[0] if new else None,
             "known_phone": (p or {}).get("phone"),
         })
-    return alerts
+        if fwd:
+            forwards.add(len(alerts) - 1)
+    return _fold_forwards(alerts, forwards)
+
+
+def _fold_forwards(alerts: list[dict], forwards: set[int]) -> list[dict]:
+    """A forwarded copy whose sender and new details match a direct message's catch becomes a source of that catch."""
+    same = lambda a, b: (a["sender"], a["new_account"]) == (b["sender"], b["new_account"])
+    direct = [a for i, a in enumerate(alerts) if i not in forwards]
+    for i in sorted(forwards):
+        if (orig := next((a for a in direct if same(a, alerts[i])), None)) is not None:
+            orig["sources"].append(alerts[i]["sources"][0])
+    return [a for i, a in enumerate(alerts) if i not in forwards or not any(same(a, d) for d in direct)]
