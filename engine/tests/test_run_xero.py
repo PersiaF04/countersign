@@ -1,0 +1,101 @@
+"""`engine run` on a `source: xero` client reads the synced rows as it reads CSV and PDF evidence (#405): no network."""
+import json
+from pathlib import Path
+
+import pytest
+
+from engine import run as run_mod
+from engine.connectors.xero_map import XERO_ROOT, merge_pages, parse_xero_bank, parse_xero_documents
+from engine.evidence import FileEvidenceStore
+from engine.paths import sample_firm_root
+from engine.run import load_manifest, run
+
+FX = Path(__file__).parent / "fixtures" / "xero"
+OPENING = 500_000
+SENDER = "Ardmore Timber Supplies <accounts@ardmore-timber.example>"
+ASK = "Our bank details have changed. Please pay ATS-7781 to Sort Code: 40-11-22 Account Number: 87654321.\n"
+VAT = {"registered": False, "as_of": "2026-11", "name": "Holloway", "threshold": 250_000}  # £2,217.20 is amber
+CHECKS = [{"check": "vat_threshold", "params": VAT}, {"check": "missing_receipts"}, {"check": "bank_change"}]
+BANK_CSV = """Transaction Date,Transaction Type,Transaction Description,Debit Amount,Credit Amount,Balance
+03/11/2026,FPI,Holloway Bakehouse Ltd,,2217.20,7217.20
+05/11/2026,FPO,Ardmore Timber Supplies,412.05,,6805.15
+10/11/2026,TFR,SPEND-TRANSFER,1000.00,,5805.15
+"""
+# What bank_csv, an invoice and bill_pdf (plus the bill's date) give for the same money as the Xero fixtures.
+DOCS = [{"date": "2026-11-03", "pence": 221_720, "customer": "Holloway Bakehouse Ltd"},
+        {"id": "ATS-7781", "supplier": "Ardmore Timber Supplies", "date": "2026-11-03", "due": "2026-11-20",
+         "payable_pence": 41_205, "sort_code": "20-41-07", "account": "63019284", "domain": None, "phone": None}]
+
+
+def page(name):
+    return json.loads((FX / name).read_text("utf-8"))
+
+
+def client(tmp_path, name, manifest, files):
+    d = tmp_path / name / "clients" / name
+    d.mkdir(parents=True)
+    for rel, text in files.items():
+        (tmp_path / name / rel).write_text(text, "utf-8")
+    (d / "client.json").write_text(json.dumps({"schemaVersion": 1, "id": name, "firmId": "f1", "name": name, **manifest}))
+    return d
+
+
+def xero_client(tmp_path, checks, evidence=None, opening=OPENING):
+    """A client whose Xero sync stored the fixtures' bank lines, bills, invoices and contacts under <store>/.xero."""
+    store, snaps = FileEvidenceStore(tmp_path / "store" / XERO_ROOT), tmp_path / "snap"
+    snaps.mkdir()
+    bank = {"BankTransactions": merge_pages([page("bank_transactions_p1.json"), page("bank_transactions_p2.json")],
+                                            "BankTransactions", "BankTransactionID")}
+    docs = {"Invoices": page("invoices.json")["Invoices"], "Contacts": page("contacts.json")["Contacts"]}
+    for name, snap, kind, parse in (("bank-transactions", bank, "transaction", parse_xero_bank),
+                                    ("invoices", docs, "document", parse_xero_documents)):
+        (f := snaps / f"{name}.json").write_text(json.dumps(snap), "utf-8")
+        store.put_file("f1", "x", f, kind, parse, logical_path=f"xero/{name}.json")
+    ask = [{"kind": "message", "path": "2026-11-18_ask.txt", "parser": "message", "options": {"sender": SENDER}}]
+    return client(tmp_path, "x", {"source": "xero", "xero": {"openingBalancePence": opening},
+                                  "evidence": ask if evidence is None else evidence, "checks": checks}, {"2026-11-18_ask.txt": ASK})
+
+
+def unsourced(x):
+    if isinstance(x, list):
+        return [unsourced(v) for v in x]
+    return {k: unsourced(v) for k, v in x.items() if k not in ("source", "sources")} if isinstance(x, dict) else x
+
+
+def test_xero_client_gets_the_same_catches_as_a_csv_client(tmp_path, monkeypatch):
+    monkeypatch.setitem(run_mod.PARSERS, "fields", lambda p: [(f, i, "") for i, f in enumerate(json.loads(Path(p).read_text()))])
+    csv = client(tmp_path, "c", {"checks": CHECKS, "evidence": [
+        {"kind": "transaction", "path": "bank.csv", "parser": "bank_csv"},
+        {"kind": "document", "path": "docs.json", "parser": "fields"},
+        {"kind": "message", "path": "2026-11-18_ask.txt", "parser": "message", "options": {"sender": SENDER}}]},
+        {"bank.csv": BANK_CSV, "docs.json": json.dumps(DOCS), "2026-11-18_ask.txt": ASK})
+    want = run(csv, store_dir=tmp_path / "csv-store")
+    got = run(xero_client(tmp_path, CHECKS), store_dir=tmp_path / "store")
+    assert [c["id"] for r in got.values() for c in r["catches"]] == \
+        ["vat.approaching", "receipts.missing", "bank_change.Ardmore Timber Supplies"]
+    assert unsourced({k: {**v, "client": ""} for k, v in got.items()}) == unsourced({k: {**v, "client": ""} for k, v in want.items()})
+    assert got["bank_change"]["catches"][0]["sources"][1]["file_id"]  # the bill's Xero row backs the hold
+
+
+def test_bills_never_count_as_turnover(tmp_path):
+    vat = run(xero_client(tmp_path, [{"check": "vat_threshold", "params": {**VAT, "threshold": 230_000}}]),
+              store_dir=tmp_path / "store")["vat_threshold"]["catches"][0]
+    assert (vat["id"], vat["pence"]) == ("vat.approaching", 221_720)  # the £412.05 bill would take it over
+
+
+def test_cash_forecast_runs_on_xero_bank_lines(tmp_path):
+    lark = load_manifest(sample_firm_root() / "clients" / "larkhall")
+    deal = [e for e in lark["evidence"] if e["kind"] != "transaction"]
+    d = xero_client(tmp_path, lark["checks"][:1], evidence=deal)
+    res = run(d, store_dir=tmp_path / "store", root=sample_firm_root())["cash_forecast"]
+    assert res["close"]["pence"] == OPENING + 221_720 - 41_205 - 100_000 and res["close"]["date"] == "2026-11-10"
+    assert res["low_with_deal"]["pence"] < res["low_without_deal"]["pence"]
+
+
+def test_cash_forecast_without_an_opening_balance_says_what_to_set(tmp_path):
+    lark = load_manifest(sample_firm_root() / "clients" / "larkhall")
+    d = xero_client(tmp_path, lark["checks"][:1], [e for e in lark["evidence"] if e["kind"] != "transaction"], None)
+    with pytest.raises(ValueError, match="openingBalancePence"):
+        run(d, store_dir=tmp_path / "store", root=sample_firm_root())
+    with pytest.raises(ValueError, match="no synced rows"):  # e.g. the nightly watch's fresh store
+        run(d, store_dir=tmp_path / "empty", root=sample_firm_root())

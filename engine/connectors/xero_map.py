@@ -2,11 +2,13 @@
 `source` {system: "xero", id, url, updated} plus `key` = id@UpdatedDateUTC, so an unchanged record maps the same."""
 import json
 import re
+from dataclasses import replace
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
 GO = "https://go.xero.com"
+XERO_ROOT = ".xero"  # the store folder synced rows live in: firm ids cannot contain a dot, so no firm or client collides
 DOC_URL = {"ACCPAY": GO + "/AccountsPayable/View.aspx?InvoiceID=", "ACCREC": GO + "/AccountsReceivable/View.aspx?InvoiceID="}
 SKIP = {"DELETED", "VOIDED"}  # Xero keeps these; they are not evidence of money in or out
 _MS = re.compile(r"^/Date\((-?\d+)([+-]\d{4})?\)/$")
@@ -116,3 +118,23 @@ def parse_xero_documents(path) -> list:
     """EvidenceStore parser for a synced snapshot file holding {"Invoices": [...], "Contacts": [...]}."""
     snap = json.loads(Path(path).read_text("utf-8"))
     return document_rows(snap.get("Invoices", []), snap.get("Contacts", []), snap.get("BaseCurrency", "GBP"))
+
+
+def for_checks(rows: list, opening_pence: int | None = None) -> list:
+    """Synced rows (engine.evidence.Row) in the shapes `engine run` checks take from bank CSVs and bill PDFs (#405):
+    bank lines in date order with in, out and, given the balance before the first one, a running balance; ACCPAY
+    bills with the id, payable amount and payee bank details that bank_change and the payment run compare against."""
+    out, bal = [], opening_pence
+    for r in sorted((r for r in rows if r.kind == "transaction"), key=lambda r: r.fields["date"]):
+        f = r.fields
+        bal = None if bal is None else bal + f["pence"]
+        out.append(replace(r, fields={**f, "description": f["payee"] or f["type"], "in": max(f["pence"], 0),
+                                      "out": max(-f["pence"], 0), **({} if bal is None else {"balance": bal})}))
+    for r in (r for r in rows if r.kind != "transaction"):
+        f, b = r.fields, r.fields.get("payee_bank") or {}  # raw details (an IBAN) are not compared yet
+        if f.get("doc_type") == "bill":
+            r = replace(r, fields={**f, "id": f["number"] or f["source"]["id"], "payable_pence": f["pence"],
+                                   "due": f["due"] or f["date"], "sort_code": b.get("sort_code"),
+                                   "account": b.get("account"), "domain": None, "phone": None})
+        out.append(r)
+    return out

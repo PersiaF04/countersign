@@ -9,13 +9,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from engine.connectors import xero_client as xc
-from engine.connectors.xero_map import merge_pages, parse_xero_bank, parse_xero_documents
+from engine.connectors.xero_map import XERO_ROOT, merge_pages, parse_xero_bank, parse_xero_documents
 from engine.evidence import FileEvidenceStore
 from engine.run import load_manifest
 
 SNAPSHOTS = (("bank-transactions", ("BankTransactions",), "transaction", parse_xero_bank),
              ("invoices", ("Invoices", "Contacts"), "document", parse_xero_documents))
-XERO_ROOT = ".xero"  # a store folder of its own: firm ids cannot contain a dot, so no firm or client can collide
 
 
 def _env(name: str) -> str:
@@ -33,8 +32,8 @@ def sync(client_dir, store_dir, transport=xc.urllib_transport) -> dict:
         raise xc.XeroError("no Xero refresh token: run `python -m engine xero connect` first")
     tokens = xc.refresh(tokens["refresh_token"], _env("XERO_CLIENT_ID"), _env("XERO_CLIENT_SECRET"), transport)
     xc.save_tokens(tokens)
-    # Rows go in <store>/.xero, apart from the rows `engine run` checks read: those checks assume bank CSV
-    # balances and treat priced documents as sales, so Xero rows join them only through a registered parser.
+    # Rows go in <store>/.xero, apart from the manifest's evidence; `engine run` reads them for a `source: xero`
+    # client through xero_map.for_checks, which gives bank lines a balance and bills their payee details (#405).
     store, firm, client = FileEvidenceStore(Path(store_dir) / XERO_ROOT), m["firmId"], m["id"]
     with store.lock(firm, client):  # creates the client dir owner-only; snapshots hold payee bank details
         state_dir = store._dir(firm, client) / "xero"
