@@ -68,6 +68,15 @@ describe("POST /api/payment-runs (the real engine)", () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error).toMatch(/^bad\.csv: row 2/);
     expect((await post(new Blob([new Uint8Array([0x70, 0xff, 0x0a])]), "latin.csv")).status).toBe(400);
+    for (const csv of ["Bluebell Coffee Imports,12-39-99,99887766,,4324.00,BCI-5549,\n", "payee,amount\nX,12.00,extra\n"]) {
+      expect((await post(new Blob([csv]), "odd.csv")).status).toBe(400); // headerless: no lines; extra field
+    }
+    expect((await post(run("2026-12-07.csv"), "run.csv", { date: "2026-02-30" })).status).toBe(400);
+  });
+
+  it("keeps the open demo on the sample pack whatever COUNTERSIGN_PACK says", async () => {
+    vi.stubEnv("COUNTERSIGN_PACK", path.join(RUNS, "no-such-private-pack"));
+    expect((await post(run("2026-12-07.csv"), "run.csv")).status).toBe(200);
   });
 
   it("answers 503 with a plain reason when Python is missing", async () => {

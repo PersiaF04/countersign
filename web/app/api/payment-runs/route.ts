@@ -25,16 +25,19 @@ const str = (v: FormDataEntryValue | null | undefined) => (typeof v === "string"
 type Ran = { ok: true } | { ok: false; status: number; error: string };
 
 /** Runs the engine. A ValueError about the uploaded file is the file's fault (400); not starting is 503. */
-function engine(args: string[], name: string): Promise<Ran> {
+function engine(args: string[], name: string, open: boolean): Promise<Ran> {
+  // The open demo reads the sample firm's own pack: no deploy override can point it at private evidence.
+  const env: NodeJS.ProcessEnv = open ? <NodeJS.ProcessEnv>Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^COUNTERSIGN_(PACK|DB|FILES|FIRM)$/.test(k))) : process.env;
   const python = process.env.COUNTERSIGN_PYTHON ?? (process.platform === "win32" ? "py" : "python3");
   return new Promise((resolve) => {
-    execFile(python, ["-m", "engine", "payments", ...args], { cwd: ROOT, timeout: 30_000, maxBuffer: 1 << 20 }, (err, _out, stderr) => {
+    execFile(python, ["-m", "engine", "payments", ...args], { cwd: ROOT, env, timeout: 30_000, maxBuffer: 1 << 20 }, (err, _out, stderr) => {
       if (!err) return resolve({ ok: true });
       if ("code" in err && typeof err.code === "string") return resolve({ ok: false, status: 503, error: "Python is not available on this deploy, so the payment-run check can't run here" });
       const why = /^ValueError: (.*)$/m.exec(String(stderr))?.[1];
       if (why?.startsWith(`${name}:`)) return resolve({ ok: false, status: 400, error: why });
       if (/^UnicodeDecodeError: /m.test(String(stderr))) return resolve({ ok: false, status: 400, error: `${name}: not UTF-8 text` });
       if (/^KeyError: /m.test(String(stderr))) return resolve({ ok: false, status: 400, error: `${name}: a column the check needs is missing (payee, amount)` });
+      if (/'NoneType' object has no attribute 'strip'/.test(String(stderr))) return resolve({ ok: false, status: 400, error: `${name}: a row has more fields than the header` });
       resolve({ ok: false, status: 503, error: "the payment-run check could not run on this deploy" });
     });
   });
@@ -56,7 +59,7 @@ export async function POST(req: Request) {
 
   const client = str(form.get("client")), date = str(form.get("date"));
   if (!client) return bad("client required");
-  if (date && (!DAY.test(date) || Number.isNaN(Date.parse(date)))) return bad("date must be YYYY-MM-DD");
+  if (date && (!DAY.test(date) || Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) return bad("date must be YYYY-MM-DD");
   // Auth off is the public demo: the sample firm only. On: the loaded firm, and only for its own session.
   const config = who.open ? SAMPLE : process.env.COUNTERSIGN_FIRM ? path.resolve(ROOT, process.env.COUNTERSIGN_FIRM) : SAMPLE;
   const firmDir = path.dirname(config);
@@ -66,12 +69,13 @@ export async function POST(req: Request) {
   const tmp = await mkdtemp(path.join(os.tmpdir(), "payment-run-"));
   try {
     await writeFile(path.join(tmp, name), data);
-    const store = process.env.COUNTERSIGN_EVIDENCE_DIR;
+    const store = who.open ? undefined : process.env.COUNTERSIGN_EVIDENCE_DIR;
     const ran = await engine([`--client=${path.join(firmDir, "clients", client)}`, `--run=${path.join(tmp, name)}`, `--out=${path.join(tmp, "out")}`,
-      ...(date ? [`--today=${date}`] : []), ...(store ? [`--store=${path.resolve(store)}`] : [])], name);
+      ...(date ? [`--today=${date}`] : []), ...(store ? [`--store=${path.resolve(store)}`] : [])], name, who.open);
     if (!ran.ok) return bad(ran.error, ran.status);
     const out = path.join(tmp, "out", client);
     const run = JSON.parse(await readFile(path.join(out, "payment_run.json"), "utf8")) as PaymentRun;
+    if (!run.run.lines) return bad(`${name}: no payment lines (a .csv needs a header row: payee, sort_code, account, iban, amount, reference, invoice)`);
     const body: PaymentRunResponse = { ...run, heldCsv: await readFile(path.join(out, "payment_run_held.csv"), "utf8") };
     recordAudit(who, RUN_AUDIT_ACTION, `client:${client}`, auditDetail(run));
     return NextResponse.json(body);
