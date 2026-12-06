@@ -15,8 +15,7 @@ import { POST as registerOptions } from "./register/options/route";
 import { POST as registerVerify } from "./register/verify/route";
 import { GET as session } from "./session/route";
 
-const post = (body: unknown, cookie = "") =>
-  new Request("https://cs.test/api/auth", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) });
+const post = (body: unknown, cookie = "") => new Request("https://cs.test/api/auth", { method: "POST", headers: { cookie, origin: "https://cs.test", "content-type": "application/json" }, body: JSON.stringify(body) });
 const signed = (challenge: string) => ({ id: "cred-1", response: { clientDataJSON: Buffer.from(JSON.stringify({ challenge })).toString("base64url") } });
 const sessionOf = (res: Response) => res.headers.get("set-cookie")!.split(";")[0];
 let store: AuthStore;
@@ -31,11 +30,9 @@ afterEach(() => {
   setAuthStore(undefined);
 });
 
-describe("/api/auth with COUNTERSIGN_AUTH off", () => {
-  it("says auth is off and serves no ceremony", async () => {
-    expect(await (await session(new Request("https://cs.test/api/auth/session"))).json()).toEqual({ authEnabled: false });
-    expect((await registerOptions(post({ token: "tok", name: "Ann" }))).status).toBe(404);
-  });
+it("with COUNTERSIGN_AUTH off, says so and serves no ceremony", async () => {
+  expect(await (await session(new Request("https://cs.test/api/auth/session"))).json()).toEqual({ authEnabled: false });
+  expect((await registerOptions(post({ token: "tok", name: "Ann" }))).status).toBe(404);
 });
 
 describe("/api/auth with COUNTERSIGN_AUTH=1", () => {
@@ -66,5 +63,11 @@ describe("/api/auth with COUNTERSIGN_AUTH=1", () => {
   it("answers 401 without a session and 400 without a token", async () => {
     expect((await session(new Request("https://cs.test/api/auth/session"))).status).toBe(401);
     expect((await registerOptions(post({ name: "Ann" }))).status).toBe(400);
+  });
+
+  it("refuses a cross-site POST, so nobody can sign a visitor in or out", async () => {
+    const xsite = (body: unknown) => new Request("https://cs.test/api/auth", { method: "POST", headers: { origin: "https://evil.test" }, body: JSON.stringify(body) });
+    expect((await loginVerify(xsite({ response: signed("x") }))).status).toBe(403);
+    expect((await logout(xsite({}))).status).toBe(403);
   });
 });

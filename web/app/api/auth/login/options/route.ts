@@ -6,4 +6,4 @@ import { authStore } from "../../../../../lib/auth/store";
 
 export const dynamic = "force-dynamic";
 
-export const POST = (req: Request) => authRoute(async () => NextResponse.json({ options: await authenticationOptions(authStore(), req) }));
+export const POST = (req: Request) => authRoute(req, async () => NextResponse.json({ options: await authenticationOptions(authStore(), req) }));
