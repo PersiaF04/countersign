@@ -1,4 +1,4 @@
-from engine.bank import PACK
+from engine.paths import PACK
 from engine.receipts import OUT, build, write
 
 

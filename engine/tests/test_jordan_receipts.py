@@ -1,4 +1,4 @@
-from engine.bank import PACK
+from engine.paths import PACK
 from engine.clients.jordan_receipts import build
 
 

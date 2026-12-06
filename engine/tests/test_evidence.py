@@ -3,7 +3,8 @@ import shutil
 
 import pytest
 
-from engine.bank import PACK, read_bank
+from engine.bank import read_bank
+from engine.paths import PACK
 from engine.evidence import FileEvidenceStore, parse_bank_csv
 
 BANK = "clients/larkhall/bank/2026-11.csv"

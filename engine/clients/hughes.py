@@ -7,7 +7,8 @@ only, no PDF parser); the bank side is read from the files and checked against t
 import json
 from pathlib import Path
 
-from engine.bank import PACK, read_bank
+from engine.bank import read_bank
+from engine.paths import PACK
 from engine.build import fig, gbp
 
 OUT = Path(__file__).resolve().parents[2] / "web" / "public" / "data" / "hughes.json"

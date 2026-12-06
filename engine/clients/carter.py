@@ -8,7 +8,8 @@ import json
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
-from engine.bank import PACK, pence
+from engine.bank import pence
+from engine.paths import PACK
 from engine.build import fig, gbp
 from engine.vat import read_xlsx
 

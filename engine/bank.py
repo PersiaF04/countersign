@@ -1,8 +1,6 @@
 """Thameside Format A bank CSV reader (Larkhall). Each line keeps its source row."""
 import csv
-from pathlib import Path
-
-PACK = Path(__file__).resolve().parent.parent / "data" / "pack"
+from engine.paths import PACK
 
 
 def pence(text: str) -> int:

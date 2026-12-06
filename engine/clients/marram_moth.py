@@ -9,7 +9,8 @@ import csv
 import json
 from pathlib import Path
 
-from engine.bank import PACK, pence
+from engine.bank import pence
+from engine.paths import PACK
 from engine.build import fig, gbp
 
 OUT = Path(__file__).resolve().parents[2] / "web" / "public" / "data" / "marram-moth.json"
