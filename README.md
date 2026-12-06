@@ -159,7 +159,7 @@ Screens from the live site (https://larkhall-deal-check.vercel.app), taken with 
 
 ## Built today / reused / mocked
 - **Built today (from 10:30):** everything in `engine/` and `web/`.
-- **Reused:** Keane & Keith synthetic data pack (`data/pack/`) and its MIT starter.
+- **Reused:** Keane & Keith synthetic data pack (`samples/keane-keith/pack/`) and its MIT starter.
 - **What is mocked:** nothing in the engine; every figure is computed from the pack files. Around it:
   - **Draft replay fallback:** with no API key, a model timeout/error or an empty reply, `/api/draft` returns the recorded `web/public/data/replay/draft.json` (which passes the figure check) with `replayed: true` and a `replay_reason`. The agent run shows "Recorded replay, not a live model call (reason)"; the review screen shows "Replayed draft: no model key configured."
   - **Decisions:** stored only when `N8N_DECISION_WEBHOOK` is set. Otherwise `/api/decisions` returns `persisted: false` and the UI says "Not saved: …" (e.g. "no decision store connected, shown here only").
@@ -212,4 +212,4 @@ Per-client readers behind one `Figure`/source contract. Today the readers know L
 Level reached: **Level 2**, with voice working (voice what-if on the deal screen, voice notes on WhatsApp).
 
 ## Credit
-Data: "Keane & Keith synthetic data, Alfrd" (CC BY 4.0). Starter code (`data/pack/starter`): MIT. All people, businesses and figures are fictional.
+Data: "Keane & Keith synthetic data, Alfrd" (CC BY 4.0). Starter code (`samples/keane-keith/pack/starter`): MIT. All people, businesses and figures are fictional.

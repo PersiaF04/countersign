@@ -30,7 +30,7 @@ type Decided = { item: string; action: string; at: string; saved: string };
 type Drawer = { title: string; sources: Source[]; how?: string; display?: string };
 type CisRow = { invoice: string; gross: number; labour: number; net_paid: number; cis_taken: number; rate: number; over: number; sources: Source[] };
 
-const REPO = "https://github.com/PersiaF04/countersign/blob/main/data/pack/";
+const REPO = "https://github.com/PersiaF04/countersign/blob/main/samples/keane-keith/pack/";
 const srcUrl = (s: Source) => REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
 const where = (s: Source) =>
   [s.row && `row ${s.row}`, s.page && `page ${s.page}`, s.line && `line ${s.line}`, s.message_id && `message ${s.message_id}`, s.attachment && `attachment ${s.attachment}`, s.cell && `cell ${s.cell}`]

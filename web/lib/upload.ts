@@ -13,11 +13,12 @@ export function citedFiles(raw: unknown): string[] {
   return [...out];
 }
 
+// Manifest paths are relative to the firm root and sources to its pack/, so drop the prefix to compare them.
 export function clientFiles(m: Manifest, inbox: Inbox = {}, cited: string[] = []): ClientFiles {
   const id = String(m.id ?? "unknown");
   const name = String(m.name ?? id);
   if (m.schemaVersion !== 1) return { id, name, read: [], unread: [], error: `client.json schemaVersion ${String(m.schemaVersion)}, expected 1` };
-  const read: ReadFile[] = (m.evidence ?? []).map((e) => ({ file: e.path, kind: e.kind, parser: e.parser }));
+  const read: ReadFile[] = (m.evidence ?? []).map((e) => ({ file: e.path.replace(/^pack\//, ""), kind: e.kind, parser: e.parser }));
   const unread = [...(inbox.needs_person ?? []), ...(inbox.duplicates ?? [])];
   const seen = (file: string) => read.some((r) => r.file === file) || unread.some((u) => u.file === file);
   for (const f of inbox.imported ?? []) if (!seen(f.file)) read.push(f);

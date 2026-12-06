@@ -1,6 +1,6 @@
 # Engine → web contract
 
-The Python engine (`python -m engine.build`) reads `data/pack/` and writes JSON to `web/public/data/`. The web app reads only these files (and calls `/api/*`). All money is in **pence (integers)** plus a display string; all dates ISO `YYYY-MM-DD`.
+The Python engine (`python -m engine.build`) reads the pack (`samples/keane-keith/pack/`, or `$COUNTERSIGN_PACK`; see `engine/paths.py`) and writes JSON to `web/public/data/`. The web app reads only these files (and calls `/api/*`). All money is in **pence (integers)** plus a display string; all dates ISO `YYYY-MM-DD`.
 
 Every figure is a `Figure`:
 ```json
@@ -8,7 +8,7 @@ Every figure is a `Figure`:
  "sources": [{"file": "clients/larkhall/bank/2026-11.csv", "row": 17, "excerpt": "09/11/2026,FPI,...,2217.20"}],
  "how": "min over daily running balance, Jan–Jun 2027 forecast"}
 ```
-`sources[].file` is relative to `data/pack/`; use `row` (CSV, header = row 1), `page`+`line` (PDF), `message_id`/`line` (email/chat), `cell` (xlsx, e.g. `Sales!H28`).
+`sources[].file` is relative to the pack; use `row` (CSV, header = row 1), `page`+`line` (PDF), `message_id`/`line` (email/chat), `cell` (xlsx, e.g. `Sales!H28`).
 
 ## `samples/<firm>/firm.json` (firm config)
 `{"schemaVersion": 1, "id", "name", "reviewers": [{"id", "name", "role": "reviewer|preparer"}], "signOff", "timezone", "channels": ["whatsapp"|"telegram"|"email"], "sample"?, "email"?}`, read by `engine/firm.py` and `web/lib/firm.ts`. A new firm may leave `reviewers`, `channels` and `signOff` out; the web shows empty states.

@@ -6,7 +6,6 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from engine.paths import PACK
 from engine.catches.assistant_contradiction import assistant_contradictions
 from engine.catches.missing_receipts import missing_alert, missing_receipts
 from engine.catches.rank import rank
@@ -94,14 +93,16 @@ def load_manifest(client_dir) -> dict:
     return m
 
 
-def run(client_dir, out=None, store_dir=None, pack=PACK, today=None) -> dict:
+def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
     """Load evidence into the store, run every check, write <out>/<client>/<check>.json when `out` is given,
-    and <out>/<client>/catches.json: every check's catches in rank() order for `today` (default date.today())."""
+    and <out>/<client>/catches.json: every check's catches in rank() order for `today` (default date.today()).
+    Evidence paths are relative to `root`, by default the firm folder two levels above the client's."""
     m = load_manifest(client_dir)
+    root = Path(root) if root else Path(client_dir).resolve().parents[1]
     store = FileEvidenceStore(store_dir or tempfile.mkdtemp(prefix="evidence-"))
     for ev in m["evidence"]:
         parse, opts = PARSERS[ev["parser"]], ev.get("options", {})
-        store.put_file(m["firmId"], m["id"], Path(pack) / ev["path"], ev["kind"], lambda p: parse(p, **opts))
+        store.put_file(m["firmId"], m["id"], root / ev["path"], ev["kind"], lambda p: parse(p, **opts))
     rows = store.rows(m["firmId"], m["id"])
     results = {}
     for c in m["checks"]:

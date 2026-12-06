@@ -4,7 +4,7 @@
   "firmId": "sample",
   "name": "Helen Carter",
   "evidence": [
-    { "kind": "transaction", "path": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "parser": "xlsx_rows",
+    { "kind": "transaction", "path": "pack/clients/carter/spreadsheet/Flats 2026-27.xlsx", "parser": "xlsx_rows",
       "options": { "sheet": "Rent", "first_row": 5, "date_col": "B", "amounts": ["C", "D", "E"], "fields": { "statement": "H" } } }
   ],
   "checks": [
