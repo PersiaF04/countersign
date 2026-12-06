@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { CASES, morphName, type Case } from "../lib/cases";
 import { gbp } from "../lib/scenario";
-import { catchRank } from "../lib/catches";
+import { byRank, clientCatches, spottedNotAsked, type EngineCatch } from "../lib/catches";
 import ReviewQueue, { rowStatus, sortQueue } from "./ReviewQueue";
 
 afterEach(cleanup);
@@ -99,20 +99,29 @@ it("the header's £ at risk eases up but always reads the final total", () => {
   expect(document.querySelectorAll("li.m-cascade").length).toBe(CASES.length);
 });
 
-it("leads with what the client didn't ask about: Jordan's VAT threshold, not the answer he got", () => {
+it("leads with what the client didn't ask about, in engine rank: Jordan's overdue VAT threshold first", () => {
   render(<ReviewQueue />);
   const group = screen.getByRole("region", { name: "Spotted, not asked" });
   expect(group.compareDocumentPosition(screen.getByRole("list", { name: "Cases" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const titles = within(group).getAllByRole("link").map((l) => l.textContent ?? "");
-  expect(titles.map((t) => /Bluebell|deposit|£90,000 VAT/.exec(t)?.[0])).toEqual(["Bluebell", "deposit", "£90,000 VAT"]);
-  const vat = within(group).getByRole("link", { name: /£90,000 VAT threshold/ });
+  expect(titles.map((t) => /Bluebell|deposit|VAT threshold/.exec(t)?.[0]).filter(Boolean)).toEqual(["VAT threshold", "Bluebell", "deposit"]);
+  const vat = within(group).getByRole("link", { name: /£90,000.00 VAT threshold/ });
   expect(vat.getAttribute("href")).toBe("/cases/jordan-lee-tax-bill-check#sec-A0");
   expect(vat.className).toContain("held");
   expect(within(vat).getByText("GOV.UK: Register for VAT")).toBeTruthy();
-  expect(within(vat).getByText("Not computed")).toBeTruthy();
+  expect(within(vat).getByText("£91,300.00")).toBeTruthy();
+  expect(within(vat).getByText("30 Nov 2026")).toBeTruthy();
+  const src = within(group).getByRole("link", { name: "Invoices 2025-26.xlsx" });
+  expect(src.getAttribute("href")).toContain("data/pack/clients/jordan-lee/invoices/");
   expect(within(group).queryByText(/assistant called|wrong verification/)).toBeNull();
   expect(within(group).getByText("£4,324.00")).toBeTruthy();
+  expect(within(group).getByRole("link", { name: "BCI-5549.xml" })).toBeTruthy();
   expect(within(group).getByText("9 Dec 2026")).toBeTruthy();
+});
+
+it("drops a decided case's catches instead of moving them to the client's other open case", () => {
+  const cases = CASES.map((c) => (c.id === "jordan-lee-tax-bill-check" ? { ...c, status: "decided" as const } : c));
+  expect(spottedNotAsked(cases).filter((x) => x.case.client.id === "jordan-lee")).toEqual([]);
 });
 
 it("shows no Spotted group when every alert is what the client asked about", () => {
@@ -120,8 +129,17 @@ it("shows no Spotted group when every alert is what the client asked about", () 
   expect(screen.queryByText("Spotted, not asked")).toBeNull();
 });
 
-it("ranks held payments first, then red before amber", () => {
+it("ranks like engine/catches/rank.py: red before amber, sooner deadline, none last, then more money", () => {
   const c = CASES[0];
-  const mk = (id: string, severity: string, payment_held = false) => ({ alert: { id, severity, title: id, detail: "", payment_held }, case: c });
-  expect([mk("a", "amber"), mk("r", "red"), mk("h", "amber", true)].sort((x, y) => catchRank(x) - catchRank(y)).map((x) => x.alert.id)).toEqual(["h", "r", "a"]);
+  const mk = (id: string, severity: string, deadline: string | null, pence = 0) =>
+    ({ alert: { id, severity, title: id, detail: "", deadline, amount: { id, label: "", pence, display: "", sources: [] } }, case: c });
+  const got = [mk("a", "amber", "2026-12-01"), mk("r-none", "red", null, 9), mk("r-late", "red", "2026-12-20"), mk("r-small", "red", "2026-11-30", 1), mk("r-big", "red", "2026-11-30", 5)];
+  expect(got.sort(byRank).map((x) => x.alert.id)).toEqual(["r-big", "r-small", "r-late", "r-none", "a"]);
+});
+
+it("keeps a client's case alerts when the engine has not run for it, and those no engine check covers", () => {
+  const ids = (id: string, engine?: Record<string, EngineCatch[]>) => clientCatches(CASES.filter((c) => c.client.id === id), engine).map((x) => x.alert.id);
+  expect(ids("carter")).toEqual(["deposit.unprotected"]);
+  expect(ids("jordan-lee")).toEqual(["vat.threshold", "assistant.contradicts:2026-11-06:300000"]);
+  expect(ids("jordan-lee", {})).toEqual(["vat.threshold", "assistant.contradicts"]);
 });

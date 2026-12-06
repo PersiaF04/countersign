@@ -1,0 +1,418 @@
+[
+ {
+  "id": "vat.threshold",
+  "severity": "red",
+  "title": "Jordan's taxable turnover passed the \u00a390,000.00 VAT threshold at the end of October 2026",
+  "detail": "UK taxable turnover in the 12 months to 2026-10-31 was \u00a391,300.00 and they are not registered. HMRC must be told by 2026-11-30; registration applies from 2026-12-01.",
+  "action": "Tell Jordan before their next invoice and register them for VAT from 2026-12-01",
+  "pence": 9130000,
+  "deadline": "2026-11-30",
+  "rule": {
+   "name": "GOV.UK: Register for VAT",
+   "url": "https://www.gov.uk/register-for-vat/when-to-register"
+  },
+  "sources": [
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F43",
+    "excerpt": "2025-11-04 140000 JL-2025-042 Northern Loom Studio UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F44",
+    "excerpt": "2025-11-10 145000 JL-2025-043 Copperline Media UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F45",
+    "excerpt": "2025-11-17 145000 JL-2025-044 Shoreditch Frame Co UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F46",
+    "excerpt": "2025-11-21 110000 JL-2025-045 Ancoats Sound & Motion UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F48",
+    "excerpt": "2025-11-27 90000 JL-2025-047 Canal Street Publishing UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F49",
+    "excerpt": "2025-12-02 130000 JL-2025-048 Redbrick Digital Lab UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F50",
+    "excerpt": "2025-12-08 140000 JL-2025-049 Copperline Media UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F51",
+    "excerpt": "2025-12-12 120000 JL-2025-050 Northern Loom Studio UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F52",
+    "excerpt": "2025-12-16 115000 JL-2025-051 Shoreditch Frame Co UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F53",
+    "excerpt": "2025-12-19 85000 JL-2025-052 Ancoats Sound & Motion UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F55",
+    "excerpt": "2026-01-06 160000 JL-2026-001 Copperline Media UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F56",
+    "excerpt": "2026-01-12 135000 JL-2026-002 Redbrick Digital Lab UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F57",
+    "excerpt": "2026-01-16 150000 JL-2026-003 Shoreditch Frame Co UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F58",
+    "excerpt": "2026-01-22 125000 JL-2026-004 Northern Loom Studio UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F60",
+    "excerpt": "2026-01-28 90000 JL-2026-006 Canal Street Publishing UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F61",
+    "excerpt": "2026-02-03 175000 JL-2026-007 Copperline Media UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F62",
+    "excerpt": "2026-02-09 115000 JL-2026-008 Ancoats Sound & Motion UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F63",
+    "excerpt": "2026-02-13 160000 JL-2026-009 Shoreditch Frame Co UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F64",
+    "excerpt": "2026-02-19 145000 JL-2026-010 Redbrick Digital Lab UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F66",
+    "excerpt": "2026-02-26 105000 JL-2026-012 Northern Loom Studio UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F67",
+    "excerpt": "2026-03-03 180000 JL-2026-013 Copperline Media UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F68",
+    "excerpt": "2026-03-06 95000 JL-2026-014 Canal Street Publishing UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F69",
+    "excerpt": "2026-03-11 115000 JL-2026-015 Ancoats Sound & Motion UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F70",
+    "excerpt": "2026-03-17 130000 JL-2026-016 Northern Loom Studio UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F71",
+    "excerpt": "2026-03-23 120000 JL-2026-017 Shoreditch Frame Co UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F73",
+    "excerpt": "2026-03-27 90000 JL-2026-019 Redbrick Digital Lab UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F74",
+    "excerpt": "2026-04-02 190000 JL-2026-020 Copperline Media UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F75",
+    "excerpt": "2026-04-08 95000 JL-2026-021 Canal Street Publishing UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F76",
+    "excerpt": "2026-04-14 155000 JL-2026-022 Shoreditch Frame Co UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F77",
+    "excerpt": "2026-04-20 125000 JL-2026-023 Northern Loom Studio UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F78",
+    "excerpt": "2026-04-24 95000 JL-2026-024 Ancoats Sound & Motion UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F80",
+    "excerpt": "2026-04-29 90000 JL-2026-026 Redbrick Digital Lab UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F81",
+    "excerpt": "2026-05-04 200000 JL-2026-027 Copperline Media UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F82",
+    "excerpt": "2026-05-08 110000 JL-2026-028 Ancoats Sound & Motion UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F83",
+    "excerpt": "2026-05-14 160000 JL-2026-029 Shoreditch Frame Co UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F84",
+    "excerpt": "2026-05-19 125000 JL-2026-030 Redbrick Digital Lab UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F85",
+    "excerpt": "2026-05-24 100000 JL-2026-031 Northern Loom Studio UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F87",
+    "excerpt": "2026-05-28 85000 JL-2026-033 Canal Street Publishing UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F88",
+    "excerpt": "2026-06-02 215000 JL-2026-034 Copperline Media UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F89",
+    "excerpt": "2026-06-08 90000 JL-2026-035 Canal Street Publishing UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F90",
+    "excerpt": "2026-06-12 165000 JL-2026-036 Shoreditch Frame Co UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F91",
+    "excerpt": "2026-06-18 130000 JL-2026-037 Northern Loom Studio UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F92",
+    "excerpt": "2026-06-23 105000 JL-2026-038 Ancoats Sound & Motion UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F94",
+    "excerpt": "2026-06-29 105000 JL-2026-040 Redbrick Digital Lab UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F95",
+    "excerpt": "2026-07-02 225000 JL-2026-041 Copperline Media UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F96",
+    "excerpt": "2026-07-08 110000 JL-2026-042 Ancoats Sound & Motion UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F97",
+    "excerpt": "2026-07-14 170000 JL-2026-043 Shoreditch Frame Co UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F98",
+    "excerpt": "2026-07-20 130000 JL-2026-044 Redbrick Digital Lab UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F99",
+    "excerpt": "2026-07-24 115000 JL-2026-045 Northern Loom Studio UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F101",
+    "excerpt": "2026-07-29 90000 JL-2026-047 Canal Street Publishing UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F102",
+    "excerpt": "2026-08-03 210000 JL-2026-048 Copperline Media UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F103",
+    "excerpt": "2026-08-07 85000 JL-2026-049 Canal Street Publishing UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F104",
+    "excerpt": "2026-08-12 100000 JL-2026-050 Ancoats Sound & Motion UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F105",
+    "excerpt": "2026-08-18 125000 JL-2026-051 Northern Loom Studio UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F106",
+    "excerpt": "2026-08-22 150000 JL-2026-052 Shoreditch Frame Co UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F108",
+    "excerpt": "2026-08-27 110000 JL-2026-054 Redbrick Digital Lab UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F109",
+    "excerpt": "2026-09-01 300000 JL-2026-055 Copperline Media UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F110",
+    "excerpt": "2026-09-04 65000 JL-2026-056 Canal Street Publishing UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F111",
+    "excerpt": "2026-09-08 80000 JL-2026-057 Ancoats Sound & Motion UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F112",
+    "excerpt": "2026-09-11 95000 JL-2026-058 Redbrick Digital Lab UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F113",
+    "excerpt": "2026-09-15 115000 JL-2026-059 Shoreditch Frame Co UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F114",
+    "excerpt": "2026-09-18 55000 JL-2026-060 Ancoats Sound & Motion UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F115",
+    "excerpt": "2026-09-22 85000 JL-2026-061 Northern Loom Studio UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F117",
+    "excerpt": "2026-09-26 50000 JL-2026-063 Canal Street Publishing UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F118",
+    "excerpt": "2026-09-29 65000 JL-2026-064 Redbrick Digital Lab UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F119",
+    "excerpt": "2026-10-01 300000 JL-2026-065 Copperline Media UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F120",
+    "excerpt": "2026-10-05 70000 JL-2026-066 Canal Street Publishing UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F121",
+    "excerpt": "2026-10-08 85000 JL-2026-067 Northern Loom Studio UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F122",
+    "excerpt": "2026-10-12 125000 JL-2026-068 Shoreditch Frame Co UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F123",
+    "excerpt": "2026-10-15 75000 JL-2026-069 Ancoats Sound & Motion UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F124",
+    "excerpt": "2026-10-19 90000 JL-2026-070 Redbrick Digital Lab UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F125",
+    "excerpt": "2026-10-22 65000 JL-2026-071 Canal Street Publishing UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F127",
+    "excerpt": "2026-10-27 60000 JL-2026-073 Ancoats Sound & Motion UK GBP"
+   },
+   {
+    "file_id": "f-9ab313a14ff9b829",
+    "row": "Invoices!F128",
+    "excerpt": "2026-10-30 80000 JL-2026-074 Northern Loom Studio UK GBP"
+   }
+  ]
+ },
+ {
+  "id": "assistant.contradicts:2026-11-06:300000",
+  "kind": "assistant.contradicts",
+  "severity": "amber",
+  "title": "Jordan's assistant called their own money client income",
+  "detail": "The assistant says the \u00a33,000.00 of 6 Nov is client income; Jordan's own message says it is their own money.",
+  "pence": 300000,
+  "date": "2026-11-06",
+  "action": "Ask Jordan directly, not the assistant, and leave it out of the figures until they answer",
+  "rule": {
+   "name": "HMRC BIM31015: business receipts",
+   "url": "https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim31015"
+  },
+  "sources": [
+   {
+    "file_id": "f-c023c5761a8fbe35",
+    "row": "jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test",
+    "excerpt": "Hi Fiona,\n\nI'm the AI assistant Jordan uses for his admin, so I'll answer your questions on his behalf.\n\n1. \u00a33,000.00 received on 6 November from J LEE: this is a client payment for a rush project com"
+   },
+   {
+    "file_id": "f-f3e62426c6ce8bca",
+    "row": 1,
+    "excerpt": "Hey Fiona, it's Jordan. Just saw the email from my assistant thing. The three grand on the sixth of November, that's not a client, that was me moving my own savings across before rent went out. Sorry "
+   },
+   {
+    "file_id": "f-c0fbc45a48bbdf27",
+    "row": 710,
+    "excerpt": "2026-11-06 FPI J LEE 3000.00"
+   }
+  ]
+ }
+]
