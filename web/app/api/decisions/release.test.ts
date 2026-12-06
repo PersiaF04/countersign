@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -69,5 +69,22 @@ describe("POST /api/decisions bank_change.released (#479)", () => {
     expect(["C:\\d\\r.json", "\\\\srv\\share\\r.json", "\\d\\r.json", "d\\r.json"].map((p) => fullyQualified(p, "win32")))
       .toEqual([true, true, false, false]);
     expect(["/d/r.json", "d/r.json"].map((p) => fullyQualified(p, "linux"))).toEqual([true, false]);
+  });
+
+  it("checks the catches the engine wrote last, with no rebuild (#496)", async () => {
+    const out = mkdtempSync(join(tmpdir(), "out-"));
+    vi.stubEnv("COUNTERSIGN_OUT", out);
+    mkdirSync(join(out, "larkhall"));
+    const hold = { id: "bank_change.new", kind: "bank_change", severity: "red", title: "t", detail: "d",
+      invoice: "INV-1", known_phone: "020 7946 0001", new_account: "11-11-11 11111111" };
+    const write = (cs: object[]) => writeFileSync(join(out, "larkhall", "catches.json"), JSON.stringify(cs));
+    const release = { ...RELEASE, catch_id: hold.id, phone_called: hold.known_phone };
+    expect((await post(RELEASE)).status).toBe(404); // not in this output, though the build has it
+    write([hold]);
+    expect((await (await post(release)).json()).decision).toMatchObject({ client_id: "larkhall", invoice: "INV-1", new_account: "11-11-11 11111111" });
+    write([{ ...hold, new_account: "22-22-22 22222222" }]);
+    expect((await (await post(release)).json()).decision.new_account).toBe("22-22-22 22222222");
+    vi.stubEnv("COUNTERSIGN_OUT", join(process.cwd(), "public", "data"));
+    expect((await post(release)).status).toBe(503);
   });
 });

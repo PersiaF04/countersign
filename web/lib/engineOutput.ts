@@ -1,8 +1,9 @@
 // Server only (node:fs). Where the loaded firm's engine output lives, and one client's file read at request time
 // (#496, docs/api.md). Auth off is the open demo: the sample firm's committed output in web/public/data only.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import type { EngineCatch } from "./catches";
 import { CLIENT_FILES, CLIENT_ID, type ClientFile } from "./clientData";
 
 const WEB = process.cwd();
@@ -37,4 +38,13 @@ export function readClientFile(f: LoadedFirm, out: string, client: string, file:
   if (file !== "payment-run") return data;
   const csv = path.join(out, client, "payment_run_held.csv");
   return { ...data, heldCsv: existsSync(csv) ? readFileSync(csv, "utf8") : "" };
+}
+
+/** Each client of the firm the engine has written catches.json for, read now (the hold-release check, #479). */
+export function firmCatches(f: LoadedFirm, out: string): [string, EngineCatch[]][] {
+  const dir = path.join(f.firmDir, "clients");
+  return (existsSync(dir) ? readdirSync(dir) : []).flatMap((id): [string, EngineCatch[]][] => {
+    const c = readClientFile(f, out, id, "catches");
+    return Array.isArray(c) ? [[id, c as EngineCatch[]]] : [];
+  });
 }

@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 
 import { guard, recordAudit, sees, type Caller } from "../../../lib/auth/guard";
 import { caseById } from "../../../lib/cases";
-import { ENGINE_CATCHES } from "../../../lib/catches";
 import type { Deal } from "../../../lib/deal";
 import { DECISION_KINDS, durableStore, list, record, type Decision, type DecisionKind } from "../../../lib/decisionLog";
 import { decisionId, deliver, deliveryStatus, type Delivery } from "../../../lib/delivery";
+import { firmCatches, loadedFirm, outputDir } from "../../../lib/engineOutput";
 import { checkDraft } from "../../../lib/figureCheck";
 import { firm, REVIEWER } from "../../../lib/firm";
 import { appendRelease } from "../../../lib/releases";
@@ -83,7 +83,11 @@ async function release(who: Caller, body: Record<string, unknown>) {
   const catch_id = str(body.catch_id), phone_called = str(body.phone_called), note = str(body.note);
   if (!catch_id || !phone_called || !note) return NextResponse.json({ error: "catch_id, phone_called and note required" }, { status: 400 });
   // The engine matches a release on client, catch id, bill and new details, so a reused id is never released.
-  const holds = Object.entries(ENGINE_CATCHES).flatMap(([client_id, cs]) => cs.map((c) => ({ client_id, c })))
+  // The engine's catches as written now (#496), so a hold the engine added or changed since the build is the one checked.
+  const f = loadedFirm(false), out = outputDir(false, f);
+  if (who.firmId !== f.firmId) return NextResponse.json({ error: "not found" }, { status: 404 });
+  if (typeof out !== "string") return NextResponse.json(out, { status: 503 });
+  const holds = firmCatches(f, out).flatMap(([client_id, cs]) => cs.map((c) => ({ client_id, c })))
     .filter(({ client_id, c }) => c.id === catch_id && c.kind === "bank_change" && (!body.client_id || body.client_id === client_id));
   if (!holds.length) return NextResponse.json({ error: `no bank_change hold ${catch_id}` }, { status: 404 });
   if (holds.length > 1) return NextResponse.json({ error: `client_id required: ${catch_id} is held for more than one client` }, { status: 400 });
