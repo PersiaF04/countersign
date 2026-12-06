@@ -20,6 +20,19 @@ test('every Code node in every export parses as an async function body', () => {
   assert.ok(count > 20, `only ${count} Code nodes found`);
 });
 
+// A `={{ ... }}` parameter is a JS expression; #160 lost `$json` from several, so `.hasDoc` broke routing.
+test('every {{ }} expression in every export parses as JavaScript', () => {
+  let count = 0;
+  const walk = (v, at) => {
+    if (typeof v === 'string' && v.startsWith('=')) for (const [, expr] of v.matchAll(/\{\{([\s\S]*?)\}\}/g)) {
+      count++;
+      assert.doesNotThrow(() => new Function(`return (${expr})`), `${at}: ${expr}`);
+    } else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${at}.${k}`);
+  };
+  for (const [file, wf] of exports) walk(wf.nodes, file);
+  assert.ok(count > 50, `only ${count} expressions found`);
+});
+
 const code = (wf, name) => exports.find(([f]) => f === `${wf}.json`)[1].nodes.find((n) => n.name === name).parameters.jsCode;
 const run = (wf, name, input, refs = {}) =>
   new AsyncFunction('$input', '$', code(wf, name))({ first: () => ({ json: input }) }, (n) => ({ first: () => ({ json: refs[n] }) }));

@@ -333,7 +333,7 @@
           "conditions": [
             {
               "id": "r1",
-              "leftValue": "={{ .hasDoc }}",
+              "leftValue": "={{ $json.hasDoc }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -385,7 +385,7 @@
           "conditions": [
             {
               "id": "c1",
-              "leftValue": "={{ .isCommand }}",
+              "leftValue": "={{ $json.isCommand }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -426,8 +426,8 @@
     },
     {
       "parameters": {
-        "chatId": "={{ .chatId }}",
-        "text": "={{ .text }}",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
         "additionalFields": {
           "appendAttribution": false
         }
