@@ -39,6 +39,9 @@ def test_one_protection_covers_one_whole_deposit():
     [c] = deposit_protection(two, [dep("2026-10-10", prop=None)], as_of="2026-12-06", name="A")
     assert c["deadline"] == "2026-11-01"
     assert len(deposit_protection([dep()], [dep("2026-10-10", 50_000)], as_of="2026-12-06", name="A")) == 1  # part only
+    small, big = dep(pence=50_000, prop=None), dep("2026-10-02", prop=None)
+    [c] = deposit_protection([small, big], [dep("2026-10-10", prop=None)], as_of="2026-12-06", name="A")
+    assert c["pence"] == 50_000  # an unnamed payment of £1,000 covers the £1,000 deposit, not the £500 one
 
 
 def test_run_judges_on_the_run_day(tmp_path):

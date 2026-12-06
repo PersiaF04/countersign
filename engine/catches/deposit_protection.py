@@ -17,9 +17,12 @@ def _gbp(p: int) -> str:
 
 
 def _protects(p: dict, d: dict, deadline: str) -> bool:
-    """The whole deposit, for the same property when both name one, dated within its 30 days."""
-    same = not (p.get("property") and d.get("property")) or p["property"] == d["property"]
-    return same and p["pence"] >= d["pence"] and d["date"] <= p["date"] <= deadline
+    """The whole deposit, dated within its 30 days: for the same property when both name one, else the same amount."""
+    if p.get("property") and d.get("property"):
+        same = p["property"] == d["property"] and p["pence"] >= d["pence"]
+    else:
+        same = p["pence"] == d["pence"]
+    return same and d["date"] <= p["date"] <= deadline
 
 
 def deposit_protection(deposits: list[dict], protections: list[dict], *, as_of: str, name: str,
