@@ -71,8 +71,8 @@ def _date(text: str, fmt: str) -> str | None:
 
 
 def parse(path, profile: dict | None = None, name: str | None = None) -> list[dict]:
-    """Rows {date, type, description, out, in, balance, source}. A date cell with digits that does not parse is an
-    error; rows whose date cell has none (a summary or blank line) are dropped only at the end of the file."""
+    """Rows {date, type, description, out, in, balance, source}. A date cell starting with a digit that does not parse
+    is an error; other undated rows (blank, "Total (2 items)") are dropped only at the end of the file."""
     profile = profile or detect_file(path)
     dec, a = profile.get("decimal", "."), profile["amount"]
     lines = _text(path, profile.get("encoding", "utf-8")).splitlines()[profile.get("skip_rows", 0):]
@@ -84,7 +84,7 @@ def parse(path, profile: dict | None = None, name: str | None = None) -> list[di
         rec = {(k or "").strip(): (v or "") for k, v in rec.items()}
         line = reader.line_num + profile.get("skip_rows", 0)
         cell = rec.get(profile["date"]["column"], "")
-        if (day := _date(cell, profile["date"]["format"])) is None and any(ch.isdigit() for ch in cell):
+        if (day := _date(cell, profile["date"]["format"])) is None and cell.strip()[:1].isdigit():
             raise ValueError(f"{name or path}: line {line} has a date {cell!r} not in {profile['date']['format']}")
         if day is None:
             undated.append(line)

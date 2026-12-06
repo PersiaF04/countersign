@@ -13,7 +13,7 @@ PAID = (b"Account name,SYNTHETIC TRADING LTD\nSort code,00-00-00\n\n"
         b"Date,Type,Details,Paid out,Paid in,Balance\n"
         b"01 Nov 2026,DEB,STATIONERY ORDER,\xa318.99,,981.01\n"
         b"02 Nov 2026,CR,CLIENT INVOICE 1042,,\xa3600.00,1581.01\n"
-        b"Total,,,18.99,600.00,\n")
+        b"Total (2 transactions),,,18.99,600.00,\n")
 CRDR = "Posting Date,Narrative,Value\n2026-11-10,“RENT”,950.00 DR\n2026-11-11,REFUND,25.5 CR\n".encode()
 
 
