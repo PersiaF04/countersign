@@ -52,6 +52,8 @@ export type Delivery = { state: "sent" | "not_sent" | "failed"; reason: string }
 export type Outgoing = { decision_id: string; item: string; case_id?: string; client_id: string; channel: DeliveryChannel; text: string; by: string; at: string };
 
 const SEND_TIMEOUT_MS = 8_000;
+/** With sign-in off anyone can post a decision, so nothing is sent (#412, #443). */
+export const SIGN_IN_TO_SEND = "Sending needs a signed-in reviewer, and sign-in is off here";
 // Decision ids already claimed for a send in this server process ("pending" until n8n answers).
 const claims: Map<string, "pending" | "sent"> = ((globalThis as { __deliveryClaims?: Map<string, "pending" | "sent"> }).__deliveryClaims ??= new Map());
 
