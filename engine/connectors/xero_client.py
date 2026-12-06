@@ -6,6 +6,7 @@ fake and no test touches the network. Tokens never reach a log, an exception mes
 import base64
 import json
 import os
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -17,7 +18,9 @@ AUTH_URL = "https://login.xero.com/identity/connect/authorize"
 TOKEN_URL = "https://identity.xero.com/connect/token"
 CONNECTIONS_URL = "https://api.xero.com/connections"
 API = "https://api.xero.com/api.xro/2.0/"
-SCOPES = "accounting.transactions.read accounting.contacts.read offline_access"
+# Granular scopes, required for apps created from 2 March 2026; older apps may set XERO_SCOPES to the broad
+# "accounting.transactions.read accounting.contacts.read offline_access" until Xero retires it.
+SCOPES = "accounting.banktransactions.read accounting.invoices.read accounting.contacts.read offline_access"
 COLLECTIONS = {"BankTransactions": "BankTransactionID", "Invoices": "InvoiceID", "Contacts": "ContactID"}
 
 
@@ -77,13 +80,10 @@ def load_tokens() -> dict | None:
 def save_tokens(tokens: dict) -> None:
     """Write tokens to XERO_TOKEN_FILE, owner-only (0600), via a rename so a crash never leaves half a file."""
     f = Path(os.environ["XERO_TOKEN_FILE"])
-    tmp = f.with_name(f.name + ".part")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    fd, tmp = tempfile.mkstemp(dir=f.parent, prefix=f.name + ".", suffix=".part")  # new file, 0600, O_EXCL
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         json.dump(tokens, fh)
-    if os.name != "nt":
-        os.chmod(tmp, 0o600)
-    tmp.replace(f)
+    Path(tmp).replace(f)
 
 
 def tenants(access_token: str, transport=urllib_transport) -> list:

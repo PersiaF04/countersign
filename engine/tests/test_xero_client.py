@@ -26,7 +26,7 @@ class Fake:
 
 def test_auth_url_asks_for_read_only_scopes():
     q = urllib.parse.parse_qs(urllib.parse.urlsplit(xc.auth_url("cid", "http://localhost:8765/cb", "s1")).query)
-    assert q["scope"] == ["accounting.transactions.read accounting.contacts.read offline_access"]
+    assert q["scope"] == ["accounting.banktransactions.read accounting.invoices.read accounting.contacts.read offline_access"]
     assert (q["response_type"], q["client_id"], q["redirect_uri"], q["state"]) == (["code"], ["cid"], ["http://localhost:8765/cb"], ["s1"])
 
 
@@ -76,4 +76,4 @@ def test_tokens_from_env_then_file(tmp_path, monkeypatch):
     assert xc.load_tokens() == {"refresh_token": "RT0"}
     monkeypatch.setenv("XERO_TOKEN_FILE", str(tmp_path / "xero-tokens.json"))
     xc.save_tokens({"refresh_token": "RT9", "access_token": "AT9", "expires_at": 1})
-    assert xc.load_tokens()["refresh_token"] == "RT9" and not (tmp_path / "xero-tokens.json.part").exists()
+    assert xc.load_tokens()["refresh_token"] == "RT9" and not list(tmp_path.glob("*.part"))
