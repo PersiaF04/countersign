@@ -2,7 +2,7 @@
 
 // Cash forecast by scenario: the weekly low of each engine series (the risk that matters), drawn as
 // monotone lines. The selected what-if is a soft area either side of £0; comparisons are thin lines.
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { area, curveMonotoneX, line } from "d3-shape";
 
 import { roundTicks, weeklyLows, type Pt } from "../lib/cashSeries";
@@ -28,28 +28,41 @@ export default function CashChart({ deal, days, roast, dip }: { deal: Deal; days
   ];
   const low = sel ? { pence: sel.low_pence, date: sel.low_date } : deal.series.low_point;
 
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(880);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width) || 880));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const lines = target;
 
-  const W = 880, H = 340, fs = 13;
-  const L = 44, R = 104, T = 12, B = 28;
+  const phone = W < 640;
+  const fs = phone ? 12 : 13;
+  const H = phone ? Math.round(W * 1.25) : Math.max(300, Math.round(W * 0.4));
+  const L = 44, R = phone ? 8 : 104, T = 12, B = 28;
   const all = [0, dip ?? 0, ...without_deal, ...scen.flatMap((s) => weeklyLows(dates, s.series ?? []).map((p) => p.v))];
   const hi = Math.max(...all), lo = Math.min(...all) - (hi - Math.min(...all)) * 0.08;
   const x = (i: number) => L + (i / (dates.length - 1)) * (W - L - R);
   const y = (v: number) => T + ((hi - v) / (hi - lo)) * (H - T - B);
   const path = line<Pt>((p) => x(p.i), (p) => y(p.v)).curve(curveMonotoneX);
   const fill = area<Pt>((p) => x(p.i), y(0), (p) => y(p.v)).curve(curveMonotoneX);
-  const months = dates.flatMap((d, i) => (d.slice(8) === "01" ? [[d, i] as const] : []));
+  const months = dates.flatMap((d, i) => (d.slice(8) === "01" ? [[d, i] as const] : [])).filter((_, n) => !phone || n % 2 === 0);
   const shownSel = lines[lines.length - 1].pts;
   const lp = shownSel.reduce((a, b) => (b.v < a.v ? b : a));
   const ends = lines.map((l) => ({ ...l, ey: y(l.pts[l.pts.length - 1].v) })).sort((a, b) => a.ey - b.ey);
-  ends.forEach((e, n) => { e.ey = Math.max(e.ey, n ? ends[n - 1].ey + fs + 4 : fs); });
+  ends.forEach((e, n) => { e.ey = Math.max(e.ey, n ? ends[n - 1].ey + fs + 4 : phone ? fs + 8 : fs); });
   const id = useId();
   const halo = { stroke: "var(--color-ground)", strokeWidth: 4, paintOrder: "stroke" } as const;
   const tone = (k: string) => (k === "base" ? "var(--color-muted)" : "var(--color-green)");
 
+  const lowY = y(lp.v) + fs + 10;
+  const dipY = dip === undefined ? 0 : Math.abs(lowY - (y(dip) + fs + 3)) < fs + 4 ? y(dip) - 5 : y(dip) + fs + 3;
   return (
-    <div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img"
+    <div ref={box}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block h-auto max-w-full" role="img"
         aria-label={`Weekly low cash balance: ${days} days at ${pct} roast loss${other ? `, ${other.payment_days} days` : ""} and current books. Lowest ${gbp(low.pence)} on ${dayMonth(low.date)}.`}>
         <clipPath id={`${id}a`}><rect x={0} y={0} width={W} height={y(0)} /></clipPath>
         <clipPath id={`${id}b`}><rect x={0} y={y(0)} width={W} height={H} /></clipPath>
@@ -62,7 +75,7 @@ export default function CashChart({ deal, days, roast, dip }: { deal: Deal; days
         {dip ? (
           <g opacity="0.7">
             <line x1={L} x2={W - R} y1={y(dip)} y2={y(dip)} stroke="var(--color-muted)" strokeDasharray="2 5" />
-            <text x={L + 4} y={y(dip) + fs + 3} fontSize={fs} fill="var(--color-muted)" {...halo}>Usual dip {gbp(dip)}</text>
+            <text x={L + 4} y={dipY} fontSize={fs} fill="var(--color-muted)" {...halo}>Usual dip{phone ? "" : ` ${gbp(dip)}`}</text>
           </g>
         ) : null}
         {months.map(([d, i]) => (
@@ -77,11 +90,11 @@ export default function CashChart({ deal, days, roast, dip }: { deal: Deal; days
             strokeWidth={l.key === "sel" ? 2.5 : 1.25} strokeDasharray={l.key === "base" ? "4 4" : undefined} opacity={l.key === "cmp" ? 0.6 : 1} />
         ))}
         {ends.map((e) => (
-          <text key={e.key} x={W - R + 8} y={e.ey + 4} fontSize={fs}
+          <text key={e.key} x={phone ? W - R : W - R + 8} y={phone ? e.ey - 6 : e.ey + 4} textAnchor={phone ? "end" : "start"} fontSize={fs}
             fontWeight={e.key === "sel" ? 600 : 400} fill={e.key === "sel" ? "var(--color-ink)" : tone(e.key)} {...halo}>{e.label}</text>
         ))}
         <circle cx={x(lp.i)} cy={y(lp.v)} r="5" fill="var(--color-alert)" stroke="var(--color-ground)" strokeWidth="2" />
-        <text x={x(lp.i)} y={y(lp.v) + fs + 10} textAnchor={x(lp.i) > W * 0.6 ? "end" : "middle"} fontSize={fs + 1} fontWeight="600"
+        <text x={x(lp.i)} y={lowY} textAnchor={x(lp.i) > W * 0.6 ? "end" : "middle"} fontSize={fs + 1} fontWeight="600"
           fill={low.pence < 0 ? "var(--color-alert)" : "var(--color-ink)"} className="num" {...halo}>
           Low {gbp(low.pence)} · {dayMonth(low.date)}
         </text>
