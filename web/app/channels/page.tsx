@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Workspace from "../../components/Workspace";
 import TelegramCard from "../../components/channels/TelegramCard";
+import PocketFdCard from "../../components/channels/PocketFdCard";
 import PhoneMock from "../../components/channels/PhoneMock";
 import { buildDealReply } from "../../components/channels/telegramReply";
 import deal from "../../public/data/deal.json";
@@ -26,6 +27,7 @@ export default function ChannelsPage() {
         <TelegramCard>
           <PhoneMock ask="Can I take it?" reply={buildDealReply(deal)} />
         </TelegramCard>
+        <PocketFdCard />
       </main>
     </Workspace>
   );
