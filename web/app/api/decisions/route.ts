@@ -4,6 +4,7 @@ import { guard, recordAudit, sees } from "../../../lib/auth/guard";
 import { caseById } from "../../../lib/cases";
 import type { Deal } from "../../../lib/deal";
 import { durableStore, list, record, type Decision } from "../../../lib/decisionLog";
+import { decisionId, deliver, deliveryStatus, type Delivery } from "../../../lib/delivery";
 import { checkDraft } from "../../../lib/figureCheck";
 import { firm, REVIEWER } from "../../../lib/firm";
 import { signedOn } from "../../../lib/signedOn";
@@ -54,6 +55,23 @@ function signedCase(item: string, caseId?: string) {
   return c;
 }
 
+// An approval sends its signed text to the client (#412) only when the text passed the figure re-check and
+// deliveryStatus says ready. The client is the checked case's own, never a caller-supplied client_id.
+// With auth off anyone can post here, so only a signed-in reviewer's approval is sent.
+async function sendIfReady(d: Decision, ctx: ReturnType<typeof context>, open: boolean, dropped?: string): Promise<Delivery> {
+  if (open) return { state: "not_sent", reason: "Not sent: sending needs a signed-in reviewer, and sign-in is off here" };
+  if (dropped) return { state: "not_sent", reason: `Not sent: ${dropped}` };
+  if (!ctx.text) return { state: "not_sent", reason: "Not sent: no signed text" };
+  const client = ctx.case_id ? caseById(ctx.case_id)?.client : undefined;
+  if (!client || ctx.client_id !== client.id) return { state: "not_sent", reason: "Not sent: the case's client is unknown" };
+  const status = await deliveryStatus(client.id, (client.contact || client.name).split(" ")[0]);
+  if (!status.ready || !status.channel) return { state: "not_sent", reason: status.reason };
+  return deliver({
+    decision_id: decisionId(d.item, client.id, ctx.text), item: d.item, case_id: ctx.case_id, client_id: client.id,
+    channel: status.channel, text: ctx.text, by: d.by, at: d.at,
+  });
+}
+
 export const dynamic = "force-dynamic";
 
 // Decision history, most recent first. `durable: false` means session-only (or store down); the UI says so.
@@ -70,7 +88,8 @@ async function reply(out: Out, decision: Signed, saves: string | null = null) {
   const why = saves ? `N8N_DECISION_WEBHOOK not set: kept in the ${saves === "kv" ? "KV" : "SQLite"} log only` : out.error ?? out.reason;
   const log = await record({ ...decision, persisted: out.persisted, via: out.via ?? null, id: out.id ?? null, error: why });
   const res = saves && log.store === saves && !log.error ? { persisted: true, via: saves, id: null } : out;
-  return NextResponse.json({ ...res, decision, log, ...(decision.text_dropped && { textDropped: decision.text_dropped }) });
+  const { delivery, text_dropped } = decision;
+  return NextResponse.json({ ...res, decision, log, ...(delivery && { delivery }), ...(text_dropped && { textDropped: text_dropped }) });
 }
 
 export async function POST(req: Request) {
@@ -95,6 +114,7 @@ export async function POST(req: Request) {
   recordAudit(who, "decision", decision.item, decision.action);
   const hook = process.env.N8N_DECISION_WEBHOOK;
   if (gate.dropped) (decision as Signed).text_dropped = gate.dropped;
+  if (decision.action === "approve") decision.delivery = await sendIfReady(decision, ctx, who.open, gate.dropped);
   // With no webhook the log is the only copy, so it keeps the checked reply and its case/client too.
   if (!hook) return reply({ persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" }, { ...decision, ...ctx }, durableStore());
   try {

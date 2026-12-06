@@ -1,0 +1,113 @@
+import replay from "../../../public/data/replay/draft.json";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { memoryAuthStore, setAuthStore, sha256 } from "../../../lib/auth/store";
+import { resetHealthCache } from "../../../lib/delivery";
+import { firm } from "../../../lib/firm";
+import { POST } from "./route";
+
+const HOOK = "https://n8n.test/webhook/countersigned";
+// A signed-in reviewer approves the replayed draft, whose figures all match the deal case.
+const approve = async (body: object = {}) =>
+  (await POST(new Request("https://cs.test/api/decisions", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: "__Host-cs_session=rev" },
+    body: JSON.stringify({ item: "deal", action: "approve", text: replay.draft, ...body }),
+  }))).json();
+const delivered = () => Response.json({ status: "delivered", case_id: "larkhall-deal-check" });
+
+// n8n is healthy; the delivery webhook answers with `send`. Returns the calls made to the delivery webhook.
+function n8n(send: () => Promise<Response>) {
+  const sends: RequestInit[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+    if (String(url).endsWith("/healthz")) return new Response("ok");
+    sends.push(init);
+    return send();
+  }));
+  return sends;
+}
+
+describe("POST /api/decisions delivery (#412)", () => {
+  beforeEach(() => {
+    resetHealthCache();
+    (globalThis as { __deliveryClaims?: Map<string, string> }).__deliveryClaims?.clear();
+    const store = memoryAuthStore();
+    store.putUser({ id: "rev", firmId: firm.id, name: "Fiona", role: "reviewer", createdAt: "" });
+    store.putSession({ tokenHash: sha256("rev"), userId: "rev", firmId: firm.id, expiresAt: "2999-01-01T00:00:00Z" });
+    setAuthStore(store);
+    vi.stubEnv("COUNTERSIGN_AUTH", "1");
+    vi.stubEnv("N8N_DECISION_WEBHOOK", "");
+    vi.stubEnv("N8N_DELIVERY_WEBHOOK", HOOK);
+    vi.stubEnv("N8N_DELIVERY_SECRET", "s3cret");
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    setAuthStore(undefined);
+  });
+
+  it("is not_sent with the reason when delivery isn't ready", async () => {
+    vi.stubEnv("N8N_DELIVERY_WEBHOOK", "");
+    const sends = n8n(async () => delivered());
+    const out = await approve();
+    expect(out.delivery).toEqual({ state: "not_sent", reason: "Sending isn't set up yet: the delivery service isn't connected" });
+    expect(out.decision.delivery).toEqual(out.delivery);
+    expect(sends).toHaveLength(0);
+  });
+
+  it("sends the checked text with the secret and idempotency key, and says sent once n8n confirms", async () => {
+    const sends = n8n(async () => delivered());
+    expect((await approve()).delivery).toEqual({ state: "sent", reason: "Sent by Telegram" });
+    expect(sends).toHaveLength(1);
+    const headers = sends[0].headers as Record<string, string>;
+    const p = JSON.parse(String(sends[0].body));
+    expect(headers["x-countersign-secret"]).toBe("s3cret");
+    expect(p).toMatchObject({ action: "approve", text: replay.draft, client_id: "larkhall", case_id: "larkhall-deal-check", channel: "telegram" });
+    expect(p.decision_id).toMatch(/^d-[0-9a-f]{24}$/);
+    expect(p.idempotency_key).toBe(p.decision_id);
+    expect(headers["idempotency-key"]).toBe(p.decision_id);
+  });
+
+  it("is failed when the send fails or the workflow refuses it, and a deliberate retry may send", async () => {
+    n8n(async () => new Response("boom", { status: 500 }));
+    expect((await approve()).delivery).toEqual({ state: "failed", reason: "Not sent: the delivery service answered 500" });
+    n8n(async () => Response.json({ deliver: false, reason: "no signed text" }));
+    expect((await approve()).delivery).toEqual({ state: "failed", reason: "Not sent: the delivery service refused it (no signed text)" });
+    n8n(async () => delivered());
+    expect((await approve()).delivery.state).toBe("sent");
+  });
+
+  it("is failed on a timeout or an unconfirmed answer, and that decision is not sent again", async () => {
+    let sends = n8n(async () => { throw new DOMException("timed out", "TimeoutError"); });
+    expect((await approve()).delivery.reason).toMatch(/did not confirm in 8s: it may have been sent/);
+    expect((await approve()).delivery.state).toBe("not_sent");
+    expect(sends).toHaveLength(1);
+    sends = n8n(async () => Response.json({ message: "Workflow was started" }));
+    const out = await approve({ text: `${replay.draft} ` });
+    expect(out.delivery).toEqual({ state: "failed", reason: "The delivery service did not confirm the send: check the client's chat before sending again" });
+    expect((await approve({ text: `${replay.draft} ` })).delivery.state).toBe("not_sent");
+    expect(sends).toHaveLength(1);
+  });
+
+  it("sends nothing when the text was dropped by the figure re-check", async () => {
+    const sends = n8n(async () => delivered());
+    const out = await approve({ item: "case:larkhall-deal-check", text: "Pay Bluebell £4,234.00 today." });
+    expect(out.delivery).toEqual({ state: "not_sent", reason: "Not sent: £4,234.00 matches no checked figure" });
+    expect(sends).toHaveLength(0);
+  });
+
+  it("sends the same decision once", async () => {
+    const sends = n8n(async () => delivered());
+    expect((await approve()).delivery.state).toBe("sent");
+    expect((await approve()).delivery).toEqual({ state: "not_sent", reason: "Not sent again: this reply was already sent" });
+    expect(sends).toHaveLength(1);
+  });
+
+  it("never sends with sign-in off, to a caller-supplied client that isn't the case's, or on hold", async () => {
+    const sends = n8n(async () => delivered());
+    expect((await approve({ client_id: "carter" })).delivery.state).toBe("not_sent");
+    expect(await approve({ action: "hold" })).not.toHaveProperty("delivery");
+    vi.stubEnv("COUNTERSIGN_AUTH", "");
+    expect((await approve()).delivery).toEqual({ state: "not_sent", reason: "Not sent: sending needs a signed-in reviewer, and sign-in is off here" });
+    expect(sends).toHaveLength(0);
+  });
+});

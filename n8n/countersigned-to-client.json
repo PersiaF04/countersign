@@ -36,6 +36,7 @@
         "httpMethod": "POST",
         "path": "countersigned",
         "authentication": "headerAuth",
+        "responseMode": "lastNode",
         "options": {}
       }
     },
@@ -114,6 +115,7 @@
       "name": "Log delivered (placeholder Deliveries table)",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1,
+      "onError": "continueRegularOutput",
       "position": [
         880,
         -100
