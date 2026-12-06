@@ -30,12 +30,12 @@ def iban(candidate: str) -> str | None:
 
 
 def _accounts(text: str) -> list[tuple[str, list[tuple[int, int]]]]:
-    """(account, spans of its fields in text): a sort code + account pair, then each valid IBAN."""
-    sc, ac, bare = SORT.search(text), ACCOUNT.search(text), BARE.search(text)
-    if sc and ac:  # labelled ("Sort-code", "A/C No"), anywhere in the text
-        pair = [(f"{'-'.join(sc.group(1, 2, 3))} {ac.group(1)}", [sc.span(), ac.span()])]
-    else:  # a dashed sort code with the account number right after it
-        pair = [(f"{'-'.join(bare.group(1, 2, 3))} {bare.group(4)}", [bare.span()])] if bare else []
+    """(account, spans of its fields in text): a labelled sort code + account pair, each bare pair, then each IBAN."""
+    sc, ac = SORT.search(text), ACCOUNT.search(text)  # labelled ("Sort-code", "A/C No"), anywhere in the text
+    pair = [(f"{'-'.join(sc.group(1, 2, 3))} {ac.group(1)}", [sc.span(), ac.span()])] if sc and ac else []
+    for m in BARE.finditer(text):  # a dashed sort code with the account number right after it, even beside a quote
+        if (a := f"{'-'.join(m.group(1, 2, 3))} {m.group(4)}") not in [x for x, _ in pair]:
+            pair.append((a, [m.span()]))
     return pair + [(i, [(m.start(), m.start() + len(re.match(r"(?:\s*\S){%d}" % len(i), m.group(0)).group(0)))])
                    for m in IBAN.finditer(text) if (i := iban(m.group(0)))]
 
