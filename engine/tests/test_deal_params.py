@@ -75,6 +75,9 @@ def test_the_deal_chart_reaches_the_first_payment_on_the_longest_terms(monkeypat
     d = b.build()
     assert d["series"]["dates"][-1] == "2027-08-30" and len(d["scenarios"][-1]["series"]) == len(d["series"]["dates"])
     assert "Daily forecast to 30 Aug 2027" in next(f["how"] for f in d["figures"] if f["id"] == "cash.low.with_deal")
+    monkeypatch.setattr(b, "parse_offer", lambda: {**late, "months": 1})  # deliveries stop when the agreement ends
+    short = b.build()["series"]
+    assert short["with_deal"][-1] > d["series"]["with_deal"][-1]  # no bills for July deliveries after a June-only deal
 
 
 def test_build_reports_an_unread_start_and_keeps_deal_json(monkeypatch, tmp_path):

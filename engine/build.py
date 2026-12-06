@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from engine.alerts import bluebell_phish
+from engine.deal_params import agreement_end
 from engine.forecast import BANK, PACKAGING, PRICE, green_cost_per_kg, history, simulate
 from engine.inbox import this_week
 from engine.offer import parse_offer
@@ -42,7 +43,8 @@ def build() -> dict:
     start = date.fromisoformat(offer["start"])  # the chart reaches the first payment in on the longest terms shown
     end = max(END, start + timedelta(days=max(90, offer["payment_days"])))
     params = dict(kg_per_month=offer["kg_per_month"], price_pence=PRICE["pence"], green_pence=g["pence"],
-                  start=start, end=end, pack_pence_per_kg=PACKAGING["pence_per_kg"])
+                  start=start, end=end, deal_end=agreement_end(start, offer["months"]),
+                  pack_pence_per_kg=PACKAGING["pence_per_kg"])
     dates, base = simulate(**params, payment_days=offer["payment_days"], roast_loss=ROAST_LOSS, with_deal=False)
     _, deal = simulate(**params, payment_days=offer["payment_days"], roast_loss=ROAST_LOSS)
     _, deal30 = simulate(**params, payment_days=30, roast_loss=ROAST_LOSS)

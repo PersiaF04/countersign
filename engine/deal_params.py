@@ -68,6 +68,12 @@ def offer(rows, sender: str) -> dict:
     return {k: o[k] for k in ("kg_per_month", "start", "payment_days", "months")} | {"checks": o["checks"]}
 
 
+def agreement_end(start: date, months: int) -> date:
+    """The last day of an agreement of `months` from `start`: deliveries stop then."""
+    y, m = divmod(start.month - 1 + months, 12)
+    return date(start.year + y, m + 1, min(start.day, monthrange(start.year + y, m + 1)[1])) - timedelta(days=1)
+
+
 def derive(rows, params: dict) -> tuple[dict, dict]:
     """simulate() keywords from `params`, where `green`, `price` and `offer` reference evidence; plus the inputs used."""
     p = {k: v for k, v in params.items() if k not in ("green", "price", "offer")}
@@ -75,8 +81,7 @@ def derive(rows, params: dict) -> tuple[dict, dict]:
               "offer": offer(rows, **params["offer"])}
     o = inputs["offer"]
     start = date.fromisoformat(o["start"])
-    y, m = divmod(start.month - 1 + o["months"], 12)  # deliveries stop when the agreement ends
-    deal_end = date(start.year + y, m + 1, min(start.day, monthrange(start.year + y, m + 1)[1])) - timedelta(days=1)
+    deal_end = agreement_end(start, o["months"])
     first_paid = start + timedelta(days=o["payment_days"])  # the horizon always reaches the first payment in (#357)
     p.update(green_pence=inputs["green"]["pence"], price_pence=inputs["price"]["pence"], kg_per_month=o["kg_per_month"],
              payment_days=o["payment_days"], start=start, end=max(date.fromisoformat(p["end"]), first_paid),
