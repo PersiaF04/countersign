@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
-import { AuthError } from "./passkeys";
+import { AuthError, relyingParty } from "./passkeys";
 import { newToken, sha256, type AuthStore } from "./store";
 import { SESSION_COOKIE, SESSION_TTL_MS, authEnabled, type AuditRow, type Session, type SignedIn, type User } from "./types";
 
@@ -46,9 +46,11 @@ export function signOut(store: AuthStore, req: Request) {
   return res;
 }
 
-/** Runs an /api/auth handler: 404 while auth is off, an AuthError as `{ error }` with its status. */
-export async function authRoute(run: () => Promise<Response>) {
+/** An /api/auth handler: 404 while auth is off; 403 for another site's Origin (no login CSRF); AuthError → `{ error }`. */
+export async function authRoute(req: Request, run: () => Promise<Response>) {
   if (!authEnabled()) return NextResponse.json({ error: "sign-in is off on this deploy (COUNTERSIGN_AUTH)" }, { status: 404 });
+  const origin = req.headers.get("origin");
+  if (origin && origin !== relyingParty(req).origin) return NextResponse.json({ error: "cross-site request refused" }, { status: 403 });
   try {
     return await run();
   } catch (e) {
@@ -57,7 +59,6 @@ export async function authRoute(run: () => Promise<Response>) {
   }
 }
 
-/** The JSON body's string fields, or a 400. */
 export async function fields<K extends string>(req: Request, ...keys: K[]): Promise<Record<K, string> & Record<string, unknown>> {
   const b = await req.json().catch(() => null);
   for (const k of keys) if (typeof b?.[k] !== "string" || !b[k].trim()) throw new AuthError(400, `${k} required`);

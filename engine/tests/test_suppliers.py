@@ -49,3 +49,20 @@ def test_every_source_exists():
     r = price_checks()
     for s in [s for a in payee_alerts() for s in a["sources"]] + [s for c in r["checks"] for s in c["sources"]]:
         assert (PACK / s["file"]).exists() and ("line" in s or "row" in s or "page" in s)
+
+
+def test_a_non_utf8_email_does_not_abort_the_build(tmp_path, monkeypatch):
+    import engine.sources
+    import engine.suppliers
+    (tmp_path / "clients/larkhall/email").mkdir(parents=True)
+    (tmp_path / "clients/larkhall/email/latin1.eml").write_bytes(
+        b"From: Bluebell <accounts@bluebell-coffee.test>\nSubject: Updated bank details\nMessage-ID: <l1@x>\n"
+        b"Content-Type: text/plain; charset=iso-8859-1\nContent-Transfer-Encoding: 8bit\n\n"
+        b"Please pay BCI-5549 (\xa34,324.00) to new details.\nSort Code: 12-39-99\nAccount Number: 99887766\n")
+    monkeypatch.setattr(engine.sources, "PACK", tmp_path)
+    monkeypatch.setattr(engine.suppliers, "PACK", tmp_path)
+    bill = {"id": "BCI-5549", "supplier": "bluebell_coffee", "domain": "bluebellcoffee.test", "sort_code": "12-35-10",
+            "account": "81002345", "phone": None, "payable_pence": 432_400, "due": "2026-12-09",
+            "sources": [{"file": BB, "page": 1}]}
+    (a,) = payee_alerts([bill])
+    assert a["new_account"] == "12-39-99 99887766" and a["sources"][0]["line"] == 8

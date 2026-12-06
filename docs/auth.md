@@ -66,7 +66,9 @@ With auth on, every `/api` route except `/api/auth/*` needs a session (401 witho
 needs owner or reviewer (403 for a preparer); the decision's `by` is the signed-in user, not the body.
 
 - Each route calls `guard(req, permission?, firmData?)` (`web/lib/auth/guard.ts`); a test fails if a new route doesn't.
-- `/api/whatsapp` (Twilio signature) and `/api/voice-reply` (`VOICE_REPLY_SECRET`) keep their own checks.
+- `/api/whatsapp` keeps its Twilio signature check; `/api/voice-reply` takes `VOICE_REPLY_SECRET`, else a session.
+- The client page's answer form posts to `/api/decisions`, so with auth on it needs a signed-in reviewer until
+  client links land (#400).
 - n8n sends `Authorization: Bearer $COUNTERSIGN_SERVICE_TOKEN` and acts as a preparer of `COUNTERSIGN_SERVICE_FIRM`
   (reads cases, posts receipts, never countersigns).
 - This deploy serves one firm's data (`firm.json`): another firm's session sees an empty case list and 404s.
@@ -79,5 +81,5 @@ Rows are append-only and filtered by firm.
 ## Storage
 
 Users, passkeys, invites, challenges, sessions and audit rows sit behind the `AuthStore` port. Until the SQLite
-adapter (#339) lands, the server uses a JSON file at `COUNTERSIGN_AUTH_FILE` (default `.data/auth.json`, git-ignored)
+adapter (#339) lands, the server uses a JSON file at `COUNTERSIGN_AUTH_FILE` (relative to `web/`; default `web/.data/auth.json`, git-ignored)
 and tests use an in-memory adapter.

@@ -1,0 +1,3 @@
+{"id": "paid-out-paid-in", "match": ["Date", "Type", "Details", "Paid out", "Paid in", "Balance"],
+ "date": {"column": "Date", "format": "%d %b %Y"}, "amount": {"debit": "Paid out", "credit": "Paid in"},
+ "description": "Details", "type": "Type", "balance": "Balance", "skip_rows": 3, "encoding": "cp1252", "decimal": "."}
