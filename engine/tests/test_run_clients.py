@@ -42,3 +42,17 @@ def test_committed_catches_match_the_engine(tmp_path):
               "--today", "2026-12-06"])
         got = json.loads((tmp_path / client / "catches.json").read_text("utf-8"))
         assert json.loads((web / client / "catches.json").read_text("utf-8")) == got, client
+
+
+def test_larkhall_bci_5549_hold_stays_until_a_release_decision(tmp_path, monkeypatch):  # #479
+    monkeypatch.delenv("COUNTERSIGN_RELEASES", raising=False)
+    held = lambda: [c for c in run(CLIENTS / "larkhall", None, tmp_path / "s")["bank_change"]["catches"]
+                    if c["invoice"] == "BCI-5549"]
+    (c,) = held()
+    assert (c["id"], c["severity"], c["pence"]) == ("bank_change.bluebell", "red", 432_400) and "released" not in c
+    rel = {"kind": "bank_change.released", "catch_id": c["id"], "by": "Fiona Keane", "at": "2026-12-06T09:00:00Z",
+           "phone_called": c["known_phone"], "note": "Spoke to Bluebell's accounts lead"}
+    (tmp_path / "released.json").write_text(json.dumps([rel]), "utf-8")
+    monkeypatch.setenv("COUNTERSIGN_RELEASES", str(tmp_path / "released.json"))
+    (r,) = held()
+    assert r["released"]["phone_called"] == c["known_phone"] and {**r, "released": None} == {**c, "released": None}

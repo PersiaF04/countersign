@@ -2,7 +2,10 @@
 known_payees: key -> {"name", "domains", "accounts" ("12-34-56 12345678" or IBAN), "phone", "invoices": {id: {"pence",
 "due", "sources"}}}. Red: new details from an unusual domain or first-time sender; amber: wording only or usual sender.
 A forwarded copy (#389) is judged as its original sender's (the From in the quoted header), and when a direct copy asks
-for the same new details it adds its source to that catch instead of raising another."""
+for the same new details it adds its source to that catch instead of raising another.
+A call-back note in a message never clears or downgrades a catch (#479): From headers are not authenticated, so it is
+only shown on the catch as `evidence`. Only a signed-in reviewer's `bank_change.released` decision releases a hold
+(mark_released)."""
 import re
 from email.utils import parseaddr
 
@@ -101,7 +104,8 @@ def _reviewers() -> set[str]:
 
 def _call_back(msg: dict, text: str, sender: str, known_payees: dict, reviewers: set[str]):
     """A call-back note (#373): a firm reviewer (by name, from a domain that is not the payee's or a lookalike) phoned
-    the payee on the number on file, who confirmed the details as genuine. (payee key, details confirmed) or None."""
+    the payee on the number on file, who confirmed the details as genuine. (payee key, details confirmed, what it says)
+    or None. The name is only a From header anyone can forge, so a note is evidence, never a release (#479)."""
     digits, domain, said = re.sub(r"(?<=\d)[\s-](?=\d)", "", text), sender.split("@")[-1], CALL_BACK.search(text)
     clause = said and said.group(0) + re.split(r"\.(?:\s|$)", text[said.end():], maxsplit=1)[0]
     if (not said or not POSITIVE.search(clause) or NEGATION.search(clause) or DOUBT.search(clause)
@@ -110,7 +114,7 @@ def _call_back(msg: dict, text: str, sender: str, known_payees: dict, reviewers:
     for key, p in known_payees.items():
         phone = re.sub(r"\D", "", p.get("phone") or "")
         if phone and phone in digits and domain not in p["domains"] and key.casefold() not in domain:
-            return key, set(accounts_in(text))
+            return key, set(accounts_in(text)), clause.strip()
     return None
 
 
@@ -128,10 +132,9 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         first, text = sender not in seen, blank if blank.strip() else msg["text"]  # judge the new part only
         if not fwd:  # a forwarded copy is not a further email from that sender
             seen.add(sender)
-        if note := _call_back(msg, text, sender, known_payees, reviewers):
-            notes.append((sender, *note))  # applied after every message, so a note filed first still counts
-            continue
-        key, p = _payee(msg, sender, known_payees)
+        if note := _call_back(msg, text, sender, known_payees, reviewers):  # judged after every message, in any order
+            notes.append([sender, None, *note, msg["source"]])  # [1]: the catch its own details raise, if any
+        key, p = (note[0], known_payees[note[0]]) if note else _payee(msg, sender, known_payees)  # the payee it phoned
         spots, wording = _accounts(text), asks_change(text)
         found = [a for a, _ in spots]
         new = [a for a in found if not p or a not in p["accounts"]]
@@ -161,10 +164,27 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         })
         if fwd:
             forwards.add(len(alerts) - 1)
-    askers = {a["sender"] for a in alerts}  # a note from anyone who asked for a change verifies nothing
-    done = {(key, acc) for who, key, accs in notes if who not in askers for acc in accs}
-    keep = [i for i, a in enumerate(alerts) if (a["supplier"], a["new_account"]) not in done]
+        if note:
+            notes[-1][1] = len(alerts) - 1
+    by_note = {n for _, n, *_ in notes if n is not None}
+    asked = {(a["supplier"], a["new_account"]) for i, a in enumerate(alerts) if i not in by_note}
+    askers = {a["sender"] for i, a in enumerate(alerts) if i not in by_note}  # a note from the asker verifies nothing
+    # A note's own catch folds into the request it is about; with no such request it stays (it may be the diversion).
+    keep = [i for i, a in enumerate(alerts) if i not in by_note or (a["supplier"], a["new_account"]) not in asked]
+    for who, n, key, accs, says, source in notes:
+        for i in keep:
+            if who not in askers and i != n and alerts[i]["supplier"] == key and alerts[i]["new_account"] in accs:
+                alerts[i].setdefault("evidence", []).append({"kind": "callback_note", "source": source, "says": says})
     return _fold_forwards([alerts[i] for i in keep], {n for n, i in enumerate(keep) if i in forwards})
+
+
+def mark_released(alerts: list[dict], decisions: list[dict]) -> list[dict]:
+    """Mark (never drop) each catch whose id a signed-in reviewer's `bank_change.released` decision names (#479): its
+    `released` is {by, at, phone_called, note} from the latest such decision. Other decisions are ignored."""
+    rel = {d["catch_id"]: d for d in sorted((d for d in decisions if d.get("kind") == "bank_change.released"),
+                                            key=lambda d: d.get("at") or "")}
+    return [{**a, "released": {k: rel[a["id"]].get(k) for k in ("by", "at", "phone_called", "note")}}
+            if a["id"] in rel else a for a in alerts]
 
 
 def _fold_forwards(alerts: list[dict], forwards: set[int]) -> list[dict]:
