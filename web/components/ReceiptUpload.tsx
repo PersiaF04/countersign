@@ -18,7 +18,9 @@ type Props = { client?: string; clients?: { id: string; name: string }[]; open?:
 const ACCEPT = TYPES.map((t) => `.${t}`).join(",");
 const RECEIPT_TYPES = new Set(["jpg", "jpeg", "png", "heic", "pdf"]);
 const isSource = (v: unknown): v is Source => !!v && typeof v === "object" && typeof (v as Source).file === "string";
-const decisionKey = (id: string, line: BankLine) => `${id}:${line.date}:${line.pence}:${line.payee}`;
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32) || "line";
+// Must fit /api/decisions ITEM regex: receipt:[\w.-]+
+const decisionKey = (id: string, line: BankLine) => `${id}.${line.date}.${line.pence}.${slug(line.payee)}`;
 const storeKey = (client?: string) => `countersign.intake.${client ?? "_all"}`;
 
 // FileReader works in both browsers and jsdom (where Blob.arrayBuffer is absent).

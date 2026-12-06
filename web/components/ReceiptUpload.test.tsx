@@ -43,7 +43,8 @@ it("posts file, client and checked read to /api/intake and surfaces proposed mat
 
   expect(onDecide).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Approve proposed match LONDON DIRECT ONLINE £47.99" }));
-  expect(onDecide).toHaveBeenCalledWith("f-111:2026-10-03:4799:LONDON DIRECT ONLINE", "approve", "LONDON DIRECT ONLINE");
+  expect(onDecide).toHaveBeenCalledWith("f-111.2026-10-03.4799.london-direct-online", "approve", "LONDON DIRECT ONLINE");
+  expect(`receipt:${onDecide.mock.calls[0][0]}`).toMatch(/^receipt:[\w.-]+$/);
 
   // Pending upload survives leaving and returning to the tab.
   cleanup();
