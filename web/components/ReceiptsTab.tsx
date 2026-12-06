@@ -21,12 +21,42 @@ type Item = {
   status: Status;
   receipt?: { file: string; read?: { source?: Source } & Record<string, unknown> } | null;
   asked?: { who: string; when: string; channel: string };
+  intake?: {
+    asked: { who: string; when: string; channel: string; source: Source };
+    received: { via: string; when: string | null; source: Source } | null;
+    matched: boolean;
+    approved: boolean;
+  };
 };
 type Receipts = { items: Item[]; checks?: Record<string, [number, number]> };
 type Saved = { ok: boolean; text: string };
 type Open = (d: { title: string; sources: Source[]; how?: string; display?: string }) => void;
 
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+// The engine's chase steps for one item; each step with evidence opens its source.
+function Intake({ i, approved, open }: { i: Item; approved: boolean; open: Open }) {
+  const { asked: a, received: got, matched } = i.intake!;
+  const steps: [string, boolean, Source?][] = [
+    [`Asked by ${a.who} ${fmtDate(a.when)} (${a.channel})`, true, a.source],
+    [got ? `Received via ${got.via}${got.when ? ` ${fmtDate(got.when)}` : ""}` : "Not received", !!got, got?.source],
+    [matched ? "Matches the statement" : "Not matched", matched],
+    [approved ? "Approved" : "Not approved", approved],
+  ];
+  return (
+    <ol aria-label={`Intake for ${i.supplier}`} className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-caption max-md:text-body">
+      {steps.map(([label, done, src]) => (
+        <li key={label} className={done ? "text-green" : "text-muted"}>
+          <span aria-hidden="true">{done ? "✓ " : "○ "}</span>
+          {src ? (
+            <button aria-haspopup="dialog" onClick={() => open({ title: label, sources: [src] })} className="underline decoration-dotted underline-offset-2 hover:text-ink">{label}</button>
+          ) : label}
+          <span className="sr-only">{done ? " (done)" : " (not yet)"}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 async function approve(id: string): Promise<Saved> {
   try {
@@ -126,8 +156,9 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
         <div className="text-body font-semibold">{i.supplier}</div>
         <div className="num text-caption text-muted max-md:text-body">
           {fmtDate(i.date)} · {i.channel}
-          {i.asked && <> · asked by {i.asked.who} {fmtDate(i.asked.when)} ({i.asked.channel})</>}
+          {!i.intake && i.asked && <> · asked by {i.asked.who} {fmtDate(i.asked.when)} ({i.asked.channel})</>}
         </div>
+        {i.intake && <Intake i={i} approved={i.status === "approved" || !!saved[i.id]?.ok} open={open} />}
       </div>
       {i.receipt?.file ? (
         <button aria-haspopup="dialog" aria-label={`Receipt attached: open ${i.supplier} receipt`} onClick={() => open({ title: `Receipt: ${i.supplier}`, sources: [i.receipt!.read?.source ?? { file: i.receipt!.file }] })}
