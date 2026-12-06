@@ -46,6 +46,8 @@ describe("signed client links", () => {
       const { decision } = await res.json();
       expect(decision).toMatchObject({ item: `question:${A.id}`, action: "client_reply", by: A.client.contact, note: "Yes, the van is mine" });
       expect(decision.text).toBeUndefined();
+      const lower = new Request("https://cs.test/api/client-reply", { method: "POST", body: '{"note":"x"}', headers: { authorization: `bearer  ${link()}` } });
+      expect((await clientReply(lower)).status).toBe(200);
       expect(store.listAudit(firm.id)[0]).toMatchObject({ userId: `client:${A.client.id}`, action: "client_reply", target: `question:${A.id}` });
     });
 

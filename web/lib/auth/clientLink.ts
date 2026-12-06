@@ -46,4 +46,4 @@ export function verifyClientLink(token: string, now = Date.now()): ClientLink | 
 }
 
 /** The client link token sent as `Authorization: Bearer <token>`, if the header holds one (two dot-separated parts). */
-export const bearerLink = (req: Request) => /^Bearer ([\w-]+\.[\w-]+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
+export const bearerLink = (req: Request) => /^Bearer +([\w-]+\.[\w-]+)$/i.exec(req.headers.get("authorization") ?? "")?.[1];
