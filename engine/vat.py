@@ -111,7 +111,7 @@ def vat_files(client_dir=None) -> dict:
 
 def till_hot_drinks(till) -> dict:
     gross, sources = 0, []
-    for rel in till:
+    for rel in [till] if isinstance(till, str) else till:  # one export may be given as a plain path
         with (PACK / rel).open(newline="", encoding="utf-8-sig") as fh:
             rows = [(i, r) for i, r in enumerate(csv.DictReader(fh), start=2) if r["Category"] == "Hot Drinks"]
         gross += sum(pence(r["Gross Sales"].lstrip("£")) for _, r in rows)
