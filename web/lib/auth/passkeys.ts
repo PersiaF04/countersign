@@ -15,9 +15,15 @@ export class AuthError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
 
-/** Origin and RP ID: COUNTERSIGN_ORIGIN / COUNTERSIGN_RP_ID, else the request's own. */
+/**
+ * Origin and RP ID: COUNTERSIGN_ORIGIN / COUNTERSIGN_RP_ID, else the address the browser used (proxy headers, then
+ * Host). Not req.url: Next rewrites 127.0.0.1 to localhost there, which would never match the browser's Origin.
+ */
 export function relyingParty(req: Request) {
-  const origin = (process.env.COUNTERSIGN_ORIGIN ?? new URL(req.url).origin).replace(/\/+$/, "");
+  const url = new URL(req.url);
+  const h = (name: string) => req.headers.get(name)?.split(",")[0].trim() || undefined;
+  const seen = `${h("x-forwarded-proto") ?? url.protocol.slice(0, -1)}://${h("x-forwarded-host") ?? h("host") ?? url.host}`;
+  const origin = (process.env.COUNTERSIGN_ORIGIN ?? seen).replace(/\/+$/, "");
   return { origin, rpID: process.env.COUNTERSIGN_RP_ID ?? new URL(origin).hostname };
 }
 
