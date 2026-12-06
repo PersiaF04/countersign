@@ -148,8 +148,7 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
         parse, opts = PARSERS[ev["parser"]], ev.get("options", {})
         path = Path(root) / ev["path"] if root else evidence_path(firm, ev["path"])
         ids.append(store.put_file(m["firmId"], m["id"], path, ev["kind"], lambda p: parse(p, **opts), logical_path=ev["path"]))
-    live = [ev["path"] for ev in m["evidence"]]  # a path dropped from the manifest no longer answers (#358)
-    store.retire(m["firmId"], m["id"], live, {p.split("/", 1)[0] + "/" for p in live})
+    store.retire(m["firmId"], m["id"], [ev["path"] for ev in m["evidence"]])  # a dropped path stops answering (#358)
     rows = sorted(store.rows(m["firmId"], m["id"]), key=lambda r: ids.index(r.file_id) if r.file_id in ids else len(ids))
     pack = Path(root) / "pack" if root else pack_root() if os.environ.get("COUNTERSIGN_PACK") else firm / "pack"
     results = {}

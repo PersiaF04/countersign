@@ -25,20 +25,28 @@ def test_retired_path_drops_out_of_reads_but_keeps_its_history(tmp_path):
     store, put_at, a, b = _store(tmp_path)
     fa, fb, fx = put_at(a, "pack/a.csv"), put_at(b, "pack/b.csv"), put_at(a, "xero/bank.json")
     assert fx == fa
-    assert store.retire("kk", "larkhall", ["pack/a.csv"], ["pack/"]) == ["pack/b.csv"]
+    assert store.retire("kk", "larkhall", ["pack/a.csv"]) == ["pack/b.csv"]  # first run: folders the manifest uses
     assert {r.file_id for r in store.rows("kk", "larkhall")} == {fa}
     assert {r.file_id for r in store.rows("kk", "larkhall", history=True)} == {fa, fb}
     assert store.open_file("kk", "larkhall", fb) == b.read_bytes()  # a figure citing it still opens
     assert (_index(store)[fb]["paths"], _index(store)[fb]["superseded_by"]) == ([], {"pack/b.csv": None})
-    assert store.retire("kk", "larkhall", [], ["pack/"]) == ["pack/a.csv"]  # still current at xero/, outside scope
+    assert store.retire("kk", "larkhall", []) == ["pack/a.csv"]  # the last path in its folder goes too
     assert {r.file_id for r in store.rows("kk", "larkhall")} == {fa} and _index(store)[fa]["paths"] == ["xero/bank.json"]
-    assert store.retire("kk", "larkhall", [], []) == []
+    assert store.retire("kk", "larkhall", []) == []
+
+
+def test_only_paths_a_manifest_listed_are_retired(tmp_path):
+    store, put_at, a, b = _store(tmp_path)
+    fa, fb = put_at(a, "data/rent.csv"), put_at(b, "xero/bank.json")
+    assert store.retire("kk", "larkhall", ["data/rent.csv"]) == []
+    assert store.retire("kk", "larkhall", []) == ["data/rent.csv"]
+    assert {r.file_id for r in store.rows("kk", "larkhall")} == {fb}
 
 
 def test_path_back_in_the_manifest_answers_again(tmp_path):
     store, put_at, a, b = _store(tmp_path)
     fa, fb = put_at(a, "pack/a.csv"), put_at(b, "pack/b.csv")
-    store.retire("kk", "larkhall", ["pack/a.csv"], ["pack/"])
+    store.retire("kk", "larkhall", ["pack/a.csv"])
     assert put_at(b, "pack/b.csv") == fb
     assert {r.file_id for r in store.rows("kk", "larkhall")} == {fa, fb} and "superseded_by" not in _index(store)[fb]
 

@@ -49,7 +49,7 @@ class EvidenceStore(Protocol):
 
     def rows(self, firm_id: str, client_id: str, kind: str | None = None, history: bool = False) -> list[Row]: ...
 
-    def retire(self, firm_id: str, client_id: str, live: Iterable[str], under: Iterable[str]) -> list[str]: ...
+    def retire(self, firm_id: str, client_id: str, live: Iterable[str]) -> list[str]: ...
 
     def open_file(self, firm_id: str, client_id: str, file_id: str) -> bytes: ...
 
@@ -221,25 +221,29 @@ class FileEvidenceStore:
         if json.dumps(index) != before:
             self._save_index(d, index)
 
-    def retire(self, firm_id, client_id, live, under) -> list[str]:
-        """Retire every logical path starting with one of `under` that is not in `live` (the manifest's paths, #358).
+    def retire(self, firm_id, client_id, live) -> list[str]:
+        """Retire every logical path the client's last manifest listed that `live` (its manifest now) does not (#358).
 
-        A retired path is superseded by nothing (`superseded_by[path] = None`), so a file current at no other path
-        drops out of rows() like a revised one; rows(history=True) and open_file still serve it for figures that
-        cite it. Returns the paths retired."""
-        live, under = set(live), tuple(under)
-        if not under:
-            return []
+        The manifest's paths are kept in manifest.json beside the index, so paths other writers own (`xero/...`)
+        are never retired; a store from before it falls back to paths in the folders `live` uses. A retired path is
+        superseded by nothing (`superseded_by[path] = None`), so a file current at no other path drops out of
+        rows() like a revised one; rows(history=True) and open_file still serve it for figures that cite it."""
+        live = sorted(set(live))
         with self.lock(firm_id, client_id):
             d = self._dir(firm_id, client_id)
-            index, gone = self._index(d), []
+            index, mf, gone = self._index(d), d / "manifest.json", []
+            folders = tuple({p.split("/", 1)[0] + "/" for p in live})
+            was = set(json.loads(mf.read_text("utf-8"))) if mf.exists() else None
             for e in index.values():
-                for p in [p for p in self._current(e) if p.startswith(under) and p not in live]:
+                for p in [p for p in self._current(e) if p not in live
+                          and (p in was if was is not None else folders and p.startswith(folders))]:
                     e["paths"].remove(p)
                     e.setdefault("superseded_by", {})[p] = None
                     gone.append(p)
             if gone:
                 self._save_index(d, index)
+            if was != set(live):
+                _atomic_write(mf, json.dumps(live))
             return sorted(gone)
 
     def lock(self, firm_id, client_id):
