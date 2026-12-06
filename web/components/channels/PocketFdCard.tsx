@@ -9,7 +9,7 @@ import { REVIEWER } from "../../lib/firm";
 export default function PocketFdCard() {
   const c = caseById("carter-tax-check");
   if (!c) return null;
-  const voice = !!process.env.ELEVENLABS_API_KEY;
+  const voice = !!(process.env.ELEVENLABS_API_KEY && process.env.VOICE_REPLY_SECRET);
   const { text } = composeReply(c, `${c.verdict.headline}.`);
   const ids = new Set(c.verdict.figures.map((f) => (typeof f === "string" ? f : f.id)));
   const figures = c.figures.filter((f) => ids.has(f.id) && f.sources[0]);
@@ -24,7 +24,7 @@ export default function PocketFdCard() {
           <li>{c.client.contact} sends a voice note on Telegram or WhatsApp.</li>
           <li>{REVIEWER} countersigns the checked answer on the desk.</li>
           <li>The answer goes back spoken by ElevenLabs, ending with the rule that changed it, taken from the case&apos;s own catch.</li>
-          {!voice && <li className="text-ink">Voice is not connected here (no ElevenLabs key), so the signed answer goes back as text.</li>}
+          {!voice && <li className="text-ink">Voice is not connected here (needs ELEVENLABS_API_KEY and VOICE_REPLY_SECRET), so the signed answer goes back as text.</li>}
         </ol>
         <ul className="flex max-w-[22rem] flex-col gap-2 text-body text-muted" aria-label="Figures behind this answer">
           {figures.map((f) => (
