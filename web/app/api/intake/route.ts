@@ -2,6 +2,7 @@
 // engine's intake (`python -m engine.intake_cli`), which returns where the item belongs. Nothing is approved here:
 // a match is a proposal and `needs_review` is always true.
 import { execFile } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -49,7 +50,9 @@ function engine(args: string[]): Promise<{ status: number; body: unknown }> {
 export async function POST(req: Request) {
   const who = guard(req, "upload");
   if (who instanceof Response) return who;
-  if (Number(req.headers.get("content-length") ?? 0) > MAX_BYTES + 64 * 1024) return bad("file over 10 MB", 413);
+  const length = req.headers.get("content-length"); // required, so a chunked body is never buffered unbounded
+  if (!length) return bad("Content-Length required", 411);
+  if (Number(length) > MAX_BYTES + 64 * 1024) return bad("file over 10 MB", 413);
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
   if (!form || !(file instanceof Blob) || file.size === 0) return bad("multipart 'file' required");
@@ -68,16 +71,16 @@ export async function POST(req: Request) {
   const read = rawRead ? checkRead(rawRead) : undefined;
   if (rawRead && !read) return bad("read must be {amount_pence, date, supplier, replayed?}");
 
-  const firmId = who.open ? firm.id : who.firmId; // never from the request
+  const config = process.env.COUNTERSIGN_FIRM && path.resolve(ROOT, process.env.COUNTERSIGN_FIRM); // as the engine reads it
+  const firmId = who.open ? (config ? JSON.parse(readFileSync(config, "utf8")).id : firm.id) : who.firmId; // never from the request
   const db = process.env.COUNTERSIGN_DB;
   const store = db ? ["--db", path.resolve(db)] : ["--store", path.resolve(process.env.COUNTERSIGN_EVIDENCE_DIR ?? ".data/evidence")];
   const tmp = await mkdtemp(path.join(os.tmpdir(), "intake-"));
   try {
     await writeFile(path.join(tmp, "upload"), data);
-    const out = await engine([...store, "--firm", firmId, "--file", path.join(tmp, "upload"), "--name", name,
-      "--channel", channel, "--sender", sender, "--received-at", receivedAt,
-      ...(process.env.COUNTERSIGN_FIRM ? ["--firm-dir", path.dirname(path.resolve(ROOT, process.env.COUNTERSIGN_FIRM))] : []),
-      ...(client ? ["--client", client] : []), ...(read ? ["--read", JSON.stringify(read)] : [])]);
+    const out = await engine([...store, "--firm", firmId, "--file", path.join(tmp, "upload"), `--name=${name}`, // "=" so a leading "-" is a value
+      `--channel=${channel}`, `--sender=${sender}`, `--received-at=${receivedAt}`, ...(config ? [`--firm-dir=${path.dirname(config)}`] : []),
+      ...(client ? [`--client=${client}`] : []), ...(read ? [`--read=${JSON.stringify(read)}`] : [])]);
     if (out.status === 200) recordAudit(who, "upload", (out.body as IntakeResponse).id, `${channel} ${name}`);
     return NextResponse.json(out.body, { status: out.status });
   } finally {

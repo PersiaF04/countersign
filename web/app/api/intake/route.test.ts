@@ -13,11 +13,14 @@ import { POST } from "./route";
 const PDF = new TextEncoder().encode("%PDF-1.7 receipt");
 let store: string;
 
-function post(fields: Record<string, string> = {}, file: Blob = new Blob([PDF]), name = "receipt.pdf", cookie?: string) {
+async function post(fields: Record<string, string> = {}, file: Blob = new Blob([PDF]), name = "receipt.pdf", cookie?: string) {
   const form = new FormData();
   form.set("file", new File([file], name));
   for (const [k, v] of Object.entries({ channel: "whatsapp", sender: "+447700900001", received_at: "2026-12-06T10:00:00Z", ...fields })) form.set(k, v);
-  return POST(new Request("https://cs.test/api/intake", { method: "POST", body: form, headers: cookie ? { cookie } : {} }));
+  const multipart = new Request("https://cs.test/", { method: "POST", body: form }); // as a client sends it, with its length
+  const body = await multipart.arrayBuffer();
+  const headers = { "content-type": multipart.headers.get("content-type")!, "content-length": String(body.byteLength), ...(cookie && { cookie }) };
+  return POST(new Request("https://cs.test/api/intake", { method: "POST", body, headers }));
 }
 
 beforeEach(() => {
@@ -63,9 +66,20 @@ describe("POST /api/intake", () => {
     expect(first.needs_review).toBe(true);
   });
 
-  it("sends an unrouted file to _inbox", async () => {
-    const out = (await (await post()).json()) as IntakeResponse;
+  it("sends an unrouted file to _inbox, and passes a name or sender starting with '-' as a value", async () => {
+    const out = (await (await post({ sender: "-x" }, new Blob([PDF]), "-r.pdf")).json()) as IntakeResponse;
     expect(out.proposal?.client).toBe(INBOX);
+  });
+
+  it("files under COUNTERSIGN_FIRM's firm and clients while auth is off", async () => {
+    fs.mkdirSync(path.join(store, "acme", "clients", "oak"), { recursive: true });
+    const acme = { schemaVersion: 1, id: "acme", name: "Acme", signOff: "", timezone: "Europe/London",
+      reviewers: [{ id: "r", name: "R", role: "reviewer" }, { id: "p", name: "P", role: "preparer" }] }; // engine/firm.py needs both
+    fs.writeFileSync(path.join(store, "acme", "firm.json"), JSON.stringify(acme));
+    fs.writeFileSync(path.join(store, "acme", "clients", "oak", "client.json"), JSON.stringify({ id: "oak", firmId: "acme" }));
+    vi.stubEnv("COUNTERSIGN_FIRM", path.join(store, "acme", "firm.json"));
+    const out = (await (await post({ client: "oak" })).json()) as IntakeResponse;
+    expect(out.stored.path.startsWith("acme/oak/")).toBe(true);
   });
 
   describe("with COUNTERSIGN_AUTH=1", () => {

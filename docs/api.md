@@ -47,13 +47,11 @@ nothing is approved or sent until a reviewer acts on it (`/api/decisions`). Type
 
 ### Errors
 
-`{"error": string}` with 400 (missing or bad field, unknown client), 401 (auth on, no session), 403 (role can't upload),
+`{"error": string}` with 400 (missing or bad field, unknown client), 401 (auth on, no session), 403 (role can't upload), 411 (no Content-Length),
 413 (over 10 MB), 415 (type not allowed) or 503 (the engine could not run, e.g. a static deploy without Python).
 
 ### Running it
 
-The route (`web/app/api/intake/route.ts`) runs `python -m engine.intake_cli` from the repo root, so it needs Python 3.12
-next to Node (the self-hosted instance; the static Vercel deploy answers 503). `COUNTERSIGN_PYTHON` names the interpreter
-(default `python3`, `py` on Windows). The store is `COUNTERSIGN_DB` when set, else the file store at
-`COUNTERSIGN_EVIDENCE_DIR` (default `web/.data/evidence`, git-ignored). Clients come from the firm folder of
-`COUNTERSIGN_FIRM` (relative to the repo root), else the sample firm. Each accepted upload adds an `upload` audit row.
+The route runs `python -m engine.intake_cli` from the repo root, so it needs Python next to Node (static deploys answer 503);
+`COUNTERSIGN_PYTHON` names it (default `python3`, `py` on Windows). The store is `COUNTERSIGN_DB`, else the file store at
+`COUNTERSIGN_EVIDENCE_DIR` (default `web/.data/evidence`). Firm and clients: `COUNTERSIGN_FIRM`, else the sample firm.
