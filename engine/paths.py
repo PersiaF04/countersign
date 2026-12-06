@@ -6,7 +6,6 @@ paths follow COUNTERSIGN_PACK too (see evidence_path).
 """
 import hashlib
 import os
-import posixpath
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,8 +23,17 @@ def sample_firm_root() -> Path:
 
 
 def manifest_rel(rel: str) -> str:
-    """A manifest path as written, normalised: `./pack/a.pdf` and `pack//a.pdf` are `pack/a.pdf` (#518)."""
-    return rel if os.path.isabs(rel) else posixpath.normpath(rel.replace("\\", "/"))
+    """A manifest path's spelling normalised: `./pack/a.pdf` and `pack//a.pdf` are `pack/a.pdf` (#518).
+
+    Only `.` segments, repeated slashes and backslashes go; `..` is kept, so `pack/../x.csv` still resolves beside
+    the configured pack, and a trailing slash is kept, so `pack/` is still the pack root."""
+    if os.path.isabs(rel):
+        return rel
+    raw = rel.replace("\\", "/").split("/")
+    parts = [p for p in raw if p not in ("", ".")]
+    if not parts:
+        return "."
+    return "/".join(parts) + ("/" if raw[-1] in ("", ".") else "")
 
 
 def evidence_path(firm_root: Path, rel: str) -> Path:

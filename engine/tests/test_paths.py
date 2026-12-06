@@ -72,3 +72,11 @@ def test_a_dot_slash_pack_path_reads_the_env_pack_and_is_cited_pack_relative(mon
     client.joinpath("client.json").write_text(json.dumps({"schemaVersion": 1, "id": "x", "evidence": [
         {"kind": "transaction", "path": "./" + bank, "parser": "bank_csv"}]}), encoding="utf-8")
     assert client_paths(client)["evidence"] == {"bank_csv": [bank.removeprefix("pack/")]}
+
+
+def test_a_pack_parent_path_resolves_beside_the_env_pack_not_the_firm(monkeypatch, tmp_path):  # #518 review
+    monkeypatch.setenv("COUNTERSIGN_PACK", str(tmp_path / "shared" / "active"))
+    pack = (tmp_path / "shared" / "active").resolve()
+    for rel in ("pack/../statements/nov.csv", "./pack//../statements/nov.csv", r"pack\..\statements\nov.csv"):
+        assert evidence_path(tmp_path / "firm", rel).resolve() == pack.parent / "statements" / "nov.csv", rel
+    assert evidence_path(tmp_path / "firm", "pack/") == evidence_path(tmp_path / "firm", "./pack/.") == pack
