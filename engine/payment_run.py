@@ -9,6 +9,7 @@ Input: CSV (payee, sort_code, account, iban, amount in pounds, reference, invoic
 skipped), 36-46 amount in pence, 65-82 reference, 83-100 payee name; VOL1/HDR/UHL/EOF/UTL labels skipped."""
 import argparse
 import csv
+import io
 import json
 import re
 from datetime import date, timedelta
@@ -41,20 +42,27 @@ def _line(payee, acct, pence, reference, invoice, source) -> dict:
 
 
 def read_csv(path, rel: str) -> list[dict]:
-    text = Path(path).read_text("utf-8-sig").splitlines()
-    out, rows = [], csv.DictReader(text)
+    with open(path, encoding="utf-8-sig", newline="") as fh:  # a quoted field may hold a newline (#381)
+        raw = fh.read()
+    text = re.split(r"\r\n|\r|\n", raw)  # lines as StringIO(newline="") yields them: LF, CRLF or CR-only files
+    out, rows = [], csv.DictReader(io.StringIO(raw, newline=""))
     if not {"payee", "amount"} <= {re.sub(r"\W+", "_", k.strip().lower()) for k in rows.fieldnames or []}:
         raise ValueError(f"{rel}: line 1 is not a header naming payee and amount (has the file no header row?)")
+    end = rows.line_num
     for r in rows:
-        n = rows.line_num  # the file's line, blank lines included (DictReader skips them)
+        n = end + 1  # the record's first line in the file, after any blank lines DictReader skipped
+        while n < rows.line_num and not text[n - 1].strip():
+            n += 1
+        end = rows.line_num
         if None in r:  # DictReader keeps the extra fields under None
             raise ValueError(f"{rel}: row {n} has more fields than the header")
-        r = {re.sub(r"\W+", "_", k.strip().lower()): (v or "").strip() for k, v in r.items()}
+        # a cell's line breaks are spaces, so the held CSV never splits a payment across records
+        r = {re.sub(r"\W+", "_", k.strip().lower()): re.sub(r"[\r\n]+", " ", v or "").strip() for k, v in r.items()}
         if not re.fullmatch(r"[+-]?\d[\d,]*(\.\d{1,2})?", r.get("amount", "")):
             raise ValueError(f"{rel}: row {n} has no amount in pounds ({r.get('amount')!r})")
         out.append(_line(r["payee"], account(r.get("sort_code", ""), r.get("account", ""), r.get("iban", "")),
                          csv_pence(r["amount"]), r.get("reference", ""), r.get("invoice", ""),
-                         {"file": rel, "row": n, "excerpt": text[n - 1]}))
+                         {"file": rel, "row": n, "excerpt": "\n".join(text[n - 1:end])}))
     return out
 
 
@@ -152,7 +160,8 @@ def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -
                           "text": f"No bank details for {who} on file to compare."})
         dup = (ln["key"], ln["pence"], ln["reference"])
         recent = [x for x in p["paid"] if since <= x["date"] and -x["pence"] == ln["pence"]
-                  and ln["reference"] and ln["reference"] in x["payee"].split()]
+                  and ln["reference"] and (ln["reference"] in x["payee"].split()  # or its own field (#381)
+                                           or ln["reference"].casefold() == (x.get("reference") or "").casefold())]
         if dup in seen or recent:
             check.append({"code": "duplicate", "sources": [ln["source"]] + [x["source"] for x in recent],
                           "text": f"Same payee, amount and reference {'already paid on ' + recent[0]['date'] if recent else 'earlier in this run'}."})
@@ -180,7 +189,7 @@ def report(client_dir, run_file, today: date, store_dir=None) -> dict:
         for f, loc, excerpt in PARSERS[ev["parser"]](evidence_path(firm, ev["path"]), **ev.get("options", {})):
             if (pence := f.get("pence", f.get("in", 0) - f.get("out", 0))) < 0:
                 paid.append({"date": f["date"], "pence": pence, "payee": re.sub(r"^(CARD \d+|DD|SO|FPO|BP|BGC)\s+", "", f.get("payee") or f.get("description", "")),
-                             "source": _cite(ev["path"], loc, excerpt)})
+                             "reference": f.get("reference"), "source": _cite(ev["path"], loc, excerpt)})
     xero = xero_rows(store_dir, m) if m.get("source") == "xero" else []
     src = lambda r: {**r.fields["source"], "row": r.locator, "excerpt": r.excerpt}  # noqa: E731
     paid += [{"date": r.fields["date"], "pence": r.fields["pence"], "payee": r.fields["description"], "source": src(r)}

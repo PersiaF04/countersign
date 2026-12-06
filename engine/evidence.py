@@ -1,4 +1,5 @@
 """EvidenceStore port and its file adapter. Every parsed row keeps firm, file id, content hash, locator and excerpt."""
+import bisect
 import errno
 import hashlib
 import json
@@ -421,14 +422,27 @@ def parse_xlsx_rows(path, sheet: str, first_row: int, date_col: str, amounts: li
 
 
 def parse_bank_json(path) -> list[Parsed]:
-    """Open Banking transactions: credits positive pence, debits negative; locator is the TransactionId line."""
+    """Open Banking transactions: credits positive pence, debits negative; `reference` is TransactionReference when
+    given. Locator: the file line of the TransactionId, pretty-printed or minified (#381); without an id, the line
+    where the transaction object starts."""
     text = Path(path).read_text(encoding="utf-8")
-    at = {m: i for i, ln in enumerate(text.splitlines(), 1) for m in re.findall(r'"TransactionId": "([^"]+)"', ln)}
+    breaks = [m.start() for m in re.finditer("\n", text)]  # indexed once: a big statement stays linear
+    line = lambda i: bisect.bisect_left(breaks, i) + 1  # noqa: E731
+    at = {m[1]: line(m.start()) for m in re.finditer(r'"TransactionId"\s*:\s*"([^"]+)"', text)}
+    starts, gap, dec = [], re.compile(r"[\s,]*"), json.JSONDecoder()
+    if m := re.search(r'"Transaction"\s*:\s*\[', text):  # each object's start, read as the decoder reads it
+        i = m.end()
+        while (i := gap.match(text, i).end()) < len(text) and text[i] == "{":
+            starts.append(line(i))
+            i = dec.raw_decode(text, i)[1]
     out = []
-    for t in json.loads(text)["Data"]["Transaction"]:
+    for n, t in enumerate(json.loads(text)["Data"]["Transaction"], start=1):
         p = pence(t["Amount"]["Amount"]) * (1 if t["CreditDebitIndicator"] == "Credit" else -1)
         f = {"date": t["BookingDateTime"][:10], "pence": p, "payee": t["TransactionInformation"]}
-        out.append((f, at[t["TransactionId"]], f"{f['date']} {f['payee']} {p / 100:.2f}"))
+        if ref := (t.get("TransactionReference") or "").strip():
+            f["reference"] = ref
+        loc = at.get(t.get("TransactionId")) or (starts[n - 1] if n <= len(starts) else 1)
+        out.append((f, loc, f"{f['date']} {f['payee']} {p / 100:.2f}"))
     return out
 
 
