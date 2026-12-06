@@ -28,9 +28,9 @@ export function pocketAnswer(c: Case): { text: string; rule: Rule | null; figure
   const figures = answerFigures(c);
   const said = (t: string, f: Figure) => t.includes(f.display.replace(/\.00$/, ""));
   const lead = figures.find((f) => !said(c.verdict.headline, f));
-  const caught = c.alerts.find((a) => a.rule?.name && a.amount);
+  const caught = c.alerts.find((a) => a.rule?.name);
   const parts = [`${c.verdict.headline}.`];
   if (lead) parts.push(`${lead.label}: ${lead.display}.`);
-  if (caught?.amount) parts.push(`Also: ${caught.title}${said(parts.join(" ") + caught.title, caught.amount) ? "" : ` (${caught.amount.display})`}.`);
+  if (caught) parts.push(`Also: ${caught.title}${!caught.amount || said(parts.join(" ") + caught.title, caught.amount) ? "" : ` (${caught.amount.display})`}.`);
   return { ...composeReply(c, parts.join(" ")), figures: caught?.amount ? [...figures, caught.amount] : figures };
 }

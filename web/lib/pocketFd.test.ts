@@ -21,6 +21,8 @@ describe("pocketAnswer", () => {
     for (const c of withRule) {
       const { text, rule, figures } = pocketAnswer(c);
       expect(text).toContain(rule!.name);
+      const caught = c.alerts.find((a) => a.rule?.name === rule!.name);
+      if (caught) expect(text, c.id).toContain(caught.title);
       const known = [c.verdict.headline, ...c.alerts.map((a) => a.title), ...figures.map((f) => f.display)].join(" ");
       for (const m of text.match(/-?£[\d,]+(\.\d\d)?/g) ?? []) expect(known, `${c.id} ${m}`).toContain(m);
       expect(figures.length, c.id).toBeGreaterThan(0);
