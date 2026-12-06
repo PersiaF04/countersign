@@ -97,6 +97,8 @@ def test_a_quoted_multiline_field_is_cited_at_its_first_line(tmp_path):  # #381 
     a, b = read_run(tmp_path / "run.csv")
     assert (a["payee"], a["source"]["row"], a["source"]["excerpt"]) == ("Acme Ltd", 3, '"Acme\nLtd",10.00,A-1')
     assert (b["source"]["row"], b["source"]["excerpt"]) == (5, "Beta,5.00,B-2")
+    (tmp_path / "sp.csv").write_text("payee,amount,reference\nAcme,10.00,ORDER  7\n")  # inner spaces are kept
+    assert read_run(tmp_path / "sp.csv")[0]["reference"] == "ORDER  7"
     (tmp_path / "cr.csv").write_bytes(b'payee,amount\r"Acme\rLtd",10.00\rBeta,5.00\r')  # CR-only line endings
     a, b = read_run(tmp_path / "cr.csv")
     assert (a["payee"], a["source"]["row"], b["source"]["row"], b["source"]["excerpt"]) == ("Acme Ltd", 2, 4, "Beta,5.00")
