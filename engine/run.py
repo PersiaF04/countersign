@@ -8,6 +8,7 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
+from engine.bank_profiles import parse_bank_csv_any
 from engine.catches.assistant_contradiction import assistant_contradictions
 from engine.catches.cis_verification import cis_verification as cis_catch
 from engine.catches.deposit_protection import deposit_protection as deposit_catch
@@ -21,8 +22,9 @@ from engine.forecast import simulate
 from engine.paths import evidence_path, pack_root, tag_sources
 
 SCHEMA_VERSION = 1
-PARSERS = {"bank_csv": parse_bank_csv, "bank_json": parse_bank_json, "xlsx_rows": parse_xlsx_rows, "message": parse_message,
-           "ubl_lines": parse_ubl_lines, "invoice_pdf": parse_invoice_pdf}
+PARSERS = {"bank_csv": parse_bank_csv, "bank_csv_any": parse_bank_csv_any, "bank_json": parse_bank_json,
+           "xlsx_rows": parse_xlsx_rows, "message": parse_message, "ubl_lines": parse_ubl_lines,
+           "invoice_pdf": parse_invoice_pdf}
 
 
 def _src(r: Row) -> dict:
