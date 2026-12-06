@@ -65,6 +65,12 @@ Page flow for #345:
 With auth on, every `/api` route except `/api/auth/*` needs a session (401 without one). `POST /api/decisions`
 needs owner or reviewer (403 for a preparer); the decision's `by` is the signed-in user, not the body.
 
+- Each route calls `guard(req, permission?, firmData?)` (`web/lib/auth/guard.ts`); a test fails if a new route doesn't.
+- `/api/whatsapp` (Twilio signature) and `/api/voice-reply` (`VOICE_REPLY_SECRET`) keep their own checks.
+- n8n sends `Authorization: Bearer $COUNTERSIGN_SERVICE_TOKEN` and acts as a preparer of `COUNTERSIGN_SERVICE_FIRM`
+  (reads cases, posts receipts, never countersigns).
+- This deploy serves one firm's data (`firm.json`): another firm's session sees an empty case list and 404s.
+
 ## Audit log
 
 One row per sign-in, decision, upload and invite: `{ id, at, firmId, userId, action, target, detail? }`.

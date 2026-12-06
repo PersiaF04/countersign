@@ -1,3 +1,5 @@
+import { guard } from "../../../lib/auth/guard";
+
 // POST /api/receipt-read: a narrow, checked model read of a receipt photo or PDF.
 // The n8n receipt drop-off workflow sends the file as multipart `file`; the model
 // is asked only for {amount_pence, date} and the answer is validated in code —
@@ -45,6 +47,8 @@ async function readWithClaude(file: Blob, key: string): Promise<string> {
 }
 
 export async function POST(req: Request): Promise<Response> {
+  const who = guard(req, "upload");
+  if (who instanceof Response) return who;
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof Blob) || file.size === 0) {

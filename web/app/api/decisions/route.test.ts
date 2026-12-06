@@ -81,7 +81,7 @@ describe("POST /api/decisions webhook payload", () => {
     const p = await sent({ item: "case:hughes-cis-check", action: "approve" });
     const want = signedOn(caseById("hughes-cis-check")!);
     expect(p.signed_on).toEqual(want);
-    const { decisions } = await (await GET()).json();
+    const { decisions } = await (await GET(new Request("http://localhost/api/decisions"))).json();
     expect(decisions[0].signed_on).toEqual(want);
     const old = decisions.find((d: { at: string }) => d.at === "2026-12-01T09:00:00.000Z");
     expect(old).toMatchObject({ item: "deal", action: "approve" });
