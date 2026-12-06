@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { authEnabled } from "../../../lib/auth/types";
 import { fileCaseStore, type CaseManifest, type CaseStore } from "../../../lib/caseStore";
-import { caseStoreFromEnv } from "../../../lib/caseStoreSqlite";
+import { openDb, sqliteCaseStore, type Db } from "../../../lib/caseStoreSqlite";
 import { CASES, FILE_STORE, casesFrom, type Case } from "../../../lib/cases";
 import { loadedFirm, outputDir, type LoadedFirm } from "../../../lib/engineOutput";
 import { firm as sampleFirm } from "../../../lib/firm";
@@ -19,9 +19,23 @@ function outputCases(f: LoadedFirm, out: string): CaseStore {
 }
 
 let cached: [string, Case[]] | undefined;
+let conn: [string, Db] | undefined;
+/** The SQLite store at `db`, synced for `firmId` from `files`: one connection per process, reused across calls (#532). */
+function dbStore(files: CaseStore, firmId: string, db: string): CaseStore {
+  if (conn?.[0] !== db) {
+    conn?.[1].close();
+    conn = undefined; // a failed open leaves no closed handle behind
+    conn = [db, openDb(db)];
+  }
+  const store = sqliteCaseStore(conn[1]);
+  store.sync(firmId, files.list(firmId));
+  return store;
+}
 /**
  * The loaded firm's cases (#512): the sample firm's bundled files, or a real firm's engine output read at request time.
- * With COUNTERSIGN_DB set they go through the SQLite CaseStore under that firm's id (#339), once per process.
+ * With COUNTERSIGN_DB set they go through the SQLite CaseStore under that firm's id (#339). Only the bundled sample is
+ * cached (once per process); a real firm's are read and synced on every call, so gateText checks drafts against a
+ * rerun's new figures (#532).
  */
 export function firmCases(open: boolean): Case[] | { error: string } {
   const f = loadedFirm(open), db = process.env.COUNTERSIGN_DB, sample = f.firmId === sampleFirm.id; // by id: a copied config counts
@@ -29,11 +43,11 @@ export function firmCases(open: boolean): Case[] | { error: string } {
   const out = sample ? "" : outputDir(open, f);
   if (typeof out !== "string") return out;
   const key = `${db}\0${f.firmId}\0${out}`;
-  if (db && cached?.[0] === key) return cached[1];
+  if (db && sample && cached?.[0] === key) return cached[1];
   try {
     const files = sample ? FILE_STORE : outputCases(f, out);
-    const cases = casesFrom(db ? caseStoreFromEnv(files, f.firmId, db) : files, f.firmId);
-    if (db) cached = [key, cases];
+    const cases = casesFrom(db ? dbStore(files, f.firmId, db) : files, f.firmId);
+    if (db && sample) cached = [key, cases];
     return cases;
   } catch (e) {
     return { error: `this firm's cases can't be read: ${(e as Error).message}` };

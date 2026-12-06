@@ -181,3 +181,12 @@ def test_only_a_sure_twin_is_merged(flip):  # #473 review: no partial names; ref
     moves = _rows([{"payee": "TRANSFER"}, {"payee": "SPEND-TRANSFER"}], False) + \
         _rows([{"payee": "", "type": "SPEND-TRANSFER"}], True)  # a raw synced transfer: no contact, no reference
     assert [len(ln.get("sources", [])) for ln in run_mod._ledger(moves)] == [0, 2]
+
+
+def test_catches_from_xero_rows_carry_the_xero_url(tmp_path):  # #429: <store>/.xero file ids are not web links
+    run(xero_client(tmp_path, CHECKS), out=tmp_path / "out", store_dir=tmp_path / "store")
+    srcs = [s for c in json.loads((tmp_path / "out" / "x" / "catches.json").read_text("utf-8")) for s in c["sources"]]
+    synced = [s for s in srcs if s.get("system") == "xero"]
+    assert synced and all(s["url"].startswith("https://go.xero.com/") and s["file"] == f"xero/{s['id']}" and s["file_id"]
+                       for s in synced)
+    assert any("system" not in s for s in srcs)  # the emailed ask is the manifest's, not Xero's

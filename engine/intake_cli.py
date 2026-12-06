@@ -15,7 +15,7 @@ from engine.evidence_sqlite import SqliteEvidenceStore
 from engine.intake import CHANNELS, intake, match_pending
 from engine.intake_replay import _reason
 from engine.paths import sample_firm_root
-from engine.run import _ledger
+from engine.run import _ledger, _synced, xero_links
 
 
 def firm_clients(firm_dir: Path, firm_id: str) -> list[dict]:
@@ -33,7 +33,8 @@ def _read(read: dict | None) -> dict:
 
 def _match(store, firm_id, client_id, file_id, xero=None) -> dict | None:
     """The engine's proposed bank line for this document, if the client's open payments out pair it with one.
-    A `source: xero` client's bank lines are also read from `xero`, the store `xero sync` writes (#444)."""
+    A `source: xero` client's bank lines are also read from `xero`, the store `xero sync` writes (#444); a synced
+    line's source carries its Xero url, as catches do (#429)."""
     rows = store.rows(firm_id, client_id, "transaction") + (xero.rows(firm_id, client_id, "transaction") if xero else [])
     out = [{**ln, "pence": -ln["pence"]} for ln in _ledger(rows) if ln["pence"] < 0]
     p = next((p for p in match_pending(store, firm_id, client_id, out)["proposals"]
@@ -41,7 +42,7 @@ def _match(store, firm_id, client_id, file_id, xero=None) -> dict | None:
     if not p:
         return None
     confidence, reason = _reason(p["line"], p["document"])
-    return {"bank_line": p["line"], "confidence": confidence, "reason": reason}
+    return {"bank_line": xero_links(p["line"], _synced(rows)), "confidence": confidence, "reason": reason}
 
 
 def xero_for(db=None, store=None):

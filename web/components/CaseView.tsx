@@ -2,7 +2,7 @@
 
 // One case, any kind: header with one status and the 3-step order, the answer, catches to clear, the case's modules,
 // the files it was built from, then the sign-off panel holding only the reply. Names and figures come from the Case (lib/cases.ts); deal-only panels read case.raw.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Drawer as Sheet } from "vaul";
 
 import { morphName, receiptsUrl, type Case } from "../lib/cases";
@@ -127,35 +127,7 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
   const [resolved, setResolved] = useState<string[]>([]);
   const [released, setReleased] = useState<string[]>([]);
   const [delivery, setDelivery] = useState<{ channel: string | null; ready: boolean; reason: string } | null>(null);
-  const pin = useRef<HTMLDivElement>(null);
   const split = !(tab === "receipts" && receipts);
-
-  // The sign-off panel sticks exactly where it renders, so it never slides while the page scrolls.
-  // Re-measured whenever anything on the page resizes: a stale `top` after async content (a late
-  // fetch, a font swap, a growing card) leaves the panel pinned above or below its own slot.
-  useEffect(() => {
-    const el = pin.current;
-    if (!el) return;
-    let raf = 0;
-    const place = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        el.style.position = "static";
-        const top = el.getBoundingClientRect().top + window.scrollY;
-        el.style.position = "";
-        el.style.top = `${top}px`;
-      });
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(document.body);
-    window.addEventListener("resize", place);
-    return () => {
-      cancelAnimationFrame(raf);
-      observer.disconnect();
-      window.removeEventListener("resize", place);
-    };
-  }, [split]);
 
   // Whether this client's reply could actually be sent right now: gates the "send" promise on the approve
   // button (#409). A missing or failed response reads as not-ready, so the button never overclaims.
@@ -378,11 +350,10 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
   );
   return (
     <div className="min-h-screen pb-24 lg:pb-0 max-md:[&_a.pill]:min-h-11! max-md:[&_button.pill]:min-h-11! max-md:[&_a.pill]:px-3! max-md:[&_button.pill]:px-3! max-md:[&_form_input]:min-h-11!">
-      {deal?.fixture && (
-        <div className="bg-ink px-6 py-2 text-center text-body text-paper">Sample data: engine output pending</div>
-      )}
       <div className={split ? "mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_288px] lg:gap-x-3 lg:px-6" : ""}>
       <header className={`mx-auto max-w-6xl px-4 pt-4 sm:px-6 ${split ? "lg:col-start-1 lg:w-full lg:px-0" : ""}`}>
+        {/* Inside column one, so nothing sits above the sign-off panel's column but the workspace banner. */}
+        {deal?.fixture && <p className="mb-3 rounded-card bg-ink px-4 py-2 text-center text-body text-paper">Sample data: engine output pending</p>}
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4 max-md:gap-2 max-md:pb-2">
           <div className="min-w-0">
             <p className="mb-2 text-caption text-muted">{FIRM} · {tab === "deal" ? kind : "Receipts"} · {c.client.name}</p>
@@ -601,8 +572,10 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
         </div>
 
         <aside className="min-w-0 space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-4">
-          <div ref={pin} className="space-y-3 lg:sticky lg:top-4">
-            <Section title="Sign-off" code="Z1">
+          {/* Pure CSS pin (#351): `top` equals the panel's own resting offset (workspace padding + sample banner
+              + this aside's padding), so it is pinned from the first frame and nothing re-measures it. Still: no rise. */}
+          <div className="space-y-3 lg:sticky lg:top-[calc(0.75rem+var(--ws-banner,0px)+1rem)]">
+            <Section title="Sign-off" code="Z1" still>
               <h3 className="mb-2 text-caption font-medium text-muted">Reply to {first}</h3>
               {editing ? <p className="text-body text-muted">Open in the editor below.</p> : editor}
               <div className="mt-3 hidden gap-2 lg:grid">{signOff()}</div>
@@ -610,7 +583,7 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
               {gate && <p className="mt-2 text-caption text-muted">{gate}.</p>}
               {mine?.result && <p className="mt-2 text-caption text-muted">{mine.result}</p>}
             </Section>
-            <div aria-live="polite">{decided.length > 0 && <Section title="Just decided" code="Z2">
+            <div aria-live="polite">{decided.length > 0 && <Section title="Just decided" code="Z2" still>
                 <ul className="space-y-2 text-caption">
                   {decided.map((d, i) => (
                     <li key={i} onAnimationEnd={() => d === fresh && setFresh(null)} className={`border-b border-line pb-2 ${d === fresh ? "feed-in" : ""}`}>
