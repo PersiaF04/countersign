@@ -161,7 +161,7 @@ def write(doc: dict, out_dir) -> tuple[Path, Path]:
     d = Path(out_dir) / doc["client"]
     d.mkdir(parents=True, exist_ok=True)
     js, held = d / "payment_run.json", d / "payment_run_held.csv"
-    js.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", "utf-8")
+    js.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", "utf-8", newline="\n")
     with held.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow(["line", "payee", "account", "amount", "reference", "invoice", "reasons"])
