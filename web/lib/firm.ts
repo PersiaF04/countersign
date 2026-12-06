@@ -14,16 +14,17 @@ export type Firm = {
   sample?: boolean;
 };
 
+/** A new firm may leave its reviewers, channels and sign-off line out; they read as empty. */
 export function loadFirm(raw: unknown = firmJson): Firm {
   const f = raw as Firm;
   if (f.schemaVersion !== 1) throw new Error(`firm.json: schemaVersion ${String(f.schemaVersion)}, expected 1`);
-  return f;
+  return { ...f, reviewers: f.reviewers ?? [], channels: f.channels ?? [], signOff: f.signOff ?? "", timezone: f.timezone ?? "Europe/London" };
 }
 
 export const firm = loadFirm();
-const byRole = (role: Person["role"]) => firm.reviewers.find((p) => p.role === role)!;
+const byRole = (role: Person["role"]) => firm.reviewers.find((p) => p.role === role);
 
-export const REVIEWER = byRole("reviewer").name;
+export const REVIEWER = byRole("reviewer")?.name ?? "";
 export const REVIEWER_FIRST = REVIEWER.split(" ")[0];
 export const FIRM = firm.name;
 export const SIGN_OFF = firm.signOff;
