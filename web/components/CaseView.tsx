@@ -513,7 +513,7 @@ export default function CaseView({ c }: { c: Case }) {
       </main>}
 
       {tab === "deal" && (
-        <div className="on-dark fixed inset-x-0 bottom-0 z-[5] flex gap-2 border-t border-line px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="signoff-bar on-dark fixed inset-x-0 bottom-0 z-[5] flex gap-2 border-t border-line px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
           {signOff("min-h-11")}
         </div>
       )}
