@@ -69,3 +69,18 @@ def test_a_non_utf8_email_does_not_abort_the_build(tmp_path, monkeypatch):
             "sources": [{"file": BB, "page": 1}]}
     (a,) = payee_alerts([bill], ["clients/larkhall/email/latin1.eml"])
     assert a["new_account"] == "12-39-99 99887766" and a["sources"][0]["line"] == 8
+    # #431: the original names no bill; only the client's forward does. Cite each for what it shows.
+    ask = b"Our bank details have changed.\nSort Code: 12-39-99\nAccount Number: 99887766\n"
+    (tmp_path / "clients/larkhall/email/a_original.eml").write_bytes(
+        b"From: Bluebell <accounts@bluebell-coffee.test>\nSubject: New bank details\nMessage-ID: <o1@x>\n\n" + ask)
+    (tmp_path / "clients/larkhall/email/b_forward.eml").write_bytes(
+        b"From: Maya <maya@larkhall.test>\nSubject: Fwd: New bank details\nMessage-ID: <f1@x>\n\n"
+        b"We already paid BCI-55490.\nIs this about BCI-5549? Holding it for now.\n\n---------- Forwarded message ---------\n"
+        b"From: Bluebell <accounts@bluebell-coffee.test>\n\n" + ask)
+    (a,) = payee_alerts([bill], ["clients/larkhall/email/a_original.eml", "clients/larkhall/email/b_forward.eml"])
+    sent, named = a["sources"][:2]
+    assert (a["invoice"], a["sender_domain"]) == ("BCI-5549", "bluebell-coffee.test")
+    assert (sent["message_id"], sent["excerpt"]) == ("<o1@x>", "Sort Code: 12-39-99")
+    # #528 review: cite the line naming BCI-5549 itself, never the BCI-55490 line above it
+    assert (named["message_id"], named["line"]) == ("<f1@x>", 6) and named["excerpt"].startswith("Is this about BCI-5549")
+    assert "another message names BCI-5549" in a["detail"] and a["sources"][2:] == bill["sources"]
