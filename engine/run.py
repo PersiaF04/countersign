@@ -9,6 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from engine.catches.assistant_contradiction import assistant_contradictions
+from engine.catches.deposit_protection import deposit_protection as deposit_catch
 from engine.catches.missing_receipts import missing_alert, missing_receipts
 from engine.catches.rank import rank
 from engine.catches.tax_pot import RATES_2026_27, tax_pot as pot_rows
@@ -56,6 +57,20 @@ def missing_receipts_check(rows: list[Row], params: dict) -> dict:
     return {"missing": missing, "catches": [c] if c else []}
 
 
+SCHEMES = ("deposit protection", "dps", "tds", "mydeposits", "tenancy deposit scheme")
+
+
+def deposit_protection(rows: list[Row], params: dict) -> dict:
+    """Deposits in (bank lines naming a deposit, plus `deposits` given with their sources, e.g. from a tenancy
+    agreement) against scheme payments out (bank lines naming a scheme, plus `protections`, e.g. certificates)."""
+    led = _ledger(rows)
+    dep = [{**ln, "sources": [ln["source"]]} for ln in led if ln["pence"] > 0 and "deposit" in ln["payee"].lower()]
+    prot = [{**ln, "pence": -ln["pence"], "sources": [ln["source"]]} for ln in led
+            if ln["pence"] < 0 and any(f" {s} " in f" {ln['payee'].lower()} " for s in SCHEMES)]
+    p = {k: v for k, v in params.items() if k not in ("deposits", "protections")}
+    return {"catches": deposit_catch(dep + params.get("deposits", []), prot + params.get("protections", []), **p)}
+
+
 def tax_pot(rows: list[Row], params: dict) -> dict:
     """Set-aside per payment in: money in from the evidence in the tax year, plus `payments` given with their sources."""
     start = params["tax_year_start"]
@@ -85,7 +100,8 @@ def cash_forecast(rows: list[Row], params: dict) -> dict:
 
 
 CHECKS = {"cash_forecast": cash_forecast, "vat_threshold": vat_threshold, "assistant_contradiction": assistant_contradiction,
-          "missing_receipts": missing_receipts_check, "tax_pot": tax_pot}
+          "missing_receipts": missing_receipts_check, "tax_pot": tax_pot,
+          "deposit_protection": deposit_protection}
 
 
 def load_manifest(client_dir) -> dict:

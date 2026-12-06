@@ -30,7 +30,8 @@ def test_carter_tax_pot_matches_carter_on_property(tmp_path):
     res = run(CLIENTS / "carter", tmp_path / "out", tmp_path / "store")["tax_pot"]
     assert sum(r["pence"] for r in res["rows"]) == 7_560_000
     assert res["pot_pence"] == res["rows"][-1]["pot_pence"] == 1_825_564  # £18,255.64, as carter.py's on_property
-    assert json.loads((tmp_path / "out" / "carter" / "catches.json").read_text("utf-8")) == []
+    ranked = json.loads((tmp_path / "out" / "carter" / "catches.json").read_text("utf-8"))
+    assert [c["kind"] for c in ranked] == ["deposit.unprotected"]
 
 
 def test_committed_catches_match_the_engine(tmp_path):
