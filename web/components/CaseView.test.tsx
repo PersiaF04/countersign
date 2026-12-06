@@ -132,3 +132,13 @@ it("Spotted draft: seeds /api/draft, checks figures, labels replay, and promotes
   expect(draftBtn.className).toContain("primary-action");
   expect(approveBtns[0].className).not.toContain("primary-action");
 });
+
+it("sign-off reason follows the reviewer's decision, like the queue", async () => {
+  const vat = caseById("larkhall-vat-check")!;
+  await act(async () => { render(<CaseView c={vat} />); });
+  const z1 = within(document.getElementById("sec-Z1")!);
+  expect(z1.getByText(reasonLine(vat))).toBeTruthy();
+  await act(async () => { fireEvent.click(z1.getByRole("button", { name: /^Hold/ })); });
+  await flushPending();
+  expect(await z1.findByText("Payment held")).toBeTruthy();
+});

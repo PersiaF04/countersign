@@ -28,6 +28,7 @@ import { FIRM, IS_SAMPLE_FIRM, REVIEWER, SAMPLE_DATA_LABEL } from "../lib/firm";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; replay_reason?: string; source?: string; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
+const SAVE_FAILED = "Not saved: request failed";
 type Drawer = { title: string; sources: Source[]; how?: string; display?: string };
 type CisRow = { invoice: string; gross: number; labour: number; net_paid: number; cis_taken: number; rate: number; over: number; sources: Source[] };
 
@@ -160,7 +161,7 @@ export default function CaseView({ c }: { c: Case }) {
   async function decide(action: string, it = item) {
     const from = document.activeElement as HTMLElement | null;
     setBusy(true);
-    let saved = "Not saved: request failed";
+    let saved = SAVE_FAILED;
     let id: string | number | null = null;
     // Logged before the request so the queue still sees case decisions and payment holds (catch messages don't close the case).
     const tracksQueue = !it.startsWith("alert:") || action === "hold";
@@ -215,6 +216,9 @@ export default function CaseView({ c }: { c: Case }) {
   const dip = c.figures.find((f) => f.id === "bank.mid_month_dip");
   const mine = decided.find((d) => d.item === item);
   const answered = Boolean(mine);
+  // Same rule as the queue: a failed save changes nothing, approving keeps held money held.
+  const reason = reasonLine(mine && mine.saved !== SAVE_FAILED
+    ? { ...c, status: mine.action === "hold" || c.alerts.some((a) => a.payment_held) ? "on-hold" : "decided" } : c);
   const spotted = c.alerts.filter((a) => isUnasked(a, c));
   const askedAlerts = c.alerts.filter((a) => !isUnasked(a, c));
   const pill = STATUS_PILL[c.status];
@@ -505,7 +509,7 @@ export default function CaseView({ c }: { c: Case }) {
                   {email && deal ? (
                     <button aria-haspopup="dialog" onClick={() => open({ title: "Offer email", sources: [{ file: email.file }] })} className="text-left text-caption text-muted underline decoration-dotted underline-offset-2 hover:text-ink"><span className="num">{deal.offer.kg_per_month.toLocaleString("en-GB")}</span> kg/month · reply by <span className="num">{fmtDate(deal.offer.reply_by)}</span></button>
                   ) : <div className="text-caption text-muted">{c.client.name}</div>}
-                  <p className="mt-1 text-caption">{reasonLine(c)}</p>
+                  <p className="mt-1 text-caption">{reason}</p>
                 </div>
                 <span className={`pill ${mine?.action === "approve" && mine.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">{kind} status: </span>{mine?.action ?? "pending"}</span>
               </div>
