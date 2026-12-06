@@ -6,8 +6,8 @@
 import { useEffect, useState } from "react";
 import { can, type SessionResponse } from "../lib/auth/types";
 
-export default function ReleaseHold({ catchId, client, supplier, knownPhone, onReleased }: {
-  catchId: string; client: string; supplier: string; knownPhone?: string | null; onReleased: (at: string) => void;
+export default function ReleaseHold({ catchId, client, supplier, knownPhone, newAccount, onReleased }: {
+  catchId: string; client: string; supplier: string; knownPhone?: string | null; newAccount?: string | null; onReleased: (at: string) => void;
 }) {
   const [allowed, setAllowed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -25,9 +25,9 @@ export default function ReleaseHold({ catchId, client, supplier, knownPhone, onR
     setBusy(true); setErr("");
     try {
       const r = await fetch("/api/decisions", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ kind: "bank_change.released", catch_id: catchId, client_id: client, phone_called: phone.trim(), note: note.trim() }) });
+        body: JSON.stringify({ kind: "bank_change.released", catch_id: catchId, client_id: client, phone_called: phone.trim(), note: note.trim(), new_account: newAccount ?? null }) });
       const j = await r.json().catch(() => null);
-      if (!r.ok) { setErr(j?.error ?? `The hold was not released (${r.status})`); return; }
+      if (!r.ok) { setErr(r.status === 409 ? "These details changed since you opened the case. Reload before releasing." : j?.error ?? `The hold was not released (${r.status})`); return; }
       // persisted:false means the engine never sees the release, so the hold stands: show the reason, keep the catch.
       if (!j?.persisted) { setErr(j?.error ?? "Recorded but not passed to the engine: the hold stays on its next run"); return; }
       onReleased(new Date().toISOString());

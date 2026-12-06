@@ -283,7 +283,7 @@ it("a held bank_change catch releases when a signed-in reviewer names the number
   fireEvent.click(card.getByRole("button", { name: "Release the hold" }));
   await act(async () => {});
   const body = posts.map((p) => JSON.parse(p.body as string)).find((b) => b.kind === "bank_change.released");
-  expect(body).toMatchObject({ catch_id: "bank_change.bluebell", client_id: "larkhall", phone_called: "020 7946 0320" });
+  expect(body).toMatchObject({ catch_id: "bank_change.bluebell", client_id: "larkhall", phone_called: "020 7946 0320", new_account: "12-39-99 99887766" });
   expect(screen.getByText(/Hold released:/)).toBeTruthy();
 });
 

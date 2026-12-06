@@ -437,7 +437,8 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
               </div>
               {!!a.payment_held && bankCatchOf(a) && (() => { const e = bankCatchOf(a)!; return (
                 <ReleaseHold catchId={e.id} client={c.client.id} supplier={String(e.supplier ?? e.id.split(".")[1] ?? "the supplier")}
-                  knownPhone={e.known_phone as string | undefined} onReleased={() => setReleased((r) => [...r, a.id])} />
+                  knownPhone={e.known_phone as string | undefined} newAccount={e.new_account as string | undefined}
+                  onReleased={() => setReleased((r) => [...r, a.id])} />
               ); })()}
             </section>
           ))}
