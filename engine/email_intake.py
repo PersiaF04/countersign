@@ -11,12 +11,11 @@ from email import policy
 from hashlib import sha256
 from email.utils import getaddresses, parseaddr
 
+from engine.catches.bank_change import bank_change
 from engine.intake import _put, intake
 
 INBOX = "_inbox"
 FWD = re.compile(r"-{5,} ?Forwarded message ?-{5,}(.*)", re.S | re.I)
-BANK_CHANGE = re.compile(r"\b(new|chang\w*|updat\w*|switch\w*)\b[^.]{0,40}\b(bank|account|payment)\s+(details|account)"
-                         r"|\b(bank|account|payment)\s+details\s+(have|has)\s+(changed|been updated)", re.I)
 
 
 @dataclass
@@ -88,7 +87,10 @@ def route(e: Email, firm_id: str, clients: list[dict]) -> tuple[str | None, str]
 
 
 def flags(e: Email) -> list[str]:
-    return ["bank_change"] if BANK_CHANGE.search(e.subject + "\n" + e.text) else []
+    """No payees are known at intake, so change wording (not negated) is enough to flag for the reviewer."""
+    msg = {"from": e.original_sender or e.sender, "date": e.original_date or e.date,
+           "text": e.subject + "\n" + e.text, "source": {"message_id": e.message_id}}
+    return ["bank_change"] if bank_change([msg], {}) else []
 
 
 def ingest(store, firm_id: str, clients: list[dict], raw: bytes, read) -> dict:
