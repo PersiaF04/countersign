@@ -21,7 +21,7 @@ describe("GET /api/delivery-status", () => {
   });
 
   it("is not ready when the client has no channel", async () => {
-    vi.stubEnv("N8N_DECISION_WEBHOOK", HOOK);
+    vi.stubEnv("N8N_DELIVERY_WEBHOOK", HOOK);
     const f = health(async () => new Response("ok"));
     const { status, body } = await get("carter");
     expect(status).toBe(200);
@@ -30,14 +30,21 @@ describe("GET /api/delivery-status", () => {
   });
 
   it("is not ready when the delivery webhook env is not set", async () => {
-    vi.stubEnv("N8N_DECISION_WEBHOOK", "");
+    vi.stubEnv("N8N_DELIVERY_WEBHOOK", "");
     const { body } = await get("larkhall");
     expect(body).toMatchObject({ channel: "telegram", ready: false });
     expect(body.reason).toMatch(/delivery service isn't connected/);
   });
 
-  it("is not ready when n8n does not answer its health check, and caches that for 60s", async () => {
+  it("is not ready with only the decision-log webhook, even when n8n is healthy", async () => {
     vi.stubEnv("N8N_DECISION_WEBHOOK", HOOK);
+    vi.stubEnv("N8N_DELIVERY_WEBHOOK", "");
+    health(async () => new Response("ok"));
+    expect((await get("larkhall")).body).toMatchObject({ channel: "telegram", ready: false });
+  });
+
+  it("is not ready when n8n does not answer its health check, and caches that for 60s", async () => {
+    vi.stubEnv("N8N_DELIVERY_WEBHOOK", HOOK);
     const f = health(async () => { throw new TypeError("fetch failed"); });
     const { body } = await get("larkhall");
     expect(body).toEqual({ channel: "telegram", ready: false, reason: "The delivery service isn't reachable" });
@@ -47,13 +54,13 @@ describe("GET /api/delivery-status", () => {
   });
 
   it("is not ready when the health check returns an error status", async () => {
-    vi.stubEnv("N8N_DECISION_WEBHOOK", HOOK);
+    vi.stubEnv("N8N_DELIVERY_WEBHOOK", HOOK);
     health(async () => new Response("down", { status: 503 }));
     expect((await get("larkhall")).body.ready).toBe(false);
   });
 
   it("is ready with a channel, the env and a healthy n8n, and leaks no URL or secret", async () => {
-    vi.stubEnv("N8N_DECISION_WEBHOOK", HOOK);
+    vi.stubEnv("N8N_DELIVERY_WEBHOOK", HOOK);
     health(async () => new Response("ok"));
     const { body } = await get("larkhall");
     expect(body).toEqual({ channel: "telegram", ready: true, reason: "Ready to send to Maya by Telegram" });
