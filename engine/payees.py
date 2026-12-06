@@ -12,6 +12,9 @@ def payee_key(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", (name.replace("_", " ").split() or [""])[0].casefold())
 
 
+BACS_NAME = 18  # a Standard 18 record's payee name field; longer names are cut at it
+
+
 def payee_keys(names):
     """Name -> payee key. The first word, unless two of `names` (suppliers, or a history's keys) share it; then the
     supplier the name is: the longest one whose words start the name ('OAK PACKAGING LTD' -> 'oak_packaging'), else the
@@ -26,9 +29,11 @@ def payee_keys(names):
         shared = firsts.get(first, set())
         if len(shared) <= 1:
             return first
-        line = " ".join(w)  # a BACS name may be clipped mid-word: "oak packaging limi"
         full = [s for s in shared if w[:len(s)] == s]
-        part = [s for s in shared if " ".join(s).startswith(line)]
+        part = [s for s in shared if s[:len(w)] == w]  # whole words: "Oak Packaging" for Oak Packaging Ltd
+        if not part and len(name.strip()) >= BACS_NAME:  # a BACS name clipped mid-word: "OAK PACKAGING LIMI"
+            part = [s for s in shared if s[:len(w) - 1] == w[:-1] and s[len(w) - 1:len(w)]
+                    and s[len(w) - 1].startswith(w[-1])]
         pick = max(full, key=len) if full else part[0] if len(part) == 1 else w
         return "_".join(pick)
     return key

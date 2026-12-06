@@ -155,3 +155,10 @@ def test_a_bacs_name_clipped_mid_word_keeps_its_history():  # Devin on #542
     from engine.payees import payee_keys
     key = payee_keys(["Oak Packaging Limited", "Oak Furniture Limited"])
     assert key("OAK PACKAGING LIMI") == key("Oak Packaging Limited") != key("Oak Furniture Limited")
+
+
+def test_only_a_bacs_width_name_may_end_mid_word():  # Devin on #542
+    from engine.payees import payee_keys
+    key = payee_keys(["Oak Packaging Limited", "Oak Furniture Limited"])
+    assert key("Oak Pack") not in (key("Oak Packaging Limited"), key("Oak Furniture Limited"))  # a CSV's own payee
+    assert key("Oak Packaging") == key("Oak Packaging Limited")  # whole words still resolve
