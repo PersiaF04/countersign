@@ -211,6 +211,22 @@ def test_rows_skip_a_half_appended_last_line_and_the_next_append_drops_it(tmp_pa
     assert f.read_bytes().endswith(b"\n")
 
 
+def test_retry_after_an_interrupted_import_keeps_each_row_once(tmp_path, csv_copy):
+    other = csv_copy.with_name("other.csv")
+    other.write_bytes(csv_copy.read_bytes() + b"\n")
+    scratch = FileEvidenceStore(tmp_path / "scratch")
+    put(scratch, other)
+    batch = (tmp_path / "scratch" / "kk" / "larkhall" / "rows.jsonl").read_bytes().split(b"\n")
+    store = FileEvidenceStore(tmp_path / "ev")
+    put(store, csv_copy)
+    n = len(store.rows("kk", "larkhall"))
+    with (tmp_path / "ev" / "kk" / "larkhall" / "rows.jsonl").open("ab") as fh:
+        fh.write(batch[0] + b"\n" + batch[1][:30])  # one whole row of `other`, then a cut one, no index entry
+    put(store, other)
+    rows = store.rows("kk", "larkhall")
+    assert len(rows) == 2 * n and len({(r.content_hash, r.locator) for r in rows}) == 2 * n
+
+
 @pytest.mark.skipif(os.name == "nt", reason="POSIX mode bits; Windows relies on inherited ACLs")
 def test_new_store_is_owner_only(tmp_path, csv_copy):
     old = os.umask(0o022)
