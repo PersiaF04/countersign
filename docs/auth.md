@@ -51,7 +51,7 @@ All bodies are JSON. Errors are `{ "error": string }` with 400 (bad body), 401 (
 | `POST /api/auth/logout` | anyone | | `{ ok: true }`, clears the cookie |
 | `POST /api/auth/invites` | owner | `{ role }` | `{ link, role, expiresAt }` |
 | `GET /api/auth/team` | owner, reviewer | | `{ members: [{ id, name, role, createdAt }] }` |
-| `GET /api/audit` | owner | | `{ rows: AuditRow[] }`, newest first |
+| `GET /api/audit?offset=N` | owner | | `{ rows: AuditRow[], next? }`, newest first, 500 a page |
 
 Page flow for #345:
 
@@ -64,6 +64,14 @@ Page flow for #345:
 
 With auth on, every `/api` route except `/api/auth/*` needs a session (401 without one). `POST /api/decisions`
 needs owner or reviewer (403 for a preparer); the decision's `by` is the signed-in user, not the body.
+
+- Each route calls `guard(req, permission?, firmData?)` (`web/lib/auth/guard.ts`); a test fails if a new route doesn't.
+- `/api/whatsapp` keeps its Twilio signature check; `/api/voice-reply` takes `VOICE_REPLY_SECRET`, else a session.
+- The client page's answer form posts to `/api/decisions`, so with auth on it needs a signed-in reviewer until
+  client links land (#400).
+- n8n sends `Authorization: Bearer $COUNTERSIGN_SERVICE_TOKEN` and acts as a preparer of `COUNTERSIGN_SERVICE_FIRM`
+  (reads cases, posts receipts, never countersigns).
+- This deploy serves one firm's data (`firm.json`): another firm's session sees an empty case list and 404s.
 
 ## Audit log
 

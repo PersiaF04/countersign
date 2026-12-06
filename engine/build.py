@@ -1,9 +1,10 @@
 """Build web/public/data/deal.json from the pack. Run: python -m engine.build"""
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from engine.alerts import bluebell_phish
+from engine.deal_params import agreement_end
 from engine.forecast import BANK, PACKAGING, PRICE, green_cost_per_kg, history, simulate
 from engine.inbox import this_week
 from engine.offer import parse_offer
@@ -12,6 +13,7 @@ from engine.vat import vat_flag
 
 OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "data" / "deal.json"
 ROAST_LOSS = 0.15
+END = date(2027, 6, 30)  # forecast end, unless the first payment lands later
 
 
 def gbp(p: int) -> str:
@@ -28,12 +30,21 @@ def low(dates, series):
     return dates[i], series[i]
 
 
+class NeedsPerson(ValueError):
+    """An offer field failed its check: a person reads the email before any forecast is built (#357)."""
+
+
 def build() -> dict:
     offer = parse_offer()
+    if offer["needs_person"]:
+        raise NeedsPerson(f"offer needs a person to read {', '.join(offer['needs_person'])} in {offer['source']['file']}")
     h, g = history(), green_cost_per_kg()
     alert = bluebell_phish()
+    start = date.fromisoformat(offer["start"])  # the chart reaches the first payment in on the longest terms shown
+    end = max(END, start + timedelta(days=max(90, offer["payment_days"])))
     params = dict(kg_per_month=offer["kg_per_month"], price_pence=PRICE["pence"], green_pence=g["pence"],
-                  start=date.fromisoformat(offer["start"]), pack_pence_per_kg=PACKAGING["pence_per_kg"])
+                  start=start, end=end, deal_end=agreement_end(start, offer["months"]),
+                  pack_pence_per_kg=PACKAGING["pence_per_kg"])
     dates, base = simulate(**params, payment_days=offer["payment_days"], roast_loss=ROAST_LOSS, with_deal=False)
     _, deal = simulate(**params, payment_days=offer["payment_days"], roast_loss=ROAST_LOSS)
     _, deal30 = simulate(**params, payment_days=30, roast_loss=ROAST_LOSS)
@@ -52,7 +63,7 @@ def build() -> dict:
         fig("bank.mid_month_dip", "Average dip inside the month below month-end", dip, dip_src,
             "For Sep, Oct, Nov: month-end balance minus the lowest balance that month, averaged"),
         fig("cash.low.with_deal", "Lowest balance with the deal (60 days)", low_pence, bank_src + bill_src,
-            f"Daily forecast to 30 Jun 2027; lowest on {low_date}"),
+            f"Daily forecast to {end.day} {end:%b %Y}; lowest on {low_date}"),
         fig("cash.low.with_deal_30", "Lowest balance with 30-day terms", low30, bank_src + bill_src,
             f"Same forecast with Steamline paying in 30 days; lowest on {low30_date}"),
         fig("cash.extra_needed", "Extra cash needed to stay above the usual mid-month dip", extra, bank_src + dip_src,
@@ -133,8 +144,12 @@ def build() -> dict:
 
 
 def main():
+    try:
+        deal = build()
+    except NeedsPerson as e:  # leave the last good deal.json in place and say which field to check
+        raise SystemExit(f"{OUT.name} not rebuilt: {e}") from None
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(tag_sources(build()), indent=1, ensure_ascii=False), encoding="utf-8")
+    OUT.write_text(json.dumps(tag_sources(deal), indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {OUT}")
     __import__("engine.clients.hughes", fromlist=["main"]).main()  # second client, same engine
     __import__("engine.clients.carter", fromlist=["main"]).main()  # landlord tax set-aside

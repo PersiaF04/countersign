@@ -1,9 +1,12 @@
+import { guard } from "../../../lib/auth/guard";
 import { NextResponse } from "next/server";
 
 const FALLBACK = "https://persiaf04.app.n8n.cloud/webhook/larkhall-bank-change";
 
 // Forwards the Bluebell look-alike bank-change email to n8n, which logs the payment HOLD.
 export async function POST(req: Request) {
+  const who = guard(req, undefined, true);
+  if (who instanceof Response) return who;
   const body = await req.json().catch(() => ({}));
   const hook = process.env.N8N_HOLD_WEBHOOK || FALLBACK;
   try {
