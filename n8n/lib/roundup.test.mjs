@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildSummary, groupByClient } from "./roundup.mjs";
+import { buildSummary, groupByClient, weekSignedItems } from "./roundup.mjs";
 
 const larkhall = { id: "larkhall", name: "Larkhall Coffee Roasters", contact: "Maya Fernandes" };
 const hughes = { id: "hughes", name: "Hughes Build & Renovate", contact: "Sam Hughes" };
@@ -36,4 +36,20 @@ test("signed text appears verbatim", () => {
   const text = "Brixmoor payments stay on hold until the new bank details are confirmed by phone (£1,200.00 example).";
   const s = buildSummary(hughes, [{ client: hughes, text }]);
   assert.ok(s.message.includes(`- ${text}\n`));
+});
+
+test("weekSignedItems keeps only this week's approves with text", () => {
+  const rows = [
+    { action: 'approve', text: 'CIS return ready to file', at: '2026-12-04T10:00:00Z', client_id: 'hughes', case_id: 'hughes-cis-check' },
+    { action: 'approve', text: 'old item', at: '2026-11-20T10:00:00Z', client_id: 'hughes' },
+    { action: 'edit', text: 'edited, not signed', at: '2026-12-04T10:00:00Z', client_id: 'hughes' },
+    { action: 'approve', at: '2026-12-04T10:00:00Z', client_id: 'hughes' },
+    { action: 'approve', text: 'boundary: exactly 7 days out is excluded', at: '2026-11-28T16:00:00Z', client_id: 'larkhall' },
+    { action: 'approve', text: 'inside the window', at: '2026-11-28T16:00:01Z', client_id: 'larkhall' },
+  ];
+  const items = weekSignedItems(rows, '2026-12-05T16:00:00Z');
+  assert.equal(items.length, 2);
+  assert.equal(items[0].client.id, 'hughes');
+  assert.equal(items[0].item, 'hughes-cis-check');
+  assert.equal(items[1].client.id, 'larkhall');
 });

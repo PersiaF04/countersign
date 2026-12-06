@@ -24,7 +24,20 @@ The model never does money maths: code computes every figure, and a checker reje
 >
 > All people, businesses and figures are synthetic.
 
-_Built at the ALFRD hackathon as Larkhall deal check._ The submission details are under [Hackathon submission](#hackathon-submission).
+_Built at the ALFRD hackathon (London, 5 Dec 2026, Alfrd x Cognition track) as Larkhall deal check, where it **placed 2nd**._ The submission details are under [Hackathon submission](#hackathon-submission).
+
+## Since the hackathon (in progress)
+The hack version is above. Since the event we have been turning it into a product a firm could run. None of this is live until its PR merges and the workflow is published; the [n8n workflows](#live-features) table says what is.
+
+- **n8n runs the week around the desk:** a morning desk digest, a deadline watch, a cash watch and receipt chase on Telegram, delivery of each countersigned reply to the client, failure alerts, receipt drop-off, supplier-inbox triage (phish-proof), an injection guard on every client message, VAT reminders, a weekly audit pack and a Friday client round-up. Fiona approves anything that reaches a client.
+- **An Automations page** in the app lists every workflow and shows its live runs.
+- **Phone-first desk:** Fiona can clear the queue one-handed (44px targets, Approve always in reach), and the client view is built for the phone link Maya opens.
+- **A cases API** (`/api/cases`) so every workflow reads the same checked figures as the desk.
+- **Fiona on Telegram:** `/queue`, `/case <client>` and `/held` from the existing bot; voice notes in and spoken replies out through ElevenLabs.
+- **Receipt drop-off:** a client sends a photo of a receipt; a narrow model read (`/api/receipt-read`) gets amount and date, code matches it to a missing receipt, and Fiona approves the match. A read that fails or is replayed never matches.
+- **Calmer type, shape and motion:** one sans for words and figures, mono only for file and row references, squarer buttons and tags, and short entrances that switch off under reduced motion.
+
+Built by Claude and Devin working in parallel swarms; open PRs: [countersign/pulls](https://github.com/PersiaF04/countersign/pulls).
 
 ## Cases
 A **case** is one client question that the agent checks and an accountant signs off. Larkhall and Hughes are two example clients from the Keane & Keith synthetic pack:

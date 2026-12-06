@@ -2,6 +2,19 @@
 
 const hasText = (i) => typeof i?.text === "string" && i.text.trim() !== "";
 
+const DAY_MS = 86400000;
+
+/** Decisions-log rows from the last 7 days that carry signed text (action approve).
+ *  Nothing without text reaches a client. Rows may predate client_id/case_id columns. */
+export function weekSignedItems(rows, weekEndISO) {
+  const end = Date.parse(weekEndISO);
+  const start = end - 7 * DAY_MS;
+  return (rows ?? [])
+    .filter((r) => r && r.action === 'approve' && hasText(r))
+    .filter((r) => { const t = Date.parse(r.at); return !Number.isNaN(t) && t > start && t <= end; })
+    .map((r) => ({ client: { id: r.client_id ?? 'unknown', name: r.client_id ?? 'client' }, item: r.case_id ?? r.item ?? '', text: r.text.trim(), at: r.at }));
+}
+
 /** Group signed items by client id, first-seen order. Items with no client id are dropped. */
 export function groupByClient(signedItems) {
   const groups = new Map();

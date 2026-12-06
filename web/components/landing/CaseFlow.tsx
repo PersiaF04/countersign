@@ -7,14 +7,14 @@ export default function CaseFlow({ ask, files }: { ask: string; files: number })
     <Section id="flow" eyebrow="How a case flows" title="Your client asks. The agent checks. You sign."
       lede="Nothing reaches the client until someone at the firm has read it and put their name to it.">
       <ol className="grid gap-8 md:grid-cols-3 md:gap-6">
-        <li className="min-w-0 border-t-2 border-line pt-4">
+        <li className="lp-step min-w-0 border-t-2 border-line pt-4">
           <Reveal>
             <p className="text-caption text-muted">1 · The client asks</p>
             <p className="mt-3 max-w-[18rem] rounded-[var(--radius-card)] rounded-bl-[4px] bg-green-soft px-3 py-2 text-body text-ink">&ldquo;{ask}&rdquo;</p>
             <p className="mt-3 text-body text-muted">A message or voice note on WhatsApp or Telegram, often with an email forwarded.</p>
           </Reveal>
         </li>
-        <li className="min-w-0 border-t-2 border-amber pt-4">
+        <li className="lp-step min-w-0 border-t-2 border-line pt-4" style={{ "--bar": "var(--color-amber)" } as React.CSSProperties}>
           <Reveal delay={120}>
             <p className="text-caption text-muted">2 · The agent checks the books</p>
             <ul className="mt-3 space-y-1 text-body text-ink">
@@ -25,7 +25,7 @@ export default function CaseFlow({ ask, files }: { ask: string; files: number })
             <p className="mt-3 text-body text-muted">It drafts a reply where every figure points back to a file and row.</p>
           </Reveal>
         </li>
-        <li className="min-w-0 border-t-2 border-green pt-4">
+        <li className="lp-step min-w-0 border-t-2 border-line pt-4" style={{ "--bar": "var(--color-green)" } as React.CSSProperties}>
           <Reveal delay={240}>
             <p className="text-caption text-muted">3 · You countersign</p>
             <p className="mt-3 flex flex-wrap items-center gap-2 text-body text-ink">
