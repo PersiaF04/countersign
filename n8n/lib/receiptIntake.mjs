@@ -70,3 +70,16 @@ export function intakeReply(res) {
   if (res.duplicate) return "Already on file — it wasn't stored twice.";
   return "Got it — filed for the firm's review.";
 }
+
+// The reviewer's line for a stored channel receipt: a proposed match names the bank line and waits on the
+// client's Receipts tab; anything else sat in the intake inbox, which has no list — so the reviewer is told.
+// Duplicates and failures return "" — the sender was told, there is nothing new to review.
+export function reviewerNote(res, channel = "A channel") {
+  if (!res || res.error || res.duplicate || !res.id) return "";
+  const m = res?.proposal?.match;
+  if (m) {
+    const { date, payee, pence } = m.bank_line;
+    return `${channel} receipt stored — proposed match ${date} · ${payee} ${gbp(pence)} (${m.confidence} confidence). It is on the client's Receipts tab awaiting your review.`;
+  }
+  return `${channel} receipt stored without a bank match — it is in the intake inbox for routing.`;
+}

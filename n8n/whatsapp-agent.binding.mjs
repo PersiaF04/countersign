@@ -31,8 +31,14 @@ return [out];
   "Build intake reply": {
     module: "lib/receiptIntake.mjs",
     adapter: `
+const res = $input.first().json;
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-return [{ json: { twiml: '<?xml version="1.0" encoding="UTF-8"?><Response><Message>' + esc(intakeReply($input.first().json)) + '</Message></Response>' } }];
+const fionaText = reviewerNote(res, 'WhatsApp');
+return [{ json: {
+  twiml: '<?xml version="1.0" encoding="UTF-8"?><Response><Message>' + esc(intakeReply(res)) + '</Message></Response>',
+  stored: fionaText !== '',
+  fionaText,
+} }];
 `,
   },
 };
