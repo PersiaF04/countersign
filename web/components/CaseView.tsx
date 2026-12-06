@@ -9,7 +9,8 @@ import { morphName, receiptsUrl, type Case } from "../lib/cases";
 import { catchesOf, isHeld, needsYou, nextStep } from "../lib/desk";
 import type { Alert, Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "./VoiceAsk";
-import ReceiptsTab from "./ReceiptsTab";
+import ReceiptsTab, { type Receipts } from "./ReceiptsTab";
+import type { Proposal } from "./IntakeProposals";
 import AgentRun from "./AgentRun";
 import Button from "./Button";
 import MobileMore from "./MobileMore";
@@ -98,7 +99,7 @@ function Tile({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
   );
 }
 
-export default function CaseView({ c }: { c: Case }) {
+export default function CaseView({ c, initialTab = "deal", receiptsData = null }: { c: Case; initialTab?: "deal" | "receipts"; receiptsData?: { data: Receipts; proposals: Proposal[] } | null }) {
   const deal = c.kind === "deal-check" ? (c.raw as Deal) : null;
   const receipts = receiptsUrl(c.client.id);
   const cis = c.modules.cis ? ((c.raw as { cis?: CisRow[] }).cis ?? []) : [];
@@ -117,7 +118,7 @@ export default function CaseView({ c }: { c: Case }) {
   const [draftCatch, setDraftCatch] = useState<Alert | null>(null);
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
-  const [tab, setTab] = useState<"deal" | "receipts">("deal");
+  const [tab, setTab] = useState<"deal" | "receipts">(initialTab === "receipts" && receipts ? "receipts" : "deal");
   const [editing, setEditing] = useState(false);
   const [resolved, setResolved] = useState<string[]>([]);
   const pin = useRef<HTMLDivElement>(null);
@@ -368,7 +369,7 @@ export default function CaseView({ c }: { c: Case }) {
         </div>
         {(deal || receipts) && <nav aria-label="Case views" className="mt-3 flex gap-6 border-b border-line">
           {(receipts ? ["deal", "receipts"] as const : ["deal"] as const).map((t) => (
-            <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
+            <button key={t} onClick={() => { setTab(t); window.history.replaceState(null, "", t === "receipts" ? `/cases/${c.id}/receipts` : `/cases/${c.id}`); }} aria-current={tab === t ? "page" : undefined}
               className={`-mb-px border-b-2 py-2 text-body font-medium max-md:min-h-11 max-md:text-body transition-colors duration-150 ${tab === t ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"}`}>
               {t === "deal" ? kind : "Receipts"}
             </button>
@@ -377,7 +378,7 @@ export default function CaseView({ c }: { c: Case }) {
         </nav>}
       </header>
 
-      {tab === "receipts" && receipts ? <ReceiptsTab open={open} url={receipts} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:contents">
+      {tab === "receipts" && receipts ? <ReceiptsTab open={open} url={receipts} initial={receiptsData?.data ?? null} initialProposals={receiptsData?.proposals ?? []} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:contents">
         <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:py-4">
           <Section title="The answer" code="B1" still>
             <p className="display-title text-title text-green">{c.verdict.headline}</p>
