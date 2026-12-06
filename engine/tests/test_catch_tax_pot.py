@@ -62,6 +62,16 @@ def test_payment_crossing_100k_shows_the_60_percent_band():
     assert "higher rate into the 60% effective band" in second["working"] and "GOV.UK" in second["working"]
 
 
+def test_finance_credit_never_makes_a_set_aside_negative():
+    """Odd pence: salary £30,000.03, first profit £1,000.03, all covered by mortgage interest. Basic-rate tax on the
+    profit and the 20% credit are both 200.006; rounded apart they gave 200.00 - 200.01 = -0.01 (#283 review)."""
+    rates = {**RATES_2026_27, "other_income": 3_000_003, "class4_main_pct": 0, "class4_upper_pct": 0}
+    rows = tax_pot([pay("2026-05-01", 100_003), pay("2026-06-01", 1_234_567)], finance_costs_pence=500_001,
+                   rates=rates, tax_year_start=START)
+    assert rows[0]["set_aside_pence"] == 0 and all(r["set_aside_pence"] >= 0 for r in rows)
+    assert rows[-1]["pot_pence"] == due(1_334_570, rates, 500_001)
+
+
 def helen_payments():
     """Rent as carter.py reads it: Rent!C5:E11 (dated by column B), the November statement, then Dec-Mar projected."""
     rent, out = read_xlsx(SHEET)["Rent"], []
