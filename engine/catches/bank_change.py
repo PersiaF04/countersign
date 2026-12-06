@@ -20,7 +20,7 @@ NOT_BARE = re.compile(r"\b(?:date|dated|delivered|shipped|due|order|ref)(?:\s*:\
 QUOTED = re.compile(r"^[ \t]*>.*$", re.M)  # a line quoted from earlier mail: history, not this message's request
 YOURS = re.compile(r"\byour\s+(?:\w+\s+)?$", re.I)  # "your trade account details": the customer's account
 # "we received your payment from <details>": the customer's own account (a refund "from" ours is still ours)
-THEIRS = re.compile(r"\b(?:your|received)\s+(?:your\s+)?(?:payment|transfer|remittance)s?\b[^.\n]{0,25}\bfrom\s*:?\s*$"
+THEIRS = re.compile(r"\b(?:your|(?:we|I)(?:\s+have|'ve)?\s+received)\s+(?:your\s+)?(?:payment|transfer|remittance)s?\b[^.\n]{0,25}\bfrom\s*:?\s*$"
                     r"|\bfrom\s+your\s+(?:own\s+)?(?:bank\s+)?(?:account)?\s*:?\s*$", re.I)
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b")  # candidates; see iban()
 IBAN_LEN = dict((c[:2], int(c[2:])) for c in (  # per-country length, SWIFT IBAN registry
