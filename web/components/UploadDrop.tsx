@@ -82,7 +82,7 @@ function MapColumns({ headers, fileName, skipRows, sample }: { headers: string[]
   const saveFor = async (next: Mapping) => {
     const format = dateFormat(sample, next.date!, headers);
     if (!format) return local("couldn't tell the date format, so it wasn't saved for the firm");
-    const profile: BankProfile = { id: profileId(fileName), match: headers, description: next.description!,
+    const profile: BankProfile = { id: profileId(fileName), match: headers.map((h) => h.trim()).filter(Boolean), description: next.description!,
       date: { column: next.date!, format },
       amount: next.credit ? { debit: next.amount!, credit: next.credit } : { column: next.amount! },
       ...(skipRows ? { skip_rows: skipRows } : {}) };
@@ -91,7 +91,7 @@ function MapColumns({ headers, fileName, skipRows, sample }: { headers: string[]
       const r = await fetch("/api/bank-profiles", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ profile }) });
       if (r.status === 201) return setSave("saved");
       const j = await r.json().catch(() => null);
-      local(r.status === 403 ? "sign in as a reviewer to save it for the firm" : j?.error ?? `the save was refused (${r.status})`);
+      local(r.status === 403 || r.status === 404 ? "sign in as a reviewer to save it for the firm" : j?.error ?? `the save was refused (${r.status})`);
     } catch { local("the save could not be sent"); }
   };
   const set = (f: keyof Mapping, v: string) => {
