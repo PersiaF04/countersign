@@ -8,6 +8,7 @@ import { NOTIFY_EVENT, readEvents } from "../lib/notifications";
 import { Cascade, CascadeItem, Tally } from "../lib/motion";
 import { IS_SAMPLE_FIRM, SAMPLE_DATA_LABEL } from "../lib/firm";
 import { gbp } from "../lib/scenario";
+import { groupOf, reasonLine, type Group } from "../lib/reason";
 
 const DAY = 86_400_000;
 // Every open row needs review, so a row only gets a status when it says more than that.
@@ -24,6 +25,7 @@ export function rowStatus(c: Row, now = new Date()): { tone: string; text: strin
   if (days > 3) return null;
   return { tone: "pending", text: days === 0 ? "Due today" : days === 1 ? "Due tomorrow" : `Due in ${days} days` };
 }
+const GROUPS: [Group, string][] = [["needs-you", "Needs you"], ["ready", "Ready to countersign"], ["decided", "Decided"]];
 const RANK: Record<CaseStatus, number> = { "on-hold": 0, "needs-review": 1, decided: 2 };
 const rank = (c: Case) => RANK[c.status];
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -57,6 +59,7 @@ export default function ReviewQueue({ cases: given = CASES, now }: { cases?: Cas
     return () => window.removeEventListener(NOTIFY_EVENT, sync);
   }, [given]);
   const rows = sortQueue(cases);
+  const groups = GROUPS.map(([g, label]) => [label, rows.filter((c) => groupOf(c) === g)] as const).filter(([, r]) => r.length > 0);
   const catches = spottedNotAsked(cases);
   const open = cases.filter((c) => c.status !== "decided");
   const atRisk = open.reduce((n, c) => n + c.atRisk, 0);
@@ -73,7 +76,7 @@ export default function ReviewQueue({ cases: given = CASES, now }: { cases?: Cas
         </div>
         {open.length > 0 && (
           <p className="text-caption text-muted">
-            <span className="num">{open.length}</span> {open.length === 1 ? "case needs" : "cases need"} you
+            <span className="num">{open.length}</span> open
             {atRisk > 0 && <> · <Tally pence={atRisk} className="text-alert" /> at risk</>}
           </p>
         )}
@@ -126,47 +129,51 @@ export default function ReviewQueue({ cases: given = CASES, now }: { cases?: Cas
           <a href="/clients" className="inline-flex min-h-11 items-center text-ink underline underline-offset-4">See all clients</a>
         </p>
       )}
-      {rows.length > 0 && (
-        <Cascade as="ul" aria-label="Cases">
-          {rows.map((c) => {
-            const st = rowStatus(c, now);
-            return (
-              <CascadeItem as="li" key={c.id} className="border-b border-edge-1 last:border-b-0">
-                <a href={`/cases/${c.id}`} className={`qrow ${st?.tone === "held" ? "held" : ""}`} aria-labelledby={`q-${c.id}-who q-${c.id}`} aria-describedby={`q-${c.id}-meta`}>
-                  <div className="min-w-0 flex-1 basis-full sm:basis-64">
-                    <p id={`q-${c.id}-who`} className="text-caption text-muted">{c.client.name}</p>
-                    <h2 id={`q-${c.id}`} className="text-body font-medium" style={{ viewTransitionName: morphName(c.id, "title") }}>{c.title || c.ask.text}</h2>
-                    <p className="mt-1 text-caption text-muted">{c.verdict.headline}</p>
-                  </div>
-                  <div className="flex w-full items-center gap-3 sm:w-auto sm:gap-4">
-                    <dl id={`q-${c.id}-meta`} className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1 text-caption">
-                      {st && (
-                        <div className="flex items-baseline">
-                          <dt className="sr-only">Status</dt>
-                          <dd className={st.tone === "held" ? "font-medium text-alert" : `pill ${st.tone}`} style={{ viewTransitionName: morphName(c.id, "pill") }}>{st.text}</dd>
-                        </div>
-                      )}
-                      {c.atRisk > 0 && (
-                        <div className="flex items-baseline gap-1">
-                          <dt className="text-muted">At risk</dt>
-                          <dd className="num text-alert">{gbp(c.atRisk)}</dd>
-                        </div>
-                      )}
-                      {c.due && (
-                        <div className="flex items-baseline gap-1">
-                          <dt className="text-muted">Due</dt>
-                          <dd className="num">{fmtDate(c.due)}</dd>
-                        </div>
-                      )}
-                    </dl>
-                    <svg aria-hidden="true" viewBox="0 0 16 16" className="ml-auto size-4 shrink-0 text-muted"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
-                  </div>
-                </a>
-              </CascadeItem>
-            );
-          })}
-        </Cascade>
-      )}
+      {groups.map(([label, list], i) => (
+        <section key={label} aria-labelledby={`g-${label}`.replace(/\W/g, "_")} className={i ? "mt-4" : ""}>
+          <h2 id={`g-${label}`.replace(/\W/g, "_")} className="text-caption font-medium text-muted">{label} · <span className="num">{list.length}</span> {list.length === 1 ? "case" : "cases"}</h2>
+          <Cascade as="ul" aria-label={label}>
+            {list.map((c) => {
+              const st = rowStatus(c, now);
+              return (
+                <CascadeItem as="li" key={c.id} className="border-b border-edge-1 last:border-b-0">
+                  <a href={`/cases/${c.id}`} className={`qrow ${st?.tone === "held" ? "held" : ""}`} aria-labelledby={`q-${c.id}-who q-${c.id}`} aria-describedby={`q-${c.id}-meta`}>
+                    <div className="min-w-0 flex-1 basis-full sm:basis-64">
+                      <p id={`q-${c.id}-who`} className="text-caption text-muted">{c.client.name}</p>
+                      <h3 id={`q-${c.id}`} className="text-body font-medium" style={{ viewTransitionName: morphName(c.id, "title") }}>{c.title || c.ask.text}</h3>
+                      <p className="mt-1 text-caption text-muted">{c.verdict.headline}</p>
+                      <p className="mt-1 text-caption">{reasonLine(c)}</p>
+                    </div>
+                    <div className="flex w-full items-center gap-3 sm:w-auto sm:gap-4">
+                      <dl id={`q-${c.id}-meta`} className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1 text-caption">
+                        {st && (
+                          <div className="flex items-baseline">
+                            <dt className="sr-only">Status</dt>
+                            <dd className={st.tone === "held" ? "font-medium text-alert" : `pill ${st.tone}`} style={{ viewTransitionName: morphName(c.id, "pill") }}>{st.text}</dd>
+                          </div>
+                        )}
+                        {c.atRisk > 0 && (
+                          <div className="flex items-baseline gap-1">
+                            <dt className="text-muted">At risk</dt>
+                            <dd className="num text-alert">{gbp(c.atRisk)}</dd>
+                          </div>
+                        )}
+                        {c.due && (
+                          <div className="flex items-baseline gap-1">
+                            <dt className="text-muted">Due</dt>
+                            <dd className="num">{fmtDate(c.due)}</dd>
+                          </div>
+                        )}
+                      </dl>
+                      <svg aria-hidden="true" viewBox="0 0 16 16" className="ml-auto size-4 shrink-0 text-muted"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+                    </div>
+                  </a>
+                </CascadeItem>
+              );
+            })}
+          </Cascade>
+        </section>
+      ))}
     </section>
   );
 }

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { caseById, morphName } from "../lib/cases";
 import { flushPending } from "../lib/toast";
 import { POST as draftPost } from "../app/api/draft/route";
+import { reasonLine } from "../lib/reason";
 import CaseView from "./CaseView";
 
 beforeEach(() => {
@@ -28,6 +29,7 @@ it("CIS case: engine verdict, key figures open their real sources, invoice table
   }
   for (const r of (hughes.raw as { cis: { invoice: string }[] }).cis) expect(screen.getByText(r.invoice)).toBeTruthy();
   expect(screen.queryByText("Cash forecast by scenario")).toBeNull();
+  expect(within(document.getElementById("sec-Z1")!).getByText(reasonLine(hughes))).toBeTruthy();
 });
 
 it("deal case: STOP alert first, then ask, verdict, figures; evidence collapsed, names from the case", async () => {

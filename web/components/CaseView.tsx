@@ -23,6 +23,7 @@ import { queueWithUndo, showToast } from "../lib/toast";
 import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
+import { reasonLine } from "../lib/reason";
 import { FIRM, IS_SAMPLE_FIRM, REVIEWER, SAMPLE_DATA_LABEL } from "../lib/firm";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; replay_reason?: string; source?: string; error?: string };
@@ -504,6 +505,7 @@ export default function CaseView({ c }: { c: Case }) {
                   {email && deal ? (
                     <button aria-haspopup="dialog" onClick={() => open({ title: "Offer email", sources: [{ file: email.file }] })} className="text-left text-caption text-muted underline decoration-dotted underline-offset-2 hover:text-ink"><span className="num">{deal.offer.kg_per_month.toLocaleString("en-GB")}</span> kg/month · reply by <span className="num">{fmtDate(deal.offer.reply_by)}</span></button>
                   ) : <div className="text-caption text-muted">{c.client.name}</div>}
+                  <p className="mt-1 text-caption">{reasonLine(c)}</p>
                 </div>
                 <span className={`pill ${mine?.action === "approve" && mine.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">{kind} status: </span>{mine?.action ?? "pending"}</span>
               </div>
