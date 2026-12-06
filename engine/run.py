@@ -5,7 +5,7 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from engine.bank import PACK
+from engine.paths import PACK
 from engine.catches.assistant_contradiction import assistant_contradictions
 from engine.catches.missing_receipts import missing_alert, missing_receipts
 from engine.catches.rank import rank

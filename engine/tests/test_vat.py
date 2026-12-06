@@ -1,4 +1,4 @@
-from engine.bank import PACK
+from engine.paths import PACK
 from engine.vat import INVOICES, SHEET, check, invoice_lines, read_xlsx, vat_flag
 
 

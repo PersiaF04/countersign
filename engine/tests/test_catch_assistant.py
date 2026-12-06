@@ -1,6 +1,6 @@
 from email import message_from_bytes, policy
 
-from engine.bank import PACK
+from engine.paths import PACK
 from engine.catches.assistant_contradiction import assistant_contradictions
 from engine.clients.jordan_lee import ASSISTANT, BANK_NOV, VOICE, bank_line, line_of
 

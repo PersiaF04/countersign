@@ -6,10 +6,11 @@ from pathlib import Path
 
 import pytest
 
+from engine.paths import sample_firm_root
 from engine.run import run
 
 ROOT = Path(__file__).resolve().parents[2]
-CLIENT = ROOT / "samples" / "keane-keith" / "clients" / "larkhall"
+CLIENT = sample_firm_root() / "clients" / "larkhall"
 
 
 def expected() -> dict:

@@ -4,7 +4,7 @@ import re
 import zlib
 from datetime import date
 
-from engine.bank import PACK
+from engine.paths import PACK
 from engine.sources import money_pence, read_eml, read_ubl
 
 BILLS = "clients/larkhall/bills"

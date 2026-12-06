@@ -7,7 +7,7 @@ import csv
 import json
 from pathlib import Path
 
-from engine.bank import PACK
+from engine.paths import PACK
 from engine.build import fig, gbp
 from engine.vat import read_xlsx
 

@@ -1,4 +1,4 @@
-from engine.bank import PACK
+from engine.paths import PACK
 from engine.suppliers import payee_alerts, pdf_lines, price_checks, read_bills, read_pdf_bill
 
 BB = "clients/larkhall/bills/bluebell_coffee_imports_BCI-5549.pdf"

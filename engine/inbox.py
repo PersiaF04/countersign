@@ -3,7 +3,8 @@ import hashlib
 import re
 from pathlib import Path
 
-from engine.bank import PACK, read_bank
+from engine.bank import read_bank
+from engine.paths import PACK
 from engine.sources import read_eml, read_ubl
 
 CHAT_LINE = re.compile(r"^\[\d{2}/\d{2}/\d{4}, \d{2}:\d{2}:\d{2}\] [^:]+: ", re.M)
