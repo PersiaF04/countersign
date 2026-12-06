@@ -14,7 +14,7 @@ const FIRM_PATH = FIRM_DIR.join("/");
 const REPO = `https://github.com/PersiaF04/countersign/blob/main/${FIRM_PATH}/`;
 // Run-file sources are firm-relative; the rest are pack files.
 const href = (s: Src) => s.root !== "firm" ? sourceUrl(s) ?? undefined
-  : IS_SAMPLE_FIRM ? REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : "") : undefined;
+  : IS_SAMPLE_FIRM && s.file.includes("/") ? REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : "") : undefined;
 const where = (s: Src) => s.row ? `row ${s.row}` : s.page ? `p. ${s.page}` : s.line ? `line ${s.line}` : "";
 const label = (s: Src) => `${s.file.split("/").pop()} ${where(s)}`.trim();
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
