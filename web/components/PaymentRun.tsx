@@ -83,7 +83,10 @@ export default function PaymentRun({ client, clients = [], url }: { client: stri
   useEffect(() => {
     if (!url) return;
     fetch(url, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then(async (r) => {
+        if (!r.ok) { await r.body?.cancel(); return Promise.reject(r.status); }
+        return r.json();
+      })
       .then((j: Run & { heldCsv?: string }) => { const { heldCsv, ...run } = j; setRun(run); setState("ok"); if (heldCsv) setHeld(`data:text/csv;charset=utf-8,${encodeURIComponent(heldCsv)}`); })
       .catch((e) => setState(e === 404 ? "absent" : "error"));
   }, [url, tries]);

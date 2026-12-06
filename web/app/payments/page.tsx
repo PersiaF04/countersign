@@ -24,6 +24,7 @@ async function clientWithRun() {
   for (const { id } of clients) {
     const r = await fetch(`${base}${clientDataUrl(id, "payment-run")}`, { headers: { cookie }, cache: "no-store" });
     if (r.ok) return id;
+    await r.body?.cancel();
   }
   return clients[0]?.id;
 }
