@@ -169,10 +169,16 @@ def test_the_readers_own_account_is_not_a_change_but_ours_still_is():  # #374
 
 def test_a_call_back_note_clears_only_the_details_it_confirmed():  # #373
     change = msg("Our bank details have changed: Sort Code: 40-11-22 Account Number: 87654321 for BCI-5549")
-    note = lambda text, sender="Fiona <fiona@keane-keith.test>": msg(text, sender)
-    ok = "Call-back: phoned Bluebell on 020 7946 0320. They confirmed Sort Code: 40-11-22 Account Number: 87654321."
-    assert bank_change([change, note(ok)], PAYEES) == []
+    note = lambda text, sender="Fiona Keane <fiona@keane-keith.test>": msg(text, sender)  # a reviewer in firm.json
+    ok = ("Call-back: phoned Bluebell on 020 7946 0320. They confirmed the details are genuine: "
+          "Sort Code: 40-11-22 Account Number: 87654321.")
+    assert bank_change([change, note(ok)], PAYEES) == [] == bank_change([note(ok), change], PAYEES)  # either order
+    fwd = msg(quote(change["text"]), FWD)  # a forwarded request, then the note: no stale forward index
+    assert bank_change([fwd, note(ok)], PAYEES) == [] and len(bank_change([fwd, change, note(ok)], PAYEES)) == 0
     for n in [note(ok.replace("87654321", "11112222")), note(ok.replace("020 7946 0320", "020 7000 0000")),
-              note(ok.replace("They confirmed", "Could not confirm")), note(ok, "Bluebell <a@bluebell-pay.test>"),
-              note(ok, USUAL)]:  # other details, a number not on file, unconfirmed, a lookalike, the asker itself
-        assert [a["new_account"] for a in bank_change([change, n], PAYEES)][:1] == ["40-11-22 87654321"], n
+              note(ok.replace("They confirmed", "Could not confirm")), note(ok.replace("genuine", "a scam")),
+              note(ok.replace("the details are genuine", "they did not send it")), note(ok, "Fiona <f@keane.test>"),
+              note(ok, "Mallory <m@else.test>")]:  # other details, a number not on file, unconfirmed, the opposite,
+        assert [a["new_account"] for a in bank_change([change, n], PAYEES)] == ["40-11-22 87654321"], n  # not firm
+    for who in ["Fiona Keane <a@bluebell-pay.test>", USUAL]:  # a lookalike, or the asker itself, writes the note
+        assert "40-11-22 87654321" in [a["new_account"] for a in bank_change([change, note(ok, who)], PAYEES)], who

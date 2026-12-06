@@ -6,6 +6,8 @@ for the same new details it adds its source to that catch instead of raising ano
 import re
 from email.utils import parseaddr
 
+from engine.firm import load_firm
+
 FORWARDED = re.compile(r"-{5,} ?Forwarded message ?-{5,}.*?^\s*From:\s*(.+?)\s*$", re.S | re.I | re.M)
 
 WORDING = re.compile(r"\b(new|chang\w*|updat\w*|amended|switch\w*)\b[^.]{0,40}?\b(bank|banking|account|payment)\s+"
@@ -29,6 +31,8 @@ IBAN_LEN = dict((c[:2], int(c[2:])) for c in (  # per-country length, SWIFT IBAN
     "LU20 LV21 MC27 MD24 ME22 MK19 MR27 MT31 MU30 NL18 NO15 PK24 PL28 PS29 PT25 QA29 RO24 RS22 SA24 SC31 SE24 SI19 "
     "SK24 SM27 ST25 SV28 TL23 TN24 TR26 UA29 VA22 VG24 XK20").split())
 CALL_BACK = re.compile(r"\b(?:call[\s-]?back|phoned|rang|called|spoke\s+to)\b[^\n]*?\bconfirm(?:s|ed)?\b", re.I)
+POSITIVE = re.compile(r"\b(?:genuine|correct|legitimate|authentic|valid)\b", re.I)  # confirmed *as* theirs
+DOUBT = re.compile(r"\b(?:fraud\w*|scam\w*|fake|spoof\w*|suspicious)\b", re.I)
 RULE = {"name": "Verify by phoning a number already on file, never one in the email (NCSC: payment diversion)",
         "url": "https://www.ncsc.gov.uk/guidance/business-email-compromise"}
 
@@ -88,23 +92,30 @@ def _payee(msg: dict, sender: str, known_payees: dict):
     return None, None
 
 
-def _call_back(text: str, sender: str, known_payees: dict, alerts: list[dict]) -> list[dict] | None:
-    """A call-back note (#373): someone other than the payee, and other than any sender who asked for a change, phoned
-    the payee on the number on file and confirmed details. It raises nothing and clears the catches for exactly those
-    details; None when the message is not such a note."""
+def _reviewers() -> set[str]:
+    try:
+        return {p.name.casefold() for p in load_firm().reviewers}
+    except (OSError, ValueError, KeyError):
+        return set()
+
+
+def _call_back(msg: dict, text: str, sender: str, known_payees: dict, reviewers: set[str]):
+    """A call-back note (#373): a firm reviewer (by name, from a domain that is not the payee's or a lookalike) phoned
+    the payee on the number on file, who confirmed the details as genuine. (payee key, details confirmed) or None."""
     digits, domain, said = re.sub(r"(?<=\d)[\s-](?=\d)", "", text), sender.split("@")[-1], CALL_BACK.search(text)
-    if not said or NEGATION.search(said.group(0)) or sender in {a["sender"] for a in alerts}:
+    clause = said and said.group(0) + re.split(r"\.(?:\s|$)", text[said.end():], maxsplit=1)[0]
+    if (not said or not POSITIVE.search(clause) or NEGATION.search(clause) or DOUBT.search(clause)
+            or parseaddr(msg["from"])[0].strip().casefold() not in reviewers):
         return None
     for key, p in known_payees.items():
         phone = re.sub(r"\D", "", p.get("phone") or "")
         if phone and phone in digits and domain not in p["domains"] and key.casefold() not in domain:
-            ok = set(accounts_in(text))
-            return [a for a in alerts if a["supplier"] != key or a["new_account"] not in ok]
+            return key, set(accounts_in(text))
     return None
 
 
 def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
-    alerts, seen, forwards = [], set(), set()
+    alerts, seen, forwards, notes, reviewers = [], set(), set(), [], _reviewers()
     for msg in messages:
         fwd = FORWARDED.search(msg["text"])
         quoted = msg["text"][fwd.end():] if fwd else ""
@@ -117,8 +128,8 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         first, text = sender not in seen, blank if blank.strip() else msg["text"]  # judge the new part only
         if not fwd:  # a forwarded copy is not a further email from that sender
             seen.add(sender)
-        if (cleared := _call_back(text, sender, known_payees, alerts)) is not None:
-            alerts = cleared
+        if note := _call_back(msg, text, sender, known_payees, reviewers):
+            notes.append((sender, *note))  # applied after every message, so a note filed first still counts
             continue
         key, p = _payee(msg, sender, known_payees)
         spots, wording = _accounts(text), asks_change(text)
@@ -150,7 +161,10 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         })
         if fwd:
             forwards.add(len(alerts) - 1)
-    return _fold_forwards(alerts, forwards)
+    askers = {a["sender"] for a in alerts}  # a note from anyone who asked for a change verifies nothing
+    done = {(key, acc) for who, key, accs in notes if who not in askers for acc in accs}
+    keep = [i for i, a in enumerate(alerts) if (a["supplier"], a["new_account"]) not in done]
+    return _fold_forwards([alerts[i] for i in keep], {n for n, i in enumerate(keep) if i in forwards})
 
 
 def _fold_forwards(alerts: list[dict], forwards: set[int]) -> list[dict]:
