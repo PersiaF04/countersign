@@ -6,6 +6,7 @@ import zlib
 from datetime import date
 
 from engine.catches.bank_change import bank_change
+from engine.payees import payee_key, payee_keys
 from engine.paths import PACK, client_paths
 from engine.sources import money_pence, read_eml, read_ubl
 
@@ -106,13 +107,14 @@ def read_bills(paths) -> list[dict]:
 
 def known_payees(bills: list[dict]) -> dict:
     """What the bills on file say about each supplier (domains, accounts, phone, open invoices): bank_change's payees."""
-    payees, firsts = {}, {}
-    for s in {b["supplier"] for b in bills}:
-        firsts.setdefault(s.split("_")[0], set()).add(s)
-    for b in bills:  # keyed by first word ("bluebell"), or the full name when two suppliers share it (#513)
-        key = b["supplier"] if len(firsts[b["supplier"].split("_")[0]]) > 1 else b["supplier"].split("_")[0]
-        k = payees.setdefault(key, {"name": key.replace("_", " "), "domains": [], "accounts": [], "phone": None,
-                                    "invoices": {}})
+    payees, key = {}, payee_keys([b["supplier"] for b in bills])
+    for b in bills:
+        # As before: the file's first word ("bluebell"), or a Xero contact's whole name. On a first-word clash (#513),
+        # the supplier's full name, which the payment run's payee_keys resolves to the same history entry.
+        s, clash = b["supplier"], key(b["supplier"]) != payee_key(b["supplier"])
+        name = key(s).replace("_", " ") if clash else s.split("_")[0]
+        k = payees.setdefault(s if clash else name, {"name": name, "domains": [], "accounts": [], "phone": None,
+                                                    "invoices": {}})
         k["domains"] = sorted(set(k["domains"]) | ({b["domain"]} - {None}))
         k["accounts"] = sorted(set(k["accounts"]) | ({f"{b['sort_code']} {b['account']}"} if b.get("account")
                                                      else {b["iban"]} if b.get("iban") else set()))  # Xero IBAN (#429)
@@ -126,7 +128,8 @@ def _cite_line(source: dict, text: str) -> dict:
     raw = (PACK / source["file"]).read_text("utf-8", errors="replace").splitlines()  # any charset
     whole = re.compile(rf"(?<![A-Za-z0-9]){re.escape(text)}(?![A-Za-z0-9])")  # BCI-5549, never inside BCI-55490
     qp = lambda t: quopri.decodestring(t.encode("utf-8")).decode("utf-8", errors="replace")  # noqa: E731
-    for read in (lambda t: t, qp):  # raw first; then quoted-printable decoded, so "=20BCI-5549" matches (#513)
+    for read in (lambda t: t, qp):  # raw first; then quoted-printable decoded, so "=20BCI-5549" matches (#513). Per line: a token soft-wrapped
+        # over two lines ("BCI-55=" then "49") matches neither, and the whole message is cited
         if (line := next((i for i, t in enumerate(raw, 1) if whole.search(read(t))), None)) is not None:
             return {"file": source["file"], "message_id": read_eml(source["file"])["message_id"], "line": line,
                     "excerpt": read(raw[line - 1])}

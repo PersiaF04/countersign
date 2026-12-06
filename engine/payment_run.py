@@ -18,35 +18,10 @@ from statistics import median
 
 from engine.bank import pence as csv_pence, read_bank
 from engine.catches.bank_change import same_account
+from engine.payees import payee_key, payee_keys  # noqa: F401 (payee_key: kept importable from here)
 
 INVOICE = re.compile(r"\b[A-Z]{2,4}(?:-[A-Z0-9]+)+\b")
 LABELS = ("VOL1", "HDR", "UHL", "EOF", "UTL")
-
-
-def payee_key(name: str) -> str:
-    """First word of the name, letters and digits only: 'BLUEBELL COFFEE IMPORT' and 'bluebell_coffee' -> 'bluebell'."""
-    return re.sub(r"[^a-z0-9]", "", (name.replace("_", " ").split() or [""])[0].casefold())
-
-
-def _words(name: str) -> tuple[str, ...]:
-    return tuple(re.findall(r"[a-z0-9]+", name.replace("_", " ").casefold()))
-
-
-def payee_keys(names):
-    """Name -> payee key: the first word, or, when two of `names` share a first word, the full name of the one whose
-    words start the name ('OAK FURNITURE LTD' -> 'oak_furniture'); a name matching neither gets its own key, so it
-    never takes another supplier's history or hold (#513). `names` = suppliers, or a payee history's keys."""
-    firsts = {}
-    for n in names:
-        firsts.setdefault(payee_key(n), set()).add(_words(n))
-    def key(name: str) -> str:
-        w, first = _words(name), payee_key(name)
-        shared = firsts.get(first, set())
-        if len(shared) <= 1:
-            return first
-        full = next((s for s in sorted(shared, key=len, reverse=True) if len(s) > 1 and w[:len(s)] == s), None)
-        return "_".join(full or w)
-    return key
 
 
 def account(sort_code: str, number: str, iban: str = "") -> str:

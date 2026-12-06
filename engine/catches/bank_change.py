@@ -110,7 +110,8 @@ def accounts_in(text: str) -> list[str]:
 
 
 def _named(invoice: str, text: str):
-    """Where `text` names the invoice as a whole token (#513): bill 123 is not named by "1234" or "INV-123"."""
+    """Where `text` names the invoice as a whole token (#513): bill 123 is not named by "1234" or "INV-123", nor bill
+    INV-12 by "INV-12-A" (a hyphen joins a longer reference on either side)."""
     return re.finditer(r"(?<![\w-])" + re.escape(invoice) + r"(?!\w|-\w)", text)
 
 
@@ -135,13 +136,15 @@ def asks_change(text: str) -> bool:
 
 
 def _payee(msg: dict, sender: str, known_payees: dict):
+    """Who a message claims to be (#513): a payee whose domain it is from, then one whose bill it names, then the payee
+    with the longest name in the sender's name or domain, so "Oak Packaging Services" is never taken for Oak Packaging."""
     name, domain = parseaddr(msg["from"])[0].casefold(), sender.split("@")[-1]
-    for key, p in known_payees.items():
-        word = p["name"].casefold()  # "oak packaging" when two suppliers start "oak" (#513)
-        if (word in name or word.replace(" ", "") in domain or domain in p["domains"]
-                or any(_names(i, msg["text"]) for i in p["invoices"])):
-            return key, p
-    return None, None
+    named = lambda p: (re.search(r"\b" + re.escape(p["name"].casefold()) + r"\b", name)  # noqa: E731
+                       or p["name"].casefold().replace(" ", "") in domain)
+    ranked = ([kp for kp in known_payees.items() if domain in kp[1]["domains"]]
+              + [kp for kp in known_payees.items() if any(_names(i, msg["text"]) for i in kp[1]["invoices"])]
+              + sorted((kp for kp in known_payees.items() if named(kp[1])), key=lambda kp: -len(kp[1]["name"])))
+    return ranked[0] if ranked else (None, None)
 
 
 def _reviewers() -> set[str]:
@@ -162,7 +165,8 @@ def _call_back(msg: dict, text: str, sender: str, known_payees: dict, reviewers:
         return None
     for key, p in known_payees.items():
         phone = re.sub(r"\D", "", p.get("phone") or "")
-        if phone and phone in digits and domain not in p["domains"] and key.casefold() not in domain:
+        first = (p["name"].split() or [""])[0].casefold()  # a lookalike of any payee sharing the first word (#513)
+        if phone and phone in digits and domain not in p["domains"] and first not in domain:
             return key, set(accounts_in(text)), clause.strip()
     return None
 

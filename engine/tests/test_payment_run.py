@@ -119,3 +119,33 @@ def test_two_suppliers_sharing_a_first_word_keep_their_own_history_and_holds(): 
     assert [r["code"] for r in pack["reasons"]] == ["bank_change_request", "first_time_payee"]
     assert "bank_change_request" not in [r["code"] for r in furn["reasons"]]  # Oak Packaging's catch, not Furniture's
     assert "bank_details_differ" not in [r["code"] for r in furn["reasons"]]  # compared with its own details
+
+
+def test_a_bank_change_from_one_oak_supplier_holds_only_its_own_payments_end_to_end():  # #513, Codex and Devin on #542
+    from engine.catches.bank_change import bank_change
+    from engine.suppliers import known_payees
+    src = {"file": "x", "page": 1}
+    bill = lambda sup, dom, sc, acct, inv: {"id": inv, "supplier": sup, "domain": dom, "sort_code": sc, "account": acct,  # noqa: E731
+                                            "phone": None, "payable_pence": 1000, "due": "2026-12-09", "sources": [src]}
+    bills = [bill("oak_packaging_ltd", "oakpackaging.test", "11-22-33", "12345678", "OP-1"),  # a PDF's file name
+             bill("Oak Furniture Limited", "oakfurniture.test", "44-55-66", "87654321", "OF-1"),  # a Xero contact
+             bill("Oak Packaging Services", "oakpackagingservices.test", "77-88-99", "11223344", "OPS-1")]
+    payees = known_payees(bills)
+    ask = lambda who, dom: {"from": f"{who} <accounts@{dom}>", "date": "2026-11-20", "source": {"file": "e.eml"},  # noqa: E731
+                            "text": "Our bank details have changed. Sort Code: 12-39-99 Account Number: 99887766"}
+    (catch,) = bank_change([ask("Oak Packaging Ltd", "oakpackaging.test")], payees)
+    (other,) = bank_change([ask("Oak Packaging Services", "oak-packaging-services.test")], payees)
+    assert other["supplier"] != catch["supplier"]  # the longer name wins, never Oak Packaging
+    hist, catches = pack_inputs([], bills=bills, catches=[catch])
+    pack, furn, svc, either = check_run([line("OAK PACKAGING LTD", "11-22-33 12345678", 1000, "P-1"),
+                                         line("OAK FURNITURE LIMITED", "44-55-66 87654321", 1000, "F-1"),
+                                         line("Oak Packaging Services", "77-88-99 11223344", 1000, "S-1"),
+                                         line("Oak Packaging", "11-22-33 12345678", 1000, "P-2")], hist, catches, TODAY)
+    codes = lambda o: [r["code"] for r in o["reasons"]]  # noqa: E731
+    assert "bank_change_request" in codes(pack) and "bank_details_differ" not in codes(pack)
+    assert "bank_change_request" not in codes(furn) + codes(svc)
+    assert "bank_details_differ" not in codes(furn) + codes(svc)
+    assert either["status"] != "pass"  # Ltd or Services: neither's history is borrowed, so a person checks it
+    hist, _ = pack_inputs([], bills=bills[:2])  # without Services, the shorter name is Oak Packaging Ltd's
+    (short,) = check_run([line("Oak Packaging", "11-22-33 12345678", 1000, "P-3")], hist, [catch], TODAY)
+    assert "bank_change_request" in codes(short) and "no_details_on_file" not in codes(short)
