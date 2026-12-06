@@ -2,16 +2,17 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { CASES, morphName, type Case } from "../lib/cases";
 import { gbp } from "../lib/scenario";
-import ReviewQueue, { sortQueue } from "./ReviewQueue";
+import ReviewQueue, { rowStatus, sortQueue } from "./ReviewQueue";
 
 afterEach(cleanup);
 
-it("lists every case with one Open link to its case page", () => {
+it("makes each row one link to its case page, named by client and question", () => {
   render(<ReviewQueue />);
   const rows = screen.getAllByRole("listitem");
   expect(rows).toHaveLength(CASES.length);
   for (const c of CASES) {
-    const row = rows.find((r) => within(r).queryByRole("link", { name: /open/i })?.getAttribute("href") === `/cases/${c.id}`)!;
+    const row = rows.find((r) => within(r).queryByRole("link")?.getAttribute("href") === `/cases/${c.id}`)!;
+    expect(within(row).getByRole("link").getAttribute("aria-labelledby")).toContain(`q-${c.id}`);
     expect(within(row).getByText(c.verdict.headline)).toBeTruthy();
     const links = within(row).getAllByRole("link");
     expect(links).toHaveLength(1);
@@ -32,12 +33,26 @@ it("sorts held money first, then needs review, then decided", () => {
   expect(order.map((c) => c.id)).toEqual(["big", "h", "r", "d"]);
 });
 
-it("pills only held and decided cases", () => {
-  const mk = (id: string, status: Case["status"]) => ({ ...CASES[0], id, status });
-  render(<ReviewQueue cases={[mk("h", "on-hold"), mk("r", "needs-review"), mk("d", "decided")]} />);
-  expect(screen.getByText("On hold")).toBeTruthy();
-  expect(screen.getByText("Decided")).toBeTruthy();
-  expect(screen.queryByText("Needs review")).toBeNull();
+it("shows a status only when it says more than the queue does", () => {
+  const now = new Date("2026-12-06T09:00:00Z");
+  const plain = { ...CASES[0], alerts: [], due: undefined, status: "needs-review" as const };
+  const held = { ...plain, alerts: [{ ...CASES[0].alerts[0], payment_held: true, title: "Bluebell bank details 'changed'" }] };
+  expect(rowStatus(held, now)).toEqual({ tone: "held", text: "Bank details changed" });
+  expect(rowStatus(plain, now)).toBeNull();
+  expect(rowStatus({ ...plain, status: "on-hold" }, now)).toEqual({ tone: "held", text: "Payment held" });
+  expect(rowStatus({ ...plain, status: "decided" }, now)?.text).toBe("Decided");
+  expect(rowStatus({ ...plain, due: "2026-12-08" }, now)?.text).toBe("Due in 2 days");
+  expect(rowStatus({ ...plain, due: "2026-12-07" }, now)?.text).toBe("Due tomorrow");
+  expect(rowStatus({ ...plain, due: "2026-12-05" }, now)?.text).toBe("Overdue");
+  expect(rowStatus({ ...plain, due: "2026-12-11" }, now)).toBeNull();
+});
+
+it("marks a held payment with a red rule and the reason in words, never an On hold tag", () => {
+  render(<ReviewQueue />);
+  const link = screen.getAllByRole("link").find((a) => a.getAttribute("href") === "/cases/larkhall-deal-check")!;
+  expect(link.classList.contains("held")).toBe(true);
+  expect(within(link).getByText("Bank details changed").classList.contains("pill")).toBe(false);
+  expect(screen.queryByText("On hold")).toBeNull();
 });
 
 it("says so honestly when there are no cases", () => {
@@ -49,7 +64,7 @@ it("says so honestly when there are no cases", () => {
 it("marks a case this tab decided, so the queue empties as you work", async () => {
   sessionStorage.setItem("larkhall.notifications.events", JSON.stringify([{ kind: "decision", item: `case:${CASES[1].id}`, action: "approve", saved: "sent", at: "", key: "k" }]));
   render(<ReviewQueue />);
-  const link = await screen.findByRole("link", { name: new RegExp(`^Open ${CASES[1].client.name}`) });
+  const link = await screen.findByRole("link", { name: new RegExp(`^${CASES[1].client.name} `) });
   expect(within(link.closest("li")!).getByText("Decided")).toBeTruthy();
   expect(screen.getByText(String(CASES.length - 1))).toBeTruthy();
   sessionStorage.clear();
@@ -60,18 +75,18 @@ it("a failed save leaves the case open, and approving the deal keeps held money 
   const ev = (item: string, action: string, saved: string) => ({ kind: "decision", item, action, saved, at: "", key: item + saved });
   sessionStorage.setItem("larkhall.notifications.events", JSON.stringify([ev("deal", "approve", "sent"), ev(`case:${CASES[1].id}`, "approve", "failed"), ev(`case:${CASES[1].id}`, "approve", "sent")]));
   render(<ReviewQueue />);
-  const row = async (c: Case) => (await screen.findByRole("link", { name: new RegExp(`^Open ${c.client.name}: ${(c.title || c.ask.text).slice(0, 12)}`) })).closest("li")!;
+  const row = async (c: Case) => (await screen.findByRole("link", { name: new RegExp(`^${c.client.name} ${(c.title || c.ask.text).slice(0, 12).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) })).closest("li")!;
   expect(within(await row(CASES[1])).queryByText("Decided")).toBeNull();
-  expect(within(await row(deal)).getByText("On hold")).toBeTruthy();
+  expect(within(await row(deal)).getByText("Bank details changed")).toBeTruthy();
   sessionStorage.clear();
 });
 
 it("names each row's title and pill like its case header, so the route change morphs them", () => {
-  const held = CASES.find((c) => c.status === "on-hold")!;
+  const held = CASES.find((c) => c.alerts.some((a) => a.payment_held))!;
   render(<ReviewQueue />);
-  const row = screen.getByRole("link", { name: new RegExp(`^Open ${held.client.name}: ${held.title.replace(/[?()]/g, ".")}`) }).closest("li")!;
+  const row = screen.getByRole("link", { name: new RegExp(`^${held.client.name} ${held.title.replace(/[?()]/g, ".")}`) }).closest("li")!;
   expect(within(row).getByRole("heading").style.getPropertyValue("view-transition-name")).toBe(morphName(held.id, "title"));
-  expect(within(row).getByText("On hold").style.getPropertyValue("view-transition-name")).toBe(morphName(held.id, "pill"));
+  expect(within(row).getByText(rowStatus(held)!.text).style.getPropertyValue("view-transition-name")).toBe(morphName(held.id, "pill"));
 });
 
 it("the header's £ at risk eases up but always reads the final total", () => {
