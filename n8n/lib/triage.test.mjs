@@ -26,6 +26,16 @@ test('details written as Sort-code, A/C No, undashed or bare go to the bank-chan
   }
 });
 
+test('a dated invoice is not a sort code; dates and bare pairs read as the engine reads them (#487)', () => {
+  const dated = { from: 'accounts@newsupplier.test', subject: 'Invoice INV-2207', body: 'Invoice dated 30-11-26, total 120.00.' };
+  assert.equal(classifyInbound(dated).label, 'invoice');
+  // mirrors test_sort_code_and_account_read_with_any_label_or_none in engine/tests/test_catch_bank_change.py
+  for (const body of ['Delivered 20-03-26 12345678', 'Delivery date:\n20-03-26 12345678', '30-11-26 30-11-26'])
+    assert.notEqual(classifyInbound({ subject: 'Delivery', body }).label, 'bank-details-change', body);
+  for (const body of ['Order shipped.\nPlease use 40-11-22 / 87654321', 'Invoice due\n40-11-22 / 87654321'])
+    assert.equal(classifyInbound({ subject: 'Delivery', body }).label, 'bank-details-change', body);
+});
+
 test('IBAN stops at the checksum, not a following currency code', () => { // mirrors engine test_catch_bank_change
   assert.deepEqual(ibans('Pay BE68 5390 0754 7034 EUR today'), ['BE68539007547034']);
   assert.deepEqual(ibans('IBAN: DE89370400440532013000 EUR 1,200'), ['DE89370400440532013000']);

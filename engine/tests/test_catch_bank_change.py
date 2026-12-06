@@ -80,6 +80,7 @@ def test_sort_code_and_account_read_with_any_label_or_none():  # #375
                  "Sort Code 40 11 22, Acc No. 87654321", "From today please use: 40-11-22 / 87654321."]:
         assert accounts_in(text) == ["40-11-22 87654321"], text
     assert accounts_in("Delivered 20-03-26, order ref 1234567890") == []
+    assert accounts_in("Invoice dated 30-11-26, total 120.00.") == []  # mirrors n8n/lib/triage.test.mjs (#487)
     assert accounts_in("Delivered 20-03-26 12345678") == [] == accounts_in("Delivery date:\n20-03-26 12345678")
     for text in ["Order shipped.\nPlease use 40-11-22 / 87654321", "Invoice due\n40-11-22 / 87654321"]:
         assert accounts_in(text) == ["40-11-22 87654321"], text

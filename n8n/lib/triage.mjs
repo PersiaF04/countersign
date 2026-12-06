@@ -7,7 +7,12 @@ const BANK_PHRASES = [
   // Labels as engine/catches/bank_change.py reads them: "Sort-code", "A/C No", "Acc No".
   /\b(sort[\s-]*code|iban|(account|acct|acc)\s*(number|no\.?)|a\/c)(?![a-z])/i,
 ];
-const SORT_CODE = /\b\d{2}[-\s]\d{2}[-\s]\d{2}\b/;
+// A bare sort code counts only with its account number right after it, and not after a date word (#487), as BARE and
+// NOT_BARE in engine/catches/bank_change.py read it: "30-11-26" alone is a date. Labelled ones are matched above.
+const BARE = /\b\d\d-\d\d-\d\d[ \t]*[/,;:]?[ \t]*\d{8}\b/g;
+const NOT_BARE = /\b(?:date|dated|delivered|shipped|due|order|ref)(?:\s*:\s*|[^\w\n]{0,3})$/i;
+const bareDetails = (text) =>
+  [...text.matchAll(BARE)].some((m) => !NOT_BARE.test(text.slice(Math.max(0, m.index - 200), m.index)));
 const IBAN = /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/g; // candidates; see iban()
 // Per-country length (SWIFT IBAN registry), mirrored in engine/catches/bank_change.py.
 const IBAN_LEN = Object.fromEntries((
@@ -37,7 +42,7 @@ const names = (attachments) =>
 export function classifyInbound(msg = {}) {
   const words = `${msg.subject ?? ''}\n${msg.body ?? ''}`;
   const files = names(msg.attachments).replace(/[_.-]/g, ' ');
-  if (BANK_PHRASES.some((re) => re.test(words)) || SORT_CODE.test(words) || ibans(words).length) {
+  if (BANK_PHRASES.some((re) => re.test(words)) || bareDetails(words) || ibans(words).length) {
     return { label: 'bank-details-change', via: 'rules' };
   }
   if (STATEMENT.test(words) || STATEMENT.test(files)) return { label: 'statement', via: 'rules' };
