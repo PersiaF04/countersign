@@ -29,7 +29,7 @@ it("posts file, client and checked read to /api/intake and surfaces proposed mat
   }));
 
   render(<ReceiptUpload client="larkhall" open={open} onDecide={onDecide} />);
-  fireEvent.change(screen.getByLabelText("Supplier (optional)"), { target: { value: "London Direct" } });
+  fireEvent.change(screen.getByLabelText("Supplier (needed to propose a match)"), { target: { value: "London Direct" } });
   fireEvent.change(document.querySelector("input[type=file]")!, { target: { files: [jpg()] } });
 
   expect(await screen.findByText("Proposed match: needs your review")).toBeTruthy();
@@ -67,9 +67,7 @@ it("gives duplicate: true its own quiet state with no approval buttons", async (
 
 it("handles unrouted _inbox items, 404 when /api/intake is not live yet, and disallowed file types", async () => {
   const fetchMock = vi.fn()
-    .mockResolvedValueOnce(new Response("not found", { status: 404 })) // receipt-read
-    .mockResolvedValueOnce(new Response("not found", { status: 404 })) // intake 404
-    .mockResolvedValueOnce(new Response("not found", { status: 404 })) // receipt-read
+    .mockResolvedValueOnce(new Response("not found", { status: 404 })) // intake 404 (blank supplier skips receipt-read)
     .mockResolvedValueOnce(new Response(JSON.stringify({
       id: "f-inb", stored: { hash: "def", path: "kk/_inbox/def.jpg" }, duplicate: false, proposal: { client: "_inbox", kind: "file" }, needs_review: true,
     })));

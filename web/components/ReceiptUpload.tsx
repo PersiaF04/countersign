@@ -46,7 +46,8 @@ export async function submitIntake(f: File, opts: { client?: string; supplier?: 
   const kind = fileType(name, await readHead(f).catch(() => new Uint8Array()));
   if (!kind) return { ok: false, error: "File type not allowed (use jpg, png, heic, pdf, eml or csv)." };
 
-  const read = RECEIPT_TYPES.has(kind) ? await readReceipt(f, (opts.supplier ?? "").trim()) : undefined;
+  const supplier = (opts.supplier ?? "").trim();
+  const read = RECEIPT_TYPES.has(kind) && supplier ? await readReceipt(f, supplier) : undefined;
   const form = new FormData();
   form.set("file", f, name);
   form.set("channel", "upload");
@@ -121,7 +122,7 @@ export default function ReceiptUpload({ client, clients, open, saved, busy, onDe
             </select>
           </label>
         )}
-        <label className="flex min-w-0 flex-1 basis-48 flex-col gap-1 text-caption text-muted">Supplier (optional)
+        <label className="flex min-w-0 flex-1 basis-48 flex-col gap-1 text-caption text-muted">Supplier (needed to propose a match)
           <input type="text" value={supplier} onChange={(e) => setSupplier(e.target.value)} placeholder="e.g. Supplier name"
             className="min-h-11 rounded-button border border-line bg-transparent px-2 text-body text-ink placeholder:text-muted" />
         </label>
