@@ -3,14 +3,12 @@ import base64
 import re
 import zlib
 from datetime import date
+from pathlib import Path
 
 from engine.catches.bank_change import bank_change
-from engine.paths import PACK
+from engine.paths import PACK, evidence_path
 from engine.sources import money_pence, read_eml, read_ubl
 
-BILLS = "clients/larkhall/bills"
-EMAILS = "clients/larkhall/email"
-PRICES = "clients/larkhall/price-lists"
 MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
                                       "september", "october", "november", "december"], start=1)}
 
@@ -83,14 +81,27 @@ def read_pdf_bill(rel: str) -> dict:
     }
 
 
-def read_bills() -> list[dict]:
-    """Every bill once: UBL XML wins where it exists; the PDF copy fills the gaps and is kept as a source."""
+def manifest_evidence(client_dir) -> dict:
+    """A client's supplier evidence from its client.json (#396): bills (bill_pdf, ubl_lines) and emails, as the paths
+    these readers take: pack-relative when the file is in the pack (sources cite it as before), else absolute."""
+    from engine.run import load_manifest
+    m, firm = load_manifest(client_dir), Path(client_dir).resolve().parents[1]
+
+    def rel(p: str) -> str:
+        at, inpack = evidence_path(firm, p).resolve(), p.removeprefix("pack/")
+        return inpack if p.startswith("pack/") and at == (PACK / inpack).resolve() else at.as_posix()
+    ev = m.get("evidence", [])
+    return {"bills": [rel(e["path"]) for e in ev if e["parser"] in ("bill_pdf", "ubl_lines")],
+            "emails": [rel(e["path"]) for e in ev if e["parser"] == "email"]}
+
+
+def read_bills(paths) -> list[dict]:
+    """Every bill in `paths` once: UBL XML wins where it exists; the PDF copy fills the gaps and is kept as a source."""
     bills = {}
-    for p in sorted((PACK / BILLS).glob("*.pdf")):
-        b = read_pdf_bill(f"{BILLS}/{p.name}")
+    for rel in sorted(p for p in paths if p.lower().endswith(".pdf")):
+        b = read_pdf_bill(rel)
         bills[b["id"]] = {**b, "lines": [], "format": "pdf", "sources": [b["source"]]}
-    for p in sorted((PACK / BILLS / "e-invoices").glob("*.xml")):
-        rel = f"{BILLS}/e-invoices/{p.name}"
+    for rel in sorted(p for p in paths if p.lower().endswith(".xml")):
         x = read_ubl(rel)
         line = next(i for i, t in enumerate((PACK / rel).read_text("utf-8").splitlines(), 1) if "PayableAmount" in t)
         pdf = bills.get(x["id"], {})
@@ -114,12 +125,11 @@ def known_payees(bills: list[dict]) -> dict:
     return payees
 
 
-def payee_alerts(bills=None) -> list[dict]:
-    """Emails that claim to be a supplier but use an unknown domain or new bank details for an open bill."""
-    bills = bills or read_bills()
+def payee_alerts(bills: list[dict], emails) -> list[dict]:
+    """Emails (paths) that claim to be a supplier but use an unknown domain or new bank details for an open bill."""
     payees = known_payees(bills)
-    messages =[{**m, "text": m["subject"] + "\n" + m["text"]}
-                for m in (read_eml(f"{EMAILS}/{p.name}") for p in sorted((PACK / EMAILS).glob("*.eml")))]
+    messages = [{**m, "text": m["subject"] + "\n" + m["text"]}
+                for m in (read_eml(p) for p in sorted(emails, key=lambda p: p.rsplit("/", 1)[-1]))]
     alerts = []
     for c in bank_change(messages, payees):
         if not (c["invoice"] and c["new_account"]) or any(a["invoice"] == c["invoice"] for a in alerts):
@@ -166,13 +176,12 @@ def read_price_list(rel: str) -> dict:
     return {"file": rel, "ends": ends, "items": items, "source": _src(rel, span)}
 
 
-def price_checks(bills=None) -> dict:
-    """Billed unit prices vs each supplier's price list, plus a flag when a list expires."""
-    bills = bills or read_bills()
+def price_checks(bills: list[dict], price_lists) -> dict:
+    """Billed unit prices vs each supplier's price list (paths), plus a flag when a list expires."""
     flags, checks = [], []
-    for p in sorted((PACK / PRICES).glob("*.pdf")):
-        pl = read_price_list(f"{PRICES}/{p.name}")
-        who = p.name.split("_")[0]
+    for rel in sorted(price_lists):
+        pl = read_price_list(rel)
+        who = rel.rsplit("/", 1)[-1].split("_")[0]
         if pl["ends"]:
             flags.append({"id": f"price.expiry.{who.lower()}", "ends": pl["ends"],
                           "title": f"{who}'s price list expires {date.fromisoformat(pl['ends']).day} {date.fromisoformat(pl['ends']):%b %Y}",
