@@ -32,12 +32,19 @@ const textOf = (f: File) => new Promise<ArrayBuffer>((ok, fail) => {
   r.onload = () => ok(r.result as ArrayBuffer);
   r.onerror = () => fail(r.error ?? new Error("read failed"));
   r.readAsArrayBuffer(f);
-}).then((buf) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { return new TextDecoder("windows-1252").decode(buf); } });
+}).then((buf) => {
+  const [a, b] = new Uint8Array(buf);
+  if ((a === 0xff && b === 0xfe) || (a === 0xfe && b === 0xff)) return null; // UTF-16: the engine can't read it either
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { return new TextDecoder("windows-1252").decode(buf); } });
 
 export async function readFile(f: File, profiles: Profile[]): Promise<Picked> {
   if (!/\.csv$/i.test(f.name)) return { name: f.name, reason: SKIP.find(([re]) => re.test(f.name))?.[1] ?? `no reader for this file type yet` };
   let text: string;
-  try { text = (await textOf(f)).replace(/^\uFEFF/, ""); } catch (e) { return { name: f.name, reason: `couldn't open it: ${(e as Error).message}` }; }
+  try {
+    const raw = await textOf(f);
+    if (raw === null) return { name: f.name, reason: "UTF-16 text: save it as a UTF-8 CSV, the engine reads UTF-8 and Windows-1252" };
+    text = raw.replace(/^\uFEFF/, "");
+  } catch (e) { return { name: f.name, reason: `couldn't open it: ${(e as Error).message}` }; }
   const lines = text.split(/\r?\n/);
   if (!lines.some((l) => l.trim())) return { name: f.name, reason: "the file is empty" };
   const fits = profiles.filter((p) => { const h = new Set(cells(lines[p.skip_rows ?? 0] ?? "")); return p.match.every((m) => h.has(m)); });
