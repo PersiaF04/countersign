@@ -28,7 +28,7 @@ it("attaches a catch to its case as Also spotted, with one labelled figure, a du
   expect(within(deal).getByText("Call Bluebell on the number on file")).toBeTruthy();
   expect(within(rowOf("carter-tax-check")).getByText("£2,480.77 deposit")).toBeTruthy();
   expect(within(rowOf("jordan-lee-tax-bill-check")).getByText("Ask Jordan, not the assistant")).toBeTruthy();
-  expect(within(rowOf("larkhall-vat-check")).getByText("Review the draft")).toBeTruthy();
+  expect(within(rowOf("larkhall-vat-check")).getByText("Review and countersign")).toBeTruthy();
   expect(screen.queryByText(/NCSC|GOV\.UK/)).toBeNull();
 });
 

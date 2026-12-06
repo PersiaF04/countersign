@@ -18,6 +18,12 @@ it("needs you only for held money or a catch the client did not ask about", () =
   expect(needsYou({ ...base, alerts: [alert("deposit.x", "red")] })).toBe(true);
 });
 
+it("only offers a draft to review where the engine drafted one", () => {
+  const deal = CASES.find((c) => c.kind === "deal-check")!;
+  expect(nextStep({ ...deal, alerts: [] })).toBe("Review the draft");
+  expect(nextStep({ ...base, alerts: [] })).toBe("Review and countersign");
+});
+
 it("labels every figure with what the money is", () => {
   expect(CASES.map(rowFigure)).toEqual(["£4,324.00 on hold", "£3,000.00 to confirm", "£2,480.77 deposit", "£578.00 to refund", "£828.13 VAT to add", "£403.20 without receipts", "£161.14 without receipts", null]);
 });

@@ -21,7 +21,7 @@ export function nextStep(c: DeskRow): string {
   if (isHeld(c)) return "Decide on the held payment";
   if (c.alerts.some((a) => a.id.startsWith("assistant."))) return `Ask ${firstName(c)}, not the assistant`;
   if (catchesOf(c).length) return `Tell ${firstName(c)} before you countersign`;
-  return "Review the draft";
+  return c.kind === "deal-check" ? "Review the draft" : "Review and countersign";
 }
 
 // Each figure names what its money is, so no two figures with different meanings read alike.
