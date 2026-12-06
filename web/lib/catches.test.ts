@@ -17,7 +17,8 @@ it("ranks like engine/catches/rank.py: red before amber, sooner deadline, none l
 
 it("keeps a client's case alerts when the engine has not run for it, and those no engine check covers", () => {
   const ids = (id: string, engine?: Record<string, EngineCatch[]>) => clientCatches(CASES.filter((c) => c.client.id === id), engine).map((x) => x.alert.id);
-  expect(ids("carter")).toEqual(["deposit.unprotected"]);
+  expect(ids("carter")).toEqual(["deposit.unprotected:2026-10-01:248077"]);
+  expect(ids("carter", {})).toEqual(["deposit.unprotected"]);
   expect(ids("jordan-lee")).toEqual(["vat.threshold", "assistant.contradicts:2026-11-06:300000"]);
   expect(ids("jordan-lee", {})).toEqual(["vat.threshold", "assistant.contradicts"]);
 });

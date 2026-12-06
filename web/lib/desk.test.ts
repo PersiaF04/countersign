@@ -9,7 +9,7 @@ it("puts what you held first, then engine catch rank, then open checks, then the
   const mk = (id: string, extra: object, due?: string) => ({ ...base, id, due, alerts: [], ...extra });
   const order = sortDesk([mk("late", {}, "2027-01-01"), mk("soon", {}, "2026-12-20"), mk("check", { alerts: [alert("c.x", "amber")] }), mk("rank1", { rank: 1 }), mk("rank0", { rank: 0 }), mk("held", { heldByYou: true })]);
   expect(order.map((c) => c.id)).toEqual(["held", "rank0", "rank1", "check", "soon", "late"]);
-  expect(deskRows(CASES).filter((c) => c.rank != null).sort((a, b) => a.rank! - b.rank!).map((c) => c.id)).toEqual(["jordan-lee-tax-bill-check", "larkhall-deal-check", "carter-tax-check"]);
+  expect(deskRows(CASES).filter((c) => c.rank != null).sort((a, b) => a.rank! - b.rank!).map((c) => c.id)).toEqual(["carter-tax-check", "jordan-lee-tax-bill-check", "larkhall-deal-check"]);
 });
 
 it("needs you for held money or any open check, asked or not", () => {
