@@ -177,17 +177,19 @@ class FileEvidenceStore:
             raise ValueError(f"bad kind: {kind!r}")
         path = Path(path)
         with self.lock(firm_id, client_id):
+            d = self._dir(firm_id, client_id)
+            pathless = {e["file_id"] for e in self._index(d).values() if "path" not in e}
             file_id = self._put_file(firm_id, client_id, path, kind, parse)
             if logical_path is not None:
-                self._supersede(self._dir(firm_id, client_id), file_id, kind, logical_path)
+                self._supersede(d, file_id, kind, logical_path, adopt=file_id not in pathless)
             return file_id
 
-    def _supersede(self, d: Path, file_id: str, kind: str, logical_path: str) -> None:
+    def _supersede(self, d: Path, file_id: str, kind: str, logical_path: str, adopt: bool) -> None:
         """Make `file_id` the current file for (kind, logical_path); every other file stored there is superseded."""
         index, changed = self._index(d), False
         legacy = [e for e in index.values() if "path" not in e and e.get("kind") == kind and e["file_id"] != file_id
-                  and e.get("name") == logical_path.rsplit("/", 1)[-1]]
-        if len(legacy) == 1:  # a pre-#297 entry has no path: adopt this one only when its file name is unambiguous
+                  and e.get("name") == logical_path.rsplit("/", 1)[-1]]  # pre-#297 entries carry no path
+        if adopt and len(legacy) == 1:  # a new file adopts one of unambiguous name; an unchanged old file adopts none
             legacy[0]["path"] = logical_path
         for e in (e for e in index.values() if e.get("kind") == kind):
             if e["file_id"] == file_id:
