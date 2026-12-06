@@ -95,15 +95,20 @@ describe("signed client links", () => {
       vi.stubEnv("KV_REST_API_URL", "https://kv.test");
       vi.stubEnv("KV_REST_API_TOKEN", "t");
       const kv = new Map<string, string>();
+      let lpush = async () => new Response("down", { status: 500 });
       vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
         const [cmd, key] = JSON.parse(String(init.body));
-        if (cmd === "LPUSH") return new Response("down", { status: 500 });
+        if (cmd === "LPUSH") return lpush();
         const result = cmd === "SET" ? (kv.has(key) ? null : (kv.set(key, "1"), "OK")) : (kv.delete(key), 1);
         return Response.json({ result });
       });
       const t = link(A, 300_000);
       expect(await (await reply({ note: "lost" }, t)).json()).toMatchObject({ persisted: false });
       expect(kv.size).toBe(0);
+      // A timeout may have saved it: the link stays spent rather than risk a second reply.
+      lpush = async () => { throw new Error("The operation was aborted due to timeout"); };
+      expect(await (await reply({ note: "maybe" }, t)).json()).toMatchObject({ persisted: false });
+      expect(kv.size).toBe(1);
       vi.unstubAllGlobals();
       vi.stubEnv("KV_REST_API_URL", "");
       vi.stubEnv("NODE_ENV", "production");

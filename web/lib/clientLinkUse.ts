@@ -27,8 +27,12 @@ const db = (path: string) => {
   return opened[1];
 };
 const g = globalThis as { __usedClientLinks?: Set<string> };
+/** Why single-use links can't work on this server, if they can't: production with no durable store to remember them in. */
+export const singleUseUnavailable = () => singleUseLinks() && process.env.NODE_ENV === "production" && !process.env.COUNTERSIGN_DB && !kvConfigured()
+  ? "single-use client links need COUNTERSIGN_DB or KV on this server" : undefined;
 const memory = () => {
-  if (process.env.NODE_ENV === "production") throw new Error("single-use client links need COUNTERSIGN_DB or KV");
+  const why = singleUseUnavailable();
+  if (why) throw new Error(why);
   return (g.__usedClientLinks ??= new Set());
 };
 const kvKey = (firmId: string, hash: string) => `firm:${firmId}:used-link:${hash}`;
@@ -48,7 +52,11 @@ export async function claimClientLink(firmId: string, token: string, exp: number
   return true;
 }
 
-/** Gives the link back when its reply could not be saved, so the client can send it again. Best effort. */
+/** Whether a failed log write surely saved nothing: SQLite rolls back, and KV answered with an error status.
+ * A KV timeout may have saved the reply, so the claim stays and the client checks with the firm instead. */
+export const surelyUnsaved = (store: string, error: string) => store === "sqlite" || /KV \d+$/.test(error);
+
+/** Gives the link back when its reply surely was not saved, so the client can send it again. Best effort. */
 export async function releaseClientLink(firmId: string, token: string): Promise<void> {
   const hash = sha256(token);
   try {

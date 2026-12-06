@@ -10,7 +10,7 @@ import { authStore } from "../../../lib/auth/store";
 import { authEnabled } from "../../../lib/auth/types";
 import { currentFirm } from "../../../lib/engineOutput";
 import { loadedCase as caseById } from "../cases/caseJson";
-import { claimClientLink, releaseClientLink, singleUseLinks } from "../../../lib/clientLinkUse";
+import { claimClientLink, releaseClientLink, singleUseLinks, surelyUnsaved } from "../../../lib/clientLinkUse";
 import { durableStore, record } from "../../../lib/decisionLog";
 
 export const dynamic = "force-dynamic";
@@ -36,8 +36,8 @@ export async function POST(req: Request) {
   const entry = { item, action: "client_reply", by: kase.client.contact, note, at: new Date().toISOString() };
   const saves = durableStore();
   const log = await record({ ...entry, persisted: false, via: null, id: null });
-  // The answer did not reach the log: give the link back so the client can send it again (#448).
-  if (log.error && singleUseLinks()) await releaseClientLink(link.firm, token!);
+  // The answer surely did not reach the log: give the link back so the client can send it again (#448).
+  if (log.error && singleUseLinks() && surelyUnsaved(log.store, log.error)) await releaseClientLink(link.firm, token!);
   const persisted = !!saves && log.store === saves && !log.error;
   if (authEnabled()) audit(authStore(), { firmId: link.firm, userId: `client:${link.client}`, action: "client_reply", target: item });
   return NextResponse.json({

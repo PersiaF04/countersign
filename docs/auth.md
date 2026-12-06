@@ -113,7 +113,9 @@ A client has no account, so the firm sends a signed link for one reply to one ca
   A request refused for another reason (400, 403, 404) doesn't spend the link. The claim lives where decisions do:
   table `used_client_links` (firm, hash) in `COUNTERSIGN_DB`, else KV key `firm:<firm>:used-link:<hash>` kept an hour
   past the link's expiry; with neither, this process's memory in dev and 503 in production. 503 too if the store
-  can't be reached. If the reply then fails to reach the log, the claim is given back so the client can resend. Unset, a link
+  can't be reached, and `POST /api/client-links` answers 503 rather than issue a link nobody could use. If the reply
+  then surely failed to reach the log (SQLite error, KV error status) the claim is given back so the client can resend;
+  after a KV timeout, which may have saved it, the link stays spent. Unset, a link
   answers as often as the client likes until it expires, for follow-up answers.
 
 ### Issuing a link: `POST /api/client-links` (#452)
