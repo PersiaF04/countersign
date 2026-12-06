@@ -65,7 +65,7 @@ def test_revised_pack_supersedes_the_old_file_in_a_reused_store(tmp_path):
     rows = store.rows("sample", "larkhall")
     assert len(rows) == n and old not in {r.file_id for r in rows}
     index = json.loads((store.root / "sample" / "larkhall" / "index.json").read_text("utf-8"))
-    assert [e.get("superseded_by") for e in index.values() if e["file_id"] == old] == [new]
+    assert [e.get("superseded_by") for e in index.values() if e["file_id"] == old] == [{"pack/clients/larkhall/bank/2026-11.csv": new}]
     assert old in {r.file_id for r in store.rows("sample", "larkhall", history=True)}  # kept for audit
     # Sources from a pack other than the bundled sample carry its id; the sample's stay as they were.
     assert b["close"]["source"]["pack"] == pack_id(firm / "pack") != SAMPLE_PACK_ID

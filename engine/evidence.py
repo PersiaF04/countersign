@@ -178,27 +178,43 @@ class FileEvidenceStore:
         path = Path(path)
         with self.lock(firm_id, client_id):
             d = self._dir(firm_id, client_id)
-            pathless = {e["file_id"] for e in self._index(d).values() if "path" not in e}
+            pathless = {e["file_id"] for e in self._index(d).values() if "path" not in e and "paths" not in e}
             file_id = self._put_file(firm_id, client_id, path, kind, parse)
             if logical_path is not None:
                 self._supersede(d, file_id, kind, logical_path, adopt=file_id not in pathless)
             return file_id
 
+    @staticmethod
+    def _current(e: dict) -> list:
+        """The logical paths `e` is current for, upgrading an entry that holds one `path` (#297) to `paths`."""
+        if "path" in e:
+            p, by = e.pop("path"), e.get("superseded_by")
+            e["paths"] = [] if by else [p]
+            if isinstance(by, str):
+                e["superseded_by"] = {p: by}
+        return e.get("paths", [])
+
     def _supersede(self, d: Path, file_id: str, kind: str, logical_path: str, adopt: bool) -> None:
-        """Make `file_id` the current file for (kind, logical_path); every other file stored there is superseded."""
-        index, changed = self._index(d), False
-        legacy = [e for e in index.values() if "path" not in e and e.get("kind") == kind and e["file_id"] != file_id
-                  and e.get("name") == logical_path.rsplit("/", 1)[-1]]  # pre-#297 entries carry no path
+        """Make `file_id` current for (kind, logical_path); whatever was current there is superseded for that path.
+
+        Byte-identical files at two paths share one entry, current for both, until each path is revised (#323)."""
+        index = self._index(d)
+        before = json.dumps(index)
+        legacy = [e for e in index.values() if "path" not in e and "paths" not in e and e.get("kind") == kind
+                  and e["file_id"] != file_id and e.get("name") == logical_path.rsplit("/", 1)[-1]]  # pre-#297
         if adopt and len(legacy) == 1:  # a new file adopts one of unambiguous name; an unchanged old file adopts none
-            legacy[0]["path"] = logical_path
+            legacy[0]["paths"] = [logical_path]
         for e in (e for e in index.values() if e.get("kind") == kind):
+            paths = self._current(e)
             if e["file_id"] == file_id:
-                changed |= e.get("path") != logical_path or "superseded_by" in e
-                e["path"] = logical_path
-                e.pop("superseded_by", None)
-            elif e.get("path") == logical_path and e.get("superseded_by") != file_id:
-                e["superseded_by"], changed = file_id, True
-        if changed:
+                if logical_path not in paths:
+                    e["paths"] = paths + [logical_path]
+                if e.get("superseded_by", {}).pop(logical_path, None) and not e["superseded_by"]:
+                    del e["superseded_by"]
+            elif logical_path in paths:
+                paths.remove(logical_path)
+                e.setdefault("superseded_by", {})[logical_path] = file_id
+        if json.dumps(index) != before:
             self._save_index(d, index)
 
     def lock(self, firm_id, client_id):
@@ -308,7 +324,8 @@ class FileEvidenceStore:
         f = self._dir(firm_id, client_id) / "rows.jsonl"
         if not f.exists():
             return []
-        gone = set() if history else {e["file_id"] for e in self._index(f.parent).values() if e.get("superseded_by")}
+        gone = set() if history else {e["file_id"] for e in self._index(f.parent).values()
+                                       if e.get("superseded_by") and not e.get("paths")}
         out = [Row(**json.loads(line)) for line in _whole_lines(f)]
         return [r for r in out if r.firm_id == firm_id and r.client_id == client_id
                 and (kind is None or r.kind == kind) and r.file_id not in gone]

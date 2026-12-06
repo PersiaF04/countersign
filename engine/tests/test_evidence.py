@@ -56,6 +56,41 @@ def test_entry_stored_before_297_is_superseded_by_its_revision(tmp_path, csv_cop
     assert a != b and {r.file_id for r in store.rows("kk", "larkhall")} == {s, b}
 
 
+def test_identical_files_at_two_paths_share_one_entry_until_one_is_revised(tmp_path, csv_copy):
+    """#323: one entry is current for both paths; revising one supersedes it for that path only."""
+    store, twin = FileEvidenceStore(tmp_path / "ev"), tmp_path / "twin.csv"
+    twin.write_bytes(csv_copy.read_bytes())
+    def put_at(p, at): return store.put_file("kk", "larkhall", p, "transaction", parse_bank_csv, logical_path=at)
+    def index(): return json.loads((tmp_path / "ev" / "kk" / "larkhall" / "index.json").read_text("utf-8"))
+    a = put_at(csv_copy, "pack/a.csv")
+    assert put_at(twin, "pack/b.csv") == a and put_at(csv_copy, "pack/a.csv") == a
+    assert [e["paths"] for e in index().values()] == [["pack/a.csv", "pack/b.csv"]]
+    n = len(store.rows("kk", "larkhall"))
+    csv_copy.write_bytes(csv_copy.read_bytes() + b"\r\n")
+    b = put_at(csv_copy, "pack/a.csv")
+    for _ in range(2):  # a rerun of the whole manifest changes nothing
+        assert (put_at(csv_copy, "pack/a.csv"), put_at(twin, "pack/b.csv")) == (b, a)
+    rows = store.rows("kk", "larkhall")
+    assert len(rows) == 2 * n and {r.file_id for r in rows} == {a, b}
+    old = next(e for e in index().values() if e["file_id"] == a)
+    assert (old["paths"], old["superseded_by"]) == (["pack/b.csv"], {"pack/a.csv": b})
+    twin.write_bytes(twin.read_bytes() + b"\r\n\r\n")
+    c = put_at(twin, "pack/b.csv")
+    assert {r.file_id for r in store.rows("kk", "larkhall")} == {b, c}
+    old = next(e for e in index().values() if e["file_id"] == a)
+    assert (old["paths"], old["superseded_by"]) == ([], {"pack/a.csv": b, "pack/b.csv": c})
+
+
+def test_entry_with_one_path_from_before_323_is_still_read(tmp_path, csv_copy):
+    store = FileEvidenceStore(tmp_path / "ev")
+    a, f = put(store, csv_copy), tmp_path / "ev" / "kk" / "larkhall" / "index.json"
+    f.write_text(json.dumps({h: {**e, "path": "pack/a.csv"} for h, e in json.loads(f.read_text("utf-8")).items()}))
+    csv_copy.write_bytes(csv_copy.read_bytes() + b"\r\n")
+    b = store.put_file("kk", "larkhall", csv_copy, "transaction", parse_bank_csv, logical_path="pack/a.csv")
+    assert {r.file_id for r in store.rows("kk", "larkhall")} == {b}
+    assert [e.get("superseded_by") for e in json.loads(f.read_text("utf-8")).values()] == [{"pack/a.csv": b}, None]
+
+
 def test_firms_never_see_each_others_rows(tmp_path, csv_copy):
     store = FileEvidenceStore(tmp_path / "ev")
     put(store, csv_copy, firm="firm-a")

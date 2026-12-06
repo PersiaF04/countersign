@@ -76,7 +76,7 @@ Each catch is a pure function over evidence rows. It returns an alert with a sev
 A deposit protection catch and a generic CIS catch are in progress and not merged yet.
 
 ### Evidence store and intake
-- **Evidence store** (`engine/evidence.py`): every file is stored once by content hash, so re-importing the same file changes nothing. Every row keeps firm, client, file id, hash, row or page, and an excerpt. Reads filter by firm at the store. A revised file at the same manifest path supersedes the old one. Writes take a per-client lock and the index is written atomically. Today it is a file adapter only.
+- **Evidence store** (`engine/evidence.py`): every file is stored once by content hash, so re-importing the same file changes nothing. Every row keeps firm, client, file id, hash, row or page, and an excerpt. Reads filter by firm at the store. A revised file at the same manifest path supersedes the old one; byte-identical files at two paths share one entry until one of them is revised. Writes take a per-client lock and the index is written atomically. Today it is a file adapter only.
 - **Receipt intake** (`engine/intake.py`): one path for Telegram, WhatsApp, email and upload. A receipt read that fails or is replayed is kept but never matches. A match is a proposal until a reviewer approves it.
 - **Email intake** (`engine/email_intake.py`): takes a raw `.eml` from any provider. It routes by the firm's plus-address, then by the sender against the client's addresses. Anything else goes to the reviewer's inbox, never to a guessed client. Body text is data, only searched for bank-change signals.
 
