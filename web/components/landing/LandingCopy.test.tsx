@@ -17,7 +17,7 @@ it("landing page uses neutral product copy with no hard-coded sample-firm or pac
 
 it("landing page links to the sample firm and labels the replay as sample data", () => {
   render(<ProductPage />);
-  const cta = screen.getByRole("link", { name: "Try the sample firm" });
-  expect(cta.getAttribute("href")).toBe(SAMPLE_FIRM_HREF);
+  const ctas = screen.getAllByRole("link", { name: "Try the sample firm" });
+  for (const cta of ctas) expect(cta.getAttribute("href")).toBe(SAMPLE_FIRM_HREF);
   expect(screen.getByText(SAMPLE_DATA_LABEL)).toBeTruthy();
 });

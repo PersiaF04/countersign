@@ -6,6 +6,7 @@ import hughesJson from "../public/data/hughes.json";
 import CaseFlow from "../components/landing/CaseFlow";
 import Catches, { type Catch } from "../components/landing/Catches";
 import SourceProof from "../components/landing/SourceProof";
+import Navbar from "../components/landing/Navbar";
 import { replaySteps } from "../components/landing/replaySteps";
 import "../components/landing/landing.css";
 
@@ -48,8 +49,15 @@ export default function ProductPage() {
   };
   const ask = deal.trigger?.chat_line.replace(/\s*\p{Extended_Pictographic}/gu, "") ?? "";
   const files = (deal.inbox?.imported.length ?? 0) + (deal.inbox?.needs_person.length ?? 0);
+  const links = [
+    { id: "flow", label: "How it works" },
+    { id: "catches", label: "What it catches" },
+    ...(sourced ? [{ id: "sources", label: "Sources" }] : []),
+  ];
   return (
-    <main className="min-h-screen overflow-x-clip">
+    <>
+    <Navbar links={links} />
+    <main className="min-h-screen overflow-x-clip pt-14">
       <div className="mx-auto max-w-6xl px-4 sm:px-8">
         <Hero steps={replaySteps(deal)} ask={ask} />
         <CaseFlow ask={ask} files={files} />
@@ -57,5 +65,6 @@ export default function ProductPage() {
         {sourced && <SourceProof figure={sourced} />}
       </div>
     </main>
+    </>
   );
 }
