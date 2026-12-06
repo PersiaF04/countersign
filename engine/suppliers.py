@@ -120,7 +120,8 @@ def known_payees(bills: list[dict]) -> dict:
 def _cite_line(source: dict, text: str) -> dict:
     """An email source at the first raw line holding `text`; the message itself when none does (an encoded body)."""
     raw = (PACK / source["file"]).read_text("utf-8", errors="replace").splitlines()  # any charset
-    if (line := next((i for i, t in enumerate(raw, 1) if text in t), None)) is None:
+    whole = re.compile(rf"(?<![A-Za-z0-9]){re.escape(text)}(?![A-Za-z0-9])")  # BCI-5549, never inside BCI-55490
+    if (line := next((i for i, t in enumerate(raw, 1) if whole.search(t)), None)) is None:
         return source
     return {"file": source["file"], "message_id": read_eml(source["file"])["message_id"], "line": line,
             "excerpt": raw[line - 1]}
@@ -139,10 +140,10 @@ def payee_alerts(bills: list[dict], emails) -> list[dict]:
         sent, named = c.get("sender_source") or c["sources"][0], c.get("invoice_source") or c["sources"][0]
         known, new, m = payees[word], c["new_account"].split(" "), read_eml(sent["file"])
         esrc = _cite_line(sent, new[0])  # the sender's email, at the new details
-        nsrc = [] if named["file"] == sent["file"] else [_cite_line(named, b["id"])]  # #431: a forward's note names it
+        nsrc = [] if named["file"] == sent["file"] else [_cite_line(named, b["id"])]  # #431: a forward or call-back note names it
         to = f"sort code {new[0]} account {new[1]}" if len(new) == 2 else f"IBAN {new[0]}"
         who, srcs = word.title(), [esrc] + nsrc + b["sources"]
-        asks = (f"It asks to be paid to {to}; a forwarded copy names {b['id']} ({b['due']}) as the bill" if nsrc
+        asks = (f"It asks to be paid to {to}; another message names {b['id']} ({b['due']}) as the bill" if nsrc
                 else f"It asks for {b['id']} ({b['due']}) to be paid to {to}")
         alerts.append({
             "id": f"phish.{word}", "severity": c["severity"],

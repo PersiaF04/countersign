@@ -75,11 +75,12 @@ def test_a_non_utf8_email_does_not_abort_the_build(tmp_path, monkeypatch):
         b"From: Bluebell <accounts@bluebell-coffee.test>\nSubject: New bank details\nMessage-ID: <o1@x>\n\n" + ask)
     (tmp_path / "clients/larkhall/email/b_forward.eml").write_bytes(
         b"From: Maya <maya@larkhall.test>\nSubject: Fwd: New bank details\nMessage-ID: <f1@x>\n\n"
-        b"Is this about BCI-5549? Holding it for now.\n\n---------- Forwarded message ---------\n"
+        b"We already paid BCI-55490.\nIs this about BCI-5549? Holding it for now.\n\n---------- Forwarded message ---------\n"
         b"From: Bluebell <accounts@bluebell-coffee.test>\n\n" + ask)
     (a,) = payee_alerts([bill], ["clients/larkhall/email/a_original.eml", "clients/larkhall/email/b_forward.eml"])
     sent, named = a["sources"][:2]
     assert (a["invoice"], a["sender_domain"]) == ("BCI-5549", "bluebell-coffee.test")
     assert (sent["message_id"], sent["excerpt"]) == ("<o1@x>", "Sort Code: 12-39-99")
-    assert (named["message_id"], named["line"]) == ("<f1@x>", 5) and "BCI-5549" in named["excerpt"]
-    assert "a forwarded copy names BCI-5549" in a["detail"] and a["sources"][2:] == bill["sources"]
+    # #528 review: cite the line naming BCI-5549 itself, never the BCI-55490 line above it
+    assert (named["message_id"], named["line"]) == ("<f1@x>", 6) and named["excerpt"].startswith("Is this about BCI-5549")
+    assert "another message names BCI-5549" in a["detail"] and a["sources"][2:] == bill["sources"]
