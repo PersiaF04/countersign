@@ -26,7 +26,7 @@ def payee_keys(names, spellings=None):
     to cut."""
     firsts = {}
     for n in names:
-        cut = {words(x[:BACS_NAME]) for x in (spellings or {}).get(n) or [n]}
+        cut = {x[:BACS_NAME].strip().casefold() for x in (spellings or {}).get(n) or [n]}  # the field as written
         firsts.setdefault(payee_key(n), {}).setdefault(words(n), set()).update(cut)
 
     def key(name: str, bacs: bool = False) -> str:
@@ -35,7 +35,10 @@ def payee_keys(names, spellings=None):
         if len(shared) <= 1:
             return first
         full = [s for s in shared if w[:len(s)] == s]
-        clipped = [s for s, cuts in shared.items() if w in cuts and w != s] if bacs else []
+        raw = name.strip().casefold()  # the field itself first ("ACME CHEMICALS /LA" is not "ACME CHEMICALS LA")
+        exact = [s for s, cuts in shared.items() if raw in cuts and w != s] if bacs else []
+        clipped = exact if len(exact) == 1 or not bacs else [
+            s for s, cuts in shared.items() if w != s and w in map(words, cuts)]
         part = [s for s in shared if s[:len(w)] == w]  # whole words: "Oak Packaging" for Oak Packaging Ltd
         if not part and len(name.strip()) >= BACS_NAME:  # a BACS name clipped mid-word: "OAK PACKAGING LIMI"
             part = [s for s in shared if s[:len(w) - 1] == w[:-1] and s[len(w) - 1:len(w)]

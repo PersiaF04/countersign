@@ -173,6 +173,9 @@ def test_a_bacs_name_cut_mid_word_is_not_a_supplier_whose_next_word_starts_the_s
     assert key("Acme Chemicals Lab") == key("Acme Chemicals Lab Hire") == hire  # a CSV's whole words still resolve
     tie = payee_keys(["Acme Chemicals Laboratories", "Acme Chemicals Lab Equipment"])
     assert tie("ACME CHEMICALS LAB", bacs=True) not in (tie("Acme Chemicals Laboratories"), tie("Acme Chemicals Lab Equipment"))
+    names = ["Acme Chemicals La Hire", "Acme Chemicals /Labs"]  # cuts differ only in punctuation (Devin on #559)
+    key = payee_keys(names)
+    assert [key(n[:18], bacs=True) for n in names] == [key(n) for n in names]  # the field as written tells them apart
 
 
 def test_a_bacs_cut_finds_its_supplier_through_the_history_and_keeps_its_hold():  # #554, Devin on #559
