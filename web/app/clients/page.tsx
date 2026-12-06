@@ -20,7 +20,7 @@ export default function ClientsPage() {
   const groups = byClient(CASES);
   return (
     <Workspace>
-      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-4">
+      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-4">
         <h1 className="display-title text-display">Clients</h1>
         {groups.length ? (
           <div className="grid gap-3 md:grid-cols-2">

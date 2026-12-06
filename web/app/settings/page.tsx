@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Firm settings · Countersign" };
 export default function SettingsPage() {
   return (
     <Workspace>
-      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-4">
+      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-4">
         <div className="flex flex-wrap gap-1">
           <span className="pill">{firm.name}</span>
           {firm.sample && <span className="pill pending">{SAMPLE_DATA_LABEL}</span>}

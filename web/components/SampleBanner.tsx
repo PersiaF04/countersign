@@ -8,7 +8,7 @@ export default function SampleBanner() {
       role="region"
       data-sample-banner
       aria-label={SAMPLE_DATA_LABEL}
-      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-amber-line bg-paper px-3 py-2 text-caption text-ink sm:px-4 lg:h-(--ws-banner) lg:flex-nowrap lg:py-0"
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-amber-line bg-paper px-4 py-2 text-caption text-ink lg:h-(--ws-banner) lg:flex-nowrap lg:py-0"
     >
       <p className="flex flex-wrap items-center gap-2">
         <span className="pill pending">{SAMPLE_DATA_LABEL}</span>

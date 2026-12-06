@@ -10,7 +10,7 @@ export const revalidate = 3600;
 export default function Page() {
   return (
     <Workspace>
-      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-4">
+      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-4">
         <OnboardingChecklist facts={firmFacts()} onDesk />
         <ReviewQueue />
       </main>

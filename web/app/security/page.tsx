@@ -55,7 +55,7 @@ const PARTS: Part[] = [
 export default function SecurityPage() {
   return (
     <Workspace>
-      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-4">
+      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-4">
         <h1 className="display-title text-display">Security &amp; data</h1>
         <p className="text-body text-muted">What Countersign does with data today. It runs on synthetic sample data only.</p>
         {PARTS.map((p) => (

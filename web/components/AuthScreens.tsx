@@ -24,7 +24,7 @@ export const Alert = ({ msg }: { msg: string | null }) => <p role="alert" classN
 export function AuthPage({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <Workspace>
-      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-4">
+      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-4">
         <h1 className="display-title text-display">{title}</h1>
         {children}
       </main>
