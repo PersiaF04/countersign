@@ -52,9 +52,11 @@ export async function claimClientLink(firmId: string, token: string, exp: number
   return true;
 }
 
-/** Whether a failed log write surely saved nothing: SQLite rolls back, and KV answered with an error status.
- * A KV timeout may have saved the reply, so the claim stays and the client checks with the firm instead. */
-export const surelyUnsaved = (store: string, error: string) => store === "sqlite" || /KV \d+$/.test(error);
+/** Whether a failed log write surely saved nothing: SQLite rolls back, KV answered with an error status, or the
+ * request never left this server (its host was not found or refused the connection, #552). A KV timeout or a dropped
+ * connection may have saved the reply, so the claim stays and the client checks with the firm instead. */
+export const surelyUnsaved = (store: string, error: string) =>
+  store === "sqlite" || /KV \d+$/.test(error) || /\((ENOTFOUND|ECONNREFUSED|EAI_AGAIN)\)$/.test(error);
 
 /** Gives the link back when its reply surely was not saved, so the client can send it again. Best effort. */
 export async function releaseClientLink(firmId: string, token: string): Promise<void> {

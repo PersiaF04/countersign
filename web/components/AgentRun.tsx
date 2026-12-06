@@ -15,7 +15,7 @@ type Tick = { text: string; ok: boolean };
 const TITLES: [string, string][] = [
   ["Read client files", "sec-R1"], ["Extract offer terms", "sec-R1"], ["Check supplier emails", "sec-A0"],
   ["Rebuild cash from the bank", "sec-B2"], ["Forecast the deal", "sec-B2"], ["Verdict", "sec-B1"],
-  ["Draft reply to client", "sec-F1"], ["Figure checker", "sec-F1"], ["Reviewer sign-off", "sec-Z1"],
+  ["Draft reply to client", "sec-F1"], ["Figure checker", "sec-F1"], ["Reviewer sign-off", "sign-off"],
 ];
 // From/Subject headers of the alert's source email (samples/keane-keith/pack/clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml).
 const BANK_EMAIL = { from: "accounts@bluebell-coffee.test", subject: "URGENT: Updated Bank Details for Bluebell Coffee Imports Ltd", source: "clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml" };

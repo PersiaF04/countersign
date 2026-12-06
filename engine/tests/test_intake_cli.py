@@ -5,9 +5,12 @@ import pytest
 
 from engine.email_intake import INBOX
 from engine.intake_cli import main, submit
+from engine.evidence_sqlite import SqliteEvidenceStore
+from engine.run import evidence_store
 
 FIX = Path(__file__).parent / "fixtures" / "email"
 CLIENTS = [{"id": "larkhall", "emails": ["ann@larkhall.example"]}]
+JPEG = b"\xff\xd8\xffjpeg"
 LINE = {"date": "2026-10-03", "pence": -4799, "payee": "LONDON DIRECT ONLINE"}  # money out is negative in the store
 READ = {"amount_pence": 4799, "date": "2026-10-04", "supplier": "London Direct", "replayed": False}
 
@@ -41,6 +44,13 @@ def test_an_email_is_routed_by_the_engine_and_stored_as_a_message(make, tmp_path
     assert out["proposal"] == {"client": "larkhall", "kind": "message"} and out["stored"]["path"].endswith(".bin")
 
 
+def test_a_redelivered_email_points_at_the_first_stored_copy(make, tmp_path):  # #227
+    s, raw = make(tmp_path), (FIX / "plain_pdf.eml").read_bytes()
+    first = submit(s, "sample", CLIENTS, channel="email", data=raw, filename="m.eml")
+    again = submit(s, "sample", CLIENTS, channel="email", data=b"Received: by relay.example\r\n" + raw, filename="m.eml")
+    assert again["duplicate"] is True and (again["id"], again["stored"]) == (first["id"], first["stored"])
+
+
 def test_unknown_client_and_bad_channel_are_refused(make, tmp_path):
     with pytest.raises(ValueError, match="unknown client"):
         submit(make(tmp_path), "sample", CLIENTS, channel="upload", data=b"a", filename="a.csv", client="nobody")
@@ -56,6 +66,29 @@ def test_cli_prints_the_response_and_exits_2_on_a_bad_request(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["proposal"] == {"client": INBOX, "kind": "file"}
     assert main([*args, "--client", "nobody"]) == 2
     assert "unknown client" in json.loads(capsys.readouterr().out)["error"]
+
+
+def test_cli_db_keeps_originals_where_engine_run_reads_them(tmp_path, monkeypatch, capsys):  # #339
+    monkeypatch.setenv("COUNTERSIGN_DB", str(tmp_path / "c.db"))
+    monkeypatch.setenv("COUNTERSIGN_FILES", str(tmp_path / "originals"))
+    f = tmp_path / "in"
+    f.write_bytes(JPEG)
+    args = ["--firm", "sample", "--db", str(tmp_path / "c.db"), "--file", str(f), "--name", "r.jpg", "--channel", "upload"]
+    assert main([*args, "--client", "larkhall"]) == 0
+    file_id = json.loads(capsys.readouterr().out)["id"]
+    assert (tmp_path / "originals" / "sample" / "larkhall").is_dir() and not (tmp_path / "c.db.files").exists()
+    assert evidence_store().open_file("sample", "larkhall", file_id) == JPEG
+
+
+def test_originals_intake_wrote_to_db_files_before_339_still_open(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("COUNTERSIGN_FILES", raising=False)
+    f = tmp_path / "in"
+    f.write_bytes(JPEG)
+    args = ["--firm", "sample", "--db", str(tmp_path / "c.db"), "--file", str(f), "--name", "r.jpg", "--channel", "upload"]
+    assert main([*args, "--client", "larkhall"]) == 0  # the old layout: originals in <db>.files
+    file_id = json.loads(capsys.readouterr().out)["id"]
+    moved = SqliteEvidenceStore(tmp_path / "c.db", tmp_path / "originals")
+    assert moved.open_file("sample", "larkhall", file_id) == JPEG
 
 
 def test_bytes_a_manifest_imported_first_keep_their_rows(make, tmp_path):

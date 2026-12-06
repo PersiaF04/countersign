@@ -43,6 +43,13 @@ const kv = () => {
   return url && token ? { url, token } : null;
 };
 
+/** An error's message with its cause's code, if any: fetch's bare "fetch failed" keeps "(ECONNREFUSED)" (#552). */
+export const withCause = (e: unknown) => {
+  const c = (e as { cause?: { code?: unknown; errors?: { code?: unknown }[] } }).cause;
+  const code = c?.code ?? c?.errors?.[0]?.code;
+  return `${(e as Error).message}${typeof code === "string" ? ` (${code})` : ""}`;
+};
+
 export async function kvCmd(cmd: (string | number)[]) {
   const c = kv()!;
   const res = await fetch(c.url, {
@@ -86,7 +93,7 @@ export async function record(entry: Logged): Promise<{ store: LogStore; error?: 
       await kvCmd(["LPUSH", scope().key, JSON.stringify(entry)]);
       return { store: "kv" };
     } catch (e) {
-      const error = `log store not reachable: ${(e as Error).message}`;
+      const error = `log store not reachable: ${withCause(e)}`;
       remember({ ...entry, logError: error });
       return { store: "kv", error };
     }

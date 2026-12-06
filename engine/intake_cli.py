@@ -5,6 +5,7 @@ Exit 0 prints the response; exit 2 prints {"error"} for a bad request (unknown c
 import argparse
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -65,7 +66,11 @@ def submit(store, firm_id, clients, *, channel, data, filename, client=None, rea
     cid = (route(parse_eml(data), firm_id, clients)[0] if eml else client) or INBOX
     duplicate = any(r.content_hash == digest for r in store.rows(firm_id, cid, history=True))
     if eml:  # the engine routes an email itself; its attachments are stored unread for a later read
-        file_id, kind = ingest(store, firm_id, clients, data, lambda _n, _d: {"ok": False})["file_id"], "message"
+        got = ingest(store, firm_id, clients, data, lambda _n, _d: {"ok": False})
+        file_id, kind = got["file_id"], "message"
+        if got["duplicate"]:  # a redelivery (same Message-ID, other bytes) answers with the email first stored
+            duplicate = True
+            digest = next(r.content_hash for r in store.rows(firm_id, cid, "message") if r.file_id == file_id)
     else:
         got = intake(store, firm_id, cid, channel=channel, file_bytes=data, filename=filename, read=_read(read), meta=meta)
         file_id = got["file_id"]
@@ -84,6 +89,8 @@ def main(argv=None) -> int:
     a.add_argument("--firm", required=True)
     a.add_argument("--firm-dir", type=Path, default=sample_firm_root(), help="folder holding clients/<id>/client.json")
     a.add_argument("--db", help="SQLite store (COUNTERSIGN_DB); else --store")
+    a.add_argument("--files", default=os.environ.get("COUNTERSIGN_FILES") or None,
+                   help="originals folder for --db (default: $COUNTERSIGN_FILES, else <db>.files), as engine run uses (#339)")
     a.add_argument("--store", help="file store folder")
     a.add_argument("--file", required=True, type=Path)
     a.add_argument("--name", required=True, help="the sanitised original filename")
@@ -93,7 +100,7 @@ def main(argv=None) -> int:
     a.add_argument("--received-at", default="")
     a.add_argument("--read", help="the checked read as JSON")
     args = a.parse_args(argv)
-    store = SqliteEvidenceStore(args.db) if args.db else FileEvidenceStore(args.store)
+    store = SqliteEvidenceStore(args.db, args.files) if args.db else FileEvidenceStore(args.store)
     try:
         out = submit(store, args.firm, firm_clients(args.firm_dir, args.firm), channel=args.channel,
                      data=args.file.read_bytes(), filename=args.name, client=args.client,

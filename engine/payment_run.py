@@ -18,6 +18,7 @@ from statistics import median
 
 from engine.bank import pence as csv_pence, read_bank
 from engine.catches.bank_change import same_account
+from engine.paths import manifest_rel
 from engine.payees import payee_key, payee_keys  # noqa: F401 (payee_key: kept importable from here)
 
 INVOICE = re.compile(r"\b[A-Z]{2,4}(?:-[A-Z0-9]+)+\b")
@@ -82,7 +83,9 @@ def read_run(path, rel: str | None = None) -> list[dict]:
 
 def _cite(path: str, loc, excerpt: str) -> dict:
     """A source in a manifest file: `pack/...` relative to the pack, anything else in the firm folder. The locator is
-    a PDF's page, an email's Message-ID, or a row."""
+    a PDF's page, an email's Message-ID, or a row. The path is cited as evidence_path reads it: `./pack/a.csv` and
+    `pack//a.csv` are the pack's `a.csv` (#550)."""
+    path = manifest_rel(path)
     where = {"file": path.removeprefix("pack/")} if path.startswith("pack/") else {"file": path, "root": "firm"}
     at = {".pdf": "page", ".eml": "message_id"}.get(Path(path).suffix.lower(), "row")
     return {**where, at: loc, "excerpt": excerpt}
@@ -114,6 +117,7 @@ def pack_inputs(bank_files: list[str], bills=(), paid=(), catches=()) -> tuple[d
     for b in bills:
         k = hist.setdefault(key(b["supplier"]), {"name": key(b["supplier"]), "domains": [], "accounts": {},
                                                        "phone": b.get("phone"), "invoices": {}, "paid": []})
+        k.setdefault("spellings", []).append(b["supplier"])  # the name a BACS line cuts, punctuation and all (#554)
         k["domains"] += [b["domain"]] if b.get("domain") else []
         if acct := account(b["sort_code"], b["account"]) if b.get("account") else b.get("iban"):  # a Xero IBAN (#429)
             k["accounts"].setdefault(acct, b["sources"][:1])
@@ -131,9 +135,9 @@ def _gbp(p: int) -> str: return f"£{p / 100:,.2f}"  # noqa: E704
 
 def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -> list[dict]:
     out, seen, since = [], set(), (today - timedelta(days=30)).isoformat()
-    key = payee_keys(hist)  # the history's own keys tell which first words two suppliers share (#513)
+    key = payee_keys(hist, {k: v.get("spellings") for k, v in hist.items()})  # which first words suppliers share (#513)
     for ln in lines:
-        k = key(ln["payee"])
+        k = key(ln["payee"], bacs="line" in ln["source"])  # a Standard 18 record, cited by line, cuts its payee (#554)
         p, who = hist.get(k, {"accounts": {}, "paid": []}), ln["payee"]
         p = {**p, "paid": [x for x in p["paid"] if x["date"] <= today.isoformat()]}  # posted by the run date
         on_file, hold, check = [s for v in p["accounts"].values() for s in v], [], []

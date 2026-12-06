@@ -162,3 +162,40 @@ def test_only_a_bacs_width_name_may_end_mid_word():  # Devin on #542
     key = payee_keys(["Oak Packaging Limited", "Oak Furniture Limited"])
     assert key("Oak Pack") not in (key("Oak Packaging Limited"), key("Oak Furniture Limited"))  # a CSV's own payee
     assert key("Oak Packaging") == key("Oak Packaging Limited")  # whole words still resolve
+
+
+def test_a_bacs_name_cut_mid_word_is_not_a_supplier_whose_next_word_starts_the_same_way():  # #554, Devin on #542
+    from engine.payees import payee_keys
+    names = ["Acme Chemicals Laboratories", "Acme Chemicals - Lab Hire"]
+    key = payee_keys(names)
+    lab, hire = (key(n) for n in names)
+    assert key("ACME CHEMICALS LAB", bacs=True) == lab != hire  # "Acme Chemicals Laboratories" cut at 18 characters
+    assert key("Acme Chemicals Lab") == key("Acme Chemicals Lab Hire") == hire  # a CSV's whole words still resolve
+    tie = payee_keys(["Acme Chemicals Laboratories", "Acme Chemicals Lab Equipment"])
+    assert tie("ACME CHEMICALS LAB", bacs=True) not in (tie("Acme Chemicals Laboratories"), tie("Acme Chemicals Lab Equipment"))
+    names = ["Acme Chemicals La Hire", "Acme Chemicals /Labs"]  # cuts differ only in punctuation (Devin on #559)
+    key = payee_keys(names)
+    assert [key(n[:18], bacs=True) for n in names] == [key(n) for n in names]  # the field as written tells them apart
+
+
+def test_a_bacs_cut_finds_its_supplier_through_the_history_and_keeps_its_hold():  # #554, Devin on #559
+    src = {"file": "x", "page": 1}
+    bill = lambda sup, sc, acct: {"id": sup, "supplier": sup, "sort_code": sc, "account": acct,  # noqa: E731
+                                  "payable_pence": 1000, "due": "2026-12-09", "sources": [src]}
+    bacs = lambda payee, acct: {**line(payee, acct, 1000, ""), "invoice": None, "source": {"file": "r.txt", "line": 2}}  # noqa: E731
+    codes = lambda o: [r["code"] for r in o["reasons"]]  # noqa: E731
+    asks = lambda sup: [{"id": "bank_change.x", "supplier": sup, "invoice": None, "title": "New details", "sources": [src]}]  # noqa: E731
+    hist, _ = pack_inputs([], bills=[bill("Acme Chemicals - Laboratories", "11-22-33", "12345678"),
+                                     bill("Acme Chemicals Disposal", "44-55-66", "87654321")])
+    (out,) = check_run([bacs("ACME CHEMICALS - L", "11-22-33 12345678")], hist, asks("Acme Chemicals - Laboratories"), TODAY)
+    assert "bank_change_request" in codes(out) and "no_details_on_file" not in codes(out)  # the dash is in the cut
+    hist, _ = pack_inputs([], bills=[bill("Acme Chemicals Laboratories", "11-22-33", "12345678"),
+                                     bill("Acme Chemicals - Lab Hire", "44-55-66", "87654321")])
+    (csv,) = check_run([line("Acme Chemicals Lab", "44-55-66 87654321", 1000, "")], hist, asks("Acme Chemicals - Lab Hire"), TODAY)
+    (cut,) = check_run([bacs("ACME CHEMICALS LAB", "44-55-66 87654321")], hist, asks("Acme Chemicals - Lab Hire"), TODAY)
+    assert "bank_change_request" in codes(csv) and "bank_change_request" not in codes(cut)  # CSV: Lab Hire; BACS: Labs
+    assert "bank_details_differ" in codes(cut)  # compared with Laboratories' details, so held
+    hist, _ = pack_inputs([], bills=[bill("acme_chemicals_laboratories", "11-22-33", "12345678"),  # a PDF's file name
+                                     bill("Acme Chemicals Lab Equipment", "44-55-66", "87654321")])  # a Xero contact
+    (tie,) = check_run([bacs("ACME CHEMICALS LAB", "11-22-33 12345678")], hist, [], TODAY)
+    assert "bank_details_differ" not in codes(tie) and tie["status"] == "check"  # both cut to it: a person checks
