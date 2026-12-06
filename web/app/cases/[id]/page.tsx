@@ -26,7 +26,7 @@ export default async function CasePage({ params }: Props) {
   return (
     <Workspace>
       <CaseView c={c} receiptsData={r} />
-      <CaseVisit />
+      <CaseVisit caseId={c.id} />
     </Workspace>
   );
 }

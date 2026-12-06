@@ -4,7 +4,7 @@
 // kept in this browser's localStorage, as there is no events store yet. Events go out as a window event.
 import { useEffect, useState } from "react";
 import type { Source } from "../lib/deal";
-import { checklist, onboardingEvents, type OnboardingFacts, type Step } from "../lib/onboarding";
+import { checklist, onboardingEvents, type OnboardingFacts, type OnboardingState, type Step } from "../lib/onboarding";
 import { sourceUrl } from "../lib/sourceLink";
 
 export const ONBOARDING_EVENT = "countersign:onboarding";
@@ -12,9 +12,14 @@ const KEY = { opened: "countersign.onboarding.case-opened", done: "countersign.o
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return undefined; } }; // undefined: storage off
 const put = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch { return false; } };
 
-/** Mounted on a case page: records that this browser opened a checked case. */
-export function CaseVisit() {
-  useEffect(() => { put(KEY.opened, "1"); }, []);
+/** Mounted on a case page: records that a checked case was opened — firm-wide via /api/onboarding when
+ * sign-in is on (a `case_open` audit row each open), and in this browser as the sign-in-off fallback. */
+export function CaseVisit({ caseId }: { caseId?: string }) {
+  useEffect(() => {
+    put(KEY.opened, "1");
+    if (!caseId) return;
+    fetch("/api/onboarding", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ step: "case", case: caseId }) }).catch(() => {});
+  }, [caseId]);
   return null;
 }
 
@@ -27,19 +32,34 @@ export default function OnboardingChecklist({ facts, onDesk = false }: { facts: 
   const [opened, setOpened] = useState(facts.casesOpened);
   const [skipped, setSkipped] = useState(false);
   const [ready, setReady] = useState(false);
+  const [serverSteps, setServerSteps] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     const o = get(KEY.opened);
     setOpened(o === undefined ? null : o === "1");
     setSkipped(get(KEY.skipped) === "1");
     setReady(o !== undefined);
   }, []);
-  const steps = checklist({ ...facts, casesOpened: opened });
+  // The firm's record survives a new browser (#458); {recorded:false} with sign-in off keeps this browser's state.
+  useEffect(() => {
+    fetch("/api/onboarding").then((r) => (r.ok ? r.json() : null)).then((j: OnboardingState | null) => {
+      if (!j?.recorded) return;
+      setServerSteps(new Set(j.steps.map((s) => s.id)));
+      if (j.steps.some((s) => s.id === "case")) setOpened(true);
+    }).catch(() => {});
+  }, []);
+  const steps = checklist({ ...facts, casesOpened: opened }).map((s) => (serverSteps.has(s.id) ? { ...s, state: "done" as const } : s));
   const doneIds = steps.filter((s) => s.state === "done").map((s) => s.id);
   useEffect(() => {
     if (!ready) return;
     const was = (get(KEY.done) ?? "").split(",").filter(Boolean).map((id): Step => ({ id, label: id, state: "done" }));
     const events = onboardingEvents(was, steps);
     if (events.length && put(KEY.done, doneIds.join(","))) events.forEach((e) => window.dispatchEvent(new CustomEvent(ONBOARDING_EVENT, { detail: e })));
+    steps.filter((s) => s.state === "done" && !serverSteps.has(s.id)).forEach((s) => {
+      fetch("/api/onboarding", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ step: s.id }) })
+        .then((r) => (r.ok ? r.json() : null)).then((j: OnboardingState | null) => {
+          if (j?.recorded) setServerSteps(new Set(j.steps.map((x) => x.id)));
+        }).catch(() => {});
+    });
   }, [ready, doneIds.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const skip = (v: boolean) => { put(KEY.skipped, v ? "1" : null); setSkipped(v); };
   if (onDesk && (skipped || doneIds.length === steps.length)) return null;
