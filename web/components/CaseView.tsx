@@ -64,15 +64,11 @@ const Prose = ({ t }: { t: string }) => (
 );
 
 // A black card (Karthik's design): Arimo title left. The code only names the anchor target now.
-function Section({ title, code, children }: { title: string; code?: string; children: React.ReactNode }) {
-  return (
-    <CascadeItem as="section" id={code && `sec-${code}`} className="on-dark card min-w-0 scroll-mt-16">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="card-title">{title}</h2>
-      </div>
-      {children}
-    </CascadeItem>
-  );
+// `still`: the answer sits where it renders, no entrance motion, so its figures never move.
+function Section({ title, code, still, children }: { title: string; code?: string; still?: boolean; children: React.ReactNode }) {
+  const body = <><div className="mb-3 flex items-center justify-between gap-3"><h2 className="card-title">{title}</h2></div>{children}</>;
+  const props = { id: code && `sec-${code}`, className: "on-dark card min-w-0 scroll-mt-16" };
+  return still ? <section {...props}>{body}</section> : <CascadeItem as="section" {...props}>{body}</CascadeItem>;
 }
 
 // A figure is a ledger line: label left, amount right in the mono column; the line opens its evidence.
@@ -141,6 +137,13 @@ export default function CaseView({ c }: { c: Case }) {
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
   }, [split]);
+
+  // Catches already dealt with in the decision log stay dealt with on revisit.
+  useEffect(() => {
+    const ids = new Set(c.alerts.map((a) => `alert:${a.id}`));
+    fetch("/api/decisions").then((r) => r.json()).then((j: { decisions?: { item: string; note: string; persisted: boolean }[] }) =>
+      setResolved((r) => [...new Set([...r, ...(j.decisions ?? []).filter((d) => d.persisted && d.note === "catch.resolved" && ids.has(d.item)).map((d) => d.item.slice(6))])])).catch(() => {});
+  }, [c]);
 
   // Workspace sidebar links: "#receipts" opens the Receipts tab, "#sec-XX" returns to the case.
   useEffect(() => {
@@ -233,16 +236,17 @@ export default function CaseView({ c }: { c: Case }) {
     setQueued(true);
     setActing(`${it}:resolve`);
     queueWithUndo("Dealt with", async () => {
-      let saved = "Not saved: request failed";
+      let saved = "Not saved: request failed, the catch stays open";
       try {
         const r = await fetch("/api/decisions", {
           method: "POST", keepalive: true, headers: { "content-type": "application/json" },
           body: JSON.stringify({ item: it, action: "approve", kind: "catch.resolved", note: "catch.resolved", by: REVIEWER, at: new Date().toISOString(), case_id: c.id, client_id: c.client.id }),
         });
         const j = await r.json();
+        if (!r.ok) throw new Error();
+        setResolved((r) => [...r, a.id]);
         saved = j.persisted ? `Saved via ${j.via}` : `Not saved: ${j.error ?? j.reason ?? "no decision store connected, shown here only"}`;
       } catch {}
-      setResolved((r) => [...r, a.id]);
       showToast({ text: `Dealt with: ${saved}`, tone: saved.startsWith("Saved") ? "ok" : "pending" });
       done();
     }, done);
@@ -261,7 +265,6 @@ export default function CaseView({ c }: { c: Case }) {
   const catches = [...c.alerts].sort((a, b) => Number(isUnasked(b, c)) - Number(isUnasked(a, c)));
   const openCatches = catches.filter((a) => !resolved.includes(a.id));
   const left = { ...c, alerts: openCatches, catches: openCatches };
-  const status = c.status === "decided" || mine?.action === "approve" ? "Decided" : needsYou(left) ? `Needs you: ${nextStep(left)}` : "Ready to countersign";
   const step = openCatches.length ? 0 : mine?.action === "approve" ? 3 : 1;
   const answerFigs = (c.verdict.figures as unknown as (string | Figure)[])
     .map((f) => (typeof f === "string" ? c.figures.find((x) => x.id === f) : f)).filter((f): f is Figure => !!f);
@@ -271,6 +274,8 @@ export default function CaseView({ c }: { c: Case }) {
   const LABEL: Record<string, string> = { approve: sends ? `Countersign and send to ${first}` : "Countersign and save", edit: "Edit", hold: "Hold payment" };
   // Approve signs the drafted reply; a case the engine drafts nothing for has nothing to countersign.
   const unsigned = !deal && (!draft || draftCatch) ? "No drafted reply to countersign: the engine builds none for this case" : undefined;
+  // With no reply to sign, clearing the catches doesn't make the case ready: the desk's next step still stands.
+  const status = c.status === "decided" || mine?.action === "approve" ? "Decided" : needsYou(left) || unsigned ? `Needs you: ${nextStep(unsigned ? c : left)}` : "Ready to countersign";
   const gate = openCatches.length ? `Mark ${openCatches.length === 1 ? "the catch" : `all ${openCatches.length} catches`} as dealt with first` : unsigned;
   const actions = ["approve", "edit", ...(c.alerts.some((a) => a.payment_held) ? ["hold"] : [])];
   const chips = evidenceChips(c);
@@ -279,7 +284,7 @@ export default function CaseView({ c }: { c: Case }) {
   const draftForCatch = (a: Alert) => { setDraftCatch(a); setEditing(true); runDraft(undefined, a); };
   const wait = busy || queued ? "Undo or wait for your last decision to save" : undefined;
   const signOff = (bar = false) => actions.map((a) => (
-    <Button key={a} kind={a === "approve" ? "primary" : "tertiary"} busy={acting === `${item}:${a}`} reason={wait ?? (a === "approve" ? gate : undefined)}
+    <Button key={a} kind={a === "approve" && !gate ? "primary" : "tertiary"} busy={acting === `${item}:${a}`} reason={wait ?? (a === "approve" ? gate : undefined)}
       onClick={() => (a === "edit" && deal ? edit() : queue(a))} aria-haspopup={a === "edit" && deal ? "dialog" : undefined} aria-label={`${LABEL[a]}: ${kind.toLowerCase()} for ${c.client.name}`}
       className={`${a === "approve" && !gate && !wait ? "primary-action" : ""} ${bar ? `${a === "approve" ? "flex-1" : "px-3!"} max-[379px]:px-2! max-[379px]:text-caption!` : ""}`}>{bar && a === "approve" ? LABEL[a].replace(/ to \S+$/, "") : LABEL[a]}</Button>
   ));
@@ -371,7 +376,7 @@ export default function CaseView({ c }: { c: Case }) {
 
       {tab === "receipts" && receipts ? <ReceiptsTab open={open} url={receipts} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:contents">
         <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:py-4">
-          <Section title="The answer" code="B1">
+          <Section title="The answer" code="B1" still>
             <p className="display-title text-title text-green">{c.verdict.headline}</p>
             {answerFigs.length > 0 && <div className="mt-2">{answerFigs.map((f) => <Chip key={f.id} f={f} open={open} />)}</div>}
           </Section>
@@ -379,7 +384,7 @@ export default function CaseView({ c }: { c: Case }) {
           {catches.map((a, i) => resolved.includes(a.id) ? (
             <p key={a.id} id={i === 0 ? "sec-A0" : undefined} className="card on-dark scroll-mt-16 text-body text-muted"><span aria-hidden="true">✓ </span>Dealt with: {a.title}</p>
           ) : (
-            <CascadeItem as="section" key={a.id} id={i === 0 ? "sec-A0" : undefined} aria-labelledby={`catch-${i}`} className="on-dark card min-w-0 scroll-mt-16 border-l-4! border-l-alert!">
+            <section key={a.id} id={i === 0 ? "sec-A0" : undefined} aria-labelledby={`catch-${i}`} className="on-dark card min-w-0 scroll-mt-16 border-l-4! border-l-alert!">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 flex-1">
                   <p className="text-caption text-muted">{isUnasked(a, c) ? `Spotted: ${first} didn't ask` : "Check before you reply"}{a.payment_held ? " · payment held" : ""}</p>
@@ -394,7 +399,7 @@ export default function CaseView({ c }: { c: Case }) {
                 <Button reason={wait} busy={acting === `alert:${a.id}:resolve`} onClick={() => resolve(a)}>Mark as dealt with</Button>
                 <button className="btn-text" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [], how: a.detail })}>Sources ({a.sources?.length ?? 0})</button>
               </div>
-            </CascadeItem>
+            </section>
           ))}
 
           {c.modules.cash && deal && (
@@ -486,7 +491,7 @@ export default function CaseView({ c }: { c: Case }) {
               <span className="text-muted"><span className="group-open:hidden">Show</span><span className="hidden group-open:inline">Hide</span></span>
             </summary>
             <div className="mt-3 flex flex-col gap-3">
-              {deal && <AgentRun deal={deal} onDecided={(action, saved) => setDecided((d) => [{ item: "deal", action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d])} />}
+              {deal && <AgentRun deal={deal} reason={gate} onDecided={(action, saved) => setDecided((d) => [{ item: "deal", action, at: new Date().toLocaleTimeString("en-GB"), saved }, ...d])} />}
               {deal?.flags?.length ? (
                 <Section title="Flags" code="C1">
                   <MobileMore clamp="max-md:max-h-64"><ul className="flex flex-col">

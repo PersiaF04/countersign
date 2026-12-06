@@ -17,7 +17,7 @@ const hughes = caseById("hughes-cis-check")!;
 
 const larkhall = () => caseById("larkhall-deal-check")!;
 const answer = () => within(screen.getByRole("heading", { name: "The answer" }).closest("section")!);
-const calls = (u: string) => (fetch as ReturnType<typeof vi.fn>).mock.calls.filter(([x]) => x === u);
+const calls = (u: string) => (fetch as ReturnType<typeof vi.fn>).mock.calls.filter(([x, init]) => x === u && init?.method === "POST");
 
 it("CIS case: the answer and its figures open their real sources, invoice table from the cis module", () => {
   render(<CaseView c={hughes} />);
@@ -82,11 +82,12 @@ it("Edit opens the draft in a sheet instead of queueing a decision", async () =>
   expect(sheet.contains(document.activeElement)).toBe(true);
 });
 
-it("a case with no catch starts at Check the answer and is ready to countersign", async () => {
-  await act(async () => { render(<CaseView c={caseById("marram-moth-channel-check")!} />); });
+it("a case with no catch starts at Check the answer; with no reply to sign it isn't called ready", async () => {
+  const mm = caseById("marram-moth-channel-check")!;
+  await act(async () => { render(<CaseView c={mm} />); });
   const head = within(screen.getByRole("banner"));
   expect(screen.getByRole("heading", { level: 1 }).style.getPropertyValue("view-transition-name")).toBe(morphName("marram-moth-channel-check", "title"));
-  expect(head.getByText("Ready to countersign")).toBeTruthy();
+  expect(head.getByText(`Needs you: ${nextStep(mm)}`)).toBeTruthy();
   const steps = head.getByRole("list", { name: "Order of work" }).querySelectorAll("li");
   expect([...steps].map((l) => l.textContent)).toEqual(["2 Check the answer", "→3 Countersign"]);
   expect(steps[0].getAttribute("aria-current")).toBe("step");
@@ -113,7 +114,7 @@ it("Mark as dealt with logs catch.resolved, clears the catch and moves the statu
   expect(body).toMatchObject({ item: `alert:${carter.alerts[0].id}`, kind: "catch.resolved", case_id: carter.id });
   expect(screen.queryByRole("region", { name: carter.alerts[0].title })).toBeNull();
   expect(screen.getByText(`Dealt with: ${carter.alerts[0].title}`)).toBeTruthy();
-  expect(within(screen.getByRole("banner")).getByText("Ready to countersign")).toBeTruthy();
+  expect(within(screen.getByRole("banner")).getByText(`Needs you: ${nextStep(carter)}`)).toBeTruthy();
   expect(screen.getAllByText(/No drafted reply to countersign/).length).toBeGreaterThan(0);
 });
 
@@ -162,4 +163,17 @@ it("after a saved approval, the case and Just decided say what was signed and th
   const line = "on 2 figures with 1 source attached · saved to the n8n decision log, not sent to the client";
   expect(screen.getAllByText((t) => t.startsWith("Countersigned by ") && t.endsWith(line))).toHaveLength(2);
   expect(within(screen.getByRole("banner")).getByText("Decided")).toBeTruthy();
+});
+
+it("a catch saved earlier stays dealt with on revisit; a failed save keeps the catch open", async () => {
+  const j = caseById("jordan-lee-tax-bill-check")!;
+  const [a0, a1] = j.alerts;
+  vi.stubGlobal("fetch", vi.fn(async (_u: string, init?: RequestInit) => init?.method === "POST" ? Promise.reject(new Error("offline"))
+    : new Response(JSON.stringify({ decisions: [{ item: `alert:${a0.id}`, note: "catch.resolved", persisted: true }] }))));
+  await act(async () => { render(<CaseView c={j} />); });
+  expect(screen.getByText(`Dealt with: ${a0.title}`)).toBeTruthy();
+  const card = within(screen.getByRole("region", { name: a1.title }));
+  await act(async () => { fireEvent.click(card.getByRole("button", { name: "Mark as dealt with" })); });
+  await act(async () => { flushPending(); });
+  expect(screen.getByRole("region", { name: a1.title })).toBeTruthy();
 });
