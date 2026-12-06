@@ -69,10 +69,10 @@ def _ledger(rows: list[Row]) -> list[dict]:
 
 def vat_threshold(rows: list[Row], params: dict) -> dict:
     """Sales invoices (document rows with pence, not bills) against the VAT threshold; work for customers outside
-    the UK is not counted. A Xero bill (ACCPAY) is a purchase, never turnover."""
+    the UK is not counted. A Xero bill (ACCPAY) or an intake receipt is a purchase, never turnover."""
     inv = [{"date": r.fields["date"], "pence": r.fields["pence"], "taxable_uk": r.fields.get("country", "UK") == "UK",
             "source": _src(r)} for r in rows
-           if r.kind == "document" and "pence" in r.fields and r.fields.get("doc_type") != "bill"]
+           if r.kind == "document" and "pence" in r.fields and r.fields.get("doc_type") not in ("bill", "receipt")]
     c = vat_catch(inv, **params)
     return {"catches": [c] if c else []}
 
@@ -124,7 +124,9 @@ def cis_verification(rows: list[Row], params: dict) -> dict:
 
 def bank_change(rows: list[Row], params: dict) -> dict:
     """Messages asking to pay new bank details, against the payees the client's bills name (as suppliers.py builds them)."""
-    msgs = [{**r.fields, "source": _src(r)} for r in rows if r.kind == "message"]
+    # An ingested forward (#421) is From the forwarder: judge it as its original sender's, as a pack email's quote is.
+    msgs = [{**r.fields, "from": r.fields.get("original_from") or r.fields["from"], "source": _src(r)}
+            for r in rows if r.kind == "message"]
     bills = [{**r.fields, "sources": [_src(r)]} for r in rows if r.kind == "document" and "payable_pence" in r.fields]
     catches = {}  # (id, invoice): a repeat about the same bill is the same catch, so keep the first
     for c in bank_change_catch(msgs, known_payees(bills)):
