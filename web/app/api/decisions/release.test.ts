@@ -9,7 +9,8 @@ import { fullyQualified } from "../../../lib/releases";
 import { POST } from "./route";
 
 // The Larkhall BCI-5549 hold; its payee's number on file is in web/public/data/larkhall/catches.json.
-const RELEASE = { kind: "bank_change.released", catch_id: "bank_change.bluebell", phone_called: "020 7946 0320", note: "Spoke to Ann" };
+const RELEASE = { kind: "bank_change.released", catch_id: "bank_change.bluebell", phone_called: "020 7946 0320", note: "Spoke to Ann",
+  new_account: "12-39-99 99887766" };
 let store: ReturnType<typeof memoryAuthStore>;
 const post = (body: object, token = "rev") =>
   POST(new Request("https://cs.test/api/decisions", {
@@ -60,6 +61,7 @@ describe("POST /api/decisions bank_change.released (#479)", () => {
     vi.stubEnv("COUNTERSIGN_AUTH", "1");
     expect((await post({ ...RELEASE, phone_called: "020 7000 0000" })).status).toBe(400);
     expect((await post({ ...RELEASE, note: "" })).status).toBe(400);
+    expect((await post({ ...RELEASE, new_account: "" })).status).toBe(400);
     expect((await post({ ...RELEASE, catch_id: "vat.threshold" })).status).toBe(404);
     expect((await post({ ...RELEASE, client_id: "carter" })).status).toBe(404);
     expect(store.listAudit(firm.id).filter((r) => r.action === "hold_released")).toEqual([]);
@@ -78,12 +80,13 @@ describe("POST /api/decisions bank_change.released (#479)", () => {
     const hold = { id: "bank_change.new", kind: "bank_change", severity: "red", title: "t", detail: "d",
       invoice: "INV-1", known_phone: "020 7946 0001", new_account: "11-11-11 11111111" };
     const write = (cs: object[]) => writeFileSync(join(out, "larkhall", "catches.json"), JSON.stringify(cs));
-    const release = { ...RELEASE, catch_id: hold.id, phone_called: hold.known_phone };
+    const release = { ...RELEASE, catch_id: hold.id, phone_called: hold.known_phone, new_account: hold.new_account };
     expect((await post(RELEASE)).status).toBe(404); // not in this output, though the build has it
     write([hold]);
     expect((await (await post(release)).json()).decision).toMatchObject({ client_id: "larkhall", invoice: "INV-1", new_account: "11-11-11 11111111" });
-    write([{ ...hold, new_account: "22-22-22 22222222" }]);
-    expect((await (await post(release)).json()).decision.new_account).toBe("22-22-22 22222222");
+    write([{ ...hold, new_account: "22-22-22 22222222" }]); // a call about the old details doesn't release the new ones
+    expect((await post(release)).status).toBe(409);
+    expect((await (await post({ ...release, new_account: "22-22-22 22222222" })).json()).decision.new_account).toBe("22-22-22 22222222");
     vi.stubEnv("COUNTERSIGN_OUT", join(process.cwd(), "public", "data"));
     expect((await post(release)).status).toBe(503);
   });

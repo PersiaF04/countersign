@@ -80,8 +80,8 @@ async function sendIfReady(d: Decision, ctx: ReturnType<typeof context>, open: b
 const digits = (s?: string | null) => (s ?? "").replace(/\D/g, "");
 async function release(who: Caller, body: Record<string, unknown>) {
   if (who.open) return NextResponse.json({ error: "releasing a hold needs a signed-in reviewer, and sign-in is off here" }, { status: 403 });
-  const catch_id = str(body.catch_id), phone_called = str(body.phone_called), note = str(body.note);
-  if (!catch_id || !phone_called || !note) return NextResponse.json({ error: "catch_id, phone_called and note required" }, { status: 400 });
+  const catch_id = str(body.catch_id), phone_called = str(body.phone_called), note = str(body.note), seen = str(body.new_account);
+  if (!catch_id || !phone_called || !note || !seen) return NextResponse.json({ error: "catch_id, phone_called, note and new_account required" }, { status: 400 });
   // The engine matches a release on client, catch id, bill and new details, so a reused id is never released.
   // The engine's catches as written now (#496), so a hold the engine added or changed since the build is the one checked.
   const f = loadedFirm(false), out = outputDir(false, f);
@@ -95,6 +95,8 @@ async function release(who: Caller, body: Record<string, unknown>) {
   if (!digits(held.known_phone) || digits(phone_called) !== digits(held.known_phone)) {
     return NextResponse.json({ error: "phone_called must be the payee's number on file" }, { status: 400 });
   }
+  // The call confirmed the details the reviewer saw; if the engine has changed them since, it doesn't cover these.
+  if (seen !== held.new_account) return NextResponse.json({ error: "the hold's new bank details changed since you saw them: call again" }, { status: 409 });
   const decision: Decision = {
     item: `alert:${catch_id}`, action: "release", kind: "bank_change.released", by: who.user.name, note,
     at: new Date().toISOString(), catch_id, client_id, invoice: held.invoice ?? null, new_account: held.new_account ?? null, phone_called,
