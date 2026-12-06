@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 
@@ -146,3 +147,17 @@ def test_a_payment_in_the_bank_csv_and_the_xero_sync_takes_one_receipt(tmp_path)
     assert got[0]["bank_line"]["pence"] == 4799 and len(got[0]["bank_line"]["sources"]) == 2
     assert [s.get("url") for s in got[0]["bank_line"]["sources"]] == [None, GO_T1]  # the synced row opens in Xero (#429)
     assert got[1] is None  # one payment: the second receipt has no line left to cover
+
+
+def test_cli_routes_an_email_by_its_envelope_recipient_without_changing_the_bytes(tmp_path, capsys):  # #567
+    raw = b"From: someone@nowhere.example\r\nTo: in@firm.example\r\nMessage-ID: <e1@x>\r\nSubject: hi\r\n\r\nbody\r\n"
+    (tmp_path / "m").write_bytes(raw)
+    firm = tmp_path / "firm" / "clients" / "larkhall"
+    firm.mkdir(parents=True)
+    (firm / "client.json").write_text(json.dumps({"id": "larkhall", "firmId": "sample"}))
+    args = ["--firm", "sample", "--firm-dir", str(tmp_path / "firm"), "--store", str(tmp_path / "s"), "--file",
+            str(tmp_path / "m"), "--name", "message.eml", "--channel", "email", "--envelope-to", "sample+larkhall@in.example"]
+    assert main(args) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["proposal"]["client"] == "larkhall"
+    assert hashlib.sha256(raw).hexdigest() == out["stored"]["hash"]

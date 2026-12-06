@@ -110,7 +110,8 @@ def ingest(store, firm_id: str, clients: list[dict], raw: bytes, read, envelope=
     fields = {"channel": "email", "message_id": e.message_id, "from": e.sender, "to": e.to, "subject": e.subject,
               "text": e.subject + "\n" + e.text, "date": e.date, "original_from": e.original_sender,
               "original_date": e.original_date,
-              "route": reason, "attachments": [a[0] for a in e.attachments], "flags": flags(e)}
+              "route": reason, "attachments": [a[0] for a in e.attachments], "flags": flags(e),
+              **({"envelope_to": list(envelope)} if envelope else {})}
     file_id = prior.file_id if prior else _put(store, firm_id, cid, raw, "message.eml", "message", fields)
     # A redelivery still runs every attachment (intake is idempotent), so one that failed last time is retried;
     # an attachment already read is not read again. They come from the archived email, never the redelivered bytes.
