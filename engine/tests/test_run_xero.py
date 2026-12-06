@@ -1,5 +1,6 @@
 """`engine run` on a `source: xero` client reads the synced rows as it reads CSV and PDF evidence (#405): no network."""
 import json
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -99,3 +100,15 @@ def test_cash_forecast_without_an_opening_balance_says_what_to_set(tmp_path):
         run(d, store_dir=tmp_path / "store", root=sample_firm_root())
     with pytest.raises(ValueError, match="no synced rows"):  # e.g. the nightly watch's fresh store
         run(d, store_dir=tmp_path / "empty", root=sample_firm_root())
+
+
+def test_payment_run_takes_payee_history_from_xero_bills_and_bank_lines(tmp_path):
+    from engine.payment_run import report
+    d = xero_client(tmp_path, [])
+    (f := tmp_path / "run.csv").write_text("payee,sort_code,account,amount,reference\n"
+                                           "Ardmore Timber Supplies,20-41-07,63019284,412.05,ATS-7790\n"
+                                           "Ardmore Timber Supplies,40-11-22,87654321,412.05,ATS-7791\n", "utf-8")
+    lines = report(d, f, date(2026, 12, 7), tmp_path / "store")["lines"]
+    assert [ln["status"] for ln in lines] == ["pass", "hold"]
+    assert lines[1]["reasons"][0]["code"] == "bank_details_differ" and "20-41-07 63019284" in lines[1]["reasons"][0]["text"]
+    assert {s["system"] for s in lines[0]["reasons"][0]["sources"]} == {"xero"}  # the bill and the payment it matches
