@@ -37,7 +37,58 @@ The hack version is above. Since the event we have been turning it into a produc
 - **Receipt drop-off:** a client sends a photo of a receipt; a narrow model read (`/api/receipt-read`) gets amount and date, code matches it to a missing receipt, and the reviewer approves the match. A read that fails or is replayed never matches.
 - **Calmer type, shape and motion:** one sans for words and figures, mono only for file and row references, squarer buttons and tags, and short entrances that switch off under reduced motion.
 
+- **Any firm, not one pack:** firm and client manifests, a catch library, an evidence store, receipt and email intake, and a nightly watch. See [Use it for any firm](#use-it-for-any-firm).
+
 Built by Claude and Devin working in parallel swarms; open PRs: [countersign/pulls](https://github.com/PersiaF04/countersign/pulls).
+
+## Use it for any firm
+The hack answered questions for one synthetic firm from one data pack. The engine now runs from config and evidence files, so a new firm or client needs no code. Plan: [`docs/prd/general-product.md`](docs/prd/general-product.md). File formats: [`engine/CONTRACT.md`](engine/CONTRACT.md).
+
+### A firm is two kinds of file
+- **`firm.json`:** firm name, reviewers, sign-off line, channels, timezone and Telegram bot. The web app, engine and n8n read names from it; a test fails if a sample name is hard-coded elsewhere.
+- **`clients/<id>/client.json`**, one per client: the evidence files (kind, path, parser), the checks to run with their parameters, and the email addresses or domains that belong to the client.
+
+The sample firm is `samples/keane-keith/`, with three clients (`larkhall`, `jordan-lee`, `carter`).
+
+### Run it
+```bash
+python -m engine run --client samples/keane-keith/clients/jordan-lee --out web/public/data --today 2026-12-06
+```
+This loads the client's evidence into the store, runs each check, and writes one file per check plus `catches.json`, every catch in ranked order (commit only `catches.json`).
+
+```bash
+python -m engine watch --clients samples/keane-keith/clients --state <state.json> --out <dir>
+```
+The nightly watch runs every client and lists only the catches the reviewer has not been told about: new ones, ones whose figures or sources changed, and ones whose earlier batch was never acknowledged. The n8n *Nightly watch* workflow sends that list to the reviewer on Telegram at 02:00, never to the client. After sending, it posts an ack (`python -m engine watch-ack`); a catch without an ack is sent again, labelled "not delivered". Setup: [`docs/n8n.md`](docs/n8n.md).
+
+### Catch library (`engine/catches/`)
+Each catch is a pure function over evidence rows. It returns an alert with a severity, an amount, a deadline, the rule it relies on and the rows it came from.
+
+| Catch | What it catches | Rule it cites |
+|---|---|---|
+| `vat_threshold` | UK-taxable turnover over the last 12 months near or over the VAT threshold (£90,000), with the date to tell HMRC | GOV.UK: Register for VAT |
+| `assistant_contradiction` | A client's AI assistant calls an amount income or the client's own money when the client said otherwise, or said nothing; the matching bank line is attached | HMRC BIM31015: business receipts |
+| `missing_receipts` | Outgoing bank lines with no receipt or invoice (same pence, within 3 days, similar supplier) | No rule link; cites each bank line |
+| `tax_pot` | How much of each payment in to set aside for income tax and Class 4 NI, including the allowance taper, 45% band and finance-cost credit | GOV.UK Income Tax rates 2026-27, via `reference/rates.md` |
+| `bank_change` | A "new bank details" message from an unusual domain or first-time sender, tied to the invoice it would divert | NCSC: business email compromise (phone a number already on file) |
+| `rank` | Not a check: orders catches by severity, then days to deadline, then money at risk | - |
+
+A deposit protection catch and a generic CIS catch are in progress and not merged yet.
+
+### Evidence store and intake
+- **Evidence store** (`engine/evidence.py`): every file is stored once by content hash, so re-importing the same file changes nothing. Every row keeps firm, client, file id, hash, row or page, and an excerpt. Reads filter by firm at the store. A revised file at the same manifest path supersedes the old one. Writes take a per-client lock and the index is written atomically. Today it is a file adapter only.
+- **Receipt intake** (`engine/intake.py`): one path for Telegram, WhatsApp, email and upload. A receipt read that fails or is replayed is kept but never matches. A match is a proposal until a reviewer approves it.
+- **Email intake** (`engine/email_intake.py`): takes a raw `.eml` from any provider. It routes by the firm's plus-address, then by the sender against the client's addresses. Anything else goes to the reviewer's inbox, never to a guessed client. Body text is data, only searched for bank-change signals.
+
+### Trust guarantees
+- Every figure is computed in code and carries its sources. The model writes words only.
+- Before anything is sent, `/api/decisions` checks the signed text again on the server against that case's figures. A £ amount or date that matches no figure is refused, so a hand-made request can't send an unchecked figure.
+- Each decision stores the figures and sources it was signed on, so the log still shows what was approved after a rebuild.
+- The Telegram bot answers only chats on the `ALLOWED_CHAT_IDS` allow-list. Any other chat gets one line and nothing else.
+
+### Not decided yet, and sample-only
+- **Needs a decision:** the database, file storage and sign-in provider for real firms, and which inbound email provider forwards `.eml` files to the intake.
+- **Sample-only today:** all three clients and their files are synthetic. The Receipts tab shows a recorded intake run, not the live store. The n8n exports carry placeholders (`TEST_CHAT_ID`, `WATCH_URL`, `TEST_HOST`) to replace at import. There is no upload screen or sign-in yet, and no real client data is in scope.
 
 ## Cases
 A **case** is one client question that the agent checks and an accountant signs off. Larkhall and Hughes are two example clients from the Keane & Keith synthetic pack:
