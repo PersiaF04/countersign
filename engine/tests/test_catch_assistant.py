@@ -74,3 +74,5 @@ def test_an_exact_client_claim_beats_a_rounding_match():
     ms[1] = msg("client", "£2,480.00 came in on 15 November, the fee for the sign.")
     [a] = assistant_contradictions(ms, [])
     assert a["title"].startswith("Only")  # 12 days apart: not the same sum rounded
+    ms[1] = msg("client", "Yes, the £2,480.00 was a fee.", day="2026-12-01")  # a late reply naming no date agrees
+    assert assistant_contradictions(ms, []) == []

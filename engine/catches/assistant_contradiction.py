@@ -60,7 +60,7 @@ def claims(msg: dict) -> list[dict]:
         inc, own = any(w in low for w in INCOME), any(w in low for w in PERSONAL)
         kind = "income" if inc and not own else "personal" if own and not inc else None
         out += [{"pence": _pence(m), "slack": _slack(m, _pence(m)), "date": _day(para, msg["date"]), "kind": kind,
-                 "msg": msg} for m in AMOUNT.finditer(para)]
+                 "dated": bool(DAY.search(para)), "msg": msg} for m in AMOUNT.finditer(para)]
     return out
 
 
@@ -78,9 +78,11 @@ def assistant_contradictions(messages: list[dict], ledger: list[dict], *, name: 
     label = {"income": "client income", "personal": "their own money"}
     alerts = []
     for a in said:
-        # a client claim of the same sum wins; only without one is a rounded amount read against claims near its date
+        # a client claim of the same sum wins; only without one is a rounded amount read against claims that do
+        # not name a date more than a week from its own (a reply's send date alone rules nothing out)
+        near = lambda c: not (c["dated"] and a["dated"]) or _days(c["date"], a["date"]) <= WINDOW
         same = [c for c in own if abs(c["pence"] - a["pence"]) <= TOLERANCE] or \
-               [c for c in own if abs(c["pence"] - a["pence"]) <= a["slack"] and _days(c["date"], a["date"]) <= WINDOW]
+               [c for c in own if abs(c["pence"] - a["pence"]) <= a["slack"] and near(c)]
         if any(c["kind"] == a["kind"] for c in same):
             continue
         other = next((c for c in same if c["kind"] != a["kind"]), None)
