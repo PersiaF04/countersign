@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import run from "../public/data/larkhall/payment_run.json";
@@ -41,4 +41,29 @@ test("no run file shows the empty state; a failed load shows an error", async ()
   serve(500);
   render(<PaymentRun client="larkhall" url="/x.json" />);
   expect(await screen.findByRole("alert")).toBeTruthy();
+});
+
+test("'Check this run' posts the file and shows the checked run; an error names the problem", async () => {
+  const calls: [string, RequestInit | undefined][] = [];
+  vi.stubGlobal("fetch", vi.fn(async (u: string, i?: RequestInit) => {
+    calls.push([u, i]);
+    if (u === "/api/payment-runs") return { ok: true, status: 200, json: async () => ({ ...run, heldCsv: "line,payee\n2,Bluebell\n" }) };
+    return { ok: false, status: 404, json: async () => ({}) };
+  }));
+  render(<PaymentRun client="larkhall" />);
+  const input = document.querySelector("input[type=file]")!;
+  fireEvent.change(input, { target: { files: [new File(["payee,amount\nA,1\n"], "2026-12-07.csv", { type: "text/csv" })] } });
+  expect(await screen.findByRole("link", { name: "£4,324.00" })).toBeTruthy();
+  const [u, i] = calls.find(([x]) => x === "/api/payment-runs")!;
+  expect(i?.method).toBe("POST");
+  expect((i?.body as FormData).get("client")).toBe("larkhall");
+  expect((i?.body as FormData).get("file")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Download held lines (CSV)" })).toBeTruthy();
+});
+
+test("a rejected check shows the route's reason and keeps the screen", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 400, json: async () => ({ error: "row 3: amount is not a number" }) })));
+  render(<PaymentRun client="larkhall" />);
+  fireEvent.change(document.querySelector("input[type=file]")!, { target: { files: [new File(["x"], "bad.csv")] } });
+  expect((await screen.findByRole("alert")).textContent).toContain("row 3: amount is not a number");
 });
