@@ -23,7 +23,7 @@ import { queueWithUndo, showToast } from "../lib/toast";
 import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
-import { FIRM, REVIEWER } from "../lib/firm";
+import { FIRM, IS_SAMPLE_FIRM, REVIEWER, SAMPLE_DATA_LABEL } from "../lib/firm";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
@@ -251,7 +251,7 @@ export default function CaseView({ c }: { c: Case }) {
       <header className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4 max-md:gap-2 max-md:pb-2">
           <div className="min-w-0">
-            <p className="mb-2 text-caption text-muted">{FIRM} · {tab === "deal" ? kind : "Receipts"} · {c.client.name}</p>
+            <p className="mb-2 text-caption text-muted">{FIRM} · {tab === "deal" ? kind : "Receipts"} · {c.client.name}{IS_SAMPLE_FIRM ? ` · ${SAMPLE_DATA_LABEL}` : ""}</p>
             <h1 className="display-title text-display max-md:text-title" style={tab === "deal" ? { viewTransitionName: morphName(c.id, "title") } : undefined}>{tab === "deal" ? c.title : c.client.name}</h1>
             {tab === "deal" && (pill || c.atRisk > 0) && (
               <p className="mt-2 flex flex-wrap items-center gap-3 text-caption">

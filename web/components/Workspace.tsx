@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { FIRM, REVIEWER } from "../lib/firm";
+import SampleBanner from "./SampleBanner";
 
 type Item = { label: string; href: string; icon: React.ReactNode };
 
@@ -109,7 +110,10 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
           <div className="mt-auto"><Footer /></div>
         </aside>
 
-        <div className="min-w-0 overflow-x-clip bg-workspace lg:rounded-card">{children}</div>
+        <div className="min-w-0 overflow-x-clip bg-workspace lg:rounded-card">
+          <SampleBanner />
+          {children}
+        </div>
       </div>
     </div>
   );

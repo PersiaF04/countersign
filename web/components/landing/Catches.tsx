@@ -9,7 +9,7 @@ export type Catch = { kind: string; client: string; title: string; amount: Figur
 export default function Catches({ items }: { items: Catch[] }) {
   return (
     <Section id="catches" eyebrow="What it catches" title="The things a busy week lets through."
-      lede="Each of these came from real case files: a forged email, a contractor's wrong tax rate, a VAT tab with a bad assumption.">
+      lede="Each of these comes from sample case files: a forged email, a contractor's wrong tax rate, a VAT tab with a bad assumption.">
       <ul className="border-t border-line">
         {items.map((c, i) => (
           <li key={c.amount.id} className="lp-row border-b border-line">

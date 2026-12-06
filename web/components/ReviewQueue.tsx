@@ -6,6 +6,7 @@ import { CASES, morphName, type Case, type CaseStatus } from "../lib/cases";
 import { spottedNotAsked } from "../lib/catches";
 import { NOTIFY_EVENT, readEvents } from "../lib/notifications";
 import { Cascade, CascadeItem, Tally } from "../lib/motion";
+import { IS_SAMPLE_FIRM, SAMPLE_DATA_LABEL } from "../lib/firm";
 import { gbp } from "../lib/scenario";
 
 const DAY = 86_400_000;
@@ -64,7 +65,10 @@ export default function ReviewQueue({ cases: given = CASES, now }: { cases?: Cas
     <section className="on-dark card min-w-0" aria-labelledby="queue-title">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h1 id="queue-title" className="card-title">Review queue</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 id="queue-title" className="card-title">Review queue</h1>
+            {IS_SAMPLE_FIRM && <span className="pill pending">{SAMPLE_DATA_LABEL}</span>}
+          </div>
           <p className="mt-1 text-caption text-muted">{today}</p>
         </div>
         {open.length > 0 && (

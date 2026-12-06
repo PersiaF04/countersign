@@ -4,7 +4,7 @@ import TelegramCard from "../../components/channels/TelegramCard";
 import PhoneMock from "../../components/channels/PhoneMock";
 import { buildDealReply } from "../../components/channels/telegramReply";
 import deal from "../../public/data/deal.json";
-import { FIRM } from "../../lib/firm";
+import { FIRM, IS_SAMPLE_FIRM, SAMPLE_DATA_LABEL } from "../../lib/firm";
 
 export const metadata: Metadata = {
   title: "Channels · Countersign",
@@ -17,6 +17,7 @@ export default function ChannelsPage() {
       <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-4">
         <div className="flex flex-wrap gap-1">
           <span className="pill">{FIRM}</span>
+          {IS_SAMPLE_FIRM && <span className="pill pending">{SAMPLE_DATA_LABEL}</span>}
         </div>
         <h1 className="display-title text-display">How clients reach the agent</h1>
         <p className="text-sm text-muted">

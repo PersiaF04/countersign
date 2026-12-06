@@ -12,7 +12,7 @@ export const generateStaticParams = () => CASES.map((c) => ({ id: c.id }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = caseById((await params).id);
-  return { title: c ? `${c.client.name} · ${c.title}` : "Case not found · Keane & Keith" };
+  return { title: c ? `${c.client.name} · ${c.title}` : "Case not found · Countersign" };
 }
 
 export default async function CasePage({ params }: Props) {
