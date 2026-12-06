@@ -91,8 +91,10 @@ def test_a_forward_about_another_invoice_is_its_own_catch():
     payees = {"bluebell": {**PAYEES["bluebell"], "invoices": {"BCI-5512": INV, "BCI-5549": INV}}}
     got = bank_change([msg(ASK.format("BCI-5512")), msg(quote(ASK.format("BCI-5549")), FWD)], payees)
     assert [a["invoice"] for a in got] == ["BCI-5512", "BCI-5549"]
-    cover = msg(quote(ASK.format("the invoice"), "BCI-5512 is already queued. Can you check the message below?"), FWD)
-    assert [a["invoice"] for a in bank_change([msg(ASK.format("BCI-5549")), cover], payees)] == ["BCI-5549"]
+    note = msg(quote(ASK.format("the invoice"), "This is for BCI-5549."), FWD)  # the quote names no bill; the note does
+    assert [a["invoice"] for a in bank_change([note], payees)] == ["BCI-5549"]
+    assert [a["invoice"] for a in bank_change([msg(ASK.format("BCI-5512")), note], payees)] == ["BCI-5512", "BCI-5549"]
+    assert [len(a["sources"]) for a in bank_change([msg(ASK.format("BCI-5549")), note], payees)] == [3]  # same bill: folded
 
 
 def test_a_request_in_the_cover_note_is_the_forwarders():

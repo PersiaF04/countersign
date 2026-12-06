@@ -70,6 +70,7 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         fwd = FORWARDED.search(msg["text"])
         quoted = msg["text"][fwd.end():] if fwd else ""
         fwd = fwd if fwd and parseaddr(fwd.group(1))[1] and (asks_change(quoted) or accounts_in(quoted)) else None
+        cover = msg["text"][:fwd.start()] if fwd else ""
         if fwd:  # the quoted email makes the request: judge it and its sender, not the client's cover note
             msg = {**msg, "from": fwd.group(1), "text": quoted}
         sender = parseaddr(msg["from"])[1].lower()
@@ -88,6 +89,9 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         at = next((x for a, x in spots if a in new), [w.span() if w else (0, 0)])
         refs = [i for i in (p or {}).get("invoices", {}) if i in text]  # a reply may cite other bills too
         inv = _nearest(text, refs, at, (p or {}).get("invoices", {}))
+        if fwd and not inv:  # the quote names no bill: one the client's note names is held (an extra hold is safe)
+            inv = max((i for i in (p or {}).get("invoices", {}) if i in cover),
+                      key=lambda i: p["invoices"][i].get("due") or "", default=None)
         bill = p["invoices"][inv] if inv else {}
         held = f" Hold {inv} (£{bill['pence'] / 100:,.2f}) until then." if inv else ""
         alerts.append({
