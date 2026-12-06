@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "carter",
+  "firmId": "sample",
+  "name": "Helen Carter",
+  "evidence": [
+    { "kind": "transaction", "path": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "parser": "xlsx_rows",
+      "options": { "sheet": "Rent", "first_row": 5, "date_col": "B", "amounts": ["C", "D", "E"], "fields": { "statement": "H" } } }
+  ],
+  "checks": [
+    {
+      "check": "tax_pot",
+      "params": {
+        "tax_year_start": "2026-04-06",
+        "expenses_pence": 2282590,
+        "expenses_note": "Year costs as engine/clients/carter.py projects them: Costs!G103 less mortgage and architect, Nov statement, Dec-Mar run rate",
+        "rates": { "other_income": 3600000, "class4_main_pct": 0, "class4_upper_pct": 0 },
+        "payments": [
+          { "date": "2026-11-01", "pence": 205000, "payer": "Hollybush", "source": { "file": "this-week/carter/Hollybush_Statement_2026-11.pdf", "page": 1, "excerpt": "Rent received 01/11 2050.00" } },
+          { "date": "2026-11-03", "pence": 215000, "payer": "Hollybush", "source": { "file": "this-week/carter/Hollybush_Statement_2026-11.pdf", "page": 1, "excerpt": "Rent received 03/11 2150.00" } },
+          { "date": "2026-11-01", "pence": 210000, "payer": "Hollybush", "source": { "file": "this-week/carter/Hollybush_Statement_2026-11.pdf", "page": 1, "excerpt": "Rent received 01/11 2100.00" } },
+          { "date": "2026-12-01", "pence": 205000, "payer": "Hollybush (projected)", "source": { "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "cell": "Rent!C5:C11", "excerpt": "Flat 1 rent 2,050 a month, projected" } },
+          { "date": "2026-12-01", "pence": 215000, "payer": "Hollybush (projected)", "source": { "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "cell": "Rent!D5:D11", "excerpt": "Flat 2 rent 2,150 a month, projected" } },
+          { "date": "2026-12-01", "pence": 210000, "payer": "Hollybush (projected)", "source": { "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "cell": "Rent!E5:E11", "excerpt": "Flat 3 rent 2,100 a month, projected" } },
+          { "date": "2027-01-01", "pence": 205000, "payer": "Hollybush (projected)", "source": { "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "cell": "Rent!C5:C11", "excerpt": "Flat 1 rent 2,050 a month, projected" } },
+          { "date": "2027-01-01", "pence": 215000, "payer": "Hollybush (projected)", "source": { "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "cell": "Rent!D5:D11", "excerpt": "Flat 2 rent 2,150 a month, projected" } },
+          { "date": "2027-01-01", "pence": 210000, "payer": "Hollybush (projected)", "source": { "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "cell": "Rent!E5:E11", "excerpt": "Flat 3 rent 2,100 a month, projected" } },
+          { "date": "2027-02-01", "pence": 205000, "payer": "Hollybush (projected)", "source": { "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "cell": "Rent!C5:C11", "excerpt": "Flat 1 rent 2,050 a month, projected" } },
+          { "date": "2027-02-01", "pence": 215000, "payer": "Hollybush (projected)", "source": { "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "cell": "Rent!D5:D11", "excerpt": "Flat 2 rent 2,150 a month, projected" } },
+          { "date": "2027-02-01", "pence": 210000, "payer": "Hollybush (projected)", "source": { "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "cell": "Rent!E5:E11", "excerpt": "Flat 3 rent 2,100 a month, projected" } },
+          { "date": "2027-03-01", "pence": 205000, "payer": "Hollybush (projected)", "source": { "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "cell": "Rent!C5:C11", "excerpt": "Flat 1 rent 2,050 a month, projected" } },
+          { "date": "2027-03-01", "pence": 215000, "payer": "Hollybush (projected)", "source": { "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "cell": "Rent!D5:D11", "excerpt": "Flat 2 rent 2,150 a month, projected" } },
+          { "date": "2027-03-01", "pence": 210000, "payer": "Hollybush (projected)", "source": { "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "cell": "Rent!E5:E11", "excerpt": "Flat 3 rent 2,100 a month, projected" } }
+        ]
+      }
+    }
+  ]
+}

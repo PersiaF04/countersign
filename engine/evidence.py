@@ -3,10 +3,14 @@ import hashlib
 import json
 import re
 from dataclasses import asdict, dataclass
+from datetime import date, timedelta
+from email import message_from_bytes, policy
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Callable, Iterable, Protocol, Union
 
-from engine.bank import read_bank
+from engine.bank import pence, read_bank
+from engine.vat import read_xlsx
 
 KINDS = ("transaction", "document", "message", "file", "decision")  # file: stored but unread; decision: reviewer
 Locator = Union[int, str]  # CSV line number or page
@@ -151,3 +155,47 @@ def parse_bank_csv(path) -> list[Parsed]:
         n = r["source"]["row"]
         out.append(({k: v for k, v in r.items() if k != "source"}, n, lines[n - 1]))
     return out
+
+
+def _iso(v: str) -> str:
+    """An xlsx date cell: a day serial, dd/mm/yyyy or already ISO."""
+    if v.isdigit():
+        return (date(1899, 12, 30) + timedelta(days=int(v))).isoformat()
+    return "-".join(reversed(v.split("/"))) if "/" in v else v[:10]
+
+
+def parse_xlsx_rows(path, sheet: str, first_row: int, date_col: str, amounts: list, fields: dict | None = None) -> list[Parsed]:
+    """One row per amount cell from `first_row` down to the first empty date cell; locator is Sheet!Cell."""
+    cells, out, r = read_xlsx(str(Path(path).resolve()))[sheet], [], first_row
+    while cells.get(f"{date_col}{r}"):
+        extra = {k: cells.get(f"{c}{r}") for k, c in (fields or {}).items()}
+        for col in amounts:
+            if cells.get(f"{col}{r}"):
+                f = {"date": _iso(cells[f"{date_col}{r}"]), "pence": pence(cells[f"{col}{r}"]), **extra}
+                out.append((f, f"{sheet}!{col}{r}", " ".join(str(v) for v in f.values() if v is not None)))
+        r += 1
+    return out
+
+
+def parse_bank_json(path) -> list[Parsed]:
+    """Open Banking transactions: credits positive pence, debits negative; locator is the TransactionId line."""
+    text = Path(path).read_text(encoding="utf-8")
+    at = {m: i for i, ln in enumerate(text.splitlines(), 1) for m in re.findall(r'"TransactionId": "([^"]+)"', ln)}
+    out = []
+    for t in json.loads(text)["Data"]["Transaction"]:
+        p = pence(t["Amount"]["Amount"]) * (1 if t["CreditDebitIndicator"] == "Credit" else -1)
+        f = {"date": t["BookingDateTime"][:10], "pence": p, "payee": t["TransactionInformation"]}
+        out.append((f, at[t["TransactionId"]], f"{f['date']} {f['payee']} {p / 100:.2f}"))
+    return out
+
+
+def parse_message(path, sender: str) -> list[Parsed]:
+    """One message: an .eml (plain body, Date header, locator Message-ID) or a transcript dated by its file name."""
+    path = Path(path)
+    if path.suffix.lower() == ".eml":
+        mail = message_from_bytes(path.read_bytes(), policy=policy.default)
+        text, day = mail.get_body(("plain",)).get_content(), parsedate_to_datetime(mail["Date"]).date().isoformat()
+        loc = mail["Message-ID"].strip("<>")
+    else:
+        text, day, loc = path.read_text(encoding="utf-8"), re.search(r"\d{4}-\d\d-\d\d", path.name)[0], 1
+    return [({"from": sender, "date": day, "text": text}, loc, text.strip())]
