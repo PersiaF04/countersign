@@ -7,7 +7,9 @@ from pathlib import Path
 
 from engine.build import build
 from engine.catches.rank import rank
+from engine.evidence import Row
 from engine.paths import sample_firm_root, tag_sources
+from engine.run import bank_change, missing_receipts_check, parse_email
 
 ROOT = Path(__file__).resolve().parents[2]
 DEAL = ROOT / "web" / "public" / "data" / "deal.json"
@@ -28,3 +30,26 @@ def test_larkhall_run_holds_bci_5549_and_deal_json_is_unchanged(tmp_path):
     assert [s["row"] for s in a["sources"]][0] == "bank-update-20261120@bluebell-coffee.test"
     assert DEAL.read_bytes() == before
     assert json.dumps(tag_sources(build()), indent=1, ensure_ascii=False).encode() == before.replace(b"\r\n", b"\n")
+
+
+BILL = {"supplier": "bluebell_coffee_imports", "domain": "bluebellcoffee.test", "sort_code": "12-35-10",
+        "account": "81002345", "phone": None, "due": "2026-12-09"}
+
+
+def row(kind, fields, loc):
+    return Row("f", "c", kind, fields, f"file-{loc}", "", loc, "")
+
+
+def test_each_diverted_bill_is_its_own_catch_and_bills_count_as_receipts():
+    bills = [row("document", {**BILL, "id": i, "payable_pence": p}, i) for i, p in (("BCI-1", 100), ("BCI-2", 200))]
+    ask = "Pay {} to Sort Code: 12-39-99 Account Number: 99887766"
+    msgs = [row("message", {"from": "x@bluebell-coffee.test", "date": None, "text": ask.format(i)}, i) for i in ("BCI-1", "BCI-2")]
+    got = bank_change(bills + msgs + msgs, {})["catches"]
+    assert [(c["id"], c["invoice"]) for c in got] == [("bank_change.bluebell", "BCI-1"), ("bank_change.bluebell:BCI-2", "BCI-2")]
+    assert missing_receipts_check(bills, {})["missing"] == []  # a bill row is a receipt, not a crash
+
+
+def test_an_email_with_a_bad_date_still_parses(tmp_path):
+    (tmp_path / "a.eml").write_text("From: a@b.test\nDate: not a date\nSubject: s\nMessage-ID: <m@b>\n\nhi\n", "utf-8")
+    ((fields, loc, _),) = parse_email(tmp_path / "a.eml")
+    assert (fields["date"], fields["from"], loc) == (None, "a@b.test", "m@b")

@@ -38,7 +38,10 @@ def parse_bill_pdf(path) -> list:
 def parse_email(path) -> list:
     """An .eml as its sender sent it: From header, ISO date, subject and plain body (locator: Message-ID)."""
     m = read_eml(Path(path).resolve().as_posix())
-    day = parsedate_to_datetime(m["date"]).date().isoformat() if m["date"] else None
+    try:
+        day = parsedate_to_datetime(m["date"]).date().isoformat()
+    except (TypeError, ValueError):  # missing or malformed Date: still check what the email asks
+        day = None
     return [({"from": m["from"], "date": day, "text": m["subject"] + "\n" + m["text"]}, m["message_id"].strip("<>"),
              m["text"].strip())]
 
@@ -77,10 +80,11 @@ def assistant_contradiction(rows: list[Row], params: dict) -> dict:
 
 
 def missing_receipts_check(rows: list[Row], params: dict) -> dict:
-    """Money out with no receipt: documents carrying a supplier are the receipts."""
+    """Money out with no receipt: documents carrying a supplier are the receipts (a bill_pdf row by its payable amount)."""
     out = [{**ln, "pence": -ln["pence"]} for ln in _ledger(rows) if ln["pence"] < 0]
-    docs = [{"date": r.fields.get("date"), "pence": r.fields["pence"], "supplier": r.fields["supplier"], "source": _src(r)}
-            for r in rows if r.kind == "document" and "supplier" in r.fields]
+    docs = [{"date": r.fields.get("date", r.fields.get("due")), "pence": r.fields.get("pence", r.fields.get("payable_pence")),
+             "supplier": r.fields["supplier"], "source": _src(r)} for r in rows if r.kind == "document"
+            and "supplier" in r.fields and r.fields.get("pence", r.fields.get("payable_pence")) is not None]
     p = dict(params)
     name = p.pop("name", "the client")
     missing = missing_receipts(out, docs, **p)
@@ -118,9 +122,11 @@ def bank_change(rows: list[Row], params: dict) -> dict:
     """Messages asking to pay new bank details, against the payees the client's bills name (as suppliers.py builds them)."""
     msgs = [{**r.fields, "source": _src(r)} for r in rows if r.kind == "message"]
     bills = [{**r.fields, "sources": [_src(r)]} for r in rows if r.kind == "document" and "payable_pence" in r.fields]
-    catches = {}
+    catches = {}  # (id, invoice): a repeat about the same bill is the same catch, so keep the first
     for c in bank_change_catch(msgs, known_payees(bills)):
-        catches.setdefault(c["id"], c)  # a repeat from the same sender is the same catch: keep the first
+        if (c["id"], c["invoice"]) not in catches:  # another bill from the same payee gets its own id
+            ids = {x["id"] for x in catches.values()}
+            catches[c["id"], c["invoice"]] = {**c, "id": f"{c['id']}:{c['invoice']}"} if c["id"] in ids else c
     return {"catches": list(catches.values())}
 
 
