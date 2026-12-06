@@ -265,7 +265,9 @@ export default function CaseView({ c }: { c: Case }) {
   const catches = [...c.alerts].sort((a, b) => Number(isUnasked(b, c)) - Number(isUnasked(a, c)));
   const openCatches = catches.filter((a) => !resolved.includes(a.id));
   const left = { ...c, alerts: openCatches, catches: catchesOf(c).filter((a) => !resolved.includes(a.id)) };
-  const step = openCatches.length ? 0 : mine?.action === "approve" ? 3 : 1;
+  // Only a saved approval completes the case; an unsaved one leaves it ready to try again.
+  const signed = mine?.action === "approve" && mine.saved.startsWith("Saved");
+  const step = openCatches.length ? 0 : signed ? 3 : 1;
   const answerFigs = (c.verdict.figures as unknown as (string | Figure)[])
     .map((f) => (typeof f === "string" ? c.figures.find((x) => x.id === f) : f)).filter((f): f is Figure => !!f);
   const keyFigs = c.figures.filter((f) => !answerFigs.some((a) => a.id === f.id));
@@ -275,7 +277,7 @@ export default function CaseView({ c }: { c: Case }) {
   // Approve signs the drafted reply; a case the engine drafts nothing for has nothing to countersign.
   const unsigned = !deal && (!draft || draftCatch) ? "No drafted reply to countersign: the engine builds none for this case" : undefined;
   // With no reply to sign, clearing the catches doesn't make the case ready: the desk's next step still stands.
-  const status = c.status === "decided" || mine?.action === "approve" ? "Decided" : needsYou(left) || unsigned ? `Needs you: ${nextStep(unsigned ? c : left)}` : "Ready to countersign";
+  const status = c.status === "decided" || signed ? "Decided" : needsYou(left) || unsigned ? `Needs you: ${nextStep(unsigned ? c : left)}` : "Ready to countersign";
   const gate = openCatches.length ? `Mark ${openCatches.length === 1 ? "the catch" : `all ${openCatches.length} catches`} as dealt with first` : unsigned;
   const actions = ["approve", "edit", ...(c.alerts.some((a) => a.payment_held) ? ["hold"] : [])];
   const chips = evidenceChips(c);
