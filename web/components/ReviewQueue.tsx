@@ -3,7 +3,8 @@
 // The reviewer's home: one row per case, split into what needs the reviewer and what only needs a signature.
 import { useEffect, useState } from "react";
 import { CASES, morphName, type Case, type CaseStatus } from "../lib/cases";
-import { figureSource, srcUrl } from "../lib/catches";
+import { figureSource, srcUrl, spottedNotAsked, type EngineCatch } from "../lib/catches";
+import { fetchEngineCatches } from "../lib/clientData";
 import { catchesOf, deskRows, heldPence, isHeld, needsYou, nextStep, rowFigure, sortDesk, type DeskRow } from "../lib/desk";
 import { NOTIFY_EVENT, readEvents } from "../lib/notifications";
 import { Cascade, CascadeItem } from "../lib/motion";
@@ -106,7 +107,24 @@ export default function ReviewQueue({ cases: given = CASES }: { cases?: Case[] }
     window.addEventListener(NOTIFY_EVENT, sync);
     return () => window.removeEventListener(NOTIFY_EVENT, sync);
   }, [given]);
-  const open = sortDesk(deskRows(cases).filter((c) => c.status !== "decided"));
+  // Engine catches come from the signed-in route when it answers (#496); until then the bundled copy
+  // stands in, like the bundled cases do. A failed load says so rather than reading as "nothing spotted".
+  const [engine, setEngine] = useState<Record<string, EngineCatch[]>>();
+  const [engineErr, setEngineErr] = useState(false);
+  useEffect(() => {
+    let on = true;
+    fetchEngineCatches(cases.map((c) => c.client.id))
+      .then((e) => { if (on) setEngine(Object.fromEntries(Object.entries(e).filter(([, v]) => Array.isArray(v)))); })
+      .catch(() => { if (on) setEngineErr(true); });
+    return () => { on = false; };
+  }, [cases]);
+  // deskRows' merge, fed the fetched catches: per case the unasked catches and the engine rank of the first.
+  const ranked = spottedNotAsked(cases, engine);
+  const rows = deskRows(cases).map((c) => {
+    const mine = ranked.flatMap((x, i) => (x.case.id === c.id ? [{ ...x, i }] : []));
+    return { ...c, catches: mine.map((x) => x.alert), rank: mine[0]?.i };
+  });
+  const open = sortDesk(rows.filter((c) => c.status !== "decided"));
   const held = heldPence(open);
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   return (
@@ -118,6 +136,7 @@ export default function ReviewQueue({ cases: given = CASES }: { cases?: Case[] }
         </div>
         {held > 0 && <p className="text-caption"><span className="num text-alert">{gbp(held)}</span> on hold</p>}
       </div>
+      {engineErr && <p role="alert" className="mb-3 text-caption text-alert">The engine's latest catches could not be loaded — the bundled copy is shown, which may be older.</p>}
       <HowItWorks />
       {cases.length === 0 && (
         <EmptyState id="queue-empty" title="No cases to review yet" action={{ label: "Connect a client folder", href: "/upload" }}
