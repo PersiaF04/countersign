@@ -45,12 +45,14 @@ def _good(read: dict) -> bool:
             and _iso(read.get("date")))
 
 
-def intake(store, firm_id, client_id, *, channel, file_bytes, filename, read) -> dict:
-    """Store the file and, for a good read, its document row. Returns the stored file's id and status."""
+def intake(store, firm_id, client_id, *, channel, file_bytes, filename, read, meta=None) -> dict:
+    """Store the file and, for a good read, its document row. Returns the stored file's id and status.
+
+    `meta` (e.g. sender, received_at) is kept on the row; it never overrides the fields intake sets."""
     if channel not in CHANNELS:
         raise ValueError(f"bad channel: {channel!r}")
     good = _good(read)
-    fields = {"channel": channel, "filename": filename, "status": "read" if good else "unread",
+    fields = {**(meta or {}), "channel": channel, "filename": filename, "status": "read" if good else "unread",
               **({k: read.get(k) for k in ("supplier", "pence", "date")} if good else {})}
     with _locked(store, firm_id, client_id):
         file_id = _put(store, firm_id, client_id, file_bytes, filename, "document" if good else "file", fields)
