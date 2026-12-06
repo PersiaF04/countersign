@@ -71,3 +71,28 @@ def test_rebuild_gives_identical_rows(tmp_path, csv_copy):
     shutil.rmtree(tmp_path / "ev")
     put(store, csv_copy)
     assert store.rows("kk", "larkhall") == before
+
+
+def test_original_bytes_round_trip_once_per_hash(tmp_path, csv_copy):
+    store = FileEvidenceStore(tmp_path / "ev")
+    fid = put(store, csv_copy)
+    put(store, csv_copy)
+    assert store.open_file("kk", "larkhall", fid) == csv_copy.read_bytes()
+    files = list((tmp_path / "ev" / "kk" / "larkhall" / "files").iterdir())
+    assert len(files) == 1 and files[0].suffix == ".csv" and len(files[0].stem) == 64
+
+
+def test_open_file_is_firm_scoped_and_refuses_traversal(tmp_path, csv_copy):
+    store = FileEvidenceStore(tmp_path / "ev")
+    fid = put(store, csv_copy, firm="firm-a")
+    with pytest.raises(KeyError):
+        store.open_file("firm-b", "larkhall", fid)
+    # firm-a's index and bytes planted in firm-b's folder still don't open: no firm-b row names the file.
+    shutil.copytree(tmp_path / "ev" / "firm-a", tmp_path / "ev" / "firm-b")
+    with pytest.raises(KeyError):
+        store.open_file("firm-b", "larkhall", fid)
+    for bad in ("../firm-a/larkhall/files/x", "f-../../etc", ""):
+        with pytest.raises(ValueError):
+            store.open_file("firm-a", "larkhall", bad)
+    with pytest.raises(ValueError):
+        store.open_file("..", "larkhall", fid)

@@ -13,6 +13,8 @@ Locator = Union[int, str]  # CSV line number or page
 Parsed = tuple[dict, Locator, str]  # (fields, locator, raw excerpt)
 Parser = Callable[[Path], Iterable[Parsed]]
 _ID = re.compile(r"^[A-Za-z0-9_-]+$")
+_FILE_ID = re.compile(r"^f-[0-9a-f]{16}$")
+EXTS = (".jpg", ".jpeg", ".png", ".pdf", ".heic", ".txt", ".csv")  # anything else is kept as .bin
 
 
 @dataclass(frozen=True)
@@ -32,6 +34,10 @@ class EvidenceStore(Protocol):
 
     def rows(self, firm_id: str, client_id: str, kind: str | None = None) -> list[Row]: ...
 
+    def open_file(self, firm_id: str, client_id: str, file_id: str) -> bytes: ...
+
+    def reread(self, firm_id: str, client_id: str, file_id: str, kind: str, parsed: Iterable[Parsed]) -> None: ...
+
 
 def _safe(part: str) -> str:
     if not _ID.match(part or ""):
@@ -40,7 +46,9 @@ def _safe(part: str) -> str:
 
 
 class FileEvidenceStore:
-    """JSONL rows and a hash index under root/<firm>/<client>/. Reads filter by firm at the port."""
+    """JSONL rows, a hash index and the original bytes (files/<sha256><ext>) under root/<firm>/<client>/.
+
+    Reads filter by firm at the port."""
 
     def __init__(self, root):
         self.root = Path(root)
@@ -52,12 +60,17 @@ class FileEvidenceStore:
         if kind not in KINDS:
             raise ValueError(f"bad kind: {kind!r}")
         path = Path(path)
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        data = path.read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
         d = self._dir(firm_id, client_id)
-        index_path = d / "index.json"
-        index = json.loads(index_path.read_text("utf-8")) if index_path.exists() else {}
+        index = self._index(d)
         if digest in index:
             return index[digest]["file_id"]
+        ext = path.suffix.lower() if path.suffix.lower() in EXTS else ".bin"
+        blob = d / "files" / (digest + ext)
+        blob.parent.mkdir(parents=True, exist_ok=True)
+        if not blob.exists():
+            blob.write_bytes(data)
         file_id = "f-" + digest[:16]
         rows = [Row(firm_id, client_id, kind, fields, file_id, digest, loc, excerpt[:200])
                 for fields, loc, excerpt in parse(path)]
@@ -65,9 +78,52 @@ class FileEvidenceStore:
         with (d / "rows.jsonl").open("a", encoding="utf-8", newline="\n") as fh:
             for r in rows:
                 fh.write(json.dumps(asdict(r), ensure_ascii=False) + "\n")
-        index[digest] = {"file_id": file_id, "name": path.name, "kind": kind, "rows": len(rows)}
-        index_path.write_text(json.dumps(index, indent=1), "utf-8")
+        index[digest] = {"file_id": file_id, "name": path.name, "kind": kind, "rows": len(rows), "blob": blob.name}
+        (d / "index.json").write_text(json.dumps(index, indent=1), "utf-8")
         return file_id
+
+    @staticmethod
+    def _index(d: Path) -> dict:
+        p = d / "index.json"
+        return json.loads(p.read_text("utf-8")) if p.exists() else {}
+
+    def _entry(self, firm_id, client_id, file_id) -> tuple[str, dict]:
+        """The index entry of a file this firm owns: a row stamped with the firm must name it."""
+        if not _FILE_ID.match(file_id or ""):
+            raise ValueError(f"bad file id: {file_id!r}")
+        hit = next(((h, e) for h, e in self._index(self._dir(firm_id, client_id)).items()
+                    if e.get("file_id") == file_id), None)
+        if hit is None or not any(r.file_id == file_id for r in self.rows(firm_id, client_id)):
+            raise KeyError(file_id)
+        return hit
+
+    def open_file(self, firm_id, client_id, file_id) -> bytes:
+        """The original bytes of a stored file, only for the firm whose rows name it."""
+        digest, entry = self._entry(firm_id, client_id, file_id)
+        blob = entry.get("blob", "")
+        files = self._dir(firm_id, client_id) / "files"
+        if not re.fullmatch(r"[0-9a-f]{64}\.[a-z]+", blob) or not blob.startswith(digest):
+            raise ValueError(f"bad blob: {blob!r}")
+        data = (files / blob).read_bytes()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError(f"stored bytes do not match {file_id}")
+        return data
+
+    def reread(self, firm_id, client_id, file_id, kind, parsed) -> None:
+        """Append rows of `kind` for a stored file and mark its earlier unread `file` rows superseded."""
+        if kind not in KINDS:
+            raise ValueError(f"bad kind: {kind!r}")
+        digest, _ = self._entry(firm_id, client_id, file_id)
+        f = self._dir(firm_id, client_id) / "rows.jsonl"
+        old = [json.loads(line) for line in f.read_text("utf-8").splitlines() if line]
+        for r in old:
+            if r["file_id"] == file_id and r["kind"] == "file" and r["firm_id"] == firm_id:
+                r["fields"] = {**r["fields"], "status": "superseded"}
+        new = [asdict(Row(firm_id, client_id, kind, fields, file_id, digest, loc, excerpt[:200]))
+               for fields, loc, excerpt in parsed]
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in old + new), "utf-8", newline="\n")
+        tmp.replace(f)
 
     def rows(self, firm_id, client_id, kind=None) -> list[Row]:
         f = self._dir(firm_id, client_id) / "rows.jsonl"

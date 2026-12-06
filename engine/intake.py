@@ -2,7 +2,8 @@
 
 A file is stored once by content hash, whichever channel sends it. Only a good, fresh read becomes a
 "document" row the matcher sees; a failed or replayed read (#169) is kept as an "unread" file and never
-matches. Matches are proposals until a reviewer approves them, which writes a "received" decision row.
+matches until a later good read of the same bytes upgrades it. Matches are proposals until a reviewer
+approves them, which writes a "received" decision row.
 """
 import hashlib
 import json
@@ -46,7 +47,11 @@ def intake(store, firm_id, client_id, *, channel, file_bytes, filename, read) ->
     fields = {"channel": channel, "filename": filename, "status": "read" if good else "unread",
               **({k: read.get(k) for k in ("supplier", "pence", "date")} if good else {})}
     file_id = _put(store, firm_id, client_id, file_bytes, filename, "document" if good else "file", fields)
-    stored = next(r.fields for r in store.rows(firm_id, client_id) if r.file_id == file_id)
+    rows = [r for r in store.rows(firm_id, client_id) if r.file_id == file_id]
+    if good and not any(r.kind == "document" for r in rows):  # first read failed or was replayed: upgrade it
+        store.reread(firm_id, client_id, file_id, "document", [(fields, 1, filename)])
+        rows = [r for r in store.rows(firm_id, client_id) if r.file_id == file_id]
+    stored = next((r.fields for r in rows if r.kind == "document"), rows[0].fields)
     return {"file_id": file_id, "status": stored["status"], "channel": stored["channel"]}
 
 
