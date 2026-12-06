@@ -63,8 +63,7 @@ describe("POST /api/decisions delivery (#412)", () => {
     expect(headers["x-countersign-secret"]).toBe("s3cret");
     expect(p).toMatchObject({ action: "approve", text: replay.draft, client_id: "larkhall", case_id: "larkhall-deal-check", channel: "telegram" });
     expect(p.decision_id).toMatch(/^d-[0-9a-f]{24}$/);
-    expect(p.idempotency_key).toBe(p.decision_id);
-    expect(headers["idempotency-key"]).toBe(p.decision_id);
+    expect([p.idempotency_key, headers["idempotency-key"]]).toEqual([p.decision_id, p.decision_id]);
   });
 
   it("is failed when the send fails or the workflow refuses it, and a deliberate retry may send", async () => {
@@ -82,8 +81,7 @@ describe("POST /api/decisions delivery (#412)", () => {
     expect((await approve()).delivery.state).toBe("not_sent");
     expect(sends).toHaveLength(1);
     sends = n8n(async () => Response.json({ message: "Workflow was started" }));
-    const out = await approve({ text: `${replay.draft} ` });
-    expect(out.delivery).toEqual({ state: "failed", reason: "The delivery service did not confirm the send: check the client's chat before sending again" });
+    expect((await approve({ text: `${replay.draft} ` })).delivery).toEqual({ state: "failed", reason: "The delivery service did not confirm the send: check the client's chat before sending again" });
     expect((await approve({ text: `${replay.draft} ` })).delivery.state).toBe("not_sent");
     expect(sends).toHaveLength(1);
   });
@@ -100,6 +98,8 @@ describe("POST /api/decisions delivery (#412)", () => {
     expect((await approve()).delivery.state).toBe("sent");
     expect((await approve()).delivery).toEqual({ state: "not_sent", reason: "Not sent again: this reply was already sent" });
     expect(sends).toHaveLength(1);
+    n8n(async () => Response.json({ error: "Could not find data table Deliveries" }));
+    expect((await approve({ text: `${replay.draft} ` })).delivery).toEqual({ state: "sent", reason: "Sent by Telegram (its Deliveries log row was not written)" });
   });
 
   it("never sends with sign-in off, to a caller-supplied client that isn't the case's, or on hold", async () => {

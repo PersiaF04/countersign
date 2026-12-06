@@ -76,18 +76,19 @@ export async function deliver(out: Outgoing, opts: { hook?: string; secret?: str
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       cache: "no-store",
     });
-    // The workflow answers when it ends (responseMode lastNode): the Deliveries row only after Telegram took the
-    // text, Gate's {deliver: false, reason} when it stops it, and an error status when the send fails.
+    // The workflow answers when it ends (responseMode lastNode). After Telegram took the text: the Deliveries row,
+    // or {error} if that row failed (the log node continues on error). Gate's {deliver: false, reason}; an error status.
     const body = res.ok ? await res.json().catch(() => null) : null;
     if (!res.ok || body?.deliver === false) {
       claims.delete(out.decision_id);
       return { state: "failed", reason: `Not sent: the delivery service ${res.ok ? `refused it (${body.reason})` : `answered ${res.status}`}` };
     }
-    if (body?.status !== "delivered") {
+    const logged = body?.status === "delivered";
+    if (!logged && typeof body?.error !== "string") {
       return { state: "failed", reason: "The delivery service did not confirm the send: check the client's chat before sending again" };
     }
     claims.set(out.decision_id, "sent");
-    return { state: "sent", reason: `Sent by ${LABEL[out.channel]}` };
+    return { state: "sent", reason: `Sent by ${LABEL[out.channel]}${logged ? "" : " (its Deliveries log row was not written)"}` };
   } catch (e) {
     // A timeout may still have sent, so the claim stays and a second click can't send it twice.
     if ((e as Error).name === "TimeoutError") {
