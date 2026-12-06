@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { CASES, morphName } from "../lib/cases";
 import ReviewQueue from "./ReviewQueue";
 
@@ -86,4 +86,12 @@ it("a failed save leaves the case open, and approving the deal keeps held money 
 it("names each row's title like its case header, so the route change morphs them", () => {
   render(<ReviewQueue />);
   expect(within(rowOf("larkhall-deal-check")).getByRole("heading").style.getPropertyValue("view-transition-name")).toBe(morphName("larkhall-deal-check", "title"));
+});
+
+it("still shows the queue when the browser blocks storage", () => {
+  const spy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new DOMException("blocked", "SecurityError"); });
+  render(<ReviewQueue />);
+  expect(screen.getByRole("region", { name: "How it works" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Needs you 3" })).toBeTruthy();
+  spy.mockRestore();
 });

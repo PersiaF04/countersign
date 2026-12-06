@@ -16,7 +16,7 @@ const STEPS = ["Clients ask on WhatsApp", "Countersign checks the books and draf
 // Shown until dismissed; rendered on the server so a first visit does not shift the queue.
 function HowItWorks() {
   const [open, setOpen] = useState(true);
-  useEffect(() => setOpen(localStorage.getItem(HOW_KEY) !== "dismissed"), []);
+  useEffect(() => { try { setOpen(localStorage.getItem(HOW_KEY) !== "dismissed"); } catch {} }, []);
   if (!open) return null;
   return (
     <section aria-label="How it works" className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-card border border-edge-1 px-3 py-2">
@@ -24,7 +24,7 @@ function HowItWorks() {
         <li className="font-medium">How it works:</li>
         {STEPS.map((s, i) => <li key={s} className="text-muted">{i > 0 && <span aria-hidden="true">→ </span>}{s}</li>)}
       </ol>
-      <button type="button" className="btn-text" onClick={() => { localStorage.setItem(HOW_KEY, "dismissed"); setOpen(false); }}>Got it</button>
+      <button type="button" className="btn-text" onClick={() => { try { localStorage.setItem(HOW_KEY, "dismissed"); } catch {} setOpen(false); }}>Got it</button>
     </section>
   );
 }
