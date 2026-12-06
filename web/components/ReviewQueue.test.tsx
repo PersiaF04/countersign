@@ -44,3 +44,23 @@ it("says so honestly when there are no cases", () => {
   expect(screen.getByText("No open cases.")).toBeTruthy();
   expect(screen.getByRole("link", { name: "See all clients" }).getAttribute("href")).toBe("/clients");
 });
+
+it("marks a case this tab decided, so the queue empties as you work", async () => {
+  sessionStorage.setItem("larkhall.notifications.events", JSON.stringify([{ kind: "decision", item: `case:${CASES[1].id}`, action: "approve", saved: "sent", at: "", key: "k" }]));
+  render(<ReviewQueue />);
+  const link = await screen.findByRole("link", { name: new RegExp(`^Open ${CASES[1].client.name}`) });
+  expect(within(link.closest("li")!).getByText("Decided")).toBeTruthy();
+  expect(screen.getByText(String(CASES.length - 1))).toBeTruthy();
+  sessionStorage.clear();
+});
+
+it("a failed save leaves the case open, and approving the deal keeps held money held", async () => {
+  const deal = CASES.find((c) => c.alerts.some((a) => a.payment_held))!;
+  const ev = (item: string, action: string, saved: string) => ({ kind: "decision", item, action, saved, at: "", key: item + saved });
+  sessionStorage.setItem("larkhall.notifications.events", JSON.stringify([ev("deal", "approve", "sent"), ev(`case:${CASES[1].id}`, "approve", "failed"), ev(`case:${CASES[1].id}`, "approve", "sent")]));
+  render(<ReviewQueue />);
+  const row = async (c: Case) => (await screen.findByRole("link", { name: new RegExp(`^Open ${c.client.name}: ${(c.title || c.ask.text).slice(0, 12)}`) })).closest("li")!;
+  expect(within(await row(CASES[1])).queryByText("Decided")).toBeNull();
+  expect(within(await row(deal)).getByText("On hold")).toBeTruthy();
+  sessionStorage.clear();
+});

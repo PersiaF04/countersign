@@ -28,15 +28,15 @@ it("CIS case: engine verdict, key figures open their real sources, invoice table
   expect(screen.queryByText("Cash forecast by scenario")).toBeNull();
 });
 
-it("deal case: review order, evidence collapsed, names from the case", async () => {
+it("deal case: STOP alert first, then ask, verdict, figures; evidence collapsed, names from the case", async () => {
   const deal = caseById("larkhall-deal-check")!;
   await act(async () => { render(<CaseView c={deal} />); });
   const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
   const at = (t: string) => titles.findIndex((x) => x?.startsWith(t));
   const first = deal.client.contact.split(" ")[0];
+  expect(at(deal.alerts[0].title)).toBeLessThan(at(`What ${first} asked`));
   expect(at(`What ${first} asked`)).toBeLessThan(at("Verdict"));
-  expect(at("Verdict")).toBeLessThan(at(deal.alerts[0].title));
-  expect(at(deal.alerts[0].title)).toBeLessThan(at("Key figures"));
+  expect(at("Verdict")).toBeLessThan(at("Key figures"));
   expect(at("Key figures")).toBeLessThan(at(`Draft reply to ${first}`));
   expect(at(`Draft reply to ${first}`)).toBeLessThan(at("Sign-off"));
   expect((document.getElementById("evidence") as HTMLDetailsElement).open).toBe(false);
@@ -61,4 +61,15 @@ it("unrecognised modules render as nothing", async () => {
   cleanup();
   await act(async () => { render(<CaseView c={{ ...hughes, modules: { ...hughes.modules, ledger: true } as typeof hughes.modules }} />); });
   expect(h2s()).toEqual(plain);
+});
+
+it("Edit opens the draft in a sheet instead of queueing a decision", async () => {
+  const deal = caseById("larkhall-deal-check")!;
+  await act(async () => { render(<CaseView c={deal} />); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /^Edit: deal check/ })[0]); });
+  const sheet = screen.getByRole("dialog", { name: "Edit reply to Maya" });
+  expect(within(sheet).getByRole("textbox", { name: "Draft reply to Maya" })).toBeTruthy();
+  expect((within(sheet).getByRole("button", { name: "Approve this reply" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.queryByText(/queued/)).toBeNull();
+  expect(sheet.contains(document.activeElement)).toBe(true);
 });

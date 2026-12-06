@@ -1,8 +1,9 @@
 "use client";
 
-// One case, any kind: question and verdict, alerts, key figures, the case's modules, evidence (collapsed),
+// One case, any kind: alerts (money first), question and verdict, key figures, the case's modules, evidence (collapsed),
 // draft reply, sign-off. Names and figures come from the Case (lib/cases.ts); deal-only panels read case.raw.
 import { useEffect, useState } from "react";
+import { Drawer as Sheet } from "vaul";
 
 import type { Case } from "../lib/cases";
 import type { Deal, Figure, Source } from "../lib/deal";
@@ -152,6 +153,7 @@ export default function CaseView({ c }: { c: Case }) {
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
   const [tab, setTab] = useState<"deal" | "receipts">("deal");
+  const [editing, setEditing] = useState(false);
 
   // Workspace sidebar links: "#receipts" opens the Receipts tab, "#sec-XX" returns to the case.
   useEffect(() => {
@@ -189,23 +191,28 @@ export default function CaseView({ c }: { c: Case }) {
     setBusy(true);
     let saved = "Not saved: request failed";
     let id: string | number | null = null;
+    // Logged before the request so the queue still sees it if the page is closing (keepalive sends it anyway).
+    record({ kind: "decision", item: it, action, saved: "sent", at: new Date().toISOString() });
     try {
       const r = await fetch("/api/decisions", {
         method: "POST",
+        keepalive: true,
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           item: it, action, by: REVIEWER, at: new Date().toISOString(), case_id: c.id, client_id: c.client.id,
           ...((action === "approve" || action === "edit") && text.trim() && draft?.status === "ok" && text === draft.draft && { text }),
         }),
       });
+      if (!r.ok) throw new Error(String(r.status));
       const j = await r.json();
       id = j.persisted ? j.id ?? null : null;
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
-    } catch {}
+    } catch {
+      record({ kind: "decision", item: it, action, saved: "failed", at: new Date().toISOString() });
+    }
     const row = { item: it, action, at: new Date().toLocaleTimeString("en-GB"), saved };
     setDecided((d) => [row, ...d]);
     setFresh(row);
-    record({ kind: "decision", item: it, action, saved, at: new Date().toISOString() });
     setBusy(false);
     // Disabling the pressed button drops keyboard focus to <body>; put it back once re-enabled.
     requestAnimationFrame(() => { if (from?.isConnected && document.activeElement === document.body) from.focus(); });
@@ -234,24 +241,55 @@ export default function CaseView({ c }: { c: Case }) {
   const dip = c.figures.find((f) => f.id === "bank.mid_month_dip");
   const mine = decided.find((d) => d.item === item);
   const LABEL: Record<string, string> = { approve: "Approve and save", edit: "Edit", hold: "Hold payment" };
+  // With a draft to edit, Edit opens it in a bottom sheet; approving there signs the checked edit.
+  const edit = () => { setEditing(true); if (!draft) runDraft(); };
   const signOff = (extra = "") => ["approve", "edit", "hold"].map((a) => (
-    <button key={a} disabled={busy || queued} onClick={() => queue(a)} aria-label={`${LABEL[a]}: ${kind.toLowerCase()} for ${c.client.name}`}
+    <button key={a} disabled={busy || queued} onClick={() => (a === "edit" && deal ? edit() : queue(a))} aria-haspopup={a === "edit" && deal ? "dialog" : undefined} aria-label={`${LABEL[a]}: ${kind.toLowerCase()} for ${c.client.name}`}
       className={`${a === "approve" ? `btn-light primary-action ${extra && "flex-1"}` : `btn-ghost ${extra && "px-3"}`} text-caption! ${extra}`}>{LABEL[a]}</button>
   ));
 
+  const editor = (
+    <>
+      {!deal ? (
+        <p className="text-body text-muted">No drafted reply: the engine builds none for this case.</p>
+      ) : !draft ? (
+        <button onClick={() => runDraft()} className="btn-ghost text-caption! max-md:min-h-11!">Draft reply</button>
+      ) : draft.status === "working" ? (
+        <p className="text-muted">Drafting and checking…</p>
+      ) : (
+        <div className="space-y-3">
+          {draft.replayed && <p className="text-caption text-muted">Replayed draft: no model key configured.</p>}
+          <div className="rounded-[8px] border border-line bg-ground p-3 text-ink">
+            <p className="mb-2 text-caption text-muted">Draft · editable</p>
+            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label={`Draft reply to ${first}`} readOnly={typing}
+              className="block w-full resize-y bg-transparent text-body leading-relaxed text-ink outline-none max-md:text-body-lg" />
+          </div>
+          {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-3 py-2 text-caption text-green">Every £ and date checked against computed figures.</p>}
+          {draft.status === "rejected" && (
+            <div className="rounded-[3px] bg-alert-soft px-3 py-2 text-caption text-alert">
+              <p>Not matching a computed figure:</p>
+              <ul className="list-disc pl-5">{(draft.unmatched ?? []).map((u) => <li key={u.text} className="num">{u.text}</li>)}</ul>
+            </div>
+          )}
+          {draft.status === "error" && <p className="text-body text-alert">Draft failed: {draft.error}</p>}
+          <button onClick={() => runDraft(text)} disabled={typing} className="btn-ghost text-caption! max-md:min-h-11!">Re-check my edit</button>
+        </div>
+      )}
+    </>
+  );
   return (
     <div className="min-h-screen pb-24 lg:pb-0 max-md:[&_.btn-light]:min-h-11! max-md:[&_.btn-ghost]:min-h-11! max-md:[&_a.pill]:min-h-11! max-md:[&_button.pill]:min-h-11! max-md:[&_a.pill]:px-3! max-md:[&_button.pill]:px-3! max-md:[&_form_input]:min-h-11!">
       {deal?.fixture && (
         <div className="bg-ink px-6 py-2 text-center text-body text-paper">Sample data: engine output pending</div>
       )}
       <header className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4 max-md:gap-2 max-md:pb-2">
           <div className="min-w-0">
             <p className="mb-2 text-caption text-muted">{FIRM} · {tab === "deal" ? kind : "Receipts"} · {c.client.name}</p>
-            <h1 className="display-title text-display">{tab === "deal" ? c.title : c.client.name}</h1>
-            {tab === "deal" && <p className="mt-2 max-w-[700px] text-body text-ink max-md:hidden">Every figure is checked against the books. Read the verdict, clear any alert, then approve, edit or hold.</p>}
+            <h1 className="display-title text-display max-md:text-title">{tab === "deal" ? c.title : c.client.name}</h1>
+            {tab === "deal" && <p className="mt-2 max-w-[700px] text-body text-ink max-md:hidden">Every figure is checked against the books. Clear any alert first, read the verdict, then approve, edit or hold.</p>}
           </div>
-          <div className="flex flex-col items-start gap-3 md:items-end">
+          <div className="flex flex-col items-start gap-3 md:items-end max-md:w-full max-md:flex-row max-md:items-center max-md:justify-between">
           <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-caption max-md:flex max-md:flex-wrap">
             <dt className="text-muted">Prepared for</dt><dd className="font-medium">{c.client.contact}</dd>
             <dt className="text-muted">Reviewer</dt><dd className="font-medium">{REVIEWER}</dd>
@@ -273,6 +311,32 @@ export default function CaseView({ c }: { c: Case }) {
 
       {tab === "receipts" ? <ReceiptsTab open={open} /> : <main className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_288px]">
         <div className="flex min-w-0 flex-col gap-3">
+          {c.alerts.length > 0 && (
+            <div id="sec-A0" className="rise-in scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
+              <div className="bg-alert-strong px-4 py-2 text-caption font-bold uppercase tracking-[0.08em] text-white">
+                {c.alerts.length > 1 ? `Stop: ${c.alerts.length} checks before replying` : c.alerts[0].payment_held ? "Stop: payment held" : "Stop: check before replying"}
+              </div>
+              {c.alerts.map((a) => (
+                <section key={a.id} role="alert" className="border-alert/40 not-first-of-type:border-t">
+                  <span className="sr-only">Status: {a.payment_held ? "held" : "alert"}</span>
+                  <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:gap-6">
+                    <div className="min-w-0 flex-1">
+                      <h2 className="display-title text-title">{a.title}</h2>
+                      <p className="mt-2 max-w-2xl text-body"><Prose t={a.detail} /></p>
+                      <p className="mt-2 text-body font-medium text-alert">{a.action}</p>
+                    </div>
+                    {a.amount && <div className="w-full sm:w-64"><Chip f={a.amount} open={open} /></div>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-body">
+                    <button className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
+                    {a.rule && <a className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
+                    {a.payment_held ? <button disabled={busy || queued} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] border border-alert px-4 text-caption font-semibold text-white transition-colors duration-150 hover:bg-alert-strong max-md:min-h-11">Keep payment held</button> : null}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+
           <Section title={`What ${first} asked`} code="R1">
             <div className="flex flex-wrap items-start gap-3">
               <div className="max-w-md rounded-[12px] rounded-tl-[3px] bg-[#1d2a20] px-4 py-3">
@@ -311,32 +375,6 @@ export default function CaseView({ c }: { c: Case }) {
               </p>
             )}
           </Section>
-
-          {c.alerts.length > 0 && (
-            <div id="sec-A0" className="rise-in scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
-              <div className="bg-alert-strong px-4 py-2 text-caption font-bold uppercase tracking-[0.08em] text-white">
-                {c.alerts.length > 1 ? `Stop: ${c.alerts.length} checks before replying` : c.alerts[0].payment_held ? "Stop: payment held" : "Stop: check before replying"}
-              </div>
-              {c.alerts.map((a) => (
-                <section key={a.id} role="alert" className="border-alert/40 not-first-of-type:border-t">
-                  <span className="sr-only">Status: {a.payment_held ? "held" : "alert"}</span>
-                  <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:gap-6">
-                    <div className="min-w-0 flex-1">
-                      <h2 className="display-title text-title">{a.title}</h2>
-                      <p className="mt-2 max-w-2xl text-body"><Prose t={a.detail} /></p>
-                      <p className="mt-2 text-body font-medium text-alert">{a.action}</p>
-                    </div>
-                    {a.amount && <div className="w-full sm:w-64"><Chip f={a.amount} open={open} /></div>}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-body">
-                    <button className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
-                    {a.rule && <a className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
-                    {a.payment_held ? <button disabled={busy || queued} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] border border-alert px-4 text-caption font-semibold text-white transition-colors duration-150 hover:bg-alert-strong max-md:min-h-11">Keep payment held</button> : null}
-                  </div>
-                </section>
-              ))}
-            </div>
-          )}
 
           <Section title="Key figures" code="B3">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -455,31 +493,7 @@ export default function CaseView({ c }: { c: Case }) {
           )}
 
           <Section title={`Draft reply to ${first}`} code="F1">
-            {!deal ? (
-              <p className="text-body text-muted">No drafted reply: the engine builds none for this case.</p>
-            ) : !draft ? (
-              <button onClick={() => runDraft()} className="btn-ghost text-caption!">Draft reply</button>
-            ) : draft.status === "working" ? (
-              <p className="text-muted">Drafting and checking…</p>
-            ) : (
-              <div className="space-y-3">
-                {draft.replayed && <p className="text-caption text-muted">Replayed draft: no model key configured.</p>}
-                <div className="rounded-[8px] border border-line bg-ground p-3 text-ink">
-                  <p className="mb-2 text-caption text-muted">Draft · editable</p>
-                  <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label={`Draft reply to ${first}`} readOnly={typing}
-                    className="block w-full resize-y bg-transparent text-body leading-relaxed text-ink outline-none max-md:text-body-lg" />
-                </div>
-                {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-3 py-2 text-caption text-green">Every £ and date checked against computed figures.</p>}
-                {draft.status === "rejected" && (
-                  <div className="rounded-[3px] bg-alert-soft px-3 py-2 text-caption text-alert">
-                    <p>Not matching a computed figure:</p>
-                    <ul className="list-disc pl-5">{(draft.unmatched ?? []).map((u) => <li key={u.text} className="num">{u.text}</li>)}</ul>
-                  </div>
-                )}
-                {draft.status === "error" && <p className="text-body text-alert">Draft failed: {draft.error}</p>}
-                <button onClick={() => runDraft(text)} disabled={typing} className="btn-ghost text-caption!">Re-check my edit</button>
-              </div>
-            )}
+            {editing ? <p className="text-body text-muted">Open in the editor below.</p> : editor}
           </Section>
         </div>
 
@@ -519,6 +533,22 @@ export default function CaseView({ c }: { c: Case }) {
       )}
 
       <UndoToast />
+
+      <Sheet.Root open={editing} onOpenChange={setEditing} repositionInputs={false} autoFocus>
+        <Sheet.Portal>
+          <Sheet.Overlay className="fixed inset-0 z-30 bg-black/45" />
+          <Sheet.Content aria-describedby={undefined} className="on-dark fixed inset-x-0 bottom-0 z-30 mx-auto flex max-h-[90dvh] max-w-[640px] flex-col rounded-t-[14px] border border-edge-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none">
+            <div aria-hidden="true" className="mx-auto my-3 h-1 w-10 shrink-0 rounded-full bg-edge-3" />
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <Sheet.Title className="card-title">Edit reply to {first}</Sheet.Title>
+              <Sheet.Close className="btn-ghost min-h-11! text-caption!">Close</Sheet.Close>
+            </div>
+            <div className="min-h-0 overflow-y-auto">{editor}</div>
+            <button disabled={busy || queued || draft?.status !== "ok" || !text.trim() || text !== draft.draft} onClick={() => { setEditing(false); queue("edit"); }}
+              className="btn-light primary-action mt-3 min-h-11! w-full text-body!">Approve this reply</button>
+          </Sheet.Content>
+        </Sheet.Portal>
+      </Sheet.Root>
 
       {drawer && (
         <SourceDrawer labelledBy="drawer-title" onClose={() => setDrawer(null)}>

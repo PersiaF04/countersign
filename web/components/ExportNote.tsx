@@ -101,7 +101,7 @@ export default function ExportNote({ deal, decided }: { deal: Deal; decided: Dec
       </span>
       <button ref={trigger} type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="note-actions" aria-label="Note actions" className="btn-ghost min-w-11 px-2!">…</button>
       {open && (
-        <div id="note-actions" className="on-dark absolute left-0 md:left-auto md:right-0 top-full z-40 mt-1 w-40 rounded-[12px] border border-line p-1 shadow-xl">
+        <div id="note-actions" className="on-dark absolute right-0 top-full z-40 mt-1 w-40 rounded-[12px] border border-line p-1 shadow-xl">
           <button type="button" autoFocus onClick={() => run(async () => setStatus((await copy(composeNote(deal, decided))) ? "copied" : "failed"))} className={item}>Copy note</button>
           <button type="button" onClick={() => run(download)} className={item}>Download .md</button>
         </div>
