@@ -1,9 +1,7 @@
 """`python -m engine xero auth-url | connect --code C | sync --client <dir> --store <dir>` (#342). See docs/integrations/xero.md.
 
-A sync refreshes the token, fetches what changed since the last sync (If-Modified-Since), merges it into the
-snapshot files under <store>/<firm>/<client>/xero/ and stores each snapshot as evidence. Unchanged data gives
-byte-identical snapshots, so a re-sync adds no rows.
-"""
+A sync fetches what changed since the last one (If-Modified-Since) into snapshot files under
+<store>/<firm>/<client>_xero/xero/ and stores them as evidence; unchanged data adds no rows."""
 import argparse
 import json
 import os
@@ -17,6 +15,7 @@ from engine.run import load_manifest
 
 SNAPSHOTS = (("bank-transactions", ("BankTransactions",), "transaction", parse_xero_bank),
              ("invoices", ("Invoices", "Contacts"), "document", parse_xero_documents))
+XERO_CLIENT = "{}_xero"  # the evidence-store client id Xero rows are kept under
 
 
 def _env(name: str) -> str:
@@ -34,27 +33,32 @@ def sync(client_dir, store_dir, transport=xc.urllib_transport) -> dict:
         raise xc.XeroError("no Xero refresh token: run `python -m engine xero connect` first")
     tokens = xc.refresh(tokens["refresh_token"], _env("XERO_CLIENT_ID"), _env("XERO_CLIENT_SECRET"), transport)
     xc.save_tokens(tokens)
-    store = FileEvidenceStore(store_dir)
-    state_dir = store._dir(m["firmId"], m["id"]) / "xero"
-    state_dir.mkdir(parents=True, exist_ok=True)
-    state_file = state_dir / "sync-state.json"
-    state = json.loads(state_file.read_text("utf-8")) if state_file.exists() else {}
-    if state.get("tenant_id") != tenant:
-        state = {"tenant_id": tenant}  # another organisation: start from scratch
-    started, counts = datetime.now(timezone.utc), {}
-    for name, collections, kind, parse in SNAPSHOTS:
-        f = state_dir / f"{name}.json"
-        old = json.loads(f.read_text("utf-8")) if f.exists() and name in state else {}
-        since = datetime.fromisoformat(state[name]) if name in state else None
-        snap = {c: merge_pages([old] + xc.fetch(c, tenant, tokens["access_token"], since, transport), c,
-                               xc.COLLECTIONS[c]) for c in collections}
-        part = f.with_name(f.name + ".part")
-        part.write_text(json.dumps(snap, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
-        counts[name] = len(parse(part))  # a record we cannot map (another currency) stops here, before the store
-        part.replace(f)
-        store.put_file(m["firmId"], m["id"], f, kind, parse, logical_path=f"xero/{name}.json")
-        state[name] = started.isoformat()
-    state_file.write_text(json.dumps(state, indent=1), encoding="utf-8")
+    # Rows go under <client>_xero, apart from the rows `engine run` checks read: those checks assume bank CSV
+    # balances and treat priced documents as sales, so Xero rows join them only through a registered parser.
+    store, firm, client = FileEvidenceStore(store_dir), m["firmId"], XERO_CLIENT.format(m["id"])
+    with store.lock(firm, client):  # creates the client dir owner-only; snapshots hold payee bank details
+        state_dir = store._dir(firm, client) / "xero"
+        state_dir.mkdir(exist_ok=True)
+        if os.name != "nt":
+            os.chmod(state_dir, 0o700)
+        state_file = state_dir / "sync-state.json"
+        state = json.loads(state_file.read_text("utf-8")) if state_file.exists() else {}
+        if state.get("tenant_id") != tenant:
+            state = {"tenant_id": tenant}  # another organisation: start from scratch
+        started, counts = datetime.now(timezone.utc), {}
+        for name, collections, kind, parse in SNAPSHOTS:
+            f = state_dir / f"{name}.json"
+            old = json.loads(f.read_text("utf-8")) if f.exists() and name in state else {}
+            since = datetime.fromisoformat(state[name]) if name in state else None
+            snap = {c: merge_pages([old] + xc.fetch(c, tenant, tokens["access_token"], since, transport), c,
+                                   xc.COLLECTIONS[c]) for c in collections}
+            part = f.with_name(f.name + ".part")
+            part.write_text(json.dumps(snap, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
+            counts[name] = len(parse(part))  # a record we cannot map (another currency) stops here, before the store
+            part.replace(f)
+            store.put_file(firm, client, f, kind, parse, logical_path=f"xero/{name}.json")
+            state[name] = started.isoformat()
+        state_file.write_text(json.dumps(state, indent=1), encoding="utf-8")
     return counts
 
 
@@ -69,7 +73,8 @@ def main(argv=None) -> None:
     s.add_argument("--store", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "auth-url":
-        print(xc.auth_url(_env("XERO_CLIENT_ID"), _env("XERO_REDIRECT_URI"), os.urandom(8).hex()))
+        print(xc.auth_url(_env("XERO_CLIENT_ID"), _env("XERO_REDIRECT_URI"), os.urandom(8).hex(),
+                          os.environ.get("XERO_SCOPES") or xc.SCOPES))
     elif a.cmd == "connect":
         _env("XERO_TOKEN_FILE")
         tokens = xc.exchange_code(a.code, _env("XERO_REDIRECT_URI"), _env("XERO_CLIENT_ID"), _env("XERO_CLIENT_SECRET"))
