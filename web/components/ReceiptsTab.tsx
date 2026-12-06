@@ -41,7 +41,7 @@ const CHANNEL: Record<string, string> = { email: "Email", whatsapp: "WhatsApp", 
 export function channelState(c: string, f: Firm = firm): string {
   if (c === "email") return f.email.inbound?.status === "connected" ? `inbox ${f.email.inbound.address} connected` : f.email.inbound?.status === "failing" ? "inbox failing" : "inbox not connected";
   if (c === "folder") return "files in the client's folder";
-  return f.channels.includes(c) ? "connected for replies, receipts not read live yet" : "not connected";
+  return f.channels.includes(c) ? "receipts not read live yet" : "not connected";
 }
 
 // The engine's chase steps for one item; each step with evidence opens its source.

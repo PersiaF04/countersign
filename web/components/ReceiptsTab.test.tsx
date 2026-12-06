@@ -48,6 +48,6 @@ it("says where intake came from and lists receipts that came back with no querie
 it("names each channel's live state from firm.json", () => {
   const f = loadFirm({ schemaVersion: 1, id: "x", name: "X", channels: ["whatsapp"], email: { inbound: { address: "in@x.test", status: "connected" } } });
   expect(channelState("email", f)).toBe("inbox in@x.test connected");
-  expect(channelState("whatsapp", f)).toBe("connected for replies, receipts not read live yet");
+  expect(channelState("whatsapp", f)).toBe("receipts not read live yet");
   expect(channelState("telegram", f)).toBe("not connected");
 });
