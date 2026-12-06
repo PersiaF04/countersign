@@ -3,7 +3,7 @@
 // The reviewer's home: every case across clients, held money first, each row one link.
 import { useEffect, useState } from "react";
 import { CASES, morphName, type Case, type CaseStatus } from "../lib/cases";
-import { spottedNotAsked } from "../lib/catches";
+import { figureSource, spottedNotAsked, srcUrl } from "../lib/catches";
 import { NOTIFY_EVENT, readEvents } from "../lib/notifications";
 import { Cascade, CascadeItem, Tally } from "../lib/motion";
 import { IS_SAMPLE_FIRM, SAMPLE_DATA_LABEL } from "../lib/firm";
@@ -96,7 +96,7 @@ export default function ReviewQueue({ cases: given = CASES, now }: { cases?: Cas
                     <div className="flex w-full items-center gap-3 sm:w-auto sm:gap-4">
                       <dl id={`${k}-meta`} className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1 text-caption">
                         <div className="flex items-baseline gap-1">
-                          <dt className="text-muted">At risk</dt>
+                          <dt className="text-muted">{a.amount?.label === "Amount" ? "Amount" : "At risk"}</dt>
                           <dd className={a.amount ? "num text-alert" : "text-muted"}>{a.amount ? gbp(a.amount.pence) : "Not computed"}</dd>
                         </div>
                         {due && (
@@ -115,6 +115,11 @@ export default function ReviewQueue({ cases: given = CASES, now }: { cases?: Cas
                       <svg aria-hidden="true" viewBox="0 0 16 16" className="ml-auto size-4 shrink-0 text-muted"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
                     </div>
                   </a>
+                  {a.amount && figureSource(a.amount) && (
+                    <p className="-mt-2 pb-2 text-caption text-muted">
+                      Source <a href={srcUrl(figureSource(a.amount)!)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-mono underline underline-offset-4 hover:text-ink">{figureSource(a.amount)!.file.split("/").pop()}</a>
+                    </p>
+                  )}
                 </li>
               );
             })}

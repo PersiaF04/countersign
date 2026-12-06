@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import ClientView from "../../../components/ClientView";
 import type { TaxPotData } from "../../../components/TaxPot";
 import { CASES, casesFor } from "../../../lib/cases";
+import { byRank, clientCatches } from "../../../lib/catches";
 import { FIRM, REVIEWER } from "../../../lib/firm";
 
 type Props = { params: Promise<{ id: string }> };
@@ -29,5 +30,5 @@ export default async function ClientPage({ params }: Props) {
   const { id } = await params;
   const cases = casesFor(id);
   if (!cases.length) notFound();
-  return <ClientView cases={cases} taxPot={loadTaxPot(id)} />;
+  return <ClientView cases={cases} taxPot={loadTaxPot(id)} catches={clientCatches(cases).sort(byRank)} />;
 }
