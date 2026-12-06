@@ -195,3 +195,7 @@ def test_a_bacs_cut_finds_its_supplier_through_the_history_and_keeps_its_hold():
     (cut,) = check_run([bacs("ACME CHEMICALS LAB", "44-55-66 87654321")], hist, asks("Acme Chemicals - Lab Hire"), TODAY)
     assert "bank_change_request" in codes(csv) and "bank_change_request" not in codes(cut)  # CSV: Lab Hire; BACS: Labs
     assert "bank_details_differ" in codes(cut)  # compared with Laboratories' details, so held
+    hist, _ = pack_inputs([], bills=[bill("acme_chemicals_laboratories", "11-22-33", "12345678"),  # a PDF's file name
+                                     bill("Acme Chemicals Lab Equipment", "44-55-66", "87654321")])  # a Xero contact
+    (tie,) = check_run([bacs("ACME CHEMICALS LAB", "11-22-33 12345678")], hist, [], TODAY)
+    assert "bank_details_differ" not in codes(tie) and tie["status"] == "check"  # both cut to it: a person checks

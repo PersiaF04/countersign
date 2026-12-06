@@ -15,6 +15,12 @@ def payee_key(name: str) -> str:
 BACS_NAME = 18  # a Standard 18 record's payee name field; longer names are cut at it
 
 
+def _field(name: str) -> str:
+    """A BACS payee field as compared: case and the spaces round it ignored, and a file name's underscores are spaces
+    (a PDF bill's supplier is its file name, 'acme_chemicals_laboratories', Devin on #559)."""
+    return name.replace("_", " ").strip().casefold()
+
+
 def payee_keys(names, spellings=None):
     """Name -> payee key. The first word, unless two of `names` (suppliers, or a history's keys) share it; then the
     supplier the name is: the longest one whose words start the name ('OAK PACKAGING LTD' -> 'oak_packaging'), else the
@@ -26,7 +32,7 @@ def payee_keys(names, spellings=None):
     to cut."""
     firsts = {}
     for n in names:
-        cut = {x[:BACS_NAME].strip().casefold() for x in (spellings or {}).get(n) or [n]}  # the field as written
+        cut = {_field(x[:BACS_NAME]) for x in (spellings or {}).get(n) or [n]}  # the field as written
         firsts.setdefault(payee_key(n), {}).setdefault(words(n), set()).update(cut)
 
     def key(name: str, bacs: bool = False) -> str:
@@ -35,7 +41,7 @@ def payee_keys(names, spellings=None):
         if len(shared) <= 1:
             return first
         full = [s for s in shared if w[:len(s)] == s]
-        raw = name.strip().casefold()  # the field itself first ("ACME CHEMICALS /LA" is not "ACME CHEMICALS LA")
+        raw = _field(name)  # the field itself first ("ACME CHEMICALS /LA" is not "ACME CHEMICALS LA")
         exact = [s for s, cuts in shared.items() if raw in cuts and w != s] if bacs else []
         clipped = exact if len(exact) == 1 or not bacs else [
             s for s, cuts in shared.items() if w != s and w in map(words, cuts)]
