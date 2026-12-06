@@ -66,8 +66,20 @@ Each kind of check maps onto one `Case` shape, so a new client or check needs a 
   | Decision log | [`n8n/decision-log.json`](n8n/decision-log.json) | **Active** |
   | WhatsApp agent | [`n8n/whatsapp-agent.json`](n8n/whatsapp-agent.json) | **Active** |
   | Telegram agent | [`n8n/telegram-agent.json`](n8n/telegram-agent.json) | **Active** |
+  | VAT quarter reminders | [`n8n/vat-reminders.json`](n8n/vat-reminders.json) | **Active** |
+  | Weekly audit pack | [`n8n/weekly-audit-pack.json`](n8n/weekly-audit-pack.json) | **Active** |
   | Daily cash watch | [`n8n/cash-watch.json`](n8n/cash-watch.json) | Imported, **off** |
   | Weekly receipt chase | [`n8n/receipt-chase.json`](n8n/receipt-chase.json) | Imported, **off** |
+  | Receipt drop-off | [`n8n/receipt-dropoff.json`](n8n/receipt-dropoff.json) | Ready to import |
+  | Supplier inbox triage | [`n8n/inbox-triage.json`](n8n/inbox-triage.json) | Ready to import |
+  | Injection guard | [`n8n/injection-guard.json`](n8n/injection-guard.json) | Ready to import |
+  | Fiona bot commands | [`n8n/fiona-commands.json`](n8n/fiona-commands.json) | Ready to import |
+  | Friday client round-up | [`n8n/friday-roundup.json`](n8n/friday-roundup.json) | Ready to import |
+  | Desk digest | [`n8n/desk-digest.json`](n8n/desk-digest.json) | Ready to import |
+  | Overdue-question watch | [`n8n/deadline-watch.json`](n8n/deadline-watch.json) | Ready to import |
+  | Workflow error alert | [`n8n/error-alert.json`](n8n/error-alert.json) | Ready to import |
+  | Countersigned to client | [`n8n/countersigned-to-client.json`](n8n/countersigned-to-client.json) | Ready to import |
+  | Activity feed | [`n8n/activity-feed.json`](n8n/activity-feed.json) | Ready to import |
 - **WhatsApp agent via Twilio Sandbox** (`/api/whatsapp`): team numbers only; answers Maya's questions (text or voice note) from `deal.json`, and every reply passes the figure check or falls back to "I'll check with Fiona".
 - **Voice what-if** (`VoiceAsk`): ask a scenario by voice (ElevenLabs speech-to-text) or by typing.
 
