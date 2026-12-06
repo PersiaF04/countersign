@@ -46,6 +46,7 @@ export default function FirmSettings({ firm }: { firm: Firm }) {
         ) : (
           <Empty>No reviewers yet. Only a reviewer can countersign, so cases stay unsent until one is added.</Empty>
         )}
+        <a href="/settings/team" className="self-start text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink">Sign-in team and invites</a>
       </Section>
       <Section id="firm-signoff" title="Sign-off line">
         {firm.signOff ? (
