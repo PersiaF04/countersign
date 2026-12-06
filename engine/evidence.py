@@ -64,13 +64,21 @@ class FileEvidenceStore:
         digest = hashlib.sha256(data).hexdigest()
         d = self._dir(firm_id, client_id)
         index = self._index(d)
-        if digest in index:
-            return index[digest]["file_id"]
+        entry = index.get(digest)
         ext = path.suffix.lower() if path.suffix.lower() in EXTS else ".bin"
-        blob = d / "files" / (digest + ext)
-        blob.parent.mkdir(parents=True, exist_ok=True)
-        if not blob.exists():
-            blob.write_bytes(data)
+        known = (entry or {}).get("blob", "")
+        blob = d / "files" / (known if re.fullmatch(digest + r"\.[a-z]+", known) else digest + ext)
+        # Heal a missing (pre-#267 entry) or truncated original; write to a temp name, then rename.
+        if not blob.exists() or hashlib.sha256(blob.read_bytes()).hexdigest() != digest:
+            blob.parent.mkdir(parents=True, exist_ok=True)
+            part = blob.with_name(blob.name + ".part")
+            part.write_bytes(data)
+            part.replace(blob)
+        if entry:
+            if entry.get("blob") != blob.name:
+                entry["blob"] = blob.name
+                (d / "index.json").write_text(json.dumps(index, indent=1), "utf-8")
+            return entry["file_id"]
         file_id = "f-" + digest[:16]
         rows = [Row(firm_id, client_id, kind, fields, file_id, digest, loc, excerpt[:200])
                 for fields, loc, excerpt in parse(path)]
