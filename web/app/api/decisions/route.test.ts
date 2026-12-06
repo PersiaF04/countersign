@@ -57,4 +57,17 @@ describe("POST /api/decisions webhook payload", () => {
   it("stores no snapshot when the case is unknown", async () => {
     expect(await sent({ item: "question:nope", action: "hold" })).not.toHaveProperty("signed_on");
   });
+
+  it("snapshots the case the item names, not a conflicting case_id", async () => {
+    const p = await sent({ item: "case:hughes-cis-check", action: "approve", case_id: "carter-tax-check" });
+    expect(p.signed_on).toEqual(signedOn(caseById("hughes-cis-check")!));
+    expect(await sent({ item: "alert:nope", action: "hold", case_id: "hughes-cis-check" })).not.toHaveProperty("signed_on");
+  });
+
+  it("a payment hold on an alert records the held amount", async () => {
+    const deal = caseById("larkhall-deal-check")!;
+    const alert = deal.alerts.find((a) => a.amount)!;
+    const p = await sent({ item: `alert:${alert.id}`, action: "hold", case_id: deal.id });
+    expect(p.signed_on.figures).toContainEqual({ id: alert.amount!.id, pence: alert.amount!.pence });
+  });
 });

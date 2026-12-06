@@ -7,11 +7,15 @@ const snap = { figures: [{ id: "a", pence: 100 }, { id: "b", pence: 200 }], sour
 describe("signedOn", () => {
   it("keeps every figure's id and pence and each distinct source once, without its excerpt", () => {
     const src = { file: "bank.csv", row: 4, excerpt: "line text" };
-    const c = { ...caseById("hughes-cis-check")!, figures: [
+    const c = { ...caseById("hughes-cis-check")!, alerts: [], figures: [
       { id: "a", label: "A", pence: 100, display: "£1", sources: [src, { file: "inv.pdf", page: 2 }] },
       { id: "b", label: "B", pence: 250, display: "£2.50", sources: [src] },
     ] };
     expect(signedOn(c)).toEqual({ figures: [{ id: "a", pence: 100 }, { id: "b", pence: 250 }], sources: [{ file: "bank.csv", row: 4 }, { file: "inv.pdf", page: 2 }] });
+    const held = { id: "h", label: "H", pence: 432400, display: "£4,324.00", sources: [{ file: "inv.xml" }] };
+    const withAlert = signedOn({ ...c, alerts: [{ id: "x", severity: "stop", title: "T", detail: "D", amount: held, sources: [{ file: "mail.eml", message_id: "m1" }] }] });
+    expect(withAlert.figures).toContainEqual({ id: "h", pence: 432400 });
+    expect(withAlert.sources).toEqual(expect.arrayContaining([{ file: "inv.xml" }, { file: "mail.eml", message_id: "m1" }]));
   });
 });
 
