@@ -35,6 +35,12 @@ type Open = (d: { title: string; sources: Source[]; how?: string; display?: stri
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 // The engine's chase steps for one item; each step with evidence opens its source.
+// The receipt itself (photo or PDF), plus where it was sent when that is another file (the chat line).
+const receiptSources = (r: NonNullable<Item["receipt"]>): Source[] => {
+  const src = r.read?.source;
+  return !src ? [{ file: r.file }] : src.file === r.file ? [src] : [{ file: r.file }, src];
+};
+
 function Intake({ i, approved, open }: { i: Item; approved: boolean; open: Open }) {
   const { asked: a, received: got, matched } = i.intake!;
   const steps: [string, boolean, Source?][] = [
@@ -161,7 +167,7 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
         {i.intake && <Intake i={i} approved={i.status === "approved" || !!saved[i.id]?.ok} open={open} />}
       </div>
       {i.receipt?.file ? (
-        <button aria-haspopup="dialog" aria-label={`Receipt attached: open ${i.supplier} receipt`} onClick={() => open({ title: `Receipt: ${i.supplier}`, sources: [i.receipt!.read?.source ?? { file: i.receipt!.file }] })}
+        <button aria-haspopup="dialog" aria-label={`Receipt attached: open ${i.supplier} receipt`} onClick={() => open({ title: `Receipt: ${i.supplier}`, sources: receiptSources(i.receipt!) })}
           className="pill ok hover:brightness-125">Receipt attached</button>
       ) : (
         <span className="pill missing"><span className="sr-only">Status: </span>No receipt</span>
