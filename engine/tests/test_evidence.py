@@ -1,5 +1,11 @@
+import errno
 import json
+import multiprocessing
+import os
 import shutil
+import threading
+import time
+from pathlib import Path
 
 import pytest
 
@@ -133,3 +139,58 @@ def test_open_file_is_firm_scoped_and_refuses_traversal(tmp_path, csv_copy):
             store.open_file("firm-a", "larkhall", bad)
     with pytest.raises(ValueError):
         store.open_file("..", "larkhall", fid)
+
+
+def _import_many(root, tag):
+    store = FileEvidenceStore(root)
+    for i in range(20):
+        p = Path(root).parent / f"{tag}-{i}.txt"
+        p.write_text(f"{tag} {i}", "utf-8")
+        store.put_file("kk", "larkhall", p, "file", lambda _p: [({"n": 1}, 1, _p.name)])
+
+
+def test_two_processes_import_into_one_client_without_losing_entries(tmp_path):
+    ctx = multiprocessing.get_context("spawn")
+    procs = [ctx.Process(target=_import_many, args=(str(tmp_path / "ev"), t)) for t in ("a", "b")]
+    for p in procs:
+        p.start()
+    for p in procs:
+        p.join(60)
+        assert p.exitcode == 0
+    d = tmp_path / "ev" / "kk" / "larkhall"
+    index = json.loads((d / "index.json").read_text("utf-8"))
+    assert len(index) == 40 and len(FileEvidenceStore(tmp_path / "ev").rows("kk", "larkhall")) == 40
+    assert not list(d.glob("*.part"))
+
+
+def _crash_holding_lock(root):
+    FileEvidenceStore(root).lock("kk", "larkhall").__enter__()
+    os._exit(1)  # no release: the OS must drop the lock with the process
+
+
+def test_lock_left_by_a_crashed_writer_does_not_block(tmp_path, csv_copy):
+    p = multiprocessing.get_context("spawn").Process(target=_crash_holding_lock, args=(str(tmp_path / "ev"),))
+    p.start()
+    p.join(60)
+    assert p.exitcode == 1 and (tmp_path / "ev" / "kk" / "larkhall" / ".lock").exists()
+    assert put(FileEvidenceStore(tmp_path / "ev"), csv_copy)
+
+
+def test_unwritable_store_raises_instead_of_waiting(tmp_path, csv_copy, monkeypatch):
+    def denied(*a, **k):
+        raise PermissionError(errno.EACCES, "read-only store")
+    monkeypatch.setattr(os, "open", denied)
+    with pytest.raises(PermissionError):
+        put(FileEvidenceStore(tmp_path / "ev"), csv_copy)
+
+
+def test_fresh_lock_makes_a_second_writer_wait(tmp_path, csv_copy):
+    store = FileEvidenceStore(tmp_path / "ev")
+    out = []
+    with store.lock("kk", "larkhall"):
+        t = threading.Thread(target=lambda: out.append(put(FileEvidenceStore(tmp_path / "ev"), csv_copy)))
+        t.start()
+        time.sleep(0.3)
+        assert t.is_alive() and out == []
+    t.join(10)
+    assert len(out) == 1 and store.rows("kk", "larkhall")
