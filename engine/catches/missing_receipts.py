@@ -30,9 +30,8 @@ def _days(a: str, b: str | None) -> int:
     return abs((date.fromisoformat(a) - date.fromisoformat(b)).days)
 
 
-def missing_receipts(bank_lines: list[dict], documents: list[dict], *, min_pence: int = 0,
-                     exclude: tuple[str, ...] = ()) -> list[dict]:
-    """Bank lines with no matching document, at or above min_pence and not excluded (regex on payee)."""
+def match_pairs(bank_lines: list[dict], documents: list[dict]) -> list[tuple[int, int]]:
+    """(line index, document index) pairs: each side used once, closest date first."""
     pairs = []
     for i, ln in enumerate(bank_lines):
         for j, doc in enumerate(documents):
@@ -41,10 +40,18 @@ def missing_receipts(bank_lines: list[dict], documents: list[dict], *, min_pence
             gap = _days(ln["date"], doc["date"])
             if doc["date"] is None or gap <= WINDOW:
                 pairs.append((gap, i, j))
-    done, used = set(), set()
+    done, used, out = set(), set(), []
     for _, i, j in sorted(pairs):
         if i not in done and j not in used:
             done.add(i), used.add(j)
+            out.append((i, j))
+    return out
+
+
+def missing_receipts(bank_lines: list[dict], documents: list[dict], *, min_pence: int = 0,
+                     exclude: tuple[str, ...] = ()) -> list[dict]:
+    """Bank lines with no matching document, at or above min_pence and not excluded (regex on payee)."""
+    done = {i for i, _ in match_pairs(bank_lines, documents)}
     skip = [re.compile(p, re.I) for p in exclude]
     return [dict(ln) for i, ln in enumerate(bank_lines)
             if i not in done and ln["pence"] >= min_pence and not any(p.search(ln["payee"]) for p in skip)]
