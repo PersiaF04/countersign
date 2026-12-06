@@ -2,7 +2,8 @@
 from email.message import EmailMessage
 
 from engine.email_intake import ingest
-from engine.run import bank_change, vat_threshold
+from engine.intake import intake
+from engine.run import bank_change, missing_receipts_check, vat_threshold
 
 CLIENTS = [{"id": "larkhall", "emails": ["ann@larkhall.example", "@beansupply.example"]}]
 BILL = {"id": "INV-9", "supplier": "beansupply", "domain": "beansupply.example", "sort_code": "20-41-07",
@@ -68,3 +69,29 @@ def test_a_forwarded_intake_email_is_judged_as_its_original_sender(make, tmp_pat
         assert (a["sender"], a["invoice"], a["severity"]) == ("accounts@beansupply.example", "INV-9", "red")
         ingest(s, "f1", CLIENTS, direct(), lambda n, d: {"ok": False})  # a direct copy: still one catch
         assert len(bank_change(rows(s, "document") + rows(s, "message"), {})["catches"]) == 1
+
+
+def test_an_intake_row_from_before_doc_type_is_not_a_sale(make, tmp_path):  # #471
+    s = make(tmp_path / "store")
+    put(s, "sale.json", "document", {"date": "2026-10-15", "pence": 9_000_000}, tmp_path)
+    params = {"registered": False, "as_of": "2026-11", "name": "A"}
+    before = vat_threshold(rows(s, "document"), params)
+    old = {"channel": "upload", "status": "read", "filename": "r.jpg", "supplier": "Screwfix"}  # no doc_type
+    put(s, "r1.jpg", "document", {**old, "date": "2026-10-20", "pence": 500_000}, tmp_path)
+    put(s, "r2.jpg", "document", {**old, "date": None, "pence": 700_000}, tmp_path)  # undated
+    assert vat_threshold(rows(s, "document"), params) == before
+
+
+def test_one_bill_stored_by_intake_and_a_manifest_covers_one_payment(make, tmp_path):  # #471
+    s, p = make(tmp_path / "store"), tmp_path / "bill.pdf"
+    p.write_bytes(b"bill")
+    read = {"ok": True, "pence": 84_000, "supplier": "Bean Supply", "date": "2026-11-02"}
+    intake(s, "f1", "larkhall", channel="upload", file_bytes=p.read_bytes(), filename="bill.pdf", read=read)
+    bill = {**BILL, "supplier": "Bean Supply", "due": "2026-11-02"}
+    s.put_file("f1", "larkhall", p, "document", lambda _p: [(bill, 1, "bill")], logical_path="bills/b.pdf",
+               parser_version="pdf:a")
+    pay = {"date": "2026-11-02", "out": 84_000, "description": "BEAN SUPPLY"}
+    put(s, "bank.json", "transaction", pay, tmp_path)
+    put(s, "bank2.json", "transaction", {**pay, "date": "2026-11-03"}, tmp_path)
+    assert len(rows(s, "document")) == 2  # two readings of one file
+    assert len(missing_receipts_check(rows(s, None), {})["missing"]) == 1

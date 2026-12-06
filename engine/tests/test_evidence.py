@@ -360,6 +360,24 @@ def test_a_manifest_reparse_keeps_intake_rows_of_the_same_bytes(tmp_path, make):
             assert got["status"] == "imported" and kinds == ["manifest"]
 
 
+@pytest.mark.parametrize("replace", [False, True])
+def test_retiring_or_replacing_the_manifest_path_keeps_intakes_receipt(tmp_path, make, replace):  # #471
+    from engine.intake import intake, match_pending
+    read = {"ok": True, "pence": 1200, "supplier": "Screwfix", "date": "2026-11-02"}
+    store, p, other = make(tmp_path / "ev"), tmp_path / "r.pdf", tmp_path / "r2.pdf"
+    p.write_bytes(b"receipt"), other.write_bytes(b"revised")
+    got = intake(store, "kk", "c", channel="upload", file_bytes=p.read_bytes(), filename="r.pdf", read=read)
+    store.retire("kk", "c", ["docs/r.pdf"])  # the manifest lists it, as engine run records before importing
+    for f in (p, other) if replace else (p,):
+        store.put_file("kk", "c", f, "document", lambda _p: [({"doc_type": "invoice"}, 1, "x")],
+                       logical_path="docs/r.pdf", parser_version="pdf:a")
+    store.retire("kk", "c", ["docs/r.pdf"] if replace else [])
+    mine = [r for r in store.rows("kk", "c", "document") if r.file_id == got["file_id"]]
+    assert [r.fields.get("status") for r in mine] == ["read"]  # the manifest's reading is gone, intake's stays
+    proposals = match_pending(store, "kk", "c", [{"date": "2026-11-02", "pence": 1200, "payee": "SCREWFIX"}])["proposals"]
+    assert [m["document"]["file_id"] for m in proposals] == [got["file_id"]]
+
+
 def test_parsed_rows_are_replaced_whatever_their_columns(tmp_path, make):  # #450: a sheet may map a `channel` column
     store, p = make(tmp_path / "ev"), tmp_path / "s.xlsx"
     p.write_bytes(b"sheet")
