@@ -355,13 +355,7 @@ export default function CaseView({ c }: { c: Case }) {
           {c.modules.cash && deal && (
             <Section title="Cash forecast by scenario" code="B2">
               <div className="rounded-[4px] border border-line bg-ground px-3 pb-2 pt-3">
-                <CashChart s={deal.series} dip={dip?.pence} />
-              </div>
-              <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-caption text-muted">
-                <span className="flex items-center gap-2"><span className="h-0.5 w-6 bg-green" />With the deal (60 days)</span>
-                {deal.series.with_deal_30 && <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dotted border-green" />With the deal at 30 days</span>}
-                <span className="flex items-center gap-2"><span className="h-0.5 w-6 border-t-2 border-dashed border-[#777]" />Current books</span>
-                <span className="flex items-center gap-2"><span className="h-3 w-6 shrink-0 bg-alert/15" /><span>Usual mid-month dip (<span className="num">{dip?.display}</span>): below its top, overdrawn mid-month</span></span>
+                <CashChart deal={deal} days={days} roast={curLoss} dip={dip?.pence} />
               </div>
               {losses.length > 0 && (
                 <div className="mt-4 space-y-3 rounded-[5px] border border-line bg-ground p-4 text-body">

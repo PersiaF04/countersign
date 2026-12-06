@@ -1,47 +1,91 @@
-// Cash forecast by scenario: the engine's daily balance series, drawn as lines.
+"use client";
+
+// Cash forecast by scenario: the weekly low of each engine series (the risk that matters), drawn as
+// monotone lines. The selected what-if is a soft area either side of £0; comparisons are thin lines.
+import { useId } from "react";
+import { area, curveMonotoneX, line } from "d3-shape";
+
+import { roundTicks, weeklyLows, type Pt } from "../lib/cashSeries";
 import type { Deal } from "../lib/deal";
 
-const gbp = (p: number) => (p < 0 ? "-" : "") + "£" + Math.round(Math.abs(p) / 100).toLocaleString("en-GB");
-const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+type Line = { key: string; label: string; pts: Pt[] };
 
-export default function CashChart({ s, dip }: { s: Deal["series"]; dip?: number }) {
-  const W = 880, H = 340, L = 78, R = 20, T = 16, B = 46;
-  const all = [...s.with_deal, ...s.without_deal, ...(s.with_deal_30 ?? []), 0, dip ?? 0];
-  const min = Math.min(...all), max = Math.max(...all);
-  const x = (i: number) => L + (i / (s.dates.length - 1)) * (W - L - R);
-  const y = (v: number) => T + ((max - v) / (max - min)) * (H - T - B);
-  const path = (vals: number[]) => vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
-  const li = s.dates.indexOf(s.low_point.date);
-  const ticks = [...new Set([min, 0, max])];
-  const months = s.dates.map((d, i) => [d, i] as const).filter(([d], i) => i === 0 || d.slice(5, 7) !== s.dates[i - 1].slice(5, 7));
+const gbp = (p: number) => (p < 0 ? "-" : "") + "£" + Math.round(Math.abs(p) / 100).toLocaleString("en-GB");
+const gbpK = (p: number) => (p < 0 ? "-" : "") + "£" + Math.abs(p / 100_000) + (p ? "k" : "");
+const dayMonth = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+export default function CashChart({ deal, days, roast, dip }: { deal: Deal; days: number; roast: number; dip?: number }) {
+  const { dates, without_deal } = deal.series;
+  const scen = deal.scenarios ?? [];
+  const find = (d: number) => scen.find((s) => s.payment_days === d && Math.abs(s.roast_loss - roast) < 1e-9 && s.series);
+  const sel = find(days);
+  const other = find(days === 30 ? 60 : 30);
+  const pct = `${Math.round(roast * 100)}%`;
+  const target: Line[] = [
+    { key: "base", label: "Current books", pts: weeklyLows(dates, without_deal) },
+    ...(other ? [{ key: "cmp", label: `${other.payment_days} days`, pts: weeklyLows(dates, other.series!) }] : []),
+    { key: "sel", label: `${days} days · ${pct}`, pts: weeklyLows(dates, sel?.series ?? deal.series.with_deal) },
+  ];
+  const low = sel ? { pence: sel.low_pence, date: sel.low_date } : deal.series.low_point;
+
+  const lines = target;
+
+  const W = 880, H = 340, fs = 13;
+  const L = 44, R = 104, T = 12, B = 28;
+  const all = [0, dip ?? 0, ...without_deal, ...scen.flatMap((s) => weeklyLows(dates, s.series ?? []).map((p) => p.v))];
+  const hi = Math.max(...all), lo = Math.min(...all) - (hi - Math.min(...all)) * 0.08;
+  const x = (i: number) => L + (i / (dates.length - 1)) * (W - L - R);
+  const y = (v: number) => T + ((hi - v) / (hi - lo)) * (H - T - B);
+  const path = line<Pt>((p) => x(p.i), (p) => y(p.v)).curve(curveMonotoneX);
+  const fill = area<Pt>((p) => x(p.i), y(0), (p) => y(p.v)).curve(curveMonotoneX);
+  const months = dates.flatMap((d, i) => (d.slice(8) === "01" ? [[d, i] as const] : []));
+  const shownSel = lines[lines.length - 1].pts;
+  const lp = shownSel.reduce((a, b) => (b.v < a.v ? b : a));
+  const ends = lines.map((l) => ({ ...l, ey: y(l.pts[l.pts.length - 1].v) })).sort((a, b) => a.ey - b.ey);
+  ends.forEach((e, n) => { e.ey = Math.max(e.ey, n ? ends[n - 1].ey + fs + 4 : fs); });
+  const id = useId();
   const halo = { stroke: "var(--color-ground)", strokeWidth: 4, paintOrder: "stroke" } as const;
+  const tone = (k: string) => (k === "base" ? "var(--color-muted)" : "var(--color-green)");
+
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Cash balance forecast: current books, with the deal at 60 days and at 30 days">
-      {dip ? (
-        <rect x={L} width={W - L - R} y={y(dip)} height={y(0) - y(dip)} fill="var(--color-alert)" opacity="0.12" />
-      ) : null}
-      {ticks.map((t) => (
-        <g key={t}>
-          <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#528a68" : "#262626"} />
-          <text x={L - 8} y={y(t) + 4} textAnchor="end" className="num" fontSize="13" fill="var(--color-muted)">{gbp(t)}</text>
-        </g>
-      ))}
-      {months.map(([d, i]) => (
-        <text key={d} x={x(i)} y={H - 8} fontSize="13" fill="var(--color-muted)">
-          {new Date(d).toLocaleDateString("en-GB", { month: "short" })}
-        </text>
-      ))}
-      <path d={path(s.without_deal)} fill="none" stroke="#777777" strokeWidth="2" strokeDasharray="5 4" />
-      {s.with_deal_30 && <path d={path(s.with_deal_30)} fill="none" stroke="var(--color-green)" strokeWidth="2" strokeDasharray="2 4" />}
-      <path d={path(s.with_deal)} pathLength={1} className="draw-line" fill="none" stroke="var(--color-green)" strokeWidth="2.5" />
-      {li >= 0 && (
-        <g>
-          <circle cx={x(li)} cy={y(s.low_point.pence)} r="6" fill="var(--color-alert)" stroke="var(--color-ground)" strokeWidth="2" />
-          <text x={x(li) + 12} y={y(s.low_point.pence) + 20} fontSize="14" fontWeight="500" fill="var(--color-alert)" className="num" {...halo}>
-            Low {gbp(s.low_point.pence)} on {fmtDate(s.low_point.date)}
+    <div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img"
+        aria-label={`Weekly low cash balance: ${days} days at ${pct} roast loss${other ? `, ${other.payment_days} days` : ""} and current books. Lowest ${gbp(low.pence)} on ${dayMonth(low.date)}.`}>
+        <clipPath id={`${id}a`}><rect x={0} y={0} width={W} height={y(0)} /></clipPath>
+        <clipPath id={`${id}b`}><rect x={0} y={y(0)} width={W} height={H} /></clipPath>
+        {roundTicks(lo, hi).map((t) => (
+          <g key={t}>
+            <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={t === 0 ? "rgba(242,245,247,0.55)" : "var(--color-line)"} strokeWidth={t === 0 ? 1.5 : 1} />
+            <text x={L - 6} y={y(t) + 4} textAnchor="end" className="num" fontSize={fs} fill="var(--color-muted)">{gbpK(t)}</text>
+          </g>
+        ))}
+        {dip ? (
+          <g opacity="0.7">
+            <line x1={L} x2={W - R} y1={y(dip)} y2={y(dip)} stroke="var(--color-muted)" strokeDasharray="2 5" />
+            <text x={L + 4} y={y(dip) + fs + 3} fontSize={fs} fill="var(--color-muted)" {...halo}>Usual dip {gbp(dip)}</text>
+          </g>
+        ) : null}
+        {months.map(([d, i]) => (
+          <text key={d} x={x(i)} y={H - 8} fontSize={fs} fill="var(--color-muted)" textAnchor={i ? "middle" : "start"}>
+            {new Date(d).toLocaleDateString("en-GB", { month: "short" })}
           </text>
-        </g>
-      )}
-    </svg>
+        ))}
+        <path d={fill(shownSel) ?? ""} fill="var(--color-green)" opacity="0.14" clipPath={`url(#${id}a)`} />
+        <path d={fill(shownSel) ?? ""} fill="var(--color-alert)" opacity="0.22" clipPath={`url(#${id}b)`} />
+        {lines.map((l) => (
+          <path key={l.key} d={path(l.pts) ?? ""} fill="none" stroke={tone(l.key)}
+            strokeWidth={l.key === "sel" ? 2.5 : 1.25} strokeDasharray={l.key === "base" ? "4 4" : undefined} opacity={l.key === "cmp" ? 0.6 : 1} />
+        ))}
+        {ends.map((e) => (
+          <text key={e.key} x={W - R + 8} y={e.ey + 4} fontSize={fs}
+            fontWeight={e.key === "sel" ? 600 : 400} fill={e.key === "sel" ? "var(--color-ink)" : tone(e.key)} {...halo}>{e.label}</text>
+        ))}
+        <circle cx={x(lp.i)} cy={y(lp.v)} r="5" fill="var(--color-alert)" stroke="var(--color-ground)" strokeWidth="2" />
+        <text x={x(lp.i)} y={y(lp.v) + fs + 10} textAnchor={x(lp.i) > W * 0.6 ? "end" : "middle"} fontSize={fs + 1} fontWeight="600"
+          fill={low.pence < 0 ? "var(--color-alert)" : "var(--color-ink)"} className="num" {...halo}>
+          Low {gbp(low.pence)} · {dayMonth(low.date)}
+        </text>
+      </svg>
+    </div>
   );
 }
