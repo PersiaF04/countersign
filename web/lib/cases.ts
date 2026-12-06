@@ -102,7 +102,7 @@ export function fromVatFlag(r: Raw): Case | undefined {
   };
 }
 
-// Tom's receipt queries: chase what is missing, approve what has a matching receipt.
+// The preparer's receipt queries: chase what is missing, approve what has a matching receipt.
 type Query = { supplier: string; date: string; status: string; amount: Figure; explanation?: { text: string } };
 export function fromReceipts(r: Raw): Case {
   const items = r.items as Query[];

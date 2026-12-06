@@ -1,7 +1,33 @@
-// The reviewing firm. Case data has no reviewer yet, so client-facing views read it from here.
-export const REVIEWER = "Fiona Keane";
-export const FIRM = "Keane & Keith";
+// The reviewing firm, read from its firm.json (engine/firm.py reads the same file). Case data has no reviewer
+// yet, so client-facing views read it from here.
+import firmJson from "../../samples/keane-keith/firm.json";
+
+export type Person = { id: string; name: string; role: "reviewer" | "preparer" };
+export type Firm = {
+  schemaVersion: 1;
+  id: string;
+  name: string;
+  reviewers: Person[];
+  signOff: string;
+  timezone: string;
+  channels: string[];
+  sample?: boolean;
+};
+
+export function loadFirm(raw: unknown = firmJson): Firm {
+  const f = raw as Firm;
+  if (f.schemaVersion !== 1) throw new Error(`firm.json: schemaVersion ${String(f.schemaVersion)}, expected 1`);
+  return f;
+}
+
+export const firm = loadFirm();
+const byRole = (role: Person["role"]) => firm.reviewers.find((p) => p.role === role)!;
+
+export const REVIEWER = byRole("reviewer").name;
+export const REVIEWER_FIRST = REVIEWER.split(" ")[0];
+export const FIRM = firm.name;
+export const SIGN_OFF = firm.signOff;
 export const REVIEWER_TEL = "tel:+442079460190";
-export const IS_SAMPLE_FIRM = true;
+export const IS_SAMPLE_FIRM = firm.sample === true;
 export const SAMPLE_FIRM_HREF = "/desk?firm=sample";
 export const SAMPLE_DATA_LABEL = "Sample data";

@@ -1,10 +1,10 @@
-// POST /api/draft: draft Fiona's WhatsApp reply to Maya (or check a human-edited one),
+// POST /api/draft: draft the reviewer's WhatsApp reply to Maya (or check a human-edited one),
 // then reject it if any £ amount or date does not match a computed figure in deal.json.
 import dealJson from "../../../public/data/deal.json";
 import replayJson from "../../../public/data/replay/draft.json";
 import { checkDraft } from "../../../lib/figureCheck";
 import { caseById, type Case } from "../../../lib/cases";
-import { REVIEWER } from "../../../lib/firm";
+import { REVIEWER, REVIEWER_FIRST } from "../../../lib/firm";
 import type { Alert, Deal } from "../../../lib/deal";
 
 
@@ -13,7 +13,7 @@ function prompt(deal: Deal): string {
     .map((f) => `- ${f.label}: ${f.display}`)
     .join("\n");
   return [
-    "Write Fiona's short WhatsApp reply (under 90 words) to Maya, owner of Larkhall, about the Steamline offer.",
+    `Write ${REVIEWER_FIRST}'s short WhatsApp reply (under 90 words) to Maya, owner of Larkhall, about the Steamline offer.`,
     `Verdict: ${deal.verdict.answer}. Say yes only with these conditions: ${deal.verdict.conditions.join("; ")}.`,
     `Explain the Bluebell hold: ${deal.alerts.map((a) => `${a.title}: ${a.detail} Action: ${a.action ?? ""}`).join(" ")}`,
     `Ask exactly one question: ${deal.question_for_maya?.text ?? ""}`,
