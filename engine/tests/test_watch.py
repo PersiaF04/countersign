@@ -160,3 +160,16 @@ def test_publish_removes_only_what_it_published_and_refuses_a_shared_folder_id(t
     assert sorted(f.name for f in (out / "ada").glob("*.json") if not f.name.startswith(".")) == ["catches.json", "payment_run.json"]
     with pytest.raises(ValueError, match="shared output folder"):
         publish(run_out, out, {"id": "cases"})
+
+
+def test_a_client_that_fails_keeps_its_last_published_output(tmp_path, monkeypatch):  # Devin on #544
+    import engine.watch as w
+    calls = []
+    monkeypatch.setattr(w, "publish", lambda *a: calls.append(a))
+    monkeypatch.setattr(w, "load_manifest", lambda d: {"id": "ada"})  # no name: the client is invalid
+    monkeypatch.setattr(w, "run", lambda d, out, *a, **k: ((out / "ada").mkdir(parents=True),
+                                                          (out / "ada" / "catches.json").write_text("[]", "utf-8")))
+    (tmp_path / "clients" / "ada").mkdir(parents=True)
+    (tmp_path / "clients" / "ada" / "client.json").write_text("{}", "utf-8")
+    w.watch(tmp_path / "clients", tmp_path / "state.json", tmp_path / "out")
+    assert calls == []

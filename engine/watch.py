@@ -120,10 +120,10 @@ def watch(clients, state_file, out, today: date | None = None, root=None, case_u
                 scratch = None if os.environ.get("COUNTERSIGN_DB") else Path(tmp) / "store"  # None: the DB store
                 run(d, Path(tmp) / "out", store or scratch, root=root, today=today)
                 catches = json.loads((Path(tmp) / "out" / m["id"] / "catches.json").read_text("utf-8"))
-                publish(Path(tmp) / "out", Path(out), m)  # what the web reads for a real firm (#531)
-            who = {"client": m["id"], "clientName": str(m["name"]), "url": case_url.format(client=m["id"])}
-            # everything a catch needs is prepared here, so a malformed catch fails only its own client
-            mine = [(who, {**c, "gbp": _gbp(c)}, f"{m['id']}:{c['id']}", catch_hash(c)) for c in catches]
+                who = {"client": m["id"], "clientName": str(m["name"]), "url": case_url.format(client=m["id"])}
+                # everything a catch needs is prepared here, so a malformed catch fails only its own client
+                mine = [(who, {**c, "gbp": _gbp(c)}, f"{m['id']}:{c['id']}", catch_hash(c)) for c in catches]
+                publish(Path(tmp) / "out", Path(out), m)  # what the web reads (#531), only for a run that succeeded
         except Exception as e:  # one broken client must not hold back the others' catches
             failed.append({"client": _client_id(d), "dir": d.name, "error": f"{type(e).__name__}: {e}"})
             print(f"warning: watch skipped client {failed[-1]['client']!r}: {failed[-1]['error']}", file=sys.stderr)
