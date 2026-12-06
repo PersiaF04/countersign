@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryAuthStore, setAuthStore, sha256 } from "../../../lib/auth/store";
 import { firm } from "../../../lib/firm";
+import { fullyQualified } from "../../../lib/releases";
 import { POST } from "./route";
 
 // The Larkhall BCI-5549 hold; its payee's number on file is in web/public/data/larkhall/catches.json.
@@ -64,5 +65,9 @@ describe("POST /api/decisions bank_change.released (#479)", () => {
     expect(store.listAudit(firm.id).filter((r) => r.action === "hold_released")).toEqual([]);
     vi.stubEnv("COUNTERSIGN_RELEASES", "released.json"); // relative: web/ and the engine would read different files
     expect(await (await post(RELEASE)).json()).toMatchObject({ persisted: false, error: "COUNTERSIGN_RELEASES must be an absolute path" });
+    // as Python reads it: a Windows path needs a drive or share, not just a root
+    expect(["C:\\d\\r.json", "\\\\srv\\share\\r.json", "\\d\\r.json", "d\\r.json"].map((p) => fullyQualified(p, "win32")))
+      .toEqual([true, true, false, false]);
+    expect(["/d/r.json", "d/r.json"].map((p) => fullyQualified(p, "linux"))).toEqual([true, false]);
   });
 });
