@@ -7,6 +7,7 @@ import { Drawer as Sheet } from "vaul";
 
 import { morphName, receiptsUrl, type Case } from "../lib/cases";
 import { catchesOf, isHeld, needsYou, nextStep } from "../lib/desk";
+import { clientCatches } from "../lib/catches";
 import type { Alert, Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "./VoiceAsk";
 import ReceiptsTab, { type Receipts } from "./ReceiptsTab";
@@ -26,6 +27,7 @@ import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
 import { resultLine } from "../lib/signedOn";
 import ClientLinkButton from "./ClientLinkButton";
+import ReleaseHold from "./ReleaseHold";
 import { FIRM, REVIEWER } from "../lib/firm";
 import { evidenceChips } from "../lib/evidence";
 import { sourceUrl } from "../lib/sourceLink";
@@ -122,6 +124,7 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
   const [tab, setTab] = useState<"deal" | "receipts">(initialTab === "receipts" && receipts ? "receipts" : "deal");
   const [editing, setEditing] = useState(false);
   const [resolved, setResolved] = useState<string[]>([]);
+  const [released, setReleased] = useState<string[]>([]);
   const [delivery, setDelivery] = useState<{ channel: string | null; ready: boolean; reason: string } | null>(null);
   const pin = useRef<HTMLDivElement>(null);
   const split = !(tab === "receipts" && receipts);
@@ -153,11 +156,18 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
     return () => { on = false; };
   }, [c.client.id]);
 
-  // Catches already dealt with in the decision log stay dealt with on revisit.
+  // The engine catch (kind/known_phone) a case alert stands for; bank_change is matched by invoice (#479).
+  const bankCatchOf = (a: Alert) => clientCatches([c]).map((x) => x.alert).find((e) =>
+    e.kind === "bank_change" && (e.id === a.id || (!!e.invoice && e.invoice === a.invoice)));
+
+  // Catches already dealt with in the decision log stay dealt with on revisit; released bank_change holds too.
   useEffect(() => {
     const ids = new Set(c.alerts.map((a) => `alert:${a.id}`));
-    fetch("/api/decisions").then((r) => r.json()).then((j: { decisions?: { item: string; note: string; kind?: string; persisted: boolean }[] }) =>
-      setResolved((r) => [...new Set([...r, ...(j.decisions ?? []).filter((d) => d.persisted && (d.kind === "catch.resolved" || d.note === "catch.resolved") && ids.has(d.item)).map((d) => d.item.slice(6))])])).catch(() => {});
+    fetch("/api/decisions").then((r) => r.json()).then((j: { decisions?: { item: string; note: string; kind?: string; persisted: boolean }[] }) => {
+      setResolved((r) => [...new Set([...r, ...(j.decisions ?? []).filter((d) => d.persisted && (d.kind === "catch.resolved" || d.note === "catch.resolved") && ids.has(d.item)).map((d) => d.item.slice(6))])]);
+      const releaseIds = new Set((j.decisions ?? []).filter((d) => d.persisted && d.kind === "bank_change.released").map((d) => d.item.slice(6)));
+      if (releaseIds.size) setReleased((r) => [...new Set([...r, ...c.alerts.filter((a) => { const e = bankCatchOf(a); return !!e && releaseIds.has(e.id); }).map((a) => a.id)])]);
+    }).catch(() => {});
   }, [c]);
 
   // Workspace sidebar links: "#receipts" opens the Receipts tab, "#sec-XX" returns to the case.
@@ -282,8 +292,8 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
   const mine = decided.find((d) => d.item === item);
   // Catches the client didn't ask about first; dealt-with ones leave the status, the step strip and the approve gate.
   const catches = [...c.alerts].sort((a, b) => Number(isUnasked(b, c)) - Number(isUnasked(a, c)));
-  const openCatches = catches.filter((a) => !resolved.includes(a.id));
-  const left = { ...c, alerts: openCatches, catches: catchesOf(c).filter((a) => !resolved.includes(a.id)) };
+  const openCatches = catches.filter((a) => !resolved.includes(a.id) && !released.includes(a.id));
+  const left = { ...c, alerts: openCatches, catches: catchesOf(c).filter((a) => !resolved.includes(a.id) && !released.includes(a.id)) };
   // Only a saved approval completes the case; an unsaved one leaves it ready to try again.
   const signed = mine?.action === "approve" && mine.saved.startsWith("Saved");
   const step = openCatches.length ? 0 : signed ? 3 : 1;
@@ -405,7 +415,9 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
             {answerFigs.length > 0 && <div className="mt-2">{answerFigs.map((f) => <Chip key={f.id} f={f} open={open} />)}</div>}
           </Section>
 
-          {catches.map((a, i) => resolved.includes(a.id) ? (
+          {catches.map((a, i) => released.includes(a.id) ? (
+            <p key={a.id} id={i === 0 ? "sec-A0" : undefined} className="card on-dark scroll-mt-16 text-body text-muted"><span aria-hidden="true">✓ </span>Hold released: {a.title}</p>
+          ) : resolved.includes(a.id) ? (
             <p key={a.id} id={i === 0 ? "sec-A0" : undefined} className="card on-dark scroll-mt-16 text-body text-muted"><span aria-hidden="true">✓ </span>Dealt with: {a.title}</p>
           ) : (
             <section key={a.id} id={i === 0 ? "sec-A0" : undefined} aria-labelledby={`catch-${i}`} className="on-dark card min-w-0 scroll-mt-16 border-l-4! border-l-alert!">
@@ -423,6 +435,10 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
                 <Button reason={wait} busy={acting === `alert:${a.id}:resolve`} onClick={() => resolve(a)}>Mark as dealt with</Button>
                 <button className="btn-text" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [], how: a.detail })}>Sources ({a.sources?.length ?? 0})</button>
               </div>
+              {!!a.payment_held && bankCatchOf(a) && (() => { const e = bankCatchOf(a)!; return (
+                <ReleaseHold catchId={e.id} client={c.client.id} supplier={String(e.supplier ?? e.id.split(".")[1] ?? "the supplier")}
+                  knownPhone={e.known_phone as string | undefined} onReleased={() => setReleased((r) => [...r, a.id])} />
+              ); })()}
             </section>
           ))}
 
