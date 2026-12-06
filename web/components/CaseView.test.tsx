@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { caseById } from "../lib/cases";
+import { caseById, morphName } from "../lib/cases";
 import CaseView from "./CaseView";
 
 beforeEach(() => {
@@ -72,4 +72,13 @@ it("Edit opens the draft in a sheet instead of queueing a decision", async () =>
   expect((within(sheet).getByRole("button", { name: "Approve this reply" }) as HTMLButtonElement).disabled).toBe(true);
   expect(screen.queryByText(/queued/)).toBeNull();
   expect(sheet.contains(document.activeElement)).toBe(true);
+});
+
+it("case header carries the queue row's title and pill morph, and at risk opens its sources", () => {
+  render(<CaseView c={hughes} />);
+  expect(screen.getByRole("heading", { level: 1 }).style.getPropertyValue("view-transition-name")).toBe(morphName(hughes.id, "title"));
+  const head = within(screen.getByRole("banner"));
+  expect(head.getByText("On hold").style.getPropertyValue("view-transition-name")).toBe(morphName(hughes.id, "pill"));
+  fireEvent.click(head.getByRole("button", { name: /£578.00 at risk/ }));
+  expect(within(screen.getByRole("dialog")).getAllByRole("link").length).toBeGreaterThan(0);
 });

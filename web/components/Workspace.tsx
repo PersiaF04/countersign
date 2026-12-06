@@ -84,7 +84,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-shell lg:p-3">
       <div className="mx-auto max-w-[1520px] lg:grid lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-3">
         {/* Phone and tablet: top bar with a drawer menu. */}
-        <header className="ws-topbar sticky top-0 z-20 border-b border-shell-rule bg-shell text-shell-ink lg:hidden">
+        <header style={{ viewTransitionName: "ws-top" }} className="ws-topbar sticky top-0 z-20 border-b border-shell-rule bg-shell text-shell-ink lg:hidden">
           <div className="flex items-center justify-between gap-2 px-4 py-2">
             <Brand />
             <button ref={menuBtn} type="button" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="ws-menu"
@@ -101,7 +101,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Desktop: sticky sidebar. */}
-        <aside aria-label="Workspace navigation"
+        <aside aria-label="Workspace navigation" style={{ viewTransitionName: "ws-nav" }}
           className="sticky top-3 hidden h-[calc(100vh-24px)] flex-col rounded-[10px] border border-shell-rule bg-[#0a0c0f] px-3 py-4 text-shell-ink lg:flex">
           <div className="mb-4 flex items-center justify-between border-b border-shell-rule px-2 pb-3"><Brand /></div>
           <Nav />

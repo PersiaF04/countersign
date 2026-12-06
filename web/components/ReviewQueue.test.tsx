@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { CASES, type Case } from "../lib/cases";
+import { CASES, morphName, type Case } from "../lib/cases";
 import ReviewQueue, { sortQueue } from "./ReviewQueue";
 
 afterEach(cleanup);
@@ -63,4 +63,12 @@ it("a failed save leaves the case open, and approving the deal keeps held money 
   expect(within(await row(CASES[1])).queryByText("Decided")).toBeNull();
   expect(within(await row(deal)).getByText("On hold")).toBeTruthy();
   sessionStorage.clear();
+});
+
+it("names each row's title and pill like its case header, so the route change morphs them", () => {
+  const held = CASES.find((c) => c.status === "on-hold")!;
+  render(<ReviewQueue />);
+  const row = screen.getByRole("link", { name: new RegExp(`^Open ${held.client.name}: ${held.title.replace(/[?()]/g, ".")}`) }).closest("li")!;
+  expect(within(row).getByRole("heading").style.getPropertyValue("view-transition-name")).toBe(morphName(held.id, "title"));
+  expect(within(row).getByText("On hold").style.getPropertyValue("view-transition-name")).toBe(morphName(held.id, "pill"));
 });

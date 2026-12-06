@@ -2,15 +2,10 @@
 
 // The reviewer's home: every case across clients, held money first, one action per row.
 import { useEffect, useState } from "react";
-import { CASES, type Case, type CaseStatus } from "../lib/cases";
+import { CASES, STATUS_PILL, morphName, type Case, type CaseStatus } from "../lib/cases";
 import { NOTIFY_EVENT, readEvents } from "../lib/notifications";
 import { gbp } from "../lib/scenario";
 
-// Every open row needs review, so only states that change the decision get a pill.
-const STATUS: Partial<Record<CaseStatus, [string, string]>> = {
-  "on-hold": ["held", "On hold"],
-  decided: ["ok", "Decided"],
-};
 const RANK: Record<CaseStatus, number> = { "on-hold": 0, "needs-review": 1, decided: 2 };
 const rank = (c: Case) => RANK[c.status];
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -68,12 +63,12 @@ export default function ReviewQueue({ cases: given = CASES }: { cases?: Case[] }
       {rows.length > 0 && (
         <ul>
           {rows.map((c) => {
-            const pill = STATUS[c.status];
+            const pill = STATUS_PILL[c.status];
             return (
               <li key={c.id} className="aprow relative">
                 <div className="min-w-0 flex-1 basis-full sm:basis-64">
                   <p className="text-caption text-muted">{c.client.name}</p>
-                  <h2 className="text-body font-medium">{c.title || c.ask.text}</h2>
+                  <h2 className="text-body font-medium" style={{ viewTransitionName: morphName(c.id, "title") }}>{c.title || c.ask.text}</h2>
                   <p className="mt-1 text-caption text-muted">{c.verdict.headline}</p>
                 </div>
                 <div className="flex w-full items-center gap-3 sm:w-auto sm:gap-4">
@@ -91,7 +86,7 @@ export default function ReviewQueue({ cases: given = CASES }: { cases?: Case[] }
                       </div>
                     )}
                   </dl>
-                  {pill && <span className={`pill shrink-0 ${pill[0]}`}><span className="sr-only">Status: </span>{pill[1]}</span>}
+                  {pill && <span className={`pill shrink-0 ${pill[0]}`} style={{ viewTransitionName: morphName(c.id, "pill") }}><span className="sr-only">Status: </span>{pill[1]}</span>}
                   <a href={`/cases/${c.id}`} className="btn-ghost ml-auto min-h-11! shrink-0 px-3! text-caption! after:absolute after:inset-0" aria-label={`Open ${c.client.name}: ${c.title || c.ask.text}`}>Open <span aria-hidden="true">→</span></a>
                 </div>
               </li>
