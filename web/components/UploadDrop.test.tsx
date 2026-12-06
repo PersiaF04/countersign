@@ -20,10 +20,11 @@ it("shows the headers of an unknown layout, maps them, and remembers the mapping
   render(<UploadDrop profiles={profiles} />);
   expect(screen.getByText(/Nothing is uploaded or stored yet/)).toBeTruthy();
   const input = document.querySelector("input[type=file]")!;
-  fireEvent.change(input, { target: { files: [csv("b.csv", 'Posted,"Memo, text",Value\n2026-11-01,Rent,-5\n'), csv("p.jpg", "x")] } });
-  expect(await screen.findByText("Read 1 of 2 files")).toBeTruthy();
+  fireEvent.change(input, { target: { files: [csv("b.csv", 'Posted,"Memo, text",Value\n2026-11-01,Rent,-5\n'), csv("p.jpg", "x"), csv("b2.csv", 'Value,Posted,"Memo, text"\n')] } });
+  expect(await screen.findByText("Read 2 of 3 files")).toBeTruthy();
   expect(screen.getByText(/columns: Posted, Memo, text, Value\./)).toBeTruthy();
   expect(screen.getByText(/Couldn't read: photo/)).toBeTruthy();
+  expect(screen.getByText("Same columns as b.csv: map them once, above.")).toBeTruthy();
   for (const [label, col] of [["Date", "Posted"], ["Description", "Memo, text"], ["Amount or money out", "Value"]])
     fireEvent.change(screen.getByLabelText(label), { target: { value: col } });
   expect(screen.getByText(/^Mapped\. Remembered in this browser only/)).toBeTruthy();

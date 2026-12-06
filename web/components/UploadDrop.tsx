@@ -84,6 +84,8 @@ export default function UploadDrop({ profiles }: { profiles: Profile[] }) {
     setBusy(0);
   };
   const read = picked.filter((p) => !p.reason).length;
+  // One mapping form per header set, so two forms never overwrite each other's saved mapping.
+  const twin = (i: number) => picked.findIndex((q) => q.headers && key(q.headers) === key(picked[i].headers ?? []));
   return (
     <section aria-labelledby="up-add" className="on-dark card flex min-w-0 flex-col gap-3">
       <h2 id="up-add" className="card-title">Check files in this browser</h2>
@@ -101,6 +103,7 @@ export default function UploadDrop({ profiles }: { profiles: Profile[] }) {
               <span className="break-all text-body text-ink">{p.name}</span>
               {p.reason ? <span className="text-caption text-alert">Couldn&apos;t read: {p.reason}</span>
                 : p.profile ? <span className="num text-caption text-muted">Bank CSV, {p.profile} layout, {p.rows} {p.rows === 1 ? "line" : "lines"}</span>
+                : twin(i) < i ? <span className="text-caption text-muted">Same columns as {picked[twin(i)].name}: map them once, above.</span>
                 : <MapColumns headers={p.headers ?? []} />}
             </li>
           ))}
