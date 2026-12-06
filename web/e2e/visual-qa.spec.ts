@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 // (text sliding while scrolling, layout shift while content animates in, sideways scroll, unreadable text).
 // Each check measures the rendered page; a failure names the page, width and element.
 
-const PAGES = ["/", "/desk", "/cases/larkhall-deal-check", "/client/larkhall", "/client/carter", "/client/jordan-lee", "/clients", "/channels", "/product", "/automations", "/settings", "/upload", "/security"];
+const PAGES = ["/", "/desk", "/cases/larkhall-deal-check", "/cases/carter-tax-check", "/client/larkhall", "/client/carter", "/client/jordan-lee", "/clients", "/channels", "/product", "/automations", "/settings", "/upload", "/security"];
 const WIDTHS = [
   { name: "phone", width: 390, height: 844 },
   { name: "desktop", width: 1440, height: 900 },
@@ -52,8 +52,8 @@ for (const vp of WIDTHS) {
       );
       expect(tiny, `${path} ${vp.name}: text under 12px`).toEqual([]);
 
-      // Headings and paragraphs must keep their place in the document while scrolling; a sticky or
-      // fixed one drifts against its neighbours (the hero bug). Sample document positions at several scrolls.
+      // Headings and paragraphs must either scroll with the page or stay pinned from the first frame; one that
+      // moves in both the document and the viewport slides then pins (the hero and sign-off bugs).
       // Entrances are off under reduced motion, so any movement left is sticky or fixed text sliding.
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.reload({ waitUntil: "load" });
@@ -61,15 +61,18 @@ for (const vp of WIDTHS) {
       const sample = () =>
         page.evaluate((ok) =>
           [...document.querySelectorAll("h1, h2, h3, main p")].slice(0, 40).map((el) =>
-            { const r = el.getBoundingClientRect(); return el.matches(ok) || r.width === 0 || r.height === 0 ? null : Math.round(r.top + window.scrollY); }), STICKY_OK);
+            { const r = el.getBoundingClientRect(); return el.matches(ok) || r.width === 0 || r.height === 0 ? null : [Math.round(r.top + window.scrollY), Math.round(r.top)]; }), STICKY_OK);
       const before = await sample();
       const drift: string[] = [];
       for (const y of [150, 300, 600]) {
         await page.evaluate((v) => window.scrollTo(0, v), y);
         await page.waitForTimeout(150);
         const now = await sample();
-        now.forEach((top, i) => {
-          if (top !== null && before[i] !== null && Math.abs(top - before[i]!) > 8) drift.push(`element ${i} moved ${top - before[i]!}px at scroll ${y}`);
+        now.forEach((at, i) => {
+          const was = before[i];
+          if (!at || !was) return;
+          const moved = Math.min(Math.abs(at[0] - was[0]), Math.abs(at[1] - was[1]));
+          if (moved > 8) drift.push(`element ${i} moved ${moved}px at scroll ${y}`);
         });
       }
       expect(drift, `${path} ${vp.name}: text slides while scrolling`).toEqual([]);

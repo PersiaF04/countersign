@@ -158,12 +158,14 @@ Chat replies come from `deal.json` and the engine's precomputed scenarios, never
 - **Workspace shell** (`web/components/Workspace.tsx`): Karthik's sidebar design is the main screen; working-paper reference codes in the left gutter link each section.
 - **Approvals restyle**: the reviewer's approvals queue uses a dark approvals language with status pills (ok, missing, pending, held, info) and compact approval rows with per-row and bulk approve.
 
-## At a glance
+## Architecture
 
-[![Countersign architecture overview: Maya, the data pack, the Python engine, the review desk, the API, the LLM, Fiona and n8n](docs/architecture/overview.svg)](docs/architecture/overview.excalidraw)
+![Countersign architecture in six bands. People and channels: the reviewer (Fiona) at the desk, the client on WhatsApp and Telegram, forwarded email, and Xero (planned). Automation: n8n workflows for the Telegram and WhatsApp agents behind an injection guard, sending the countersigned reply to the client, receipt drop-off, inbox triage and chase, and the 02:00 nightly watch for the reviewer. Web app: the desk with case and client pages, /api/decisions that re-checks the signed text, the figure checker, and passkey sign-in (planned). Engine: the client manifest feeds engine run, which runs the generic checks and the catch library (VAT threshold, assistant contradicts, missing receipts, tax pot, bank change, deposit protection, CIS) and ranks the catches; intake turns receipts and emails into evidence, engine watch reports only new or changed catches, and the payment-run check marks each payee pass, hold or check. Data: the CaseStore, firm.json and the sample firm pack, the content-hashed, firm-isolated EvidenceStore, and SQLite adapters (being built). Model: the LLM writes words and extracts only; every figure comes from code. Teal arrows mark the trust spine: every £ cites its source row, the figure checker blocks unsupported £ and dates, and nothing is sent before countersign.](docs/architecture/overview.svg)
 
-_Hand-drawn overview. Open [`docs/architecture/overview.excalidraw`](docs/architecture/overview.excalidraw) in [excalidraw.com](https://excalidraw.com) to edit it._
-_It was drawn at submission and doesn't yet show the Telegram and WhatsApp agents or the second client (Hughes). The model in [`architecture.yaml`](docs/architecture/architecture.yaml) and the diagram below are current; when they disagree with the drawing, they win._
+Open [`overview.excalidraw`](docs/architecture/overview.excalidraw) at [excalidraw.com](https://excalidraw.com) to edit it; `node docs/architecture/render.mjs docs/architecture/overview.excalidraw` re-exports the SVG.
+
+<details>
+<summary><b>Mermaid view</b>: the hack's deal-check flow, channels and voice path</summary>
 
 ```mermaid
 flowchart LR
@@ -182,6 +184,10 @@ flowchart LR
   N8N -->|what-if, transcription| ChatAPI["/api/voice + /api/transcribe"]
   ChatAPI --> Voice[ElevenLabs<br/>speech-to-text + spoken answer]
 ```
+
+Every box, flow and planned part, with notes, is in [`docs/architecture/architecture.yaml`](docs/architecture/architecture.yaml).
+
+</details>
 
 ## The problem
 Steamline offers Maya 1,400 kg a month (10x her biggest café), 60 days to pay, a 12-month fixed price, reply by 11 December. Fiona has to answer from three months of bank lines, bills, price lists, a spreadsheet, emails and WhatsApp, where the dangers are buried: a look-alike "new bank details" email aimed at a £4,324 bill, a supplier price list that expires before the fixed-price year, and a cash gap from paying for beans weeks before Steamline pays.
