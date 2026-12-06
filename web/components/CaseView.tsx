@@ -572,9 +572,8 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
         </div>
 
         <aside className="min-w-0 space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-4">
-          {/* Pure CSS pin (#351): `top` equals the panel's own resting offset (workspace padding + sample banner
-              + this aside's padding), so it is pinned from the first frame and nothing re-measures it. Still: no rise. */}
-          <div className="space-y-3 lg:sticky lg:top-[calc(0.75rem+var(--ws-banner,0px)+1rem)]">
+          {/* Not sticky (Persia, #351): the panel scrolls with the page like the rest of the case, and has no rise. */}
+          <div className="space-y-3">
             <Section title="Sign-off" code="Z1" still>
               <h3 className="mb-2 text-caption font-medium text-muted">Reply to {first}</h3>
               {editing ? <p className="text-body text-muted">Open in the editor below.</p> : editor}
