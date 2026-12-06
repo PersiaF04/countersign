@@ -6,3 +6,4 @@ __pycache__/
 .vercel/
 *.log
 .claude/
+.data/
