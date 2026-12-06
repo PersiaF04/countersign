@@ -65,3 +65,16 @@ def test_protection_just_before_the_bank_date_or_in_parts_covers_the_deposit():
                   [parts[0], dep("2026-10-25", 40_000, prop="Flat 3")]):
         [c] = deposit_protection([dep()], short, as_of="2026-12-06", name="A")
         assert c["severity"] == "red"
+
+
+def test_lead_days_do_not_stretch_or_borrow_protection():
+    """Review of #403: a part before the bank date starts the 30 days; an unnamed payment before the deposit
+    is not borrowed; a whole payment is preferred to parts so a second deposit keeps its own."""
+    early = [dep("2026-09-28", 60_000), dep("2026-10-30", 40_000)]  # money held by 28 Sep: due 28 Oct
+    [c] = deposit_protection([dep()], early, as_of="2026-12-06", name="A")
+    assert c["severity"] == "red"
+    [c] = deposit_protection([dep()], [dep("2026-09-29", prop=None)], as_of="2026-12-06", name="A")
+    assert c["severity"] == "red"
+    two = [dep(), dep("2026-10-04", 40_000)]
+    paid = [dep("2026-10-05", 40_000), dep("2026-10-10")]
+    assert deposit_protection(two, paid, as_of="2026-12-06", name="A") == []

@@ -8,8 +8,9 @@ payment or certificate. Red once the 30 days have passed unprotected; amber whil
 
 The 30 days run from when the landlord gets the deposit, which can be days before the bank shows it
 (paid on signing, a cheque or a BACS transfer in transit), so a protection up to LEAD days before the
-bank date counts (#371). A deposit may be protected in parts: protections for the same property inside
-the window add up (#370). Unnamed protections still need one payment of the exact amount.
+bank date counts when it names the property (#371); the 30 days then run from that earlier date. A
+deposit may be protected in parts: protections for the same property inside the window add up (#370).
+Unnamed protections still need one payment of the exact amount, on or after the deposit date.
 """
 from datetime import date, timedelta
 
@@ -24,18 +25,25 @@ def _gbp(p: int) -> str:
 def _cover(d: dict, protections: list[dict], used: set, deadline: str) -> list[int]:
     """Unused protections that together cover the whole deposit inside its window, or [].
 
-    Same property when both name one (parts add up, earliest first), else one of the same amount."""
+    Same property when both name one: one covering payment first, else parts added up earliest first.
+    Otherwise one of the same amount on or after the deposit date: an unnamed payment before it may be
+    another deposit's, so only a protection naming the property gets the LEAD days."""
     start = (date.fromisoformat(d["date"]) - timedelta(days=LEAD)).isoformat()
-    free = sorted((p["date"], i) for i, p in enumerate(protections)
-                  if i not in used and start <= p["date"] <= deadline)
+    free = sorted((p["date"], i) for i, p in enumerate(protections) if i not in used and p["date"] <= deadline)
     if d.get("property"):
-        got, total = [], 0
-        for _, i in free:
-            if protections[i].get("property") == d["property"]:
-                got, total = got + [i], total + protections[i]["pence"]
-                if total >= d["pence"]:
-                    return got
-    return next(([i] for _, i in free if protections[i]["pence"] == d["pence"]
+        mine = [i for day, i in free if day >= start and protections[i].get("property") == d["property"]]
+        whole = next(([i] for i in mine if protections[i]["pence"] >= d["pence"]), None)
+        if whole:
+            return whole
+        # a part paid before the bank date shows the money was held by then, so the 30 days run from it
+        first = min([d["date"]] + [protections[i]["date"] for i in mine])
+        due = min(deadline, (date.fromisoformat(first) + timedelta(days=DAYS)).isoformat())
+        parts, total = [], 0
+        for i in (i for i in mine if protections[i]["date"] <= due):
+            parts, total = parts + [i], total + protections[i]["pence"]
+            if total >= d["pence"]:
+                return parts
+    return next(([i] for day, i in free if day >= d["date"] and protections[i]["pence"] == d["pence"]
                  and not (protections[i].get("property") and d.get("property"))), [])
 
 
