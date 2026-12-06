@@ -13,36 +13,18 @@ import { EmptyState } from "./States";
 
 type Row = DeskRow;
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const HOW_KEY = "countersign.desk.how-it-works";
-const STEPS = ["Clients ask on WhatsApp", "Countersign checks the books and drafts", "You countersign before anything is sent"];
-
-// Shown until dismissed; rendered on the server so a first visit does not shift the queue.
-function HowItWorks() {
-  const [open, setOpen] = useState(true);
-  useEffect(() => { try { setOpen(localStorage.getItem(HOW_KEY) !== "dismissed"); } catch {} }, []);
-  if (!open) return null;
-  return (
-    <section aria-label="How it works" className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-card border border-edge-1 px-3 py-2">
-      <ol className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-caption">
-        <li className="font-medium">How it works:</li>
-        {STEPS.map((s, i) => <li key={s} className="text-muted">{i > 0 && <span aria-hidden="true">→ </span>}{s}</li>)}
-      </ol>
-      <button type="button" className="btn-text" onClick={() => { try { localStorage.setItem(HOW_KEY, "dismissed"); } catch {} setOpen(false); }}>Got it</button>
-    </section>
-  );
-}
 
 function DeskRowItem({ c }: { c: Row }) {
-  const k = `q-${c.id}`.replace(/[^\w-]/g, "_");
   const catches = catchesOf(c);
   const figure = rowFigure(c);
   const src = figure?.figure && figureSource(figure.figure);
   return (
     <CascadeItem as="li" className="border-b border-edge-1 last:border-b-0">
-      <a href={`/cases/${c.id}`} className={`qrow ${isHeld(c) ? "held" : ""}`} aria-labelledby={`${k}-who ${k}`} aria-describedby={`${k}-meta`}>
+      {/* The whole row's text is the link name: a voice-control user can say any of it (WCAG 2.5.3). */}
+      <a href={`/cases/${c.id}`} className={`qrow ${isHeld(c) ? "held" : ""}`}>
         <div className="min-w-0 flex-1 basis-full sm:basis-64">
-          <p id={`${k}-who`} className="text-caption text-muted">{c.client.name}{!c.ask.text && " · Spotted, not asked"}</p>
-          <h3 id={k} className="text-body font-medium" style={{ viewTransitionName: morphName(c.id, "title") }}>{c.title || c.ask.text}</h3>
+          <p className="text-caption text-muted">{c.client.name}{!c.ask.text && " · Spotted, not asked"}</p>
+          <h3 className="text-body font-medium" style={{ viewTransitionName: morphName(c.id, "title") }}>{c.title || c.ask.text}</h3>
           <p className="mt-1 text-caption text-muted">{c.verdict.headline}</p>
           {catches.length > 0 && (
             <p className="mt-1 text-caption">
@@ -52,7 +34,7 @@ function DeskRowItem({ c }: { c: Row }) {
           )}
         </div>
         <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 sm:w-auto sm:flex-col sm:items-end">
-          <dl id={`${k}-meta`} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-caption">
+          <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-caption">
             {figure && <div><dt className="sr-only">Figure</dt><dd className={`num ${isHeld(c) ? "text-alert" : ""}`}>{figure.text}</dd></div>}
             {c.due && <div className="flex items-baseline gap-1"><dt className="text-muted">Due</dt><dd className="num">{fmtDate(c.due)}</dd></div>}
           </dl>
@@ -131,13 +113,12 @@ export default function ReviewQueue({ cases: given = CASES }: { cases?: Case[] }
     <section className="on-dark card min-w-0" aria-labelledby="queue-title">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h1 id="queue-title" className="card-title">Review queue</h1>
-          <p className="mt-1 text-caption text-muted">Client questions, checked against the books and waiting for your sign-off · {today}</p>
+          <h1 id="queue-title" className="display-title text-display">Review queue</h1>
+          <p className="mt-1 text-body text-muted">Client questions, checked against the books and waiting for your sign-off · {today}</p>
         </div>
         {held > 0 && <p className="text-caption"><span className="num text-alert">{gbp(held)}</span> on hold</p>}
       </div>
       {engineErr && <p role="alert" className="mb-3 text-caption text-alert">The engine's latest catches could not be loaded — the bundled copy is shown, which may be older.</p>}
-      <HowItWorks />
       {cases.length === 0 && (
         <EmptyState id="queue-empty" title="No cases to review yet" action={{ label: "Connect a client folder", href: "/upload" }}
           line="Each client question lands here once its checks have run, held money first." />

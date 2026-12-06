@@ -54,17 +54,11 @@ it("shows no held total when nothing is held", () => {
   expect(cases(group("Needs you"))).toHaveLength(1);
 });
 
-it("explains how it works until dismissed, and remembers that", async () => {
+it("names the row link by everything it shows, so a voice command can match any of it", () => {
   render(<ReviewQueue />);
-  const how = screen.getByRole("region", { name: "How it works" });
-  expect(how.textContent).toMatch(/Clients ask on WhatsApp.*Countersign checks the books and drafts.*You countersign before anything is sent/);
-  within(how).getByRole("button", { name: "Got it" }).click();
-  expect(await screen.findByRole("list", { name: "Needs you" })).toBeTruthy();
-  expect(screen.queryByRole("region", { name: "How it works" })).toBeNull();
-  cleanup();
-  render(<ReviewQueue />);
-  await Promise.resolve();
-  expect(screen.queryByRole("region", { name: "How it works" })).toBeNull();
+  const deal = rowOf("larkhall-deal-check");
+  expect(deal.getAttribute("aria-labelledby")).toBeNull();
+  expect(deal.textContent).toMatch(/Call Bluebell on the number on file/);
 });
 
 it("a firm with no cases gets one action and no figures", () => {
@@ -105,7 +99,6 @@ it("names each row's title like its case header, so the route change morphs them
 it("still shows the queue when the browser blocks storage", () => {
   const spy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new DOMException("blocked", "SecurityError"); });
   render(<ReviewQueue />);
-  expect(screen.getByRole("region", { name: "How it works" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Needs you 4" })).toBeTruthy();
   spy.mockRestore();
 });
