@@ -7,7 +7,9 @@ payee, amount and reference) in the run or in the last 30 days; `pass` otherwise
 Input: CSV (payee, sort_code, account, iban, amount in pounds, reference, invoice) or a synthetic BACS Standard
 18-style file, subset: 100-char detail records, 1-6 sort code, 7-14 account, 16-17 transaction code (17 contra:
 skipped), 36-46 amount in pence, 65-82 reference, 83-100 payee name; VOL1/HDR/UHL/EOF/UTL labels skipped."""
+import argparse
 import csv
+import json
 import re
 from datetime import date, timedelta
 from pathlib import Path
@@ -69,14 +71,15 @@ def read_run(path, rel: str | None = None) -> list[dict]:
     return read_csv(path, rel) if str(path).lower().endswith(".csv") else read_bacs(path, rel)
 
 
-def pack_inputs(bank_files: list[str]) -> tuple[dict, list[dict]]:
+def pack_inputs(bank_files: list[str], bills: bool = True) -> tuple[dict, list[dict]]:
     """Payee history {key: {"accounts": {account: [sources]}, "paid": [bank lines out]}} from the bills and the bank
-    CSVs given, and every bank_change catch on the emails (as engine/suppliers.py reads them), invoice or not."""
+    CSVs given, and every bank_change catch on the emails (as engine/suppliers.py reads them), invoice or not.
+    `bills` False: bank history only (engine/suppliers.py reads one client's bills and emails)."""
     from engine.catches.bank_change import bank_change
     from engine.sources import read_eml
     from engine.suppliers import EMAILS, read_bills
     hist = {}
-    for b in read_bills():
+    for b in read_bills() if bills else []:
         k = hist.setdefault(payee_key(b["supplier"]), {"name": payee_key(b["supplier"]), "domains": [], "accounts": {},
                                                        "phone": b.get("phone"), "invoices": {}, "paid": []})
         k["domains"] += [b["domain"]] if b.get("domain") else []
@@ -84,7 +87,7 @@ def pack_inputs(bank_files: list[str]) -> tuple[dict, list[dict]]:
             k["accounts"].setdefault(account(b["sort_code"], b["account"]), b["sources"][:1])
         k["invoices"][b["id"]] = {"pence": b["payable_pence"], "due": b["due"], "sources": b["sources"]}
     catches = bank_change([{**m, "text": m["subject"] + "\n" + m["text"]}
-                           for m in (read_eml(f"{EMAILS}/{f.name}") for f in sorted((PACK / EMAILS).glob("*.eml")))], hist)
+                           for m in (read_eml(f"{EMAILS}/{f.name}") for f in sorted((PACK / EMAILS).glob("*.eml")))], hist) if bills else []
     for r in (r for f in bank_files for r in read_bank(f) if r["out"]):
         hist.setdefault(payee_key(r["description"]), {"accounts": {}, "paid": []})["paid"].append(
             {"date": r["date"], "pence": -r["out"], "payee": r["description"], "source": {**r["source"], "excerpt": r["description"]}})
@@ -130,3 +133,52 @@ def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -
         out.append({**{k: v for k, v in ln.items() if k != "key"},
                     "status": "hold" if hold else "check" if check else "pass", "reasons": reasons})
     return out
+
+
+def report(client_dir, run_file, today: date) -> dict:
+    """payment_run.json (engine/CONTRACT.md) for one run file against a client manifest's bank evidence. Bills and
+    bank_change catches come from engine/suppliers.py, which reads one client's folder; others get bank history only."""
+    from engine.run import load_manifest
+    from engine.suppliers import BILLS
+    m, firm, path = load_manifest(client_dir), Path(client_dir).resolve().parents[1], Path(run_file).resolve()
+    bank = [ev["path"].removeprefix("pack/") for ev in m["evidence"] if ev["parser"] == "bank_csv"]
+    rel = path.relative_to(firm).as_posix() if path.is_relative_to(firm) else path.name
+    lines = read_run(path, rel)
+    for ln in lines:
+        ln["source"]["root"] = "firm"
+    out = check_run(lines, *pack_inputs(bank, bills=BILLS == f"clients/{m['id']}/bills"), today)
+    total, held = sum(o["pence"] for o in out), sum(o["pence"] for o in out if o["status"] == "hold")
+    return {"schemaVersion": 1, "client": m["id"], "name": m["name"], "date": today.isoformat(),
+            "run": {"file": rel, "format": "csv" if rel.lower().endswith(".csv") else "bacs_std18", "lines": len(out),
+                    "pence": total, "display": _gbp(total)},
+            "summary": {**{s: sum(o["status"] == s for o in out) for s in ("pass", "hold", "check")},
+                        "held_pence": held, "held_display": _gbp(held)},
+            "lines": [{"n": i, **o, "display": _gbp(o["pence"])} for i, o in enumerate(out, start=1)]}
+
+
+def write(doc: dict, out_dir) -> tuple[Path, Path]:
+    """<out>/<client>/payment_run.json, and payment_run_held.csv: the held lines, to take out of the bank upload."""
+    d = Path(out_dir) / doc["client"]
+    d.mkdir(parents=True, exist_ok=True)
+    js, held = d / "payment_run.json", d / "payment_run_held.csv"
+    js.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", "utf-8")
+    with held.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow(["line", "payee", "account", "amount", "reference", "invoice", "reasons"])
+        for o in (o for o in doc["lines"] if o["status"] == "hold"):
+            w.writerow([o["n"], o["payee"], o["account"], f"{o['pence'] / 100:.2f}", o["reference"], o["invoice"] or "",
+                        " | ".join(r["text"] for r in o["reasons"])])
+    return js, held
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(prog="python -m engine payments", description="check a payment run before it is sent")
+    ap.add_argument("--client", required=True, help="client folder holding client.json")
+    ap.add_argument("--run", required=True, help="payment run: .csv, or a BACS Standard 18-style text file")
+    ap.add_argument("--out", default="out")
+    ap.add_argument("--today", type=date.fromisoformat, default=date.today(), help="YYYY-MM-DD (default today)")
+    a = ap.parse_args(argv)
+    doc = report(a.client, a.run, a.today)
+    js, held = write(doc, a.out)
+    s = doc["summary"]
+    print(f"{s['pass']} pass, {s['hold']} hold ({s['held_display']}), {s['check']} check: {js}; held lines: {held}")

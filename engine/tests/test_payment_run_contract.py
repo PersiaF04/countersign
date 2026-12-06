@@ -1,0 +1,35 @@
+"""payment_run.json (#341): the committed fixture matches the engine, and the CLI writes the held-lines export."""
+import csv
+import json
+from datetime import date
+
+from engine.paths import ROOT, sample_firm_root
+from engine.payment_run import main, report
+
+CLIENT = sample_firm_root() / "clients" / "larkhall"
+RUN = CLIENT / "payment-runs" / "2026-12-07.csv"
+FIXTURE = ROOT / "web" / "public" / "data" / "larkhall" / "payment_run.json"
+
+
+def test_committed_fixture_matches_the_engine():
+    doc = report(CLIENT, RUN, date(2026, 12, 7))
+    assert json.loads(FIXTURE.read_text("utf-8")) == json.loads(json.dumps(doc))
+    assert doc["summary"] == {"pass": 3, "hold": 1, "check": 0, "held_pence": 432400, "held_display": "£4,324.00"}
+    assert doc["lines"][0]["source"] == {"file": "clients/larkhall/payment-runs/2026-12-07.csv", "row": 2,
+                                         "excerpt": doc["lines"][0]["source"]["excerpt"], "root": "firm"}
+
+
+def test_cli_writes_json_and_held_csv(tmp_path, capsys):
+    main(["--client", str(CLIENT), "--run", str(RUN.with_name("2026-12-07.std18.txt")), "--out", str(tmp_path),
+          "--today", "2026-12-07"])
+    doc = json.loads((tmp_path / "larkhall" / "payment_run.json").read_text("utf-8"))
+    assert (doc["schemaVersion"], doc["run"]["format"], doc["summary"]["hold"]) == (1, "bacs_std18", 1)
+    held = list(csv.DictReader((tmp_path / "larkhall" / "payment_run_held.csv").open(encoding="utf-8")))
+    assert [(h["line"], h["invoice"], h["amount"]) for h in held] == [("1", "BCI-5549", "4324.00")]
+    assert "1 hold (£4,324.00)" in capsys.readouterr().out
+
+
+def test_clean_run_holds_nothing(tmp_path):
+    main(["--client", str(CLIENT), "--run", str(CLIENT / "payment-runs" / "2026-12-14-clean.csv"),
+          "--out", str(tmp_path), "--today", "2026-12-14"])
+    assert (tmp_path / "larkhall" / "payment_run_held.csv").read_text("utf-8").count("\n") == 1

@@ -24,6 +24,18 @@ Optional `"email": {"inbound": {"address", "status": "connected|failing", "provi
 ## `<client>/catches.json` (ranked catches)
 `python -m engine run --client samples/<firm>/clients/<id> --out web/public/data --today YYYY-MM-DD` writes it (commit only `catches.json`; the per-check files stay local). A list of every check's catches in `engine/catches/rank.py` order: `[{"id", "kind"?, "severity": "red|amber", "title", "detail", "action", "pence", "deadline": ISO|null, "rule": {"name", "url"}|null, "sources": [{"file_id", "row", "excerpt"}]}]`; a source the manifest gives in a check's params (a PDF the engine cannot parse) keeps its pack path, `{"file", "page"|"line"|"cell", "excerpt"}`; `[]` when no check caught anything. `sources[].file_id` is the evidence store's id, not a `data/pack/` path, so the web takes source links from the case alert with the same `id` (or `kind`). The desk's "Spotted, not asked" and the client page use it for clients that have one, plus case alerts no engine check covers; other clients use their case alerts. `engine/tests/test_run_clients.py` checks the committed files match the engine (`--today 2026-12-06`).
 
+## `<client>/payment_run.json` (payment-run check, #341)
+`python -m engine payments --client samples/<firm>/clients/<id> --run <file> --out web/public/data [--today YYYY-MM-DD]` checks a payment run before it goes to the bank (`engine/payment_run.py`; the run is a `.csv` with columns `payee, sort_code, account, iban, amount, reference, invoice`, or a synthetic BACS Standard 18-style file, subset in the module docstring). It writes `payment_run.json` and `payment_run_held.csv` (`line, payee, account, amount, reference, invoice, reasons`: the held lines, to take out of the bank upload). Fixture: `web/public/data/larkhall/payment_run.json` (`--today 2026-12-07`, run `clients/larkhall/payment-runs/2026-12-07.csv`), checked by `engine/tests/test_payment_run_contract.py`.
+```json
+{"schemaVersion": 1, "client": "larkhall", "name": "...", "date": "2026-12-07",
+ "run": {"file": "clients/larkhall/payment-runs/2026-12-07.csv", "format": "csv|bacs_std18", "lines": 4, "pence": 547000, "display": "£5,470.00"},
+ "summary": {"pass": 3, "hold": 1, "check": 0, "held_pence": 432400, "held_display": "£4,324.00"},
+ "lines": [{"n": 1, "payee": "Bluebell Coffee Imports", "account": "12-39-99 99887766" | "<IBAN>", "pence": 432400, "display": "£4,324.00",
+   "reference": "BCI-5549", "invoice": "BCI-5549"|null, "source": {"file", "row"|"line", "excerpt", "root": "firm"},
+   "status": "pass|hold|check", "reasons": [{"code", "text", "sources": [...]}]}]}
+```
+`status`: `hold` (`bank_details_differ`: the account is not one on the payee's bills; `bank_change_request`: a bank_change catch names the payee or invoice) beats `check` (`first_time_payee`, `no_details_on_file`, `amount_unusual`: over 3x the median past payment, `duplicate`: same payee, amount and reference earlier in the run or paid in the 30 days to `date`) beats `pass` (one `matches_history` reason citing the bill and the last payment). Every line has at least one reason and every reason at least one source. Sources with `"root": "firm"` (the run file) are relative to the firm folder (`samples/keane-keith/`), not the pack; all others are pack-relative as above.
+
 ## `deal.json` (Tab 1)
 ```json
 {

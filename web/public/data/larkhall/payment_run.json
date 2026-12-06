@@ -1,0 +1,183 @@
+{
+ "schemaVersion": 1,
+ "client": "larkhall",
+ "name": "Larkhall Coffee Roasters",
+ "date": "2026-12-07",
+ "run": {
+  "file": "clients/larkhall/payment-runs/2026-12-07.csv",
+  "format": "csv",
+  "lines": 4,
+  "pence": 547000,
+  "display": "£5,470.00"
+ },
+ "summary": {
+  "pass": 3,
+  "hold": 1,
+  "check": 0,
+  "held_pence": 432400,
+  "held_display": "£4,324.00"
+ },
+ "lines": [
+  {
+   "n": 1,
+   "payee": "Bluebell Coffee Imports",
+   "account": "12-39-99 99887766",
+   "pence": 432400,
+   "reference": "BCI-5549",
+   "invoice": "BCI-5549",
+   "source": {
+    "file": "clients/larkhall/payment-runs/2026-12-07.csv",
+    "row": 2,
+    "excerpt": "Bluebell Coffee Imports,12-39-99,99887766,,4324.00,BCI-5549,BCI-5549",
+    "root": "firm"
+   },
+   "status": "hold",
+   "reasons": [
+    {
+     "code": "bank_details_differ",
+     "sources": [
+      {
+       "file": "clients/larkhall/payment-runs/2026-12-07.csv",
+       "row": 2,
+       "excerpt": "Bluebell Coffee Imports,12-39-99,99887766,,4324.00,BCI-5549,BCI-5549",
+       "root": "firm"
+      },
+      {
+       "file": "clients/larkhall/bills/e-invoices/BCI-5478.xml",
+       "line": 94,
+       "excerpt": "PayableAmount 6080.00"
+      }
+     ],
+     "text": "Pays 12-39-99 99887766; the bills on file for Bluebell Coffee Imports name 12-35-10 81002345."
+    },
+    {
+     "code": "bank_change_request",
+     "sources": [
+      {
+       "file": "clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml",
+       "message_id": "<bank-update-20261120@bluebell-coffee.test>"
+      },
+      {
+       "file": "clients/larkhall/bills/e-invoices/BCI-5549.xml",
+       "line": 94,
+       "excerpt": "PayableAmount 4324.00"
+      },
+      {
+       "file": "clients/larkhall/bills/bluebell_coffee_imports_BCI-5549.pdf",
+       "page": 1,
+       "line": 42,
+       "excerpt": "£4,324.00"
+      }
+     ],
+     "text": "Bluebell asks to be paid to new bank details. Phone Bluebell on a number already on file before paying."
+    }
+   ],
+   "display": "£4,324.00"
+  },
+  {
+   "n": 2,
+   "payee": "Brewline Equipment Ltd",
+   "account": "12-35-13 81002378",
+   "pence": 17400,
+   "reference": "BE-4310",
+   "invoice": "BE-4310",
+   "source": {
+    "file": "clients/larkhall/payment-runs/2026-12-07.csv",
+    "row": 3,
+    "excerpt": "Brewline Equipment Ltd,12-35-13,81002378,,174.00,BE-4310,BE-4310",
+    "root": "firm"
+   },
+   "status": "pass",
+   "reasons": [
+    {
+     "code": "matches_history",
+     "sources": [
+      {
+       "file": "clients/larkhall/bills/brewline_equipment_BE-4102.pdf",
+       "page": 1,
+       "line": 41,
+       "excerpt": "£4,800.00"
+      },
+      {
+       "file": "clients/larkhall/bank/2026-11.csv",
+       "row": 62,
+       "excerpt": "BREWLINE EQUIPMENT LTD BE-4289"
+      }
+     ],
+     "text": "Details match Brewline Equipment Ltd's bills; 4 earlier payments, median £303.00."
+    }
+   ],
+   "display": "£174.00"
+  },
+  {
+   "n": 3,
+   "payee": "Pressmark Packaging Ltd",
+   "account": "12-35-11 81002356",
+   "pence": 50400,
+   "reference": "PM-2026-1120",
+   "invoice": "PM-2026-1120",
+   "source": {
+    "file": "clients/larkhall/payment-runs/2026-12-07.csv",
+    "row": 4,
+    "excerpt": "Pressmark Packaging Ltd,12-35-11,81002356,,504.00,PM-2026-1120,PM-2026-1120",
+    "root": "firm"
+   },
+   "status": "pass",
+   "reasons": [
+    {
+     "code": "matches_history",
+     "sources": [
+      {
+       "file": "clients/larkhall/bills/pressmark_packaging_PM-2026-0912.pdf",
+       "page": 1,
+       "line": 40,
+       "excerpt": "£1,092.00"
+      },
+      {
+       "file": "clients/larkhall/bank/2026-11.csv",
+       "row": 45,
+       "excerpt": "PRESSMARK PACKAGING LT PM-2026-1104"
+      }
+     ],
+     "text": "Details match Pressmark Packaging Ltd's bills; 4 earlier payments, median £1,092.00."
+    }
+   ],
+   "display": "£504.00"
+  },
+  {
+   "n": 4,
+   "payee": "Volt & Co",
+   "account": "12-35-18 81002423",
+   "pence": 46800,
+   "reference": "VC-2026-11",
+   "invoice": "VC-2026-11",
+   "source": {
+    "file": "clients/larkhall/payment-runs/2026-12-07.csv",
+    "row": 5,
+    "excerpt": "Volt & Co,12-35-18,81002423,,468.00,VC-2026-11,VC-2026-11",
+    "root": "firm"
+   },
+   "status": "pass",
+   "reasons": [
+    {
+     "code": "matches_history",
+     "sources": [
+      {
+       "file": "clients/larkhall/bills/volt_and_co_VC-2026-09.pdf",
+       "page": 1,
+       "line": 41,
+       "excerpt": "£402.00"
+      },
+      {
+       "file": "clients/larkhall/bank/2026-11.csv",
+       "row": 5,
+       "excerpt": "VOLT & CO VC-2026-10"
+      }
+     ],
+     "text": "Details match Volt & Co's bills; 3 earlier payments, median £402.00."
+    }
+   ],
+   "display": "£468.00"
+  }
+ ]
+}
