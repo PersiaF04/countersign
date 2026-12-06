@@ -6,7 +6,8 @@ export default {
 return $input.all().map(({ json }) => {
   const b = json.body ?? json;
   const msg = { from: String(b.from ?? ''), subject: String(b.subject ?? ''), body: String(b.body ?? ''), attachments: Array.isArray(b.attachments) ? b.attachments : [] };
-  return { json: { ...msg, ...classifyInbound(msg) } };
+  const pay = { invoice_id: String(b.invoice_id ?? ''), amount: Number(b.amount ?? 0) }; // passed on to the hold (#404)
+  return { json: { ...msg, ...pay, ...classifyInbound(msg) } };
 });
 `,
   },

@@ -61,14 +61,18 @@ function editDistance(a, b) {
   return m[a.length][b.length];
 }
 
-// The bank-change hold (#404): a bank change, as classifyInbound reads subject and body, from a sender outside the
-// known supplier domains is held; a look-alike of a known domain says which one.
+// The hold's own subject rule from before #404, kept as a floor: "Bank details" with the details in an attachment.
+const HOLD_SUBJECT = /bank\s*(details|account)|new\s*account|sort\s*code|iban/i;
+
+// The bank-change hold (#404): a bank change, as classifyInbound reads subject and body (or a subject the hold always
+// caught), from a sender outside the known supplier domains is held; a look-alike of a known domain says which one.
 export function bankChangeHold(msg = {}, known = []) {
   const from = String(msg.from ?? '');
   const domain = (from.split('@')[1] ?? '').replace(/[>\s]/g, '').toLowerCase();
   const isKnown = known.includes(domain);
   const lookalikeOf = isKnown ? null : known.find((k) => squash(k) === squash(domain) || editDistance(k, domain) <= 2) ?? null;
-  const status = !isKnown && classifyInbound(msg).label === 'bank-details-change' ? 'HOLD' : 'OK';
+  const asks = classifyInbound(msg).label === 'bank-details-change' || HOLD_SUBJECT.test(String(msg.subject ?? ''));
+  const status = !isKnown && asks ? 'HOLD' : 'OK';
   const reason = status === 'OK' ? 'Sender is a known supplier or the email is not a bank change'
     : lookalikeOf ? `Look-alike of ${lookalikeOf}: payment held, phone the supplier on their known number`
     : 'Unknown sender asking to change bank details: payment held';

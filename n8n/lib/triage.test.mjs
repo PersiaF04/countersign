@@ -80,6 +80,7 @@ test('bankChangeHold holds a body-only bank change from a look-alike, as triage 
   assert.equal(bankChangeHold({ ...bodyOnly, from: 'x@bluebellcoffee.test' }, KNOWN).status, 'OK');
   assert.equal(bankChangeHold({ ...bodyOnly, body: 'Thanks for the order.' }, KNOWN).status, 'OK');
   assert.equal(bankChangeHold({ from: 'a@new.test', subject: 'New IBAN', body: '' }, KNOWN).lookalike_of, null);
+  assert.equal(bankChangeHold({ from: 'a@new.test', subject: 'Bank details', body: 'See the attached letter.' }, KNOWN).status, 'HOLD');
 });
 
 test('bank-change-hold export runs the lib on the body and its HOLD branch notifies the reviewer (#404)', () => {
