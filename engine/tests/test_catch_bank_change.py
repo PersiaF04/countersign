@@ -95,6 +95,15 @@ def test_a_forward_about_another_invoice_is_its_own_catch():
     assert [a["invoice"] for a in bank_change([note], payees)] == ["BCI-5549"]
     assert [a["invoice"] for a in bank_change([msg(ASK.format("BCI-5512")), note], payees)] == ["BCI-5512", "BCI-5549"]
     assert [len(a["sources"]) for a in bank_change([msg(ASK.format("BCI-5549")), note], payees)] == [3]  # same bill: folded
+    (a,) = bank_change([note, msg(ASK.format("the invoice"))], payees)  # only the note names it: one catch, held
+    assert (a["invoice"], a["pence"], len(a["sources"])) == ("BCI-5549", INV["pence"], 3) and "Hold BCI-5549" in a["detail"]
+
+
+def test_direct_catches_come_before_a_wording_only_forward():  # run.py keeps the first (id, invoice)
+    wording = msg(quote("Our bank details have changed.", "This is for BCI-5549."), FWD)
+    got = bank_change([wording, msg(ASK.format("BCI-5549"))], PAYEES)
+    assert [(a["severity"], a["invoice"], a["new_account"]) for a in got] == [
+        ("red", "BCI-5549", "11-22-33 12345678"), ("amber", "BCI-5549", None)]
 
 
 def test_a_request_in_the_cover_note_is_the_forwarders():

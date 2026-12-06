@@ -111,12 +111,20 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
 
 
 def _fold_forwards(alerts: list[dict], forwards: set[int]) -> list[dict]:
-    """A forwarded copy whose sender, payee and new details match a direct message's catch, and which names no other
-    invoice, becomes a source of that catch."""
+    """A forwarded copy whose sender, payee and new details match a direct message's catch, and whose invoice doesn't
+    conflict, becomes a source of that catch (lending it its invoice if it had none). Direct catches come first, so a
+    later (id, invoice) dedupe keeps the direct email's assessment over a forward's."""
     same = lambda d, f: ((d["sender"], d["supplier"], d["new_account"]) == (f["sender"], f["supplier"], f["new_account"])
-                         and f["invoice"] in (None, d["invoice"]))
-    direct = [a for i, a in enumerate(alerts) if i not in forwards]
-    for i in sorted(forwards):
-        if (orig := next((a for a in direct if same(a, alerts[i])), None)) is not None:
-            orig["sources"].append(alerts[i]["sources"][0])
-    return [a for i, a in enumerate(alerts) if i not in forwards or not any(same(d, a) for d in direct)]
+                         and (None in (d["invoice"], f["invoice"]) or d["invoice"] == f["invoice"]))
+    direct, kept = [a for i, a in enumerate(alerts) if i not in forwards], []
+    for f in (alerts[i] for i in sorted(forwards)):
+        d = next((d for d in direct if same(d, f)), None)
+        if d is None:
+            kept.append(f)
+        elif f["invoice"] and not d["invoice"]:  # only the client's note named the bill: hold it on the one catch
+            d.update(invoice=f["invoice"], pence=f["pence"], deadline=f["deadline"],
+                     detail=d["detail"] + f["detail"][f["detail"].index(" Hold "):])
+            d["sources"] += f["sources"]
+        else:
+            d["sources"].append(f["sources"][0])
+    return direct + kept
