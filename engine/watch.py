@@ -50,11 +50,12 @@ def _save(state_path: Path, catches: dict, batch: str | None) -> None:
 
 
 def _client_id(d: Path) -> str:
-    """The manifest's id when it still parses, else the folder name."""
+    """The manifest's id when it still parses to a non-empty string, else the folder name (clients/<id>/)."""
     try:
-        return str(json.loads((d / "client.json").read_text("utf-8"))["id"])
+        cid = json.loads((d / "client.json").read_text("utf-8"))["id"]
     except Exception:
-        return d.name
+        cid = None
+    return cid if isinstance(cid, str) and cid else d.name
 
 
 def watch(clients, state_file, out, today: date | None = None, root=None, case_url=CASE_URL) -> list[dict]:
@@ -69,15 +70,18 @@ def watch(clients, state_file, out, today: date | None = None, root=None, case_u
             with tempfile.TemporaryDirectory(prefix="watch-") as tmp:
                 run(d, Path(tmp) / "out", Path(tmp) / "store", root=root, today=today)
                 catches = json.loads((Path(tmp) / "out" / m["id"] / "catches.json").read_text("utf-8"))
+            who = {"client": m["id"], "clientName": str(m["name"]), "url": case_url.format(client=m["id"])}
+            # everything a catch needs is prepared here, so a malformed catch fails only its own client
+            mine = [(who, {**c, "gbp": _gbp(c)}, f"{m['id']}:{c['id']}", catch_hash(c)) for c in catches]
         except Exception as e:  # one broken client must not hold back the others' catches
             failed.append({"client": _client_id(d), "dir": d.name, "error": f"{type(e).__name__}: {e}"})
             print(f"warning: watch skipped client {failed[-1]['client']!r}: {failed[-1]['error']}", file=sys.stderr)
             continue
-        found +=[(m, c, f"{m['id']}:{c['id']}", catch_hash(c)) for c in catches]
+        found += mine
     batch = f"{day}-{hashlib.sha256(json.dumps(sorted([k, h] for _, _, k, h in found)).encode()).hexdigest()[:8]}"
     held = tuple(f"{f['client']}:" for f in failed)  # a failed client's catches are unknown tonight: keep its state
     current, fresh = {k: v for k, v in prev.items() if held and k.startswith(held)}, []
-    for m, c, key, h in found:
+    for who, c, key, h in found:
         p = prev.get(key)
         if p and p["hash"] is None:  # migrated from v1: adopt tonight's hash without re-raising
             p = {**p, "hash": h}
@@ -87,8 +91,7 @@ def watch(clients, state_file, out, today: date | None = None, root=None, case_u
         note = None if not p else (f"changed since {p['delivered'] or p['raised']}" if p["hash"] != h
                                    else f"not delivered {p['raised']}")
         current[key] = {"hash": h, "firstSeen": p["firstSeen"] if p else day, "batch": batch, "raised": day, "delivered": None}
-        fresh.append({**c, "client": m["id"], "clientName": m["name"], "gbp": _gbp(c), "url": case_url.format(client=m["id"]),
-                      "firstSeen": current[key]["firstSeen"], "key": key, "batch": batch, "raised": day, "note": note})
+        fresh.append({**c, **who, "firstSeen": current[key]["firstSeen"], "key": key, "batch": batch, "raised": day, "note": note})
     fresh = rank(fresh, today)
     Path(out).mkdir(parents=True, exist_ok=True)
     (Path(out) / "new_catches.json").write_text(json.dumps(fresh, indent=1), "utf-8")
