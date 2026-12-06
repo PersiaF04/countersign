@@ -5,7 +5,7 @@ from pathlib import Path
 
 from engine.alerts import bluebell_phish
 from engine.deal_params import agreement_end
-from engine.forecast import BANK, PACKAGING, PRICE, green_cost_per_kg, history, simulate
+from engine.forecast import deal_inputs, green_cost_per_kg, history, simulate
 from engine.inbox import this_week
 from engine.offer import parse_offer
 from engine.paths import tag_sources
@@ -38,13 +38,15 @@ def build() -> dict:
     offer = parse_offer()
     if offer["needs_person"]:
         raise NeedsPerson(f"offer needs a person to read {', '.join(offer['needs_person'])} in {offer['source']['file']}")
+    ins = deal_inputs()  # the sample client's manifest (#484)
+    price, packaging, files = ins["price"], ins["packaging"], ins["files"]
     h, g = history(), green_cost_per_kg()
     alert = bluebell_phish()
     start = date.fromisoformat(offer["start"])  # the chart reaches the first payment in on the longest terms shown
     end = max(END, start + timedelta(days=max(90, offer["payment_days"])))
-    params = dict(kg_per_month=offer["kg_per_month"], price_pence=PRICE["pence"], green_pence=g["pence"],
+    params = dict(kg_per_month=offer["kg_per_month"], price_pence=price["pence"], green_pence=g["pence"],
                   start=start, end=end, deal_end=agreement_end(start, offer["months"]),
-                  pack_pence_per_kg=PACKAGING["pence_per_kg"])
+                  pack_pence_per_kg=packaging["pence_per_kg"])
     dates, base = simulate(**params, payment_days=offer["payment_days"], roast_loss=ROAST_LOSS, with_deal=False)
     _, deal = simulate(**params, payment_days=offer["payment_days"], roast_loss=ROAST_LOSS)
     _, deal30 = simulate(**params, payment_days=30, roast_loss=ROAST_LOSS)
@@ -52,8 +54,8 @@ def build() -> dict:
     low30_date, low30 = low(dates, deal30)
     dip = round(sum(d["gap"] for d in h["dips"]) / len(h["dips"]))
     extra = max(0, dip - low_pence)
-    unit_cost = g["pence"] / (1 - ROAST_LOSS) + PACKAGING["pence_per_kg"]
-    bank_src = [{"file": BANK[-1], "row": h["close"]["source"]["row"], "excerpt": "closing balance 30 Nov"}]
+    unit_cost = g["pence"] / (1 - ROAST_LOSS) + packaging["pence_per_kg"]
+    bank_src = [{"file": ins["bank"][-1], "row": h["close"]["source"]["row"], "excerpt": "closing balance 30 Nov"}]
     dip_src = [{"file": d["low"]["source"]["file"], "row": d["low"]["source"]["row"],
                 "excerpt": f"{d['low']['date']} low {gbp(d['low']['balance'])} vs month end {gbp(d['end']['balance'])}"} for d in h["dips"]]
     bill_src = [{"file": b["source"]["file"], "excerpt": f"{l['kg']:.0f} kg {l['name']} at {gbp(l['unit_pence'])}/kg"}
@@ -70,15 +72,15 @@ def build() -> dict:
             "Average mid-month dip minus the lowest forecast balance"),
         fig("green.cost_per_kg", "Green coffee cost per kg (Bluebell Sep–Nov)", g["pence"], bill_src,
             f"{gbp(g['net'])} over {g['kg']:.0f} kg on BCI-5478, 5512, 5549"),
-        fig("deal.price_per_kg", "Price per kg (Arch Rival wholesale)", PRICE["pence"], [PRICE["source"]], PRICE["how"]),
+        fig("deal.price_per_kg", "Price per kg (Arch Rival wholesale)", price["pence"], [price["source"]], price["how"]),
         fig("deal.cost_per_kg", "Cost per roasted kg (green ÷ (1 − roast loss) + packaging)", round(unit_cost),
-            bill_src + [PACKAGING["source"]], f"Roast loss {ROAST_LOSS:.0%} assumed; {PACKAGING['how']}"),
-        fig("deal.margin_per_kg", "Margin per kg before labour and energy", round(PRICE["pence"] - unit_cost),
-            bill_src + [PRICE["source"]], "Price minus cost per roasted kg"),
+            bill_src + [packaging["source"]], f"Roast loss {ROAST_LOSS:.0%} assumed; {packaging['how']}"),
+        fig("deal.margin_per_kg", "Margin per kg before labour and energy", round(price["pence"] - unit_cost),
+            bill_src + [price["source"]], "Price minus cost per roasted kg"),
         fig("deal.break_even_price", "Break-even price per kg (materials only)", round(unit_cost), bill_src,
             "Lowest price that covers green coffee and packaging"),
-        fig("deal.monthly_invoice", "Steamline invoices per month", offer["kg_per_month"] * PRICE["pence"],
-            [offer["source"], PRICE["source"]], "kg per month × price per kg"),
+        fig("deal.monthly_invoice", "Steamline invoices per month", offer["kg_per_month"] * price["pence"],
+            [offer["source"], price["source"]], "kg per month × price per kg"),
     ]
     scenarios = []
     for days in (30, 60, 90):
@@ -92,9 +94,9 @@ def build() -> dict:
         alerts.append({**alert, "amount": fig("alert.bci5549", f"{alert['invoice']} due {alert['due']}",
                                               alert["payable_pence"], alert["sources"], "Payable amount on the e-invoice")})
     return {
-        "client": "larkhall", "fixture": False,
+        "client": ins["client"], "fixture": False,
         "trigger": {"chat_line": "did you see the email?? can I take it?? 😳", "when": "2026-12-01T18:34:00",
-                    "source": {"file": "clients/larkhall/whatsapp/WhatsApp Chat - Maya Fernandes/_chat.txt",
+                    "source": {"file": files["chat"],
                                "excerpt": "[01/12/2026, 18:34:00] Maya Fernandes: did you see the email?? can I take it?? 😳"},
                     "email": offer["source"]},
         "offer": offer, "inbox": this_week(),
@@ -126,7 +128,7 @@ def build() -> dict:
             {"id": "price.expiry", "title": "Fixed price for 12 months, but supplier prices aren't",
              "detail": "Bluebell's agreed price list runs 1 Jul to 31 Dec 2026. Steamline wants one price until January 2028.",
              "rule": {"name": "Bluebell H2 2026 price list", "url": None},
-             "sources": [{"file": "clients/larkhall/price-lists/Bluebell_Price_List_2026_H2.pdf", "page": 1}]},
+             "sources": [{"file": files["green_price_list"], "page": 1}]},
             {"id": "terms.60", "title": "60-day terms: Maya pays for beans a month before she is paid",
              "detail": "Green coffee is paid in 30 days; Steamline would pay 60 days after each invoice. Payment terms are negotiable; UK law adds statutory interest on late commercial payments.",
              "rule": {"name": "GOV.UK: Late commercial payments", "url": "https://www.gov.uk/late-commercial-payments-interest-debt-recovery"},
@@ -137,7 +139,7 @@ def build() -> dict:
             {"id": "vat.beans", "title": "No VAT to collect on the beans",
              "detail": "Roasted coffee beans are zero-rated, so the deal adds no VAT cash; packaging VAT is reclaimable.",
              "rule": {"name": "HMRC VFOOD7720: coffee", "url": "https://www.gov.uk/hmrc-internal-manuals/vat-food/vfood7720"},
-             "sources": [PRICE["source"]]},
+             "sources": [price["source"]]},
             vat_flag(),
         ],
     }
