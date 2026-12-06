@@ -6,6 +6,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { firm } from "../firm";
+import { bearerLink, verifyClientLink } from "./clientLink";
 import { audit, current } from "./session";
 import { authStore } from "./store";
 import { authEnabled, can, type AuditAction, type Permission, type User } from "./types";
@@ -25,6 +26,10 @@ export function guard(req: Request, need?: Permission, firmData = false): Caller
   if (!authEnabled()) return { open: true };
   const me = current(authStore(), req);
   const who: Caller | undefined = me ? { open: false, user: me.user, firmId: me.session.firmId } : service(req);
+  const link = who ? undefined : bearerLink(req);
+  if (link && !("error" in verifyClientLink(link))) {  // a client's link (#400) only answers
+    return NextResponse.json({ error: "a client link can only send the client's reply" }, { status: 403 });
+  }
   if (!who || who.open) return NextResponse.json({ error: "sign in required" }, { status: 401 });
   if (need && !can(who.user.role, need)) return NextResponse.json({ error: `a ${who.user.role} can't ${need}` }, { status: 403 });
   if (firmData && who.firmId !== firm.id) return NextResponse.json({ error: "not found" }, { status: 404 });

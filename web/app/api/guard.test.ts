@@ -13,7 +13,8 @@ import { GET as decisions, POST as decide } from "./decisions/route";
 import { POST as voiceReply } from "./voice-reply/route";
 
 // The Twilio webhook proves the caller by its signature (and is off without TWILIO_AUTH_TOKEN).
-const OWN_CHECK = ["whatsapp/route.ts"];
+// The client reply route proves the caller by its signed client link (#400).
+const OWN_CHECK = ["whatsapp/route.ts", "client-reply/route.ts"];
 const routes = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true })
   .flatMap((e) => (e.isDirectory() ? routes(path.join(dir, e.name)) : e.name === "route.ts" ? [path.join(dir, e.name)] : []));
 
