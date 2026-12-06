@@ -12,17 +12,21 @@ PACKAGING = {"pence_per_kg": 18.2 + 8.4, "source": {"file": "clients/larkhall/pr
              "how": "1 kg valve bag £182 per 1,000 + carton £84 per 100 (assume 10 kg per carton)"}
 
 
-def history():
-    rows = [r for f in BANK for r in read_bank(f)]
+def history(rows=None):
+    """Bank history from rows (read from BANK when not given); dips are per calendar month."""
+    if rows is None:
+        rows = [r for f in BANK for r in read_bank(f)]
     first = rows[0]
     opening = first["balance"] - first["in"] + first["out"]
     days = (date.fromisoformat(rows[-1]["date"]) - date(2026, 8, 31)).days
     drift = (rows[-1]["balance"] - opening) / days
     dips = []
-    for f in BANK:
-        month = read_bank(f)
+    months = {}
+    for r in rows:
+        months.setdefault(r["date"][:7], []).append(r)
+    for key, month in months.items():
         low = min(month, key=lambda r: r["balance"])
-        dips.append({"month": f[-11:-4], "low": low, "end": month[-1], "gap": month[-1]["balance"] - low["balance"]})
+        dips.append({"month": key, "low": low, "end": month[-1], "gap": month[-1]["balance"] - low["balance"]})
     return {"rows": rows, "opening": opening, "close": rows[-1], "drift_per_day": drift, "dips": dips}
 
 
@@ -34,8 +38,8 @@ def green_cost_per_kg():
 
 
 def simulate(*, kg_per_month, payment_days, price_pence, roast_loss, green_pence, pack_pence_per_kg,
-             start=date(2027, 1, 11), end=date(2027, 6, 30), supplier_days=30, with_deal=True):
-    h = history()
+             start=date(2027, 1, 11), end=date(2027, 6, 30), supplier_days=30, with_deal=True, rows=None):
+    h = history(rows)
     day, bal = date(2026, 12, 1), h["close"]["balance"]
     flows = {}
     if with_deal:
