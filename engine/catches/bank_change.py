@@ -98,9 +98,18 @@ def accounts_in(text: str) -> list[str]:
     return [a for a, _ in _accounts(text)]
 
 
+def _named(invoice: str, text: str):
+    """Where `text` names the invoice as a whole token (#513): bill 123 is not named by "1234" or "INV-123"."""
+    return re.finditer(r"(?<![\w-])" + re.escape(invoice) + r"(?!\w|-\w)", text)
+
+
+def _names(invoice: str, text: str) -> bool:
+    return next(_named(invoice, text), None) is not None
+
+
 def _nearest(text: str, refs: list[str], at: list[tuple[int, int]], invoices: dict) -> str | None:
     """The invoice cited closest to a field of the new details (spans `at`); ties go to the latest due."""
-    gap = lambda i: min(max(a - m.end(), m.start() - b, 0) for m in re.finditer(re.escape(i), text) for a, b in at)
+    gap = lambda i: min(max(a - m.end(), m.start() - b, 0) for m in _named(i, text) for a, b in at)
     return min(sorted(refs, key=lambda i: invoices[i].get("due") or "", reverse=True), key=gap, default=None)
 
 
@@ -117,8 +126,9 @@ def asks_change(text: str) -> bool:
 def _payee(msg: dict, sender: str, known_payees: dict):
     name, domain = parseaddr(msg["from"])[0].casefold(), sender.split("@")[-1]
     for key, p in known_payees.items():
-        word = p["name"].casefold()
-        if word in name or word in domain or domain in p["domains"] or any(i in msg["text"] for i in p["invoices"]):
+        word = p["name"].casefold()  # "oak packaging" when two suppliers start "oak" (#513)
+        if (word in name or word.replace(" ", "") in domain or domain in p["domains"]
+                or any(_names(i, msg["text"]) for i in p["invoices"])):
             return key, p
     return None, None
 
@@ -176,10 +186,10 @@ def bank_change(messages: list[dict], known_payees: dict, own: list[str] = ()) -
         unusual = p and (sender.split("@")[-1] not in p["domains"] or first)
         w = WORDING.search(text)
         at = next((x for a, x in spots if a in new), [w.span() if w else (0, 0)])
-        refs = [i for i in (p or {}).get("invoices", {}) if i in msg["text"]]  # a reply may cite other bills too
+        refs = [i for i in (p or {}).get("invoices", {}) if _names(i, msg["text"])]  # a reply may cite other bills too
         inv = _nearest(msg["text"], refs, at, (p or {}).get("invoices", {}))
         if fwd and not inv:  # the quote names no bill: one the client's note names is held (an extra hold is safe)
-            inv = max((i for i in (p or {}).get("invoices", {}) if i in cover),
+            inv = max((i for i in (p or {}).get("invoices", {}) if _names(i, cover)),
                       key=lambda i: p["invoices"][i].get("due") or "", default=None)
         bill = p["invoices"][inv] if inv else {}
         held = f" Hold {inv} (£{bill['pence'] / 100:,.2f}) until then." if inv else ""
