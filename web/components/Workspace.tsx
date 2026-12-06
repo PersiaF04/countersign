@@ -84,7 +84,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-shell lg:p-3">
       <div className="mx-auto max-w-[1520px] lg:grid lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-3">
         {/* Phone and tablet: top bar with a drawer menu. */}
-        <header style={{ viewTransitionName: "ws-top" }} className="sticky top-0 z-20 border-b border-shell-rule bg-shell text-shell-ink lg:hidden">
+        <header style={{ viewTransitionName: "ws-top" }} className="ws-topbar sticky top-0 z-20 border-b border-shell-rule bg-shell text-shell-ink lg:hidden">
           <div className="flex items-center justify-between gap-2 px-4 py-2">
             <Brand />
             <button ref={menuBtn} type="button" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="ws-menu"

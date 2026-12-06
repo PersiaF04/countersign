@@ -307,3 +307,10 @@ a[role="button"] {
   box-shadow: none !important;
   background-image: none !important;
 }
+
+/* Below lg the workspace top bar and the case sign-off bar stay on screen; keyboard focus
+   and scrollIntoView land clear of both instead of underneath them. */
+@media (max-width: 1023.98px) {
+  html:has(.ws-topbar) { scroll-padding-top: 4.5rem; }
+  html:has(.signoff-bar) { scroll-padding-bottom: 5rem; }
+}
