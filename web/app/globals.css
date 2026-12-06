@@ -81,6 +81,7 @@
      entrances and anything that travels. Only the ground drift and the skeleton loop. */
   --dur-quick: 150ms;
   --dur-enter: 400ms;
+  --dur-move: 240ms;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --default-transition-duration: var(--dur-quick);
   --default-transition-timing-function: var(--ease);

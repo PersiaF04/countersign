@@ -7,12 +7,38 @@ import { area, curveMonotoneX, line } from "d3-shape";
 
 import { roundTicks, weeklyLows, type Pt } from "../lib/cashSeries";
 import type { Deal } from "../lib/deal";
+import { useInView, usePrefersReduced } from "../lib/motion";
 
 type Line = { key: string; label: string; pts: Pt[] };
 
 const gbp = (p: number) => (p < 0 ? "-" : "") + "£" + Math.round(Math.abs(p) / 100).toLocaleString("en-GB");
 const gbpK = (p: number) => (p < 0 ? "-" : "") + "£" + Math.abs(p / 100_000) + (p ? "k" : "");
 const dayMonth = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const MS = 240;
+
+/** Morphs between point sets over MS with ease-out (the CountUp curve); jumps under reduced motion. */
+function useMorph(target: Line[], reduced: boolean): Line[] {
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  const key = target.map((l) => l.key + l.label).join();
+  useEffect(() => {
+    const a = from.current;
+    if (reduced || a.length !== target.length) return setShown((from.current = target));
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = 1 - (1 - Math.min(1, (t - t0) / MS)) ** 3;
+      const mix = (x: number, y: number) => x + (y - x) * k;
+      from.current = target.map((l, n) => ({ ...l, pts: l.pts.map((p, j) => ({ i: mix(a[n].pts[j]?.i ?? p.i, p.i), v: mix(a[n].pts[j]?.v ?? p.v, p.v) })) }));
+      setShown(from.current);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, reduced]);
+  return shown;
+}
 
 export default function CashChart({ deal, days, roast, dip }: { deal: Deal; days: number; roast: number; dip?: number }) {
   const { dates, without_deal } = deal.series;
@@ -37,7 +63,9 @@ export default function CashChart({ deal, days, roast, dip }: { deal: Deal; days
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const lines = target;
+  const reduced = usePrefersReduced();
+  const seen = useInView(box);
+  const lines = useMorph(target, reduced);
 
   const phone = W < 640;
   const fs = phone ? 12 : 13;
@@ -87,7 +115,8 @@ export default function CashChart({ deal, days, roast, dip }: { deal: Deal; days
         <path d={fill(shownSel) ?? ""} fill="var(--color-alert)" opacity="0.22" clipPath={`url(#${id}b)`} />
         {lines.map((l) => (
           <path key={l.key} d={path(l.pts) ?? ""} fill="none" stroke={tone(l.key)}
-            strokeWidth={l.key === "sel" ? 2.5 : 1.25} strokeDasharray={l.key === "base" ? "4 4" : undefined} opacity={l.key === "cmp" ? 0.6 : 1} />
+            strokeWidth={l.key === "sel" ? 2.5 : 1.25} strokeDasharray={l.key === "base" ? "4 4" : undefined} opacity={l.key === "cmp" ? 0.6 : 1}
+            pathLength={l.key === "sel" ? 1 : undefined} className={l.key === "sel" && seen ? "draw-in" : undefined} style={{ animationDuration: "var(--dur-move)" }} />
         ))}
         {ends.map((e) => (
           <text key={e.key} x={phone ? W - R : W - R + 8} y={phone ? e.ey - 6 : e.ey + 4} textAnchor={phone ? "end" : "start"} fontSize={fs}
