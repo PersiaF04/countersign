@@ -207,13 +207,24 @@ def evidence_store(store_dir=None) -> EvidenceStore:
     return FileEvidenceStore(tempfile.mkdtemp(prefix="evidence-"))
 
 
+def xero_store(store_dir=None) -> EvidenceStore | None:
+    """Where `xero sync` keeps Xero rows, apart from the manifest's evidence (like evidence_store): <store>/.xero for a
+    --store, else <COUNTERSIGN_DB>.xero, a SQLite file beside the DB (#429, #444); None when neither is given."""
+    if store_dir:
+        return FileEvidenceStore(Path(store_dir) / XERO_ROOT)
+    if db := os.environ.get("COUNTERSIGN_DB"):
+        return SqliteEvidenceStore(db + XERO_ROOT)
+    return None
+
+
 def xero_rows(store_dir, m: dict) -> list[Row]:
-    """A `source: xero` client's rows from `python -m engine xero sync` (<store>/.xero), shaped for the checks (#405)."""
-    if not store_dir:
-        raise ValueError(f"{m['id']} has source xero: pass the --store the Xero sync wrote to")
-    synced = FileEvidenceStore(Path(store_dir) / XERO_ROOT).rows(m["firmId"], m["id"])
+    """A `source: xero` client's rows from `python -m engine xero sync` (xero_store), shaped for the checks (#405)."""
+    if not (store := xero_store(store_dir)):
+        raise ValueError(f"{m['id']} has source xero: pass the --store the Xero sync wrote to, or set COUNTERSIGN_DB")
+    synced = store.rows(m["firmId"], m["id"])
     if not synced:  # an empty store must not read as a client with nothing to catch (the nightly watch's temp store)
-        raise ValueError(f"{m['id']} has source xero but {store_dir} holds no synced rows: run python -m engine xero sync")
+        raise ValueError(f"{m['id']} has source xero but {store_dir or 'COUNTERSIGN_DB'} holds no synced rows: "
+                         "run python -m engine xero sync")
     return for_checks(synced, (m.get("xero") or {}).get("openingBalancePence"))
 
 
