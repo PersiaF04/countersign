@@ -10,5 +10,6 @@
   "timezone": "Europe/London",
   "channels": ["whatsapp", "telegram", "email"],
   "telegramBot": "larkhall_fiona_bot",
+  "clientChannels": { "larkhall": "telegram" },
   "sample": true
 }
