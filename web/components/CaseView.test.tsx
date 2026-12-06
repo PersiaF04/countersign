@@ -135,7 +135,7 @@ it("after a saved approval, the case and Just decided say what was signed and th
   const signed_on = { figures: [{ id: "a", pence: 1 }, { id: "b", pence: 2 }], sources: [{ file: "x.csv", row: 1 }] };
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ persisted: true, via: "n8n", id: 12, decision: { signed_on } }))));
   await act(async () => { render(<CaseView c={hughes} />); });
-  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /^Approve and save/ })[0]); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /^Countersign and (save|send)/ })[0]); });
   await act(async () => { flushPending(); });
   const line = "on 2 figures with 1 source attached · saved to the n8n decision log, not sent to the client";
   expect(screen.getAllByText((t) => t.startsWith("Countersigned by ") && t.endsWith(line))).toHaveLength(2);
