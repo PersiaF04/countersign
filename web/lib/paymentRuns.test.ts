@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import fixture from "../public/data/larkhall/payment_run.json";
-import { auditDetail, runFileType, type PaymentRun } from "./paymentRuns";
+import { auditDetail, isXeroSource, runFileType, type PaymentRun, type RunSource } from "./paymentRuns";
 
 const text = (s: string) => new TextEncoder().encode(s);
 
@@ -19,5 +19,12 @@ describe("payment-run contract", () => {
     const run: PaymentRun = fixture as PaymentRun;
     expect(run.schemaVersion).toBe(1);
     expect(auditDetail(run)).toBe("4 lines: 3 pass, 1 hold, 0 check");
+    expect(run.lines.flatMap((l) => l.reasons.flatMap((r) => r.sources)).some(isXeroSource)).toBe(false);
+  });
+
+  it("tells a Xero record from a file source (a source: xero client's bills and bank lines)", () => {
+    const xero: RunSource = { system: "xero", id: "b-1", updated: "2026-12-01T09:00:00Z", row: "b-1", excerpt: "2026-11-20 Ardmore -120.00",
+      url: "https://go.xero.com/Bank/ViewTransaction.aspx?bankTransactionID=b-1" };
+    expect([isXeroSource(xero), isXeroSource({ file: "bank/2026-11.csv", row: 3 })]).toEqual([true, false]);
   });
 });

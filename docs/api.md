@@ -96,6 +96,8 @@ The `payment_run.json` shape (`engine/CONTRACT.md`, `schemaVersion: 1`) plus `he
 
 - `run.file` and the run lines' `source.file` are the sanitised upload name (`root: "firm"`, no folder). The upload is
   not kept, so those sources have no link; their `excerpt` is the line as uploaded.
+- For a `source: xero` client, a reason's sources can also be Xero records, `{"system": "xero", "id", "url",
+  "updated", "row": "<record id>", "excerpt"}`, with no `file`: show the `url` (`isXeroSource` in `web/lib/paymentRuns.ts`).
 
 ### Errors
 

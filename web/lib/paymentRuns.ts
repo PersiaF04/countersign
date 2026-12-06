@@ -18,12 +18,17 @@ export type RunReasonCode =
   | "matches_history"; // pass
 
 /** `root: "firm"` marks the run file; for an uploaded run `file` is the sanitised upload name, which is not stored. */
-export interface RunSource { file: string; row?: number; line?: number; page?: number; message_id?: string; excerpt?: string; root?: "firm" }
+export interface RunFileSource { file: string; row?: number; line?: number; page?: number; message_id?: string; excerpt?: string; root?: "firm" }
+/** A `source: xero` client's synced bill or bank line: no file, a Xero link instead; `row` is the Xero record id. */
+export interface RunXeroSource { system: "xero"; id: string; url: string; updated: string; row?: string; excerpt?: string }
+export type RunSource = RunFileSource | RunXeroSource;
+export const isXeroSource = (s: RunSource): s is RunXeroSource => "system" in s && s.system === "xero";
+/** A reason's sources may be Xero records; the line's own `source` is always the run file. */
 export interface RunReason { code: RunReasonCode; text: string; sources: RunSource[] }
 
 export interface RunLine {
   n: number; payee: string; account: string; pence: number; display: string; reference: string; invoice: string | null;
-  source: RunSource; status: RunStatus; reasons: RunReason[];
+  source: RunFileSource; status: RunStatus; reasons: RunReason[];
 }
 
 /** payment_run.json, schemaVersion 1 (engine/CONTRACT.md). */
