@@ -23,6 +23,11 @@ def _env(name: str) -> str:
 
 def sync(client_dir, store_dir, transport=xc.urllib_transport) -> dict:
     m = load_manifest(client_dir)
+    # Rows go in <store>/.xero (or <COUNTERSIGN_DB>.xero), apart from the manifest's evidence; `engine run` reads them
+    # for a `source: xero` client through xero_map.for_checks (bank lines get a balance, bills payee details, #405).
+    store, firm, client = xero_store(store_dir), m["firmId"], m["id"]
+    if store is None:  # before the refresh: Xero rotates the token on every use (Devin Review, #451)
+        raise ValueError("xero sync needs --store or COUNTERSIGN_DB")
     tenant = (m.get("xero") or {}).get("tenantId") or _env("XERO_TENANT_ID")
     _env("XERO_TOKEN_FILE")  # Xero rotates the refresh token on every use: without a file the next sync fails
     tokens = xc.load_tokens() or {}
@@ -30,11 +35,6 @@ def sync(client_dir, store_dir, transport=xc.urllib_transport) -> dict:
         raise xc.XeroError("no Xero refresh token: run `python -m engine xero connect` first")
     tokens = xc.refresh(tokens["refresh_token"], _env("XERO_CLIENT_ID"), _env("XERO_CLIENT_SECRET"), transport)
     xc.save_tokens(tokens)
-    # Rows go in <store>/.xero (or <COUNTERSIGN_DB>.xero), apart from the manifest's evidence; `engine run` reads them for a `source: xero`
-    # client through xero_map.for_checks, which gives bank lines a balance and bills their payee details (#405).
-    store, firm, client = xero_store(store_dir), m["firmId"], m["id"]
-    if store is None:
-        raise ValueError("xero sync needs --store or COUNTERSIGN_DB")
     with store.lock(firm, client):  # creates the client dir owner-only; snapshots hold payee bank details
         state_dir = store._dir(firm, client) / "xero"
         state_dir.mkdir(exist_ok=True)

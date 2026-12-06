@@ -68,5 +68,7 @@ def test_sync_without_a_store_dir_goes_to_the_db_beside_countersign_db(client, t
     assert sync(client, None, Xero()) == {"bank-transactions": 2, "invoices": 2}
     assert len(SqliteEvidenceStore(tmp_path / "c.db.xero").rows("f1", "c1", "transaction")) == 2
     monkeypatch.delenv("COUNTERSIGN_DB")
+    tokens, fake = (tmp_path / "tokens.json").read_text(), Xero()
     with pytest.raises(ValueError, match="--store or COUNTERSIGN_DB"):
-        sync(client, None, Xero())
+        sync(client, None, fake)
+    assert fake.seen == [] and (tmp_path / "tokens.json").read_text() == tokens  # no refresh, token not rotated
