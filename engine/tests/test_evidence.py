@@ -12,7 +12,8 @@ import pytest
 from engine.bank import read_bank
 from engine.paths import PACK
 from engine.evidence import FileEvidenceStore, parse_bank_csv
-from engine.evidence_sqlite import SqliteEvidenceStore
+
+from conftest import ADAPTERS  # engine/tests/conftest.py; `make` runs each test against every adapter
 
 BANK = "clients/larkhall/bank/2026-11.csv"
 
@@ -23,15 +24,6 @@ def csv_copy(tmp_path):
     dst.parent.mkdir()
     shutil.copyfile(PACK / BANK, dst)
     return dst
-
-
-ADAPTERS = {"file": FileEvidenceStore, "sqlite": lambda root: SqliteEvidenceStore(Path(root) / "evidence.db")}
-
-
-@pytest.fixture(params=ADAPTERS)
-def make(request):
-    """The port's contract tests run against every adapter (#339)."""
-    return ADAPTERS[request.param]
 
 
 def put(store, path, firm="kk"):
