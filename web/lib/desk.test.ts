@@ -30,3 +30,12 @@ it("only offers a draft to review where the engine drafted one", () => {
 it("labels every figure with what the money is", () => {
   expect(CASES.map((c) => rowFigure(c)?.text ?? null)).toEqual(["£4,324.00 on hold", "£3,000.00 to confirm", "£2,480.77 deposit", "£578.00 to refund", "£828.13 VAT to add", "£403.20 without receipts", "£161.14 without receipts", null]);
 });
+
+it("ranks from the catches it is given, so the desk can use the signed-in route's (#496)", () => {
+  // No engine output for any client: every rank falls back to the cases' own alerts, none from the bundle.
+  const bundled = deskRows(CASES).filter((c) => c.rank != null).length;
+  const none = deskRows(CASES, {});
+  expect(bundled).toBeGreaterThan(0);
+  expect(none.map((c) => c.id)).toEqual(CASES.map((c) => c.id));
+  expect(none).not.toEqual(deskRows(CASES));
+});

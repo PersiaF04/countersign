@@ -1,6 +1,6 @@
 // The desk's one row per case: which section it sits in, the next step and the one figure it shows.
 import type { Case, CaseKind } from "./cases";
-import { isAsked, spottedNotAsked } from "./catches";
+import { ENGINE_CATCHES, isAsked, spottedNotAsked, type EngineCatch } from "./catches";
 import type { Alert, Figure } from "./deal";
 import { gbp } from "./scenario";
 
@@ -8,8 +8,8 @@ import { gbp } from "./scenario";
 // catches/rank: the case's unasked catches and the engine rank (catches.json) of its first one.
 export type DeskRow = Case & { heldByYou?: boolean; catches?: Alert[]; rank?: number };
 
-export function deskRows<T extends Case>(cases: T[]): (T & DeskRow)[] {
-  const ranked = spottedNotAsked(cases);
+export function deskRows<T extends Case>(cases: T[], engine: Record<string, EngineCatch[]> = ENGINE_CATCHES): (T & DeskRow)[] {
+  const ranked = spottedNotAsked(cases, engine);
   return cases.map((c) => {
     const mine = ranked.flatMap((x, i) => (x.case.id === c.id ? [{ ...x, i }] : []));
     return { ...c, catches: mine.map((x) => x.alert), rank: mine[0]?.i };
