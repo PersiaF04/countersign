@@ -52,13 +52,14 @@ def test_check_reasons(checked):
     assert out[2]["reasons"][0]["sources"][1]["file"] == "clients/larkhall/bank/2026-11.csv"
 
 
-def test_catch_without_invoice_holds_and_later_payments_are_not_history(tmp_path):
+def test_catch_without_invoice_holds_same_day_payment_repeats_later_ones_ignored(tmp_path):
     src = {"file": "x", "row": 2}
-    hist = {"acme": {"accounts": {"11-22-33 12345678": [src]},
-                     "paid": [{"date": "2026-12-20", "pence": -1000, "payee": "ACME A-1", "source": src}]}}
+    paid = [{"date": d, "pence": p, "payee": "ACME A-1", "source": src} for d, p in
+            (("2026-12-07", -1000), ("2026-12-20", -1), ("2026-12-21", -1))]  # later ones would make 1000 unusual
+    hist = {"acme": {"accounts": {"11-22-33 12345678": [src]}, "paid": paid}}
     catch = {"id": "bank_change.acme", "supplier": "acme", "invoice": None, "title": "Acme asks", "sources": [src]}
     out = check_run([line("Acme Ltd", "11-22-33 12345678", 1000, "A-1")], hist, [catch], TODAY)
-    assert [r["code"] for r in out[0]["reasons"]] == ["bank_change_request", "first_time_payee"]
+    assert [r["code"] for r in out[0]["reasons"]] == ["bank_change_request", "duplicate"]
     (tmp_path / "run.csv").write_text("payee,sort_code,account,amount\nAcme,11-22-33,12345678,\n")
     (tmp_path / "bad.txt").write_text("not a standard 18 record\n")
     for f, where in (("run.csv", "row 2"), ("bad.txt", "line 1")):  # blank amount; unreadable BACS record

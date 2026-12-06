@@ -43,7 +43,7 @@ def read_csv(path, rel: str) -> list[dict]:
     out = []
     for n, r in enumerate(csv.DictReader(text), start=2):
         r = {re.sub(r"\W+", "_", k.strip().lower()): (v or "").strip() for k, v in r.items()}
-        if not re.fullmatch(r"\d[\d,]*(\.\d{1,2})?", r.get("amount", "")):
+        if not re.fullmatch(r"[+-]?\d[\d,]*(\.\d{1,2})?", r.get("amount", "")):
             raise ValueError(f"{rel}: row {n} has no amount in pounds ({r.get('amount')!r})")
         out.append(_line(r["payee"], account(r.get("sort_code", ""), r.get("account", ""), r.get("iban", "")),
                          csv_pence(r["amount"]), r.get("reference", ""), r.get("invoice", ""),
@@ -91,15 +91,14 @@ def pack_inputs(bank_files: list[str]) -> tuple[dict, list[dict]]:
     return hist, catches
 
 
-def _gbp(p: int) -> str:
-    return f"£{p / 100:,.2f}"
+def _gbp(p: int) -> str: return f"£{p / 100:,.2f}"  # noqa: E704
 
 
 def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -> list[dict]:
     out, seen, since = [], set(), (today - timedelta(days=30)).isoformat()
     for ln in lines:
         p, who = hist.get(ln["key"], {"accounts": {}, "paid": []}), ln["payee"]
-        p = {**p, "paid": [x for x in p["paid"] if x["date"] < today.isoformat()]}  # history as of the run date
+        p = {**p, "paid": [x for x in p["paid"] if x["date"] <= today.isoformat()]}  # posted by the run date
         on_file, hold, check = [s for v in p["accounts"].values() for s in v], [], []
         if p["accounts"] and ln["account"] not in p["accounts"]:
             hold.append({"code": "bank_details_differ", "sources": [ln["source"]] + on_file,
