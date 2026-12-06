@@ -9,6 +9,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 PROFILES_DIR = Path(__file__).resolve().parent / "bank_profiles"
+FOOTERS = ("total", "closing", "opening", "balance", "summary", "end of")  # date-cell labels of summary rows
 
 
 class UnknownLayout(ValueError):
@@ -32,8 +33,7 @@ def detect(header, profiles: list[dict] | None = None) -> dict | None:
 
 def _text(path: Path, encoding: str, errors: str = "strict") -> str:
     data = Path(path).read_bytes()
-    bom = data.startswith(b"\xef\xbb\xbf")
-    return data.removeprefix(b"\xef\xbb\xbf").decode("utf-8" if bom else encoding, errors)
+    return data.removeprefix(b"\xef\xbb\xbf").decode("utf-8" if data[:3] == b"\xef\xbb\xbf" else encoding, errors)
 
 
 def detect_file(path, profiles: list[dict] | None = None) -> dict:
@@ -71,8 +71,8 @@ def _date(text: str, fmt: str) -> str | None:
 
 
 def parse(path, profile: dict | None = None, name: str | None = None) -> list[dict]:
-    """Rows {date, type, description, out, in, balance, source}. A date cell starting with a digit that does not parse
-    is an error; other undated rows (blank, "Total (2 items)") are dropped only at the end of the file."""
+    """Rows {date, type, description, out, in, balance, source}. A date cell that does not parse is an error unless
+    blank or a FOOTERS label ("Total (2 items)"); those summary rows are dropped only at the end of the file."""
     profile = profile or detect_file(path)
     dec, a = profile.get("decimal", "."), profile["amount"]
     lines = _text(path, profile.get("encoding", "utf-8")).splitlines()[profile.get("skip_rows", 0):]
@@ -83,8 +83,8 @@ def parse(path, profile: dict | None = None, name: str | None = None) -> list[di
     for rec in reader:
         rec = {(k or "").strip(): (v or "") for k, v in rec.items()}
         line = reader.line_num + profile.get("skip_rows", 0)
-        cell = rec.get(profile["date"]["column"], "")
-        if (day := _date(cell, profile["date"]["format"])) is None and cell.strip()[:1].isdigit():
+        cell = rec.get(profile["date"]["column"], "").strip()
+        if (day := _date(cell, profile["date"]["format"])) is None and cell and not cell.lower().startswith(FOOTERS):
             raise ValueError(f"{name or path}: line {line} has a date {cell!r} not in {profile['date']['format']}")
         if day is None:
             undated.append(line)

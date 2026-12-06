@@ -69,5 +69,5 @@ def test_undated_mid_file_or_bad_trailing_date_is_an_error(tmp_path):
     with pytest.raises(ValueError, match="line 2"):
         parse(_file(tmp_path, CRDR.replace(b"2026-11-10", b"soon")))
     with pytest.raises(ValueError, match="line 3"):
-        parse(_file(tmp_path, CRDR.replace(b"2026-11-11", b"2026-11-31")))
+        parse(_file(tmp_path, CRDR.replace(b"2026-11-11", b"O2O6-11-11")))
 
