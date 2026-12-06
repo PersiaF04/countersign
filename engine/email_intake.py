@@ -15,7 +15,7 @@ from engine.intake import _put, intake
 
 INBOX = "_inbox"
 FWD = re.compile(r"-{5,} ?Forwarded message ?-{5,}(.*)", re.S | re.I)
-BANK_CHANGE = re.compile(r"\b(new|chang\w*|updat\w*|switch\w*)\b[^.\n]{0,40}\b(bank|account|payment)\s+(details|account)"
+BANK_CHANGE = re.compile(r"\b(new|chang\w*|updat\w*|switch\w*)\b[^.]{0,40}\b(bank|account|payment)\s+(details|account)"
                          r"|\b(bank|account|payment)\s+details\s+(have|has)\s+(changed|been updated)", re.I)
 
 
@@ -105,7 +105,9 @@ def ingest(store, firm_id: str, clients: list[dict], raw: bytes, read) -> dict:
               "route": reason, "attachments": [a[0] for a in e.attachments], "flags": flags(e)}
     file_id = prior.file_id if prior else _put(store, firm_id, cid, raw, "message.eml", "message", fields)
     # A redelivery still runs every attachment (intake is idempotent), so one that failed last time is retried;
-    # an attachment already read is not read again.
+    # an attachment already read is not read again. They come from the archived email, never the redelivered bytes.
+    if prior:
+        e = parse_eml(store.open_file(firm_id, cid, file_id))
     have = {r.content_hash for r in store.rows(firm_id, cid, "document")}
     done = [intake(store, firm_id, cid, channel="email", file_bytes=data, filename=name,
                    read=read(name, data) if client_id and sha256(data).hexdigest() not in have else {"ok": False})

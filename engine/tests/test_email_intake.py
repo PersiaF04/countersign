@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from engine.email_intake import INBOX, ingest, parse_eml, route
+from engine.email_intake import INBOX, flags, ingest, parse_eml, route
 from engine.evidence import FileEvidenceStore
 
 FIX = Path(__file__).parent / "fixtures" / "email"
@@ -91,3 +91,12 @@ def test_redelivery_retries_an_attachment_that_failed(tmp_path):
     assert ingest(s, "sample", CLIENTS, eml("plain_pdf.eml"), read)["duplicate"] is True
     ingest(s, "sample", CLIENTS, eml("plain_pdf.eml"), read)
     assert reads == ["receipt.pdf"] and len(s.rows("sample", "larkhall", "document")) == 1
+    rewritten = eml("plain_pdf.eml").replace(b"Hi, receipt", b"Hi again, receipt", 1).replace(b"JVBERi", b"JVBERj", 1)
+    ingest(s, "sample", CLIENTS, rewritten, read)  # same Message-ID, other bytes: the archived email wins
+    assert reads == ["receipt.pdf"] and len(s.rows("sample", "larkhall")) == 2
+
+
+def test_bank_change_split_by_an_html_line_break_is_flagged():
+    raw = (b"From: a@b.example\nTo: sample@in.countersign.example\nSubject: Note\nMessage-ID: <h-2@x>\n"
+           b"Content-Type: text/html\n\n<p>We have changed our<br>bank details today</p>\n")
+    assert flags(parse_eml(raw)) == ["bank_change"]
