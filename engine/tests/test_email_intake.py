@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from engine.email_intake import INBOX, ingest, parse_eml, route
 from engine.evidence import FileEvidenceStore
 
@@ -64,3 +66,28 @@ def test_bank_change_email_is_flagged_and_html_is_stripped(tmp_path):
     s = FileEvidenceStore(tmp_path)
     ingest(s, "sample", CLIENTS, eml("bank_change.eml"), read)
     assert s.rows("sample", "larkhall", "message")[0].fields["flags"] == ["bank_change"]
+
+
+def test_two_client_plus_addresses_stay_unrouted():
+    raw = eml("plus_address.eml").replace(b"To:", b"Cc: sample+carter@in.countersign.example\nTo:", 1)
+    assert route(parse_eml(raw), "sample", CLIENTS) == (None, "ambiguous plus addresses: carter, larkhall")
+
+
+def test_html_forward_keeps_the_original_sender():
+    raw = (b"From: ann@webmail.example\nTo: sample@in.countersign.example\nSubject: Fwd\nMessage-ID: <h-1@x>\n"
+           b"Content-Type: text/html\n\n<p>See below</p><div>---------- Forwarded message ---------<br>"
+           b"From: Accounts &lt;accounts@beansupply.example&gt;<br>Date: Fri, 27 Nov 2026<br></div>\n")
+    assert route(parse_eml(raw), "sample", CLIENTS)[0] == "larkhall"
+
+
+def test_redelivery_retries_an_attachment_that_failed(tmp_path):
+    s = FileEvidenceStore(tmp_path)
+
+    def broken(name, data):
+        raise RuntimeError("reader down")
+    with pytest.raises(RuntimeError):
+        ingest(s, "sample", CLIENTS, eml("plain_pdf.eml"), broken)
+    reads.clear()
+    assert ingest(s, "sample", CLIENTS, eml("plain_pdf.eml"), read)["duplicate"] is True
+    ingest(s, "sample", CLIENTS, eml("plain_pdf.eml"), read)
+    assert reads == ["receipt.pdf"] and len(s.rows("sample", "larkhall", "document")) == 1
