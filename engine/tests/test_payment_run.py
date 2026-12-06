@@ -169,9 +169,26 @@ def test_a_bacs_name_cut_mid_word_is_not_a_supplier_whose_next_word_starts_the_s
     names = ["Acme Chemicals Laboratories", "Acme Chemicals - Lab Hire"]
     key = payee_keys(names)
     lab, hire = (key(n) for n in names)
-    assert key("ACME CHEMICALS LAB") == lab != hire  # "Acme Chemicals Laboratories" cut at 18 characters
-    assert key("Acme Chemicals Lab Hire") == hire  # the other supplier's own whole words still resolve
-    hist = payee_keys(["acme_chemicals_laboratories", "acme_chemicals_lab_hire"])  # a history's keys: both cut to it
-    assert hist("ACME CHEMICALS LAB") not in ("acme_chemicals_laboratories", "acme_chemicals_lab_hire")  # so neither
+    assert key("ACME CHEMICALS LAB", bacs=True) == lab != hire  # "Acme Chemicals Laboratories" cut at 18 characters
+    assert key("Acme Chemicals Lab") == key("Acme Chemicals Lab Hire") == hire  # a CSV's whole words still resolve
     tie = payee_keys(["Acme Chemicals Laboratories", "Acme Chemicals Lab Equipment"])
-    assert tie("ACME CHEMICALS LAB") not in (tie("Acme Chemicals Laboratories"), tie("Acme Chemicals Lab Equipment"))
+    assert tie("ACME CHEMICALS LAB", bacs=True) not in (tie("Acme Chemicals Laboratories"), tie("Acme Chemicals Lab Equipment"))
+
+
+def test_a_bacs_cut_finds_its_supplier_through_the_history_and_keeps_its_hold():  # #554, Devin on #559
+    src = {"file": "x", "page": 1}
+    bill = lambda sup, sc, acct: {"id": sup, "supplier": sup, "sort_code": sc, "account": acct,  # noqa: E731
+                                  "payable_pence": 1000, "due": "2026-12-09", "sources": [src]}
+    bacs = lambda payee, acct: {**line(payee, acct, 1000, ""), "invoice": None, "source": {"file": "r.txt", "line": 2}}  # noqa: E731
+    codes = lambda o: [r["code"] for r in o["reasons"]]  # noqa: E731
+    asks = lambda sup: [{"id": "bank_change.x", "supplier": sup, "invoice": None, "title": "New details", "sources": [src]}]  # noqa: E731
+    hist, _ = pack_inputs([], bills=[bill("Acme Chemicals - Laboratories", "11-22-33", "12345678"),
+                                     bill("Acme Chemicals Disposal", "44-55-66", "87654321")])
+    (out,) = check_run([bacs("ACME CHEMICALS - L", "11-22-33 12345678")], hist, asks("Acme Chemicals - Laboratories"), TODAY)
+    assert "bank_change_request" in codes(out) and "no_details_on_file" not in codes(out)  # the dash is in the cut
+    hist, _ = pack_inputs([], bills=[bill("Acme Chemicals Laboratories", "11-22-33", "12345678"),
+                                     bill("Acme Chemicals - Lab Hire", "44-55-66", "87654321")])
+    (csv,) = check_run([line("Acme Chemicals Lab", "44-55-66 87654321", 1000, "")], hist, asks("Acme Chemicals - Lab Hire"), TODAY)
+    (cut,) = check_run([bacs("ACME CHEMICALS LAB", "44-55-66 87654321")], hist, asks("Acme Chemicals - Lab Hire"), TODAY)
+    assert "bank_change_request" in codes(csv) and "bank_change_request" not in codes(cut)  # CSV: Lab Hire; BACS: Labs
+    assert "bank_details_differ" in codes(cut)  # compared with Laboratories' details, so held
