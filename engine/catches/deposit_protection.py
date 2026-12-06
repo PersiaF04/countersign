@@ -53,12 +53,12 @@ def deposit_protection(deposits: list[dict], protections: list[dict], *, as_of: 
     """One alert per deposit with no protection dated within 30 days of receipt, judged on `as_of`."""
     if not landlord:
         return []
-    out, used = [], set()  # each protection covers one deposit
+    out, used, short = [], set(), []  # each protection covers one deposit; short: older deposits left uncovered
     for d in sorted(deposits, key=lambda d: d["date"]):
         # a protection naming the flat before the bank date shows the money was held by then: the 30 days run from it
         start = (date.fromisoformat(d["date"]) - timedelta(days=LEAD)).isoformat()
-        # ... unless it also fits an older deposit for the flat, whose part it may be
-        older = [o for o in deposits if o is not d and o.get("property") == d.get("property") and o["date"] < d["date"]]
+        # ... unless it also fits an older, still uncovered deposit for the flat, whose part it may be
+        older = [o for o in short if o.get("property") == d.get("property")]
         early = sorted((p["date"], i) for i, p in enumerate(protections) if i not in used and d.get("property")
                        and p.get("property") == d["property"] and start <= p["date"] < d["date"]
                        and not any(_shift(o["date"], -LEAD) <= p["date"] <= _shift(o["date"], DAYS) for o in older))
@@ -68,6 +68,7 @@ def deposit_protection(deposits: list[dict], protections: list[dict], *, as_of: 
         if hit:
             used.update(hit)
             continue
+        short.append(d)
         d = {**d, "sources": d["sources"] + (protections[early[0][1]]["sources"] if early else [])}
         late = as_of > deadline
         what = f"{d['property']}'s {_gbp(d['pence'])} deposit" if d.get("property") else f"A {_gbp(d['pence'])} deposit"

@@ -84,3 +84,7 @@ def test_lead_days_do_not_stretch_or_borrow_protection():
     older, newer = dep("2026-09-15", 150_000), dep()
     [c] = deposit_protection([older, newer], [dep("2026-09-28", 60_000), dep("2026-10-31")], as_of="2026-12-06", name="A")
     assert c["pence"] == 150_000
+    # ... but once the older deposit is covered, the early part is the newer one's and its 30 days run from it
+    covered = [dep("2026-09-16", 150_000), dep("2026-09-28", 60_000), dep("2026-10-31", 40_000)]
+    [c] = deposit_protection([older, newer], covered, as_of="2026-12-06", name="A")
+    assert (c["pence"], c["deadline"]) == (100_000, "2026-10-28")
