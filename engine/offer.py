@@ -2,7 +2,7 @@
 import hashlib
 import re
 
-from engine.bank import PACK
+from engine.paths import PACK
 from engine.sources import read_eml
 
 STEAMLINE = "this-week/larkhall/email/2026-12-01_1830_fwd_steamline_supply.eml"

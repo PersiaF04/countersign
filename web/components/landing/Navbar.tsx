@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { SAMPLE_FIRM_HREF } from "../../lib/firm";
 
 export type NavLink = { id: string; label: string };
 
@@ -86,7 +85,7 @@ export default function Navbar({ links }: { links: NavLink[] }) {
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-8">
         <Link href="/" onClick={() => setOpen(false)} className="mr-auto inline-flex min-h-11 items-center font-display text-body-lg font-semibold text-ink">Countersign</Link>
         <nav aria-label="Sections" className="hidden min-[641px]:flex">{links.map((l) => link(l))}</nav>
-        <Link href={SAMPLE_FIRM_HREF} onClick={() => setOpen(false)} className="btn-light ml-auto">Try the sample firm</Link>
+        <Link href="/desk" onClick={() => setOpen(false)} className="lp-nav-link ml-auto inline-flex min-h-11 items-center rounded-button px-3 text-body text-muted hover:text-ink">Open the desk</Link>
         <button ref={toggle} type="button" aria-expanded={open} aria-controls="lp-nav-sheet" onClick={() => setOpen((o) => !o)}
           className="inline-flex size-11 items-center justify-center rounded-button text-ink hover:bg-edge-1 min-[641px]:hidden">
           <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
@@ -98,6 +97,7 @@ export default function Navbar({ links }: { links: NavLink[] }) {
       {open && (
         <nav id="lp-nav-sheet" aria-label="Sections" className="absolute inset-x-0 top-full h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-line bg-ground py-2 min-[641px]:hidden">
           {links.map((l) => link(l, true))}
+          <Link href="/desk" onClick={() => setOpen(false)} className="lp-nav-link inline-flex min-h-11 w-full items-center rounded-button px-4 text-body text-muted hover:text-ink">Open the desk</Link>
         </nav>
       )}
     </header>

@@ -1,0 +1,1844 @@
+{
+ "client": "carter",
+ "check": "tax_pot",
+ "rows": [
+  {
+   "date": "2026-04-24",
+   "pence": 205000,
+   "payer": null,
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a30.00 to \u00a30.00: all in the basic rate; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!C5",
+     "excerpt": "2026-04-24 205000 Hollybush HBL-2026-04-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-04-24",
+   "pence": 215000,
+   "payer": null,
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a30.00 to \u00a30.00: all in the basic rate; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!D5",
+     "excerpt": "2026-04-24 215000 Hollybush HBL-2026-04-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-04-24",
+   "pence": 210000,
+   "payer": null,
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a30.00 to \u00a30.00: all in the basic rate; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!E5",
+     "excerpt": "2026-04-24 210000 Hollybush HBL-2026-04-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-05-26",
+   "pence": 205000,
+   "payer": null,
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a30.00 to \u00a30.00: all in the basic rate; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!C6",
+     "excerpt": "2026-05-26 205000 Hollybush HBL-2026-05-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-05-26",
+   "pence": 215000,
+   "payer": null,
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a30.00 to \u00a30.00: all in the basic rate; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!D6",
+     "excerpt": "2026-05-26 215000 Hollybush HBL-2026-05-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-05-26",
+   "pence": 210000,
+   "payer": null,
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a30.00 to \u00a30.00: all in the basic rate; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!E6",
+     "excerpt": "2026-05-26 210000 Hollybush HBL-2026-05-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-06-26",
+   "pence": 205000,
+   "payer": null,
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a30.00 to \u00a30.00: all in the basic rate; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!C7",
+     "excerpt": "2026-06-26 205000 Hollybush HBL-2026-06-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-06-26",
+   "pence": 215000,
+   "payer": null,
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a30.00 to \u00a30.00: all in the basic rate; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!D7",
+     "excerpt": "2026-06-26 215000 Hollybush HBL-2026-06-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-06-26",
+   "pence": 210000,
+   "payer": null,
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a30.00 to \u00a30.00: all in the basic rate; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!E7",
+     "excerpt": "2026-06-26 210000 Hollybush HBL-2026-06-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-07-24",
+   "pence": 205000,
+   "payer": null,
+   "set_aside_pence": 0,
+   "rate": 0.0,
+   "pot_pence": 0,
+   "working": "Profit to date \u00a30.00 to \u00a30.00: all in the basic rate; tax due \u00a30.00 to \u00a30.00, so put aside \u00a30.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!C8",
+     "excerpt": "2026-07-24 205000 Hollybush HBL-2026-07-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-07-24",
+   "pence": 215000,
+   "payer": null,
+   "set_aside_pence": 5482,
+   "rate": 0.025,
+   "pot_pence": 5482,
+   "working": "Profit to date \u00a30.00 to \u00a3274.10: all in the basic rate; tax due \u00a30.00 to \u00a354.82, so put aside \u00a354.82",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!D8",
+     "excerpt": "2026-07-24 215000 Hollybush HBL-2026-07-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-07-24",
+   "pence": 210000,
+   "payer": null,
+   "set_aside_pence": 42000,
+   "rate": 0.2,
+   "pot_pence": 47482,
+   "working": "Profit to date \u00a3274.10 to \u00a32,374.10: all in the basic rate; tax due \u00a354.82 to \u00a3474.82, so put aside \u00a3420.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!E8",
+     "excerpt": "2026-07-24 210000 Hollybush HBL-2026-07-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-08-26",
+   "pence": 205000,
+   "payer": null,
+   "set_aside_pence": 41000,
+   "rate": 0.2,
+   "pot_pence": 88482,
+   "working": "Profit to date \u00a32,374.10 to \u00a34,424.10: all in the basic rate; tax due \u00a3474.82 to \u00a3884.82, so put aside \u00a3410.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!C9",
+     "excerpt": "2026-08-26 205000 Hollybush HBL-2026-08-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-08-26",
+   "pence": 215000,
+   "payer": null,
+   "set_aside_pence": 43000,
+   "rate": 0.2,
+   "pot_pence": 131482,
+   "working": "Profit to date \u00a34,424.10 to \u00a36,574.10: all in the basic rate; tax due \u00a3884.82 to \u00a31,314.82, so put aside \u00a3430.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!D9",
+     "excerpt": "2026-08-26 215000 Hollybush HBL-2026-08-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-08-26",
+   "pence": 210000,
+   "payer": null,
+   "set_aside_pence": 42000,
+   "rate": 0.2,
+   "pot_pence": 173482,
+   "working": "Profit to date \u00a36,574.10 to \u00a38,674.10: all in the basic rate; tax due \u00a31,314.82 to \u00a31,734.82, so put aside \u00a3420.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!E9",
+     "excerpt": "2026-08-26 210000 Hollybush HBL-2026-08-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-25",
+   "pence": 205000,
+   "payer": null,
+   "set_aside_pence": 41000,
+   "rate": 0.2,
+   "pot_pence": 214482,
+   "working": "Profit to date \u00a38,674.10 to \u00a310,724.10: all in the basic rate; tax due \u00a31,734.82 to \u00a32,144.82, so put aside \u00a3410.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!C10",
+     "excerpt": "2026-09-25 205000 Hollybush HBL-2026-09-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-25",
+   "pence": 215000,
+   "payer": null,
+   "set_aside_pence": 43000,
+   "rate": 0.2,
+   "pot_pence": 257482,
+   "working": "Profit to date \u00a310,724.10 to \u00a312,874.10: all in the basic rate; tax due \u00a32,144.82 to \u00a32,574.82, so put aside \u00a3430.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!D10",
+     "excerpt": "2026-09-25 215000 Hollybush HBL-2026-09-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-25",
+   "pence": 210000,
+   "payer": null,
+   "set_aside_pence": 56082,
+   "rate": 0.267,
+   "pot_pence": 313564,
+   "working": "Profit to date \u00a312,874.10 to \u00a314,974.10: crosses from the basic rate into the higher rate; tax due \u00a32,574.82 to \u00a33,135.64, so put aside \u00a3560.82",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!E10",
+     "excerpt": "2026-09-25 210000 Hollybush HBL-2026-09-27CR"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-26",
+   "pence": 205000,
+   "payer": null,
+   "set_aside_pence": 82000,
+   "rate": 0.4,
+   "pot_pence": 395564,
+   "working": "Profit to date \u00a314,974.10 to \u00a317,024.10: all in the higher rate; tax due \u00a33,135.64 to \u00a33,955.64, so put aside \u00a3820.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!C11",
+     "excerpt": "2026-10-26 205000 Includes Hollybush 'Tenant funds released' (Flat 2)"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-26",
+   "pence": 215000,
+   "payer": null,
+   "set_aside_pence": 86000,
+   "rate": 0.4,
+   "pot_pence": 481564,
+   "working": "Profit to date \u00a317,024.10 to \u00a319,174.10: all in the higher rate; tax due \u00a33,955.64 to \u00a34,815.64, so put aside \u00a3860.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!D11",
+     "excerpt": "2026-10-26 215000 Includes Hollybush 'Tenant funds released' (Flat 2)"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-26",
+   "pence": 210000,
+   "payer": null,
+   "set_aside_pence": 84000,
+   "rate": 0.4,
+   "pot_pence": 565564,
+   "working": "Profit to date \u00a319,174.10 to \u00a321,274.10: all in the higher rate; tax due \u00a34,815.64 to \u00a35,655.64, so put aside \u00a3840.00",
+   "sources": [
+    {
+     "file_id": "f-6889ee180546d6e6",
+     "row": "Rent!E11",
+     "excerpt": "2026-10-26 210000 Includes Hollybush 'Tenant funds released' (Flat 2)"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-01",
+   "pence": 205000,
+   "payer": "Hollybush",
+   "set_aside_pence": 82000,
+   "rate": 0.4,
+   "pot_pence": 647564,
+   "working": "Profit to date \u00a321,274.10 to \u00a323,324.10: all in the higher rate; tax due \u00a35,655.64 to \u00a36,475.64, so put aside \u00a3820.00",
+   "sources": [
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Rent received 01/11 2050.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-01",
+   "pence": 210000,
+   "payer": "Hollybush",
+   "set_aside_pence": 84000,
+   "rate": 0.4,
+   "pot_pence": 731564,
+   "working": "Profit to date \u00a323,324.10 to \u00a325,424.10: all in the higher rate; tax due \u00a36,475.64 to \u00a37,315.64, so put aside \u00a3840.00",
+   "sources": [
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Rent received 01/11 2100.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-03",
+   "pence": 215000,
+   "payer": "Hollybush",
+   "set_aside_pence": 86000,
+   "rate": 0.4,
+   "pot_pence": 817564,
+   "working": "Profit to date \u00a325,424.10 to \u00a327,574.10: all in the higher rate; tax due \u00a37,315.64 to \u00a38,175.64, so put aside \u00a3860.00",
+   "sources": [
+    {
+     "file": "this-week/carter/Hollybush_Statement_2026-11.pdf",
+     "page": 1,
+     "excerpt": "Rent received 03/11 2150.00"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "pence": 205000,
+   "payer": "Hollybush (projected)",
+   "set_aside_pence": 82000,
+   "rate": 0.4,
+   "pot_pence": 899564,
+   "working": "Profit to date \u00a327,574.10 to \u00a329,624.10: all in the higher rate; tax due \u00a38,175.64 to \u00a38,995.64, so put aside \u00a3820.00",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!C5:C11",
+     "excerpt": "Flat 1 rent 2,050 a month, projected"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "pence": 215000,
+   "payer": "Hollybush (projected)",
+   "set_aside_pence": 86000,
+   "rate": 0.4,
+   "pot_pence": 985564,
+   "working": "Profit to date \u00a329,624.10 to \u00a331,774.10: all in the higher rate; tax due \u00a38,995.64 to \u00a39,855.64, so put aside \u00a3860.00",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!D5:D11",
+     "excerpt": "Flat 2 rent 2,150 a month, projected"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "pence": 210000,
+   "payer": "Hollybush (projected)",
+   "set_aside_pence": 84000,
+   "rate": 0.4,
+   "pot_pence": 1069564,
+   "working": "Profit to date \u00a331,774.10 to \u00a333,874.10: all in the higher rate; tax due \u00a39,855.64 to \u00a310,695.64, so put aside \u00a3840.00",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!E5:E11",
+     "excerpt": "Flat 3 rent 2,100 a month, projected"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2027-01-01",
+   "pence": 205000,
+   "payer": "Hollybush (projected)",
+   "set_aside_pence": 82000,
+   "rate": 0.4,
+   "pot_pence": 1151564,
+   "working": "Profit to date \u00a333,874.10 to \u00a335,924.10: all in the higher rate; tax due \u00a310,695.64 to \u00a311,515.64, so put aside \u00a3820.00",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!C5:C11",
+     "excerpt": "Flat 1 rent 2,050 a month, projected"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2027-01-01",
+   "pence": 215000,
+   "payer": "Hollybush (projected)",
+   "set_aside_pence": 86000,
+   "rate": 0.4,
+   "pot_pence": 1237564,
+   "working": "Profit to date \u00a335,924.10 to \u00a338,074.10: all in the higher rate; tax due \u00a311,515.64 to \u00a312,375.64, so put aside \u00a3860.00",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!D5:D11",
+     "excerpt": "Flat 2 rent 2,150 a month, projected"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2027-01-01",
+   "pence": 210000,
+   "payer": "Hollybush (projected)",
+   "set_aside_pence": 84000,
+   "rate": 0.4,
+   "pot_pence": 1321564,
+   "working": "Profit to date \u00a338,074.10 to \u00a340,174.10: all in the higher rate; tax due \u00a312,375.64 to \u00a313,215.64, so put aside \u00a3840.00",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!E5:E11",
+     "excerpt": "Flat 3 rent 2,100 a month, projected"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2027-02-01",
+   "pence": 205000,
+   "payer": "Hollybush (projected)",
+   "set_aside_pence": 82000,
+   "rate": 0.4,
+   "pot_pence": 1403564,
+   "working": "Profit to date \u00a340,174.10 to \u00a342,224.10: all in the higher rate; tax due \u00a313,215.64 to \u00a314,035.64, so put aside \u00a3820.00",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!C5:C11",
+     "excerpt": "Flat 1 rent 2,050 a month, projected"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2027-02-01",
+   "pence": 215000,
+   "payer": "Hollybush (projected)",
+   "set_aside_pence": 86000,
+   "rate": 0.4,
+   "pot_pence": 1489564,
+   "working": "Profit to date \u00a342,224.10 to \u00a344,374.10: all in the higher rate; tax due \u00a314,035.64 to \u00a314,895.64, so put aside \u00a3860.00",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!D5:D11",
+     "excerpt": "Flat 2 rent 2,150 a month, projected"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2027-02-01",
+   "pence": 210000,
+   "payer": "Hollybush (projected)",
+   "set_aside_pence": 84000,
+   "rate": 0.4,
+   "pot_pence": 1573564,
+   "working": "Profit to date \u00a344,374.10 to \u00a346,474.10: all in the higher rate; tax due \u00a314,895.64 to \u00a315,735.64, so put aside \u00a3840.00",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!E5:E11",
+     "excerpt": "Flat 3 rent 2,100 a month, projected"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2027-03-01",
+   "pence": 205000,
+   "payer": "Hollybush (projected)",
+   "set_aside_pence": 82000,
+   "rate": 0.4,
+   "pot_pence": 1655564,
+   "working": "Profit to date \u00a346,474.10 to \u00a348,524.10: all in the higher rate; tax due \u00a315,735.64 to \u00a316,555.64, so put aside \u00a3820.00",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!C5:C11",
+     "excerpt": "Flat 1 rent 2,050 a month, projected"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2027-03-01",
+   "pence": 215000,
+   "payer": "Hollybush (projected)",
+   "set_aside_pence": 86000,
+   "rate": 0.4,
+   "pot_pence": 1741564,
+   "working": "Profit to date \u00a348,524.10 to \u00a350,674.10: all in the higher rate; tax due \u00a316,555.64 to \u00a317,415.64, so put aside \u00a3860.00",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!D5:D11",
+     "excerpt": "Flat 2 rent 2,150 a month, projected"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  },
+  {
+   "date": "2027-03-01",
+   "pence": 210000,
+   "payer": "Hollybush (projected)",
+   "set_aside_pence": 84000,
+   "rate": 0.4,
+   "pot_pence": 1825564,
+   "working": "Profit to date \u00a350,674.10 to \u00a352,774.10: all in the higher rate; tax due \u00a317,415.64 to \u00a318,255.64, so put aside \u00a3840.00",
+   "sources": [
+    {
+     "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx",
+     "cell": "Rent!E5:E11",
+     "excerpt": "Flat 3 rent 2,100 a month, projected"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 15,
+     "excerpt": "| Standard Personal Allowance | \u00a312,570 | \u00a312,570 | \u00a312,570 |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 16,
+     "excerpt": "| Personal Allowance taper | Reduced by \u00a31 for every \u00a32 of adjusted net income over \u00a3100,000 (zero at \u00a3125,140) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 17,
+     "excerpt": "| Basic rate (20%) | First \u00a337,700 of taxable income (\u00a312,571 to \u00a350,270 with full allowance) | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 19,
+     "excerpt": "| Additional rate (45%) | Over \u00a3125,140 | Same | Same |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 34,
+     "excerpt": "| Residential finance cost tax credit | 20% | 20% | 20% | 22% (property basic rate) |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 58,
+     "excerpt": "| Class 4 main rate (between LPL and UPL) | 6% | 6% | 6% |"
+    },
+    {
+     "file": "reference/rates.md",
+     "line": 59,
+     "excerpt": "| Class 4 additional rate (above UPL) | 2% | 2% | 2% |"
+    }
+   ]
+  }
+ ],
+ "pot_pence": 1825564,
+ "catches": []
+}

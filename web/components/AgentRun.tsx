@@ -17,7 +17,7 @@ const TITLES: [string, string][] = [
   ["Rebuild cash from the bank", "sec-B2"], ["Forecast the deal", "sec-B2"], ["Verdict", "sec-B1"],
   ["Draft reply to client", "sec-F1"], ["Figure checker", "sec-F1"], ["Reviewer sign-off", "sec-Z1"],
 ];
-// From/Subject headers of the alert's source email (data/pack/clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml).
+// From/Subject headers of the alert's source email (samples/keane-keith/pack/clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml).
 const BANK_EMAIL = { from: "accounts@bluebell-coffee.test", subject: "URGENT: Updated Bank Details for Bluebell Coffee Imports Ltd", source: "clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml" };
 const fresh = (): Step[] => TITLES.map(([title, to]) => ({ title, to, status: "queued" }));
 const gbp = (p: number) => (p < 0 ? "-" : "") + "£" + (Math.abs(p) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -31,16 +31,9 @@ const LABEL: Record<string, (d: Deal) => string> = {
 const saved = (action: string, id: unknown, via: string) =>
   window.dispatchEvent(new CustomEvent("decision-saved", { detail: { action, id, via } }));
 
-function CountUp({ to, run, ms = 700 }: { to: number; run: boolean; ms?: number }) {
-  const [v, setV] = useState(run ? 0 : to);
-  useEffect(() => {
-    if (!run) return setV(to);
-    let raf = 0; const t0 = performance.now();
-    const f = (t: number) => { const k = Math.min(1, (t - t0) / ms); setV(Math.round(to * k)); if (k < 1) raf = requestAnimationFrame(f); };
-    raf = requestAnimationFrame(f);
-    return () => cancelAnimationFrame(raf);
-  }, [to, run, ms]);
-  return <span className={`num font-semibold ${v < 0 ? "text-alert" : "text-ink"}`}>{gbp(v)}</span>;
+// The final figure only, fading in — never a count-up: a figure that was never true must never render.
+function CountUp({ to }: { to: number; run?: boolean; ms?: number }) {
+  return <span className={`num fig-in font-semibold ${to < 0 ? "text-alert" : "text-ink"}`}>{gbp(to)}</span>;
 }
 
 const STATUS_TEXT: Record<Status, string> = { queued: "Queued", running: "Running", done: "Done", person: "Needs a person", blocked: "Blocked" };

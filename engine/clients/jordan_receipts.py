@@ -9,7 +9,7 @@ from email import policy
 from email.utils import parseaddr, parsedate_to_datetime
 from pathlib import Path
 
-from engine.bank import PACK
+from engine.paths import PACK
 from engine.build import fig
 from engine.catches.missing_receipts import missing_receipts
 from engine.clients.jordan_lee import ASSISTANT, usd_rate

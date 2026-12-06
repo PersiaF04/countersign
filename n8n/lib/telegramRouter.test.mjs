@@ -74,3 +74,25 @@ test("Telegram gate: allow-listed chats pass through, every other chat gets one 
   assert.equal((await run("fiona-commands", "Parse command & allow-list", cmd, { ALLOWED_CHAT_IDS: "42" })).handled, true);
   assert.equal((await run("fiona-commands", "Parse command & allow-list", cmd, { ALLOWED_CHAT_IDS: "7" })).handled, false);
 });
+
+// #288: a command reply is sent once. Walk from *Run bot command* through the sub-workflow it calls and count the
+// Telegram send nodes reachable (a file download is not a send).
+test("each Telegram command path reaches exactly one Telegram send node", async () => {
+  const { calls } = await import("../telegram-agent.binding.mjs");
+  const sends = (name, from, seen = new Set()) => {
+    const w = wf(name), node = w.nodes.find((n) => n.name === from), key = `${name}:${from}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    const here = node.type === "n8n-nodes-base.telegram" && node.parameters.resource !== "file" ? [key] : [];
+    const trigger = calls[from] && wf(calls[from]).nodes.find((n) => n.type === "n8n-nodes-base.executeWorkflowTrigger");
+    const sub = trigger ? sends(calls[from], trigger.name, seen) : [];
+    const next = (w.connections[from]?.main ?? []).flat().flatMap((c) => sends(name, c.node, seen));
+    return [...here, ...sub, ...next];
+  };
+  assert.deepEqual(wf("telegram-agent").connections["Bot command?"].main[0].map((c) => c.node), ["Run bot command"]);
+  for (const text of ["/queue", "/case larkhall", "/held"]) {
+    const parsed = await run("fiona-commands", "Parse command & allow-list", { chatId: 42, text }, { ALLOWED_CHAT_IDS: "42" });
+    assert.equal(parsed.handled, true, text);
+    assert.deepEqual(sends("telegram-agent", "Run bot command"), ["telegram-agent:Send command reply"], text);
+  }
+});

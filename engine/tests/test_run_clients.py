@@ -1,11 +1,11 @@
 """Known answers: Jordan Lee and Helen Carter run from their client.json through the generic catches (issue #202)."""
 import json
 from datetime import date
-from pathlib import Path
 
+from engine.paths import sample_firm_root
 from engine.run import main, run
 
-CLIENTS = Path(__file__).resolve().parents[2] / "samples" / "keane-keith" / "clients"
+CLIENTS = sample_firm_root() / "clients"
 
 
 def test_jordan_vat_threshold_and_assistant_contradiction(tmp_path):

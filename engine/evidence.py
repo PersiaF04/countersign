@@ -1,7 +1,13 @@
 """EvidenceStore port and its file adapter. Every parsed row keeps firm, file id, content hash, locator and excerpt."""
+import errno
 import hashlib
 import json
+import os
 import re
+import tempfile
+import threading
+import time
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import date, timedelta
 from email import message_from_bytes, policy
@@ -11,6 +17,11 @@ from typing import Callable, Iterable, Protocol, Union
 
 from engine.bank import pence, read_bank
 from engine.vat import read_xlsx
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 KINDS = ("transaction", "document", "message", "file", "decision")  # file: stored but unread; decision: reviewer
 Locator = Union[int, str]  # CSV line number or page
@@ -43,6 +54,98 @@ class EvidenceStore(Protocol):
     def reread(self, firm_id: str, client_id: str, file_id: str, kind: str, parsed: Iterable[Parsed]) -> None: ...
 
 
+def _private_dirs(d: Path) -> None:
+    """Create `d` and its missing parents owner-only (0700 whatever the umask). On Windows mode bits do
+    nothing and the store relies on the ACLs it inherits (a user profile is private by default)."""
+    missing = []
+    while not d.exists():
+        missing.append(d)
+        d = d.parent
+    for p in reversed(missing):
+        p.mkdir(exist_ok=True)
+        if os.name != "nt":
+            os.chmod(p, 0o700)
+
+
+def _open_private(path: Path, flags: int) -> int:
+    """os.open with mode 0600, then fchmod too: the umask can only narrow it, and an older file may be 0644."""
+    fd = os.open(path, flags | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o600)
+    if os.name != "nt":
+        os.fchmod(fd, 0o600)
+    return fd
+
+
+def _whole_lines(f: Path) -> list[str]:
+    """The non-empty lines of `f` that end in a newline: a last line still being appended is not read yet."""
+    return [line.decode("utf-8") for line in f.read_bytes().split(b"\n")[:-1] if line.strip()]
+
+
+def _write_all(fd: int, data: bytes) -> None:
+    while data:
+        data = data[os.write(fd, data):]
+
+
+_held = threading.local()  # lock paths this thread holds, so nested store.lock() calls do not deadlock
+
+
+def _os_lock(fd: int) -> None:
+    """Block until this process holds byte 0 of the lock file (msvcrt's blocking mode gives up after 10 s)."""
+    if os.name != "nt":
+        return fcntl.flock(fd, fcntl.LOCK_EX)
+    delay = 0.005
+    while True:
+        try:
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            return
+        except OSError as e:
+            if e.errno not in (errno.EACCES, errno.EDEADLK):  # held by someone else; anything else is real
+                raise
+            time.sleep(delay)
+            delay = min(delay * 2, 0.1)
+
+
+@contextmanager
+def client_lock(d: Path):
+    """Exclusive, re-entrant lock on one client dir, held across processes on <d>/.lock.
+
+    An OS lock (fcntl.flock / msvcrt.locking) rather than an O_CREAT|O_EXCL lock file: the OS drops it when
+    the holder exits or crashes, so there is no stale-lock timeout that could hand a slow live writer's lock
+    to a second writer. The file is never deleted, and records the holder's pid and start time.
+    """
+    _private_dirs(d)
+    path = str(d / ".lock")
+    held = _held.__dict__.setdefault("paths", set())
+    if path in held:
+        yield
+        return
+    fd = _open_private(Path(path), os.O_RDWR)  # a store we cannot write to fails here, not in a retry loop
+    try:
+        _os_lock(fd)
+        os.lseek(fd, 1, os.SEEK_SET)  # byte 0 is the locked one; keep the note after it
+        os.write(fd, f"{os.getpid()} {time.time():.0f}\n".encode())
+        held.add(path)
+        try:
+            yield
+        finally:
+            held.discard(path)
+            if os.name == "nt":
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
+
+
+def _atomic_write(path: Path, text: str) -> None:
+    """Write to a unique temp file beside `path`, then rename, so readers never see a half file."""
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".part")
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+    Path(tmp).replace(path)
+
+
 def _safe(part: str) -> str:
     if not _ID.match(part or ""):
         raise ValueError(f"bad id: {part!r}")
@@ -64,6 +167,14 @@ class FileEvidenceStore:
         if kind not in KINDS:
             raise ValueError(f"bad kind: {kind!r}")
         path = Path(path)
+        with self.lock(firm_id, client_id):
+            return self._put_file(firm_id, client_id, path, kind, parse)
+
+    def lock(self, firm_id, client_id):
+        """Hold this client's write lock; every read-modify-write of index.json and rows.jsonl runs under it."""
+        return client_lock(self._dir(firm_id, client_id))
+
+    def _put_file(self, firm_id, client_id, path, kind, parse) -> str:
         data = path.read_bytes()
         digest = hashlib.sha256(data).hexdigest()
         d = self._dir(firm_id, client_id)
@@ -74,9 +185,13 @@ class FileEvidenceStore:
         blob = d / "files" / (known if re.fullmatch(digest + r"\.[a-z]+", known) else digest + ext)
         # Heal a missing (pre-#267 entry) or truncated original; write to a temp name, then rename.
         if not blob.exists() or hashlib.sha256(blob.read_bytes()).hexdigest() != digest:
-            blob.parent.mkdir(parents=True, exist_ok=True)
-            part = blob.with_name(blob.name + ".part")
-            part.write_bytes(data)
+            _private_dirs(blob.parent)
+            part = blob.with_name(blob.name + ".part")  # fixed name is safe: written under the client lock
+            fd = _open_private(part, os.O_WRONLY | os.O_TRUNC)
+            try:
+                _write_all(fd, data)
+            finally:
+                os.close(fd)
             part.replace(blob)
         if entry:
             if entry.get("blob") != blob.name:
@@ -86,13 +201,27 @@ class FileEvidenceStore:
         file_id = "f-" + digest[:16]
         rows = [Row(firm_id, client_id, kind, fields, file_id, digest, loc, excerpt[:200])
                 for fields, loc, excerpt in parse(path)]
-        d.mkdir(parents=True, exist_ok=True)
-        with (d / "rows.jsonl").open("a", encoding="utf-8", newline="\n") as fh:
-            for r in rows:
-                fh.write(json.dumps(asdict(r), ensure_ascii=False) + "\n")
+        self._append_rows(d / "rows.jsonl", "".join(json.dumps(asdict(r), ensure_ascii=False) + "\n" for r in rows))
         index[digest] = {"file_id": file_id, "name": path.name, "kind": kind, "rows": len(rows), "blob": blob.name}
         self._save_index(d, index)
         return file_id
+
+    @staticmethod
+    def _append_rows(f: Path, text: str) -> None:
+        """Append whole lines and fsync before the lock is released. Lock-free readers skip a last line with no
+        newline (#291); a tail a crashed writer left is cut off first, so it never merges into the next line."""
+        fd = _open_private(f, os.O_RDWR)
+        try:
+            size = os.lseek(fd, 0, os.SEEK_END)
+            if size:
+                os.lseek(fd, size - 1, os.SEEK_SET)
+                if os.read(fd, 1) != b"\n":
+                    os.ftruncate(fd, f.read_bytes().rfind(b"\n") + 1)
+            os.lseek(fd, 0, os.SEEK_END)
+            _write_all(fd, text.encode("utf-8"))
+            os.fsync(fd)
+        finally:
+            os.close(fd)
 
     @staticmethod
     def _index(d: Path) -> dict:
@@ -102,9 +231,7 @@ class FileEvidenceStore:
     @staticmethod
     def _save_index(d: Path, index: dict) -> None:
         """Write to a temp file, then rename, so an interrupted write never leaves a half index."""
-        tmp = d / "index.json.part"
-        tmp.write_text(json.dumps(index, indent=1), "utf-8")
-        tmp.replace(d / "index.json")
+        _atomic_write(d / "index.json", json.dumps(index, indent=1))
 
     def _entry(self, firm_id, client_id, file_id) -> tuple[str, dict]:
         """The index entry of a file this firm owns: a row stamped with the firm must name it."""
@@ -132,23 +259,22 @@ class FileEvidenceStore:
         """Append rows of `kind` for a stored file and mark its earlier unread `file` rows superseded."""
         if kind not in KINDS:
             raise ValueError(f"bad kind: {kind!r}")
-        digest, _ = self._entry(firm_id, client_id, file_id)
-        f = self._dir(firm_id, client_id) / "rows.jsonl"
-        old = [json.loads(line) for line in f.read_text("utf-8").splitlines() if line]
-        for r in old:
-            if r["file_id"] == file_id and r["kind"] == "file" and r["firm_id"] == firm_id:
-                r["fields"] = {**r["fields"], "status": "superseded"}
-        new = [asdict(Row(firm_id, client_id, kind, fields, file_id, digest, loc, excerpt[:200]))
-               for fields, loc, excerpt in parsed]
-        tmp = f.with_suffix(".tmp")
-        tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in old + new), "utf-8", newline="\n")
-        tmp.replace(f)
+        with self.lock(firm_id, client_id):
+            digest, _ = self._entry(firm_id, client_id, file_id)
+            f = self._dir(firm_id, client_id) / "rows.jsonl"
+            old = [json.loads(line) for line in _whole_lines(f)]
+            for r in old:
+                if r["file_id"] == file_id and r["kind"] == "file" and r["firm_id"] == firm_id:
+                    r["fields"] = {**r["fields"], "status": "superseded"}
+            new = [asdict(Row(firm_id, client_id, kind, fields, file_id, digest, loc, excerpt[:200]))
+                   for fields, loc, excerpt in parsed]
+            _atomic_write(f, "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in old + new))
 
     def rows(self, firm_id, client_id, kind=None) -> list[Row]:
         f = self._dir(firm_id, client_id) / "rows.jsonl"
         if not f.exists():
             return []
-        out = [Row(**json.loads(line)) for line in f.read_text("utf-8").splitlines() if line]
+        out = [Row(**json.loads(line)) for line in _whole_lines(f)]
         return [r for r in out if r.firm_id == firm_id and r.client_id == client_id
                 and (kind is None or r.kind == kind)]
 

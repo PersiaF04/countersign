@@ -3,7 +3,7 @@
 The agent answers Maya on real WhatsApp through the Twilio WhatsApp Sandbox. It only talks to
 team-controlled numbers: the sandbox only reaches numbers that joined it, and the app also
 checks every number against `WHATSAPP_ALLOWED`. Every reply is built from `web/public/data/deal.json`
-and must pass `checkDraft` (`web/lib/figureCheck.ts`); if it fails the reply is "I'll check with Fiona".
+and must pass `checkDraft` (`web/lib/figureCheck.ts`); if it fails the reply is "I'll check with your reviewer".
 
 - `POST /api/whatsapp`: Twilio inbound webhook. "can I take it" gets the verdict headline and the
   Bluebell payment-hold alert; "what if 30 days" / "90 days" / "18%" gets the scenario answer

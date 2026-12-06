@@ -1,16 +1,20 @@
 """Jordan Lee, freelance motion designer: "How much do I need for 31 January?"
 
 Writes web/public/data/jordan-lee.json. Run: python -m engine.clients.jordan_lee
-Tom's 2025-26 draft return is not in the pack, so no tax is computed: only what the records show.
+The preparer's 2025-26 draft return is not in the pack, so no tax is computed: only what the records show.
 """
 import csv
 import json
 from pathlib import Path
 
-from engine.bank import PACK
+from engine.paths import PACK
 from engine.build import fig, gbp
+from engine.firm import load_firm
 from engine.vat import read_xlsx
 
+FIRM = load_firm()
+REVIEWER, PREPARER = (next((p.name.split()[0] for p in FIRM.reviewers if p.role == r), f"the {r}")
+                      for r in ("reviewer", "preparer"))
 OUT = Path(__file__).resolve().parents[2] / "web" / "public" / "data" / "jordan-lee.json"
 SHEET = "clients/jordan-lee/invoices/Invoices 2025-26.xlsx"
 PROFILE = "clients/jordan-lee/PROFILE.md"
@@ -115,7 +119,7 @@ def build() -> dict:
             {"id": "vat.threshold", "severity": "red", "title": "Jordan's UK fees passed the £90,000 VAT threshold at the end of October",
              "detail": f"UK invoices in the 12 months to 31 Oct 2026 were {gbp(oct_)} and he is not registered. "
                        "He had to tell HMRC by 30 Nov 2026 and is liable from 1 Dec 2026. Parallax is a US business, so its fees don't count.",
-             "action": "Fiona to tell Jordan before his next invoice and register him for VAT from 1 Dec 2026",
+             "action": f"{REVIEWER} to tell Jordan before his next invoice and register him for VAT from 1 Dec 2026",
              "rule": {"name": "GOV.UK: Register for VAT", "url": "https://www.gov.uk/register-for-vat/when-to-register"},
              "sources": oct_src + [line_of(PROFILE, "Not registered for UK VAT")]},
             {"id": "assistant.contradicts", "severity": "amber", "title": "Jordan's assistant called his own savings client income",
@@ -128,11 +132,11 @@ def build() -> dict:
                     "conditions": [
                         f"31 January = 2025-26 tax minus the {gbp(2 * POA)} paid on account, plus half of 2025-26 tax as the first 2026-27 payment on account.",
                         f"2025-26 fees were {gbp(uk + usd)} against £49,200.00 the year before, so both parts of January go up.",
-                        "September to November 2026 falls in 2026-27, so Fiona can quote January without waiting for it.",
+                        f"September to November 2026 falls in 2026-27, so {REVIEWER} can quote January without waiting for it.",
                         "Do not count the £3,000.00 of 6 Nov, or the grocers, takeaway and gym, as business figures."],
                     "figures": [f["id"] for f in figures]},
         "figures": figures,
-        "cant_tell": ["The 2025-26 tax itself: Tom's draft return and 2025-26 expenses are not in the files",
+        "cant_tell": [f"The 2025-26 tax itself: {PREPARER}'s draft return and 2025-26 expenses are not in the files",
                       "The pounds Creekway FX actually paid for the 2025-26 dollars (estimated at HMRC's monthly rate)",
                       "Whether Parallax paid JL-2026-062 ($4,000.00, due 25 Oct): the sheet shows it unpaid, the assistant says it is in hand",
                       "Whether Jordan wants a limited company: only the assistant asked, and that is outside the engagement"],

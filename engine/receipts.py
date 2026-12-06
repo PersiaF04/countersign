@@ -6,7 +6,8 @@ import zlib
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
-from engine.bank import PACK, read_bank
+from engine.bank import read_bank
+from engine.paths import PACK
 from engine.build import fig
 from engine.firm import load_firm
 from engine.sources import money_pence, read_eml

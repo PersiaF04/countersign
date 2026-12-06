@@ -7,7 +7,8 @@ import zipfile
 import zlib
 from fractions import Fraction
 
-from engine.bank import PACK, pence
+from engine.bank import pence
+from engine.paths import PACK
 
 INVOICES = "clients/larkhall/sales-invoices"
 SHEET = "clients/larkhall/spreadsheet/Larkhall accounts 2026-27.xlsx"

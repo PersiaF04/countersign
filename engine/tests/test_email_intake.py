@@ -1,6 +1,8 @@
 from pathlib import Path
 
-from engine.email_intake import INBOX, ingest, parse_eml, route
+import pytest
+
+from engine.email_intake import INBOX, flags, ingest, parse_eml, route
 from engine.evidence import FileEvidenceStore
 
 FIX = Path(__file__).parent / "fixtures" / "email"
@@ -64,3 +66,37 @@ def test_bank_change_email_is_flagged_and_html_is_stripped(tmp_path):
     s = FileEvidenceStore(tmp_path)
     ingest(s, "sample", CLIENTS, eml("bank_change.eml"), read)
     assert s.rows("sample", "larkhall", "message")[0].fields["flags"] == ["bank_change"]
+
+
+def test_two_client_plus_addresses_stay_unrouted():
+    raw = eml("plus_address.eml").replace(b"To:", b"Cc: sample+carter@in.countersign.example\nTo:", 1)
+    assert route(parse_eml(raw), "sample", CLIENTS) == (None, "ambiguous plus addresses: carter, larkhall")
+
+
+def test_html_forward_keeps_the_original_sender():
+    raw = (b"From: ann@webmail.example\nTo: sample@in.countersign.example\nSubject: Fwd\nMessage-ID: <h-1@x>\n"
+           b"Content-Type: text/html\n\n<p>See below</p><div>---------- Forwarded message ---------<br>"
+           b"From: Accounts &lt;accounts@beansupply.example&gt;<br>Date: Fri, 27 Nov 2026<br></div>\n")
+    assert route(parse_eml(raw), "sample", CLIENTS)[0] == "larkhall"
+
+
+def test_redelivery_retries_an_attachment_that_failed(tmp_path):
+    s = FileEvidenceStore(tmp_path)
+
+    def broken(name, data):
+        raise RuntimeError("reader down")
+    with pytest.raises(RuntimeError):
+        ingest(s, "sample", CLIENTS, eml("plain_pdf.eml"), broken)
+    reads.clear()
+    assert ingest(s, "sample", CLIENTS, eml("plain_pdf.eml"), read)["duplicate"] is True
+    ingest(s, "sample", CLIENTS, eml("plain_pdf.eml"), read)
+    assert reads == ["receipt.pdf"] and len(s.rows("sample", "larkhall", "document")) == 1
+    rewritten = eml("plain_pdf.eml").replace(b"Hi, receipt", b"Hi again, receipt", 1).replace(b"JVBERi", b"JVBERj", 1)
+    ingest(s, "sample", CLIENTS, rewritten, read)  # same Message-ID, other bytes: the archived email wins
+    assert reads == ["receipt.pdf"] and len(s.rows("sample", "larkhall")) == 2
+
+
+def test_bank_change_split_by_an_html_line_break_is_flagged():
+    raw = (b"From: a@b.example\nTo: sample@in.countersign.example\nSubject: Note\nMessage-ID: <h-2@x>\n"
+           b"Content-Type: text/html\n\n<p>We have changed our<br>bank details today</p>\n")
+    assert flags(parse_eml(raw)) == ["bank_change"]

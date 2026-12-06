@@ -3,7 +3,7 @@ people:
   maya: {name: Maya Fernandes, role: "Director of Larkhall Coffee Roasters, asks \"can I take it??\""}
   sam: {name: Sam Hughes, role: "Owner of Hughes Build & Renovate (second client), asks \"why did one contractor pay me less in October?\""}
 systems:
-  pack: {name: Keane & Keith data pack, kind: files, note: "synthetic CC BY 4.0, Larkhall and Hughes subsets in data/pack"}
+  pack: {name: Keane & Keith data pack, kind: files, note: "synthetic CC BY 4.0, Larkhall and Hughes subsets in samples/keane-keith/pack (resolved by engine/paths.py)"}
   model: {name: LLM (Claude), kind: external, note: "drafts the reply; output checked"}
   elevenlabs: {name: ElevenLabs, kind: external, optional: true, note: "speech-to-text (scribe_v1) and text-to-speech for voice"}
   n8n: {name: n8n Cloud, kind: external, note: "decision log, bank-change hold, WhatsApp and Telegram agents"}
