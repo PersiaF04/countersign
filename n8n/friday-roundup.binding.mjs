@@ -13,7 +13,7 @@ return weekSignedItems(rows, firedAt).map((json) => ({ json }));
     adapter: `
 const signed = $input.all().map((i) => i.json);
 return groupByClient(signed)
-  .map((g) => buildSummary(g.client, g.items))
+  .map((g) => buildSummary(g.client, g.items, FIRM.signOff))
   .filter(Boolean)
   .map((json) => ({ json }));
 `,

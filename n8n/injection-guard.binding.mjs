@@ -7,7 +7,7 @@ return $input.all().map((item) => {
   const m = item.json;
   const text = String(m.text ?? '');
   const { flagged, reasons } = checkMessage(text);
-  return { json: { channel: String(m.channel || 'telegram').toLowerCase(), from: m.from || '', text, flagged, reasons, reply: flagged ? HOLD_REPLY : '' } };
+  return { json: { channel: String(m.channel || 'telegram').toLowerCase(), from: m.from || '', text, flagged, reasons, reply: flagged ? holdReply(FIRM.reviewerFirst) : '' } };
 });
 `,
   },

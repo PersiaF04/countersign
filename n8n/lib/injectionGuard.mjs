@@ -1,7 +1,7 @@
 // Injection guard: flag inbound client messages that try to instruct the agent.
 // Pure, no I/O. Inlined into the "Check message" Code node of n8n/injection-guard.json.
 
-export const HOLD_REPLY = "I'll check with Fiona and come back to you.";
+export const holdReply = (reviewer) => `I'll check with ${reviewer} and come back to you.`;
 
 export const ALLOWED_DOMAINS = ['larkhall-deal-check.vercel.app', 'gov.uk'];
 
