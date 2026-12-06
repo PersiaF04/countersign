@@ -65,8 +65,20 @@ def test_saved_mapping_wins_a_tie_reads_a_deep_preamble_and_utf8_headers(tmp_pat
     for p in (fix, deep, utf8):
         assert run(capsys, "save", "--firm-dir", tmp_path, f"--profile={json.dumps(p)}")[0] == 0
     files = {"us.csv": b"Date,Description,Amount,Balance\n10/31/2026,CAFE,-4.10,10.00\n",
+             "uk.csv": b"Date,Description,Amount,Balance\n31/10/2026,CAFE,-4.10,10.00\n",
              "deep.csv": b"x\n" * 12 + CSV, "utf8.csv": CSV.replace(b"Memo", "Libellé".encode())}
     for name, data in files.items():
         (tmp_path / name).write_bytes(data)
     found = [run(capsys, "inspect", "--file", tmp_path / n, "--firm-dir", tmp_path)[1] for n in files]
-    assert [(f["profile"]["id"], f["rows"]) for f in found] == [("us-dates", 1), ("deep", 2), ("utf8", 2)]
+    assert [(f["profile"]["id"], f["rows"]) for f in found] == [("us-dates", 1), ("signed-amount", 1), ("deep", 2), ("utf8", 2)]
+
+
+def test_a_header_matches_only_in_the_profiles_own_encoding(tmp_path, capsys):
+    """Devin Review on #468: a cp1252 mapping must not claim a UTF-8 export it would then fail to parse."""
+    cp = {**MAPPING, "id": "cp", "match": ["Posted", "Libellé", "Value"], "description": "Libellé", "encoding": "cp1252"}
+    run(capsys, "save", "--firm-dir", tmp_path, f"--profile={json.dumps(cp)}")
+    (tmp_path / "s.csv").write_bytes(CSV.replace(b"Memo", "Libellé".encode()))
+    code, out = run(capsys, "inspect", "--file", tmp_path / "s.csv", "--firm-dir", tmp_path)
+    assert (code, out["unknown"], out["headers"]) == (0, True, ["Posted", "Libellé", "Value"])
+    (tmp_path / "s.csv").write_bytes(CSV.replace(b"Memo", "Libellé".encode("cp1252")))
+    assert run(capsys, "inspect", "--file", tmp_path / "s.csv", "--firm-dir", tmp_path)[1]["profile"]["id"] == "cp"

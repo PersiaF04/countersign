@@ -78,19 +78,27 @@ def _text(path: Path, encoding: str, errors: str = "strict") -> str:
     return data.removeprefix(b"\xef\xbb\xbf").decode("utf-8" if data[:3] == b"\xef\xbb\xbf" else encoding, errors)
 
 
+def candidates(path, profiles: list[dict] | None = None) -> list[dict]:
+    """Every profile whose header fits, read with that profile's own encoding as parse() reads it; most specific first,
+    and in the given order among equals, so callers list the preferred (a firm's saved mappings) first."""
+    profiles = load_profiles() if profiles is None else profiles
+    heads: dict[str, list[str]] = {}
+    for enc in {p.get("encoding", "utf-8") for p in profiles}:  # through the deepest header a profile may name
+        heads[enc] = _text(path, enc, "replace").splitlines()[:MAX_SKIP + 1]
+    fits = [p for p in profiles if (n := p.get("skip_rows", 0)) < len(lines := heads[p.get("encoding", "utf-8")])
+            and detect(next(csv.reader([lines[n]]), []), [p])]
+    return sorted(fits, key=lambda p: -len(p["match"]))
+
+
 def detect_file(path, profiles: list[dict] | None = None) -> dict:
     """Find the profile for a file by its header line, at the profile's skip_rows; raises UnknownLayout."""
-    profiles = load_profiles() if profiles is None else profiles
+    if fits := candidates(path, profiles):
+        return fits[0]
     data = Path(path).read_bytes().removeprefix(b"\xef\xbb\xbf")
-    try:  # header only; parse decodes strictly with the profile's encoding
-        text = data.decode("utf-8")
+    try:  # the preview only: UTF-8 when it decodes, else Windows-1252
+        lines = data.decode("utf-8").splitlines()[:MAX_SKIP + 1]
     except UnicodeDecodeError:
-        text = data.decode("cp1252", "replace")
-    lines = text.splitlines()[:MAX_SKIP + 1]  # through the deepest header a profile may name
-    fits = [p for p in profiles if (n := p.get("skip_rows", 0)) < len(lines)
-            and detect(next(csv.reader([lines[n]]), []), [p])]
-    if fits:
-        return max(fits, key=lambda p: len(p["match"]))  # the first of equals wins, so callers list preferred first
+        lines = data.decode("cp1252", "replace").splitlines()[:MAX_SKIP + 1]
     body = [ln for ln in lines if ln.strip()]
     cells = [[c.strip() for c in r] for r in csv.reader(body[:SAMPLE_ROWS + 1])]
     raise UnknownLayout(cells[0] if cells else [], cells[1:])

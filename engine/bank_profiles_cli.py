@@ -10,18 +10,27 @@ import json
 import sys
 from pathlib import Path
 
-from engine.bank_profiles import UnknownLayout, detect_file, load_profiles, parse, validate_profile
+from engine.bank_profiles import UnknownLayout, candidates, detect_file, load_profiles, parse, validate_profile
 
 
 def inspect(file: Path, firm_dir: Path | None, name: str | None = None) -> dict:
     builtin = load_profiles()
     own = load_profiles(firm_dir) if firm_dir and firm_dir.is_dir() else []
-    try:
-        profile = detect_file(file, own + builtin)  # a firm's saved correction wins a tie with a built-in
-    except UnknownLayout as e:
-        return e.to_json()
-    origin = "firm" if any(profile is p for p in own) else "builtin"
-    return {"profile": profile, "origin": origin, "rows": len(parse(file, profile, name=name or file.name))}
+    fits = candidates(file, own + builtin)  # a firm's saved correction comes first among equals
+    if not fits:
+        try:
+            detect_file(file, [])
+        except UnknownLayout as e:
+            return e.to_json()
+    errors = []
+    for profile in fits:  # the first that parses; a mapping whose header fits but whose rows don't gives way
+        try:
+            rows = parse(file, profile, name=name or file.name)
+        except ValueError as e:
+            errors.append(e)
+            continue
+        return {"profile": profile, "origin": "firm" if any(profile is p for p in own) else "builtin", "rows": len(rows)}
+    raise errors[0]
 
 
 def save(firm_dir: Path, profile) -> dict:
