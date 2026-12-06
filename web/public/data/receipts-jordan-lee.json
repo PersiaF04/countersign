@@ -43,6 +43,7 @@
      "number": "SPL-4510",
      "date": "2026-10-09",
      "pence": 3200,
+     "currency": "USD",
      "source": {
       "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
       "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
@@ -116,6 +117,7 @@
      "number": "RFG-8972",
      "date": "2026-10-11",
      "pence": 7950,
+     "currency": "USD",
      "source": {
       "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
       "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
@@ -189,6 +191,7 @@
      "number": "TBX-2026-1016",
      "date": "2026-10-16",
      "pence": 2400,
+     "currency": "USD",
      "source": {
       "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
       "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
@@ -262,6 +265,7 @@
      "number": "RFG-9003",
      "date": "2026-10-20",
      "pence": 6400,
+     "currency": "USD",
      "source": {
       "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
       "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
@@ -335,6 +339,7 @@
      "number": "RFG-9114",
      "date": "2026-11-10",
      "pence": 8400,
+     "currency": "USD",
      "source": {
       "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
       "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
@@ -408,6 +413,7 @@
      "number": "SPL-4640",
      "date": "2026-11-15",
      "pence": 3500,
+     "currency": "USD",
      "source": {
       "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
       "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
@@ -481,6 +487,7 @@
      "number": "RFG-9145",
      "date": "2026-11-18",
      "pence": 6300,
+     "currency": "USD",
      "source": {
       "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
       "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
@@ -554,6 +561,7 @@
      "number": "TBX-2026-1122",
      "date": "2026-11-22",
      "pence": 1800,
+     "currency": "USD",
      "source": {
       "file": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml",
       "message_id": "<jor-tw-assistant-reply-20261201-adbbbf0c60f3a44a@jordanlee.test>",
@@ -648,62 +656,11 @@
   },
   {
    "id": "jl10",
-   "supplier": "RENDERFORGE PRO (RFG-9211)",
-   "date": "2026-11-28",
-   "channel": "card",
-   "amount": {
-    "id": "receipts.jl10",
-    "label": "RENDERFORGE PRO (RFG-9211) 2026-11-28",
-    "pence": 5039,
-    "display": "£50.39",
-    "sources": [
-     {
-      "file": "clients/jordan-lee/usd/Creekway_USD_2026-11.pdf",
-      "page": 1,
-      "excerpt": "28/11/2026 CARD USD - RENDERFORGE PRO (RFG-9211) $67.50"
-     },
-     {
-      "file": "reference/exchange_rates/monthly_csv_2026-11.csv",
-      "row": 152,
-      "excerpt": "USA,Dollar,USD,1.3396,01/11/2026,30/11/2026"
-     }
-    ],
-    "how": "$67.50 at HMRC's 2026-11 rate of 1.3396 USD per GBP"
-   },
-   "status": "missing",
-   "receipt": null,
-   "asked": {
-    "who": "Fiona",
-    "when": "2026-11-27",
-    "channel": "email"
-   },
-   "intake": {
-    "asked": {
-     "who": "Fiona",
-     "when": "2026-11-27",
-     "channel": "email",
-     "source": {
-      "file": "clients/jordan-lee/email/25_2026-11-27_1125_fiona_query_list.eml",
-      "message_id": "<jor-25-fiona_query_list-3ee5a1d9b47c4fc2@keane-keith.test>"
-     }
-    },
-    "received": null,
-    "matched": false,
-    "approved": false
-   },
-   "foreign": {
-    "currency": "USD",
-    "amount": 6750,
-    "display": "$67.50"
-   }
-  },
-  {
-   "id": "jl11",
    "supplier": "CARD 4567 PENNINE WORKSTATION SYS",
    "date": "2026-10-06",
    "channel": "card",
    "amount": {
-    "id": "receipts.jl11",
+    "id": "receipts.jl10",
     "label": "CARD 4567 PENNINE WORKSTATION SYS 2026-10-06",
     "pence": 4900,
     "display": "£49.00",
@@ -739,12 +696,12 @@
    }
   },
   {
-   "id": "jl12",
+   "id": "jl11",
    "supplier": "CARD 4567 PENNINE WORKSTATION SYS",
    "date": "2026-11-05",
    "channel": "card",
    "amount": {
-    "id": "receipts.jl12",
+    "id": "receipts.jl11",
     "label": "CARD 4567 PENNINE WORKSTATION SYS 2026-11-05",
     "pence": 8900,
     "display": "£89.00",
@@ -782,7 +739,6 @@
  ],
  "missing": [
   "£23.14",
-  "£50.39",
   "£49.00",
   "£89.00"
  ],
@@ -845,7 +801,7 @@
  "checks": {
   "receipt_attached": [
    8,
-   12
+   11
   ]
  }
 }

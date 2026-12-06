@@ -54,7 +54,7 @@ def read(s: list[str], source: dict) -> dict | None:
     if not total or "Date" not in s:
         return None
     return {"supplier": s[0], "number": s[s.index("Number") + 1], "date": iso(s[s.index("Date") + 1]),
-            "pence": cents(total), "source": source}
+            "pence": cents(total), "currency": "USD" if "$" in total else "GBP", "source": source}
 
 
 def on_file() -> list[dict]:
@@ -84,9 +84,11 @@ def build() -> dict:
     mail, (reply, sent), held = read_eml(QUERY), attachments(), on_file()
     asked = {"who": parseaddr(mail["from"])[0].split()[0], "when": parsedate_to_datetime(mail["date"]).date().isoformat(), "channel": "email",
              "source": mail["source"]}
+    same = lambda docs, ln: [d for d in docs if d["currency"] == ln["currency"]]
+    asked_for = [ln for ln in usd_lines() + gbp_lines() if ln["date"] <= asked["when"]]  # later charges weren't asked about
     items = []
-    for n, ln in enumerate(missing_receipts(usd_lines() + gbp_lines(), held), start=1):
-        doc = next((d for d in sent if not missing_receipts([ln], [d])), None)
+    for n, ln in enumerate((ln for ln in asked_for if missing_receipts([ln], same(held, ln))), start=1):
+        doc = next((d for d in same(sent, ln) if not missing_receipts([ln], [d])), None)
         status = "ready" if doc else "missing"
         item = {"id": f"jl{n}", "supplier": ln["payee"], "date": ln["date"], "channel": "card",
                 "amount": gbp_figure(n, ln), "status": status,
