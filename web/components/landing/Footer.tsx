@@ -26,6 +26,7 @@ export default function Footer({ links }: { links: NavLink[] }) {
         {col("Docs", <>
           <li><a href={`${REPO}#readme`} className={linkCls}>README</a></li>
           <li><a href={REPO} className={linkCls}>GitHub</a></li>
+          <li><Link href="/security" className={linkCls}>Security &amp; data</Link></li>
         </>)}
       </Reveal>
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line px-4 py-6 sm:px-8">
