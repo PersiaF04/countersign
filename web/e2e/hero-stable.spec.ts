@@ -33,3 +33,21 @@ test("hero columns top-align and the replay pane fits the first screen", async (
   const paneBottom = (await pane.boundingBox())!.y + (await pane.boundingBox())!.height;
   expect(paneBottom).toBeLessThanOrEqual(900);
 });
+
+// Persia caught the headline sliding against the agent run while scrolling (a sticky column).
+// The two hero columns must scroll together: their vertical offset stays fixed.
+test("hero columns keep their offset while the page scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 760 });
+  await page.goto("/");
+  const h1 = page.getByRole("heading", { level: 1 }).first();
+  const pane = page.locator("figure").first();
+  await expect(h1).toBeVisible();
+  await page.waitForTimeout(1500);
+  const offsets: number[] = [];
+  for (const y of [0, 100, 200, 300]) {
+    await page.evaluate((v) => window.scrollTo(0, v), y);
+    await page.waitForTimeout(100);
+    offsets.push((await h1.boundingBox())!.y - (await pane.boundingBox())!.y);
+  }
+  for (const o of offsets) expect(Math.abs(o - offsets[0])).toBeLessThanOrEqual(1);
+});
