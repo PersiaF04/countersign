@@ -272,6 +272,7 @@ it("a held bank_change catch releases when a signed-in reviewer names the number
   const posts: RequestInit[] = [];
   vi.stubGlobal("fetch", vi.fn(async (u: string, init?: RequestInit) => {
     if (u === "/api/auth/session") return new Response(JSON.stringify({ authEnabled: true, user: { id: "u1", name: "Fiona", role: "reviewer" }, firmId: "f1" }));
+    if (u === "/api/clients/larkhall/catches") return new Response(JSON.stringify([{ id: "bank_change.bluebell", kind: "bank_change", known_phone: "020 7946 0320", new_account: "99-99-99 99999999", supplier: "bluebell", invoice: "BCI-5549" }]));
     if (init?.method === "POST") { posts.push(init); return new Response(JSON.stringify({ persisted: true, decision: { kind: "bank_change.released" } })); }
     return new Response(JSON.stringify({ decisions: [] }));
   }));
@@ -283,7 +284,8 @@ it("a held bank_change catch releases when a signed-in reviewer names the number
   fireEvent.click(card.getByRole("button", { name: "Release the hold" }));
   await act(async () => {});
   const body = posts.map((p) => JSON.parse(p.body as string)).find((b) => b.kind === "bank_change.released");
-  expect(body).toMatchObject({ catch_id: "bank_change.bluebell", client_id: "larkhall", phone_called: "020 7946 0320" });
+  // new_account comes from the live catch the route fetched, not the bundled one, so a rebuilt account never 409s forever.
+  expect(body).toMatchObject({ catch_id: "bank_change.bluebell", client_id: "larkhall", phone_called: "020 7946 0320", new_account: "99-99-99 99999999" });
   expect(screen.getByText(/Hold released:/)).toBeTruthy();
 });
 
