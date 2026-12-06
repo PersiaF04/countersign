@@ -1,0 +1,39 @@
+{
+  "Status": "OK",
+  "pagination": {"page": 1, "pageSize": 100, "pageCount": 1, "itemCount": 2},
+  "Invoices": [
+    {
+      "Type": "ACCPAY",
+      "InvoiceID": "1e000000-cccc-4ccc-8ccc-000000000001",
+      "InvoiceNumber": "ATS-7781",
+      "Reference": "Oak boards, Nov",
+      "Contact": {"ContactID": "c0000000-aaaa-4aaa-8aaa-000000000002", "Name": "Ardmore Timber Supplies"},
+      "DateString": "2026-11-03T00:00:00",
+      "Date": "/Date(1793664000000+0000)/",
+      "DueDateString": "2026-11-20T00:00:00",
+      "DueDate": "/Date(1795132800000+0000)/",
+      "Status": "AUTHORISED",
+      "SubTotal": 343.38,
+      "TotalTax": 68.67,
+      "Total": 412.05,
+      "AmountDue": 412.05,
+      "AmountPaid": 0,
+      "CurrencyCode": "GBP",
+      "UpdatedDateUTC": "/Date(1795857302000+0000)/"
+    },
+    {
+      "Type": "ACCREC",
+      "InvoiceID": "1e000000-cccc-4ccc-8ccc-000000000002",
+      "InvoiceNumber": "INV-0412",
+      "Contact": {"ContactID": "c0000000-aaaa-4aaa-8aaa-000000000001", "Name": "Holloway Bakehouse Ltd"},
+      "Date": "/Date(1793664000000+0000)/",
+      "DueDate": "/Date(1796083200000+0000)/",
+      "Status": "PAID",
+      "Total": 2217.2,
+      "AmountDue": 0,
+      "AmountPaid": 2217.2,
+      "CurrencyCode": "GBP",
+      "UpdatedDateUTC": "/Date(1796056811000+0000)/"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "Id": "5b1c0f2e-0000-4000-8000-000000000002",
+  "Status": "OK",
+  "ProviderName": "Countersign fixtures (synthetic)",
+  "DateTimeUTC": "/Date(1796198505000)/",
+  "pagination": {"page": 2, "pageSize": 2, "pageCount": 2, "itemCount": 4},
+  "BankTransactions": [
+    {
+      "BankTransactionID": "0b6e1d1a-1111-4a11-8111-000000000002",
+      "Type": "SPEND",
+      "Contact": {"ContactID": "c0000000-aaaa-4aaa-8aaa-000000000002", "Name": "Ardmore Timber Supplies"},
+      "BankAccount": {"AccountID": "a0000000-bbbb-4bbb-8bbb-000000000001", "Code": "090", "Name": "Business Current"},
+      "Date": "/Date(1793836800000+0000)/",
+      "Status": "AUTHORISED",
+      "Reference": "ATS-7781",
+      "IsReconciled": true,
+      "Total": 412.05,
+      "UpdatedDateUTC": "/Date(1796198505000+0000)/",
+      "CurrencyCode": "GBP"
+    },
+    {
+      "BankTransactionID": "0b6e1d1a-1111-4a11-8111-000000000003",
+      "Type": "SPEND-TRANSFER",
+      "BankAccount": {"AccountID": "a0000000-bbbb-4bbb-8bbb-000000000001", "Code": "090", "Name": "Business Current"},
+      "Date": "/Date(1794268800000+0000)/",
+      "Status": "AUTHORISED",
+      "Total": 1000,
+      "UpdatedDateUTC": "/Date(1796056811000+0000)/",
+      "CurrencyCode": "GBP"
+    },
+    {
+      "BankTransactionID": "0b6e1d1a-1111-4a11-8111-000000000004",
+      "Type": "SPEND",
+      "Contact": {"ContactID": "c0000000-aaaa-4aaa-8aaa-000000000002", "Name": "Ardmore Timber Supplies"},
+      "Date": "/Date(1794268800000+0000)/",
+      "Status": "DELETED",
+      "Total": 99.99,
+      "UpdatedDateUTC": "/Date(1796056811000+0000)/",
+      "CurrencyCode": "GBP"
+    }
+  ]
+}
