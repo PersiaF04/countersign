@@ -14,9 +14,9 @@ def _find(pattern, text):
     return m.group(1) if m else None
 
 
-def parse_offer(rel: str = STEAMLINE) -> dict:
-    mail = read_eml(rel)
-    t = mail["text"].replace("=\n", "")
+def offer_terms(text: str, source: dict) -> dict:
+    """Terms from an offer email's plain text, each with a field check citing `source`; failed fields in needs_person."""
+    t = text.replace("=\n", "")
     kg = _find(r"about\s+([\d,]+)\s*kg\s+a\s+month", t)
     start = _find(r"from\s+(\d{1,2}\s+January)", t)
     days = _find(r"terms are\s+(\d+)\s+days", t)
@@ -42,9 +42,15 @@ def parse_offer(rel: str = STEAMLINE) -> dict:
         if field == "payment_days" and value:
             ok = 0 < value <= 180
         checks.append({"field": field, "ok": bool(ok), "evidence": evidence[field],
-                       "source": {"file": rel, "message_id": mail["message_id"]}})
+                       "source": source})
     offer["checks"] = checks
     offer["needs_person"] = [c["field"] for c in checks if not c["ok"]]
+    return offer
+
+
+def parse_offer(rel: str = STEAMLINE) -> dict:
+    mail = read_eml(rel)
+    offer = offer_terms(mail["text"], {"file": rel, "message_id": mail["message_id"]})
     offer["fingerprint"] = hashlib.sha256((PACK / rel).read_bytes()).hexdigest()[:16]
     offer["source"] = {"file": rel, "message_id": mail["message_id"]}
     return offer
