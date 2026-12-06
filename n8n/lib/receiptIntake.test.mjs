@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { intakeReadJson, intakeSender, intakeReceivedAt, decisionItem, intakeSummary } from './receiptIntake.mjs';
+import { intakeReadJson, intakeSender, intakeReceivedAt, decisionItem, intakeSummary, intakeReply } from './receiptIntake.mjs';
 
 test('intakeReadJson needs a checked amount, a usable date and a named supplier', () => {
   assert.equal(intakeReadJson({ amount_pence: 8400, date: '2026-10-03' }, 'Brewline'),
@@ -49,4 +49,12 @@ test('stored, duplicate and error each get an honest line', () => {
   assert.match(intakeSummary({ id: 'f-1', duplicate: true, stored: { path: 'x' } }).storedText, /already on file/);
   assert.match(intakeSummary({ error: 'the intake engine could not run on this deploy' }).storedText, /could not be stored/);
   assert.match(intakeSummary(null).storedText, /Nothing was filed/);
+});
+
+test('intakeReply tells the sender the outcome without reviewer internals', () => {
+  assert.match(intakeReply(matched), /BREWLINE LTD £84\.00/);
+  assert.match(intakeReply(matched), /reviewer confirms/);
+  assert.match(intakeReply({ id: 'f-1', duplicate: true }), /already on file/i);
+  assert.match(intakeReply({ error: 'engine down' }), /nothing was filed/i);
+  assert.match(intakeReply({ id: 'f-1', proposal: { client: '_inbox', kind: 'file' } }), /filed for the firm/);
 });
