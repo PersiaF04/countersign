@@ -9,10 +9,14 @@ const BANK_PHRASES = [
 ];
 // A bare sort code counts only with its account number right after it, and not after a date word (#487), as BARE and
 // NOT_BARE in engine/catches/bank_change.py read it: "30-11-26" alone is a date. Labelled ones are matched above.
-const BARE = /(?<!\b\d\d[- \t])\b\d\d[- \t]\d\d[- \t]\d\d(?:[ \t]*[/,;:][ \t]*|[ \t]+)\d{8}\b/g;
+// Nor may it start inside a date (DATE, _in_date there): "30-11-26\t12\t12345678" is a date, a quantity, an order.
+const BARE = /\b\d\d[- \t]\d\d[- \t]\d\d(?:[ \t]*[/,;:][ \t]*|[ \t]+)\d{8}\b/g;
 const NOT_BARE = /\b(?:date|dated|delivered|shipped|due|order|ref)(?:\s*:\s*|[^\w\n]{0,3})$/i;
-const bareDetails = (text) =>
-  [...text.matchAll(BARE)].some((m) => !NOT_BARE.test(text.slice(Math.max(0, m.index - 200), m.index)));
+const DATE = /\b(?:\d{4}-\d\d-\d\d|(\d\d?)([-/. ])(\d\d?)\2\d\d(?:\d\d)?)\b/g;
+const inDate = (text, at) => [...text.matchAll(DATE)].some((d) => d.index < at && at < d.index + d[0].length
+  && (!d[1] || (+d[1] >= 1 && +d[1] <= 31 && +d[3] >= 1 && +d[3] <= 12)));
+const bareDetails = (text) => [...text.matchAll(BARE)]
+  .some((m) => !NOT_BARE.test(text.slice(Math.max(0, m.index - 200), m.index)) && !inDate(text, m.index));
 const IBAN = /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/g; // candidates; see iban()
 // Per-country length (SWIFT IBAN registry), mirrored in engine/catches/bank_change.py.
 const IBAN_LEN = Object.fromEntries((

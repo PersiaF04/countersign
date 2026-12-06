@@ -19,7 +19,15 @@ WORDING = re.compile(r"\b(new|chang\w*|updat\w*|amended|switch\w*)\b[^.]{0,40}?\
 NEGATION = re.compile(r"\b(no|not|never|unchanged)\b|n't", re.I)
 SORT = re.compile(r"\bsort[\s-]*code\b[\s:.-]*(\d\d)[-\s/]?(\d\d)[-\s/]?(\d\d)\b", re.I)  # 40-11-22, 401122, 40 11 22
 ACCOUNT = re.compile(r"\b(?:account|acct|acc|a/c)\.?(?:\s*(?:number|num|no)\.?|\s*#)?[\s:.-]*(\d{8})\b", re.I)
-BARE = re.compile(r"(?<!\b\d\d[- \t])\b(\d\d)[- \t](\d\d)[- \t](\d\d)(?:[ \t]*[/,;:][ \t]*|[ \t]+)(\d{8})\b")  # "40-11-22 / 87654321", "40 11 22 87654321"
+BARE = re.compile(r"\b(\d\d)[- \t](\d\d)[- \t](\d\d)(?:[ \t]*[/,;:][ \t]*|[ \t]+)(\d{8})\b")  # "40-11-22 / 87654321", "40 11 22 87654321"
+# A date a bare pair may not start inside (#487): 2026-11-30, or day-month-year with one separator (30-11-26, 30 11 26)
+DATE = re.compile(r"\b(?:\d{4}-\d\d-\d\d|(\d\d?)([-/. ])(\d\d?)\2\d\d(?:\d\d)?)\b")
+
+
+def _in_date(text: str, at: int) -> bool:
+    """`at` falls inside a date, so a bare pair starting there is the date's tail and the fields after it."""
+    return any(d.start() < at < d.end() and (not d[1] or (1 <= int(d[1]) <= 31 and 1 <= int(d[3]) <= 12))
+               for d in DATE.finditer(text))
 # Not bare details: a date ("delivered 20-03-26 12345678", "Date:\n20-03-26 12345678").
 NOT_BARE = re.compile(r"\b(?:date|dated|delivered|shipped|due|order|ref)(?:\s*:\s*|[^\w\n]{0,3})\Z", re.I)
 QUOTED = re.compile(r"^[ \t]*>.*$", re.M)  # a line quoted from earlier mail: history, not this message's request
@@ -82,7 +90,7 @@ def _accounts(text: str) -> list[tuple[str, list[tuple[int, int]]]]:
             if (a := f"{'-'.join(sc.group(1, 2, 3))} {ac.group(1)}") not in [x for x, _ in pair]:
                 pair.append((a, [sc.span(), ac.span()]))
     for m in BARE.finditer(text):  # a dashed or spaced sort code with the account number right after it, even beside a quote
-        if NOT_BARE.search(text[max(0, m.start() - 200):m.start()]):
+        if NOT_BARE.search(text[max(0, m.start() - 200):m.start()]) or _in_date(text, m.start()):
             continue
         if (a := f"{'-'.join(m.group(1, 2, 3))} {m.group(4)}") not in [x for x, _ in pair]:
             pair.append((a, [m.span()]))
