@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import tempfile
 from datetime import date
 from email.utils import parsedate_to_datetime
@@ -142,12 +143,18 @@ def missing_receipts_check(rows: list[Row], params: dict) -> dict:
     return {"missing": missing, "catches": [c] if c else []}
 
 
-def receipts_chase(m: dict, missing: list[dict], paths: dict, today: date) -> dict | None:
-    """receipts-<client>.json (engine/CONTRACT.md, the receipts.json shape) from the missing_receipts check (#385):
-    each payment out with no receipt is a `missing` item whose amount cites its bank rows by manifest path. Nobody
-    has asked for these yet, so items carry no `asked` or `intake`. None when nothing is missing."""
+def receipts_chase(m: dict, missing: list[dict], paths: dict, today: date, synced: dict | None = None) -> dict | None:
+    """missing-receipts-<client>.json (engine/CONTRACT.md, the receipts.json shape) from the missing_receipts check
+    (#385): each payment out with no receipt is a `missing` item whose amount cites its bank rows by manifest path,
+    or a Xero-synced row (`synced`: (file_id, row) -> its Xero source) as xero/<id> with its url. Nobody has asked
+    for these yet, so items carry no `asked` or `intake`. None when nothing is missing."""
     from engine.payment_run import _cite
-    cite = lambda s: _cite(paths[s["file_id"]], s["row"], s["excerpt"]) if s.get("file_id") in paths else s  # noqa: E731
+
+    def cite(s: dict) -> dict:
+        if s.get("file_id") in paths:
+            return _cite(paths[s["file_id"]], s["row"], s["excerpt"])
+        x = (synced or {}).get((s.get("file_id"), s.get("row"))) or {}
+        return {"file": f"xero/{x.get('id', s.get('file_id'))}", "url": x.get("url"), "excerpt": s.get("excerpt")}
     items = [{"id": f"mr{n}", "supplier": ln["payee"], "date": ln["date"], "channel": "bank", "status": "missing",
               "receipt": None, "amount": {
                   "id": f"receipts.mr{n}", "label": f"{ln['payee']} {ln['date']}", "pence": ln["pence"],
@@ -164,10 +171,11 @@ def receipts_chase(m: dict, missing: list[dict], paths: dict, today: date) -> di
 
 
 def write_chase(out: Path, m: dict, doc: dict | None) -> None:
-    """<out>/receipts-<client>.json and its `receipts-chase` entry in <out>/cases/index.json, so the Receipts tab and
-    the desk show it; both go when nothing is missing. A chase built elsewhere under the same id (Larkhall's
-    receipts.json) is left alone."""
-    case = {"id": f"{m['id']}-receipts-chase", "firmId": m["firmId"], "file": f"../receipts-{m['id']}.json",
+    """<out>/missing-receipts-<client>.json and its `receipts-chase` entry in <out>/cases/index.json, so the Receipts
+    tab and the desk show it; both go when nothing is missing. Its own id and file name, so a chase built from a
+    reviewer's query (receipts.json, receipts-jordan-lee.json) is never touched. When <out> is the web app's data
+    folder, web/lib/caseManifest.ts (the bundled imports) is regenerated with it."""
+    case = {"id": f"{m['id']}-missing-receipts", "firmId": m["firmId"], "file": f"../missing-receipts-{m['id']}.json",
             "kind": "receipts-chase"}
     idx = out / "cases" / "index.json"
     man = json.loads(idx.read_text("utf-8")) if idx.is_file() else {"schemaVersion": 1, "cases": []}
@@ -183,6 +191,8 @@ def write_chase(out: Path, m: dict, doc: dict | None) -> None:
         idx.parent.mkdir(parents=True, exist_ok=True)
         rows = ",\n".join("    { " + json.dumps(c, ensure_ascii=False)[1:-1] + " }" for c in cases)
         idx.write_text(f'{{\n  "schemaVersion": {man["schemaVersion"]},\n  "cases": [\n{rows}\n  ]\n}}\n', "utf-8", newline="\n")
+        if (gen := out.parent.parent / "scripts" / "case-manifest.mjs").is_file():  # out is web/public/data
+            subprocess.run(["node", str(gen)], check=True)
 
 
 SCHEMES = ("deposit protection", "dps", "tds", "mydeposits", "tenancy deposit scheme")
@@ -372,7 +382,9 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
         ranked = rank([x for r in results.values() for x in r.get("catches", [])], today or date.today())
         (Path(out) / m["id"] / "catches.json").write_text(json.dumps(ranked, indent=1), "utf-8")
         if "missing_receipts" in results:  # the Receipts tab's chase for this client (#385)
-            doc = receipts_chase(m, results["missing_receipts"]["missing"], paths, today or date.today())
+            synced = {(r.file_id, r.locator): r.fields["source"] for r in rows
+                      if (r.fields.get("source") or {}).get("system") == "xero"}
+            doc = receipts_chase(m, results["missing_receipts"]["missing"], paths, today or date.today(), synced)
             write_chase(Path(out), m, tag_sources(doc, pack))
     return results
 
