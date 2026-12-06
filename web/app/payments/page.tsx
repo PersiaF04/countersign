@@ -1,36 +1,40 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import PaymentRun from "../../components/PaymentRun";
-import { firm, FIRM_DIR } from "../../lib/firm";
+import { authEnabled } from "../../lib/auth/types";
 import { clientDataUrl } from "../../lib/clientData";
+import { loadedFirm, outputDir, readClientFile } from "../../lib/engineOutput";
 import Workspace from "../../components/Workspace";
 
 export const metadata: Metadata = { title: "Payment run · Countersign" };
+// Request-time: the shown client depends on engine output written after the build.
+export const dynamic = "force-dynamic";
 
-// The firm clients a run may be checked for (each client's manifest), defaulting to the displayed run's.
-const DIR = path.join(process.cwd(), "..", ...FIRM_DIR, "clients");
-const clients = (fs.existsSync(DIR) ? fs.readdirSync(DIR) : []).sort()
-  .map((id) => JSON.parse(fs.readFileSync(path.join(DIR, id, "client.json"), "utf8")))
-  .filter((m) => m.firmId === firm.id).map((m) => ({ id: m.id as string, name: (m.name ?? m.id) as string }));
-
-// The run comes from the signed-in route (#496), so the shown client is the first the route answers for —
-// a bundled public/data directory can name the sample firm's client, which must never mask a real firm's run.
-async function clientWithRun() {
-  const h = await headers();
-  const base = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
-  const cookie = h.get("cookie") ?? "";
-  for (const { id } of clients) {
-    const r = await fetch(`${base}${clientDataUrl(id, "payment-run")}`, { headers: { cookie }, cache: "no-store" });
-    if (r.ok) return id;
-    await r.body?.cancel();
-  }
-  return clients[0]?.id;
+// The loaded firm's client manifests — the real firm's under COUNTERSIGN_FIRM, the sample's otherwise —
+// each read the same way the clients route scopes them (#496).
+function firmClients(): { id: string; name: string }[] {
+  const f = loadedFirm(!authEnabled());
+  const dir = path.join(f.firmDir, "clients");
+  return (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []).flatMap((id) => {
+    try {
+      const m = JSON.parse(fs.readFileSync(path.join(dir, id, "client.json"), "utf8"));
+      return [{ id: m.id as string, name: (m.name ?? m.id) as string }];
+    } catch { return []; }
+  });
 }
 
-export default async function PaymentsPage() {
-  const client = await clientWithRun();
+// The shown client is the first whose payment_run.json the route would serve — readClientFile applies the
+// same scoping, so a bundled public/data directory can never mask a real firm's run (#496).
+function clientWithRun(clients: { id: string }[]): string | undefined {
+  const open = !authEnabled(), f = loadedFirm(open), out = outputDir(open, f);
+  if (typeof out !== "string") return clients[0]?.id;
+  return clients.find((c) => readClientFile(f, out, c.id, "payment-run"))?.id ?? clients[0]?.id;
+}
+
+export default function PaymentsPage() {
+  const clients = firmClients();
+  const client = clientWithRun(clients);
   return (
     <Workspace>
       <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-4">

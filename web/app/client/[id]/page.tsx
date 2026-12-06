@@ -3,32 +3,33 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import ClientView from "../../../components/ClientView";
 import type { TaxPotData } from "../../../components/TaxPot";
+import { guard, sees } from "../../../lib/auth/guard";
 import { CASES, casesFor } from "../../../lib/cases";
-import { byRank, clientCatches } from "../../../lib/catches";
-import { clientDataUrl, fetchEngineCatches } from "../../../lib/clientData";
+import { byRank, clientCatches, type EngineCatch } from "../../../lib/catches";
+import { loadedFirm, outputDir, readClientFile } from "../../../lib/engineOutput";
 import { FIRM, REVIEWER } from "../../../lib/firm";
 
 type Props = { params: Promise<{ id: string }> };
 
-// Engine output is fetched per request from the signed-in /api/clients route (#496), not the bundled public copy:
-// a firm's output stays behind auth and an engine rerun shows without a rebuild. The session cookie is forwarded.
-async function engineFetch() {
+// Engine output is read per request the way the /api/clients route serves it (#496): the session scopes the
+// firm, a misconfigured output dir throws, and an anonymous caller or another firm's session gets no engine
+// data — a client opening their signed link sees the case's own alerts, never a hold. A bundled public/data
+// directory holds only the sample firm's output, which can never mask a real firm's (loadedFirm/outputDir).
+async function engineReads(id: string): Promise<{ engine: Record<string, EngineCatch[]>; taxPot: TaxPotData | null }> {
   const h = await headers();
-  const base = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
-  const cookie = h.get("cookie") ?? "";
-  return ((input: RequestInfo | URL, init?: RequestInit) =>
-    fetch(`${base}${input}`, { ...init, headers: { ...(init?.headers as Record<string, string> | undefined), cookie } })) as typeof fetch;
+  const who = guard(new Request("http://internal", { headers: { cookie: h.get("cookie") ?? "" } }));
+  if (who instanceof Response) return { engine: {}, taxPot: null };
+  const f = loadedFirm(who.open);
+  if (!sees(who, f.firmId)) return { engine: {}, taxPot: null };
+  const out = outputDir(who.open, f);
+  if (typeof out !== "string") throw new Error(out.error);
+  const catches = readClientFile(f, out, id, "catches");
+  const taxPot = readClientFile(f, out, id, "tax-pot");
+  return {
+    engine: Array.isArray(catches) ? { [id]: catches as EngineCatch[] } : {},
+    taxPot: (taxPot ?? null) as TaxPotData | null,
+  };
 }
-
-async function loadTaxPot(id: string, get: typeof fetch): Promise<TaxPotData | null> {
-  const r = await get(clientDataUrl(id, "tax-pot"), { cache: "no-store" });
-  if (r.status === 404 || r.status === 401) return null; // not written yet, or a client link with no staff session
-  if (!r.ok) throw new Error(`tax-pot for ${id}: ${r.status}`);
-  return r.json() as Promise<TaxPotData>;
-}
-
-// A client opening their signed link has no staff session (401): they see the case's own alerts, not the engine's.
-const noSession = (e: unknown) => e instanceof Error && /: 401$/.test(e.message);
 
 export const dynamicParams = false;
 export const generateStaticParams = () => [...new Set(CASES.map((c) => c.client.id))].map((id) => ({ id }));
@@ -44,9 +45,6 @@ export default async function ClientPage({ params }: Props) {
   const { id } = await params;
   const cases = casesFor(id);
   if (!cases.length) notFound();
-  const get = await engineFetch();
-  const [engine, taxPot] = await Promise.all([
-    fetchEngineCatches([id], get).catch((e) => { if (noSession(e)) return {}; throw e; }),
-    loadTaxPot(id, get)]);
+  const { engine, taxPot } = await engineReads(id);
   return <ClientView cases={cases} taxPot={taxPot} catches={clientCatches(cases, engine).sort(byRank)} />;
 }
