@@ -8,13 +8,14 @@ import html
 import re
 from dataclasses import dataclass, field
 from email import policy
+from hashlib import sha256
 from email.utils import getaddresses, parseaddr
 
 from engine.intake import _put, intake
 
 INBOX = "_inbox"
 FWD = re.compile(r"-{5,} ?Forwarded message ?-{5,}(.*)", re.S | re.I)
-BANK_CHANGE = re.compile(r"\b(new|chang\w*|updat\w*|switch\w*)\b[^.\n]{0,40}\b(bank|account|payment)\s+(details|account)"
+BANK_CHANGE = re.compile(r"\b(new|chang\w*|updat\w*|switch\w*)\b[^.]{0,40}\b(bank|account|payment)\s+(details|account)"
                          r"|\b(bank|account|payment)\s+details\s+(have|has)\s+(changed|been updated)", re.I)
 
 
@@ -42,6 +43,7 @@ def _text(msg) -> str:
     text = body.get_content()
     if body.get_content_subtype() == "html":
         text = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", text)
+        text = re.sub(r"(?i)<br\s*/?>|</(p|div|tr|li|h\d)\s*>", "\n", text)  # keep lines: forwarded headers need them
         text = html.unescape(re.sub(r"<[^>]+>", " ", text))
     return text.strip()
 
@@ -69,13 +71,12 @@ def parse_eml(raw: bytes) -> Email:
 
 def route(e: Email, firm_id: str, clients: list[dict]) -> tuple[str | None, str]:
     """(client id, reason): `<firm>+<client>@` plus-address first, then the original sender against client `emails`."""
-    ids = {c["id"] for c in clients}
-    for a in e.to:
-        local = a.split("@")[0]
-        if local.startswith(firm_id.lower() + "+"):
-            cid = local.split("+", 1)[1]
-            if cid in ids:
-                return cid, f"plus address {a}"
+    ids, tag = {c["id"] for c in clients}, firm_id.lower() + "+"
+    plus = sorted({a.split("@")[0][len(tag):] for a in e.to if a.startswith(tag)} & ids)
+    if len(plus) == 1:
+        return plus[0], f"plus address {tag}{plus[0]}"
+    if plus:
+        return None, f"ambiguous plus addresses: {', '.join(plus)}"
     for who in dict.fromkeys(x for x in (e.original_sender, e.sender) if x):
         domain = "@" + who.split("@")[-1]
         hits = sorted({c["id"] for c in clients for k in c.get("emails", []) if k.lower() in (who, domain)})
@@ -99,12 +100,16 @@ def ingest(store, firm_id: str, clients: list[dict], raw: bytes, read) -> dict:
     cid = client_id or INBOX
     prior = next((r for r in store.rows(firm_id, cid, "message")
                   if e.message_id and r.fields.get("message_id") == e.message_id), None)
-    if prior:
-        return {"client_id": client_id, "reason": reason, "file_id": prior.file_id, "duplicate": True, "attachments": []}
     fields = {"channel": "email", "message_id": e.message_id, "from": e.sender, "to": e.to, "subject": e.subject,
               "date": e.date, "original_from": e.original_sender, "original_date": e.original_date,
               "route": reason, "attachments": [a[0] for a in e.attachments], "flags": flags(e)}
-    file_id = _put(store, firm_id, cid, raw, "message.eml", "message", fields)
+    file_id = prior.file_id if prior else _put(store, firm_id, cid, raw, "message.eml", "message", fields)
+    # A redelivery still runs every attachment (intake is idempotent), so one that failed last time is retried;
+    # an attachment already read is not read again. They come from the archived email, never the redelivered bytes.
+    if prior:
+        e = parse_eml(store.open_file(firm_id, cid, file_id))
+    have = {r.content_hash for r in store.rows(firm_id, cid, "document")}
     done = [intake(store, firm_id, cid, channel="email", file_bytes=data, filename=name,
-                   read=read(name, data) if client_id else {"ok": False}) for name, _, data in e.attachments]
-    return {"client_id": client_id, "reason": reason, "file_id": file_id, "duplicate": False, "attachments": done}
+                   read=read(name, data) if client_id and sha256(data).hexdigest() not in have else {"ok": False})
+            for name, _, data in e.attachments]
+    return {"client_id": client_id, "reason": reason, "file_id": file_id, "duplicate": bool(prior), "attachments": done}
