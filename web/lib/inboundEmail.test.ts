@@ -38,26 +38,27 @@ describe("inbound email helpers", () => {
     expect(looksLikeEmail(new TextEncoder().encode("From a@b.test Mon Dec  6 10:00:00 2026\nFrom: a@b.test\n"))).toBe(true);
   });
 
-  it("reads envelope recipients from provider headers, the query or form fields, as bare addresses only", async () => {
+  it("reads the firm's plus-addresses from provider headers, the query or form fields (#567)", async () => {
+    const env = (r: Request, b = new Uint8Array()) => envelopeRecipients(r, b, r.headers.get("content-type") ?? "", "Sample").sort();
     const hdr = new Request("https://cs.test/?to=Sample%2BCarter%40in.test", { method: "POST",
       headers: { "x-original-to": "<sample+larkhall@in.test>", "x-envelope-to": "a@b.test; sample+carter@in.test" } });
-    expect(envelopeRecipients(hdr, new Uint8Array(), "message/rfc822").sort())
-      .toEqual(["a@b.test", "sample+carter@in.test", "sample+larkhall@in.test"]);
+    expect(env(hdr)).toEqual(["sample+carter@in.test", "sample+larkhall@in.test"]);
     const form = new FormData();
     form.set("email", EML);
+    form.set("to", Array.from({ length: 30 }, (_, i) => `person${i}@b.test`).join(", ")); // never crowds out an alias
     form.set("envelope", JSON.stringify({ to: ["sample+hughes@in.test"], from: "sample+jordan-lee@relay.test" }));
     form.set("envelope[to]", "sample+carter@in.test");
     form.set("recipient", "Clerk <sample+larkhall@in.test>, not an address");
     form.append("recipient", "sample+zed@in.test"); // a repeated field keeps every value, so ambiguity survives
-    const req = new Request("https://cs.test/?to=a%40q.test&to=b%40q.test", { method: "POST", body: form });
-    const body = new Uint8Array(await req.arrayBuffer()), type = req.headers.get("content-type")!;
-    expect(envelopeRecipients(req, body, type).sort()).toEqual(["a@q.test", "b@q.test", "sample+carter@in.test",
-      "sample+hughes@in.test", "sample+larkhall@in.test", "sample+zed@in.test"]); // never SendGrid's sender
+    const req = new Request("https://cs.test/?to=a%40q.test&to=sample%2Bq%40q.test", { method: "POST", body: form });
+    expect(env(req, new Uint8Array(await req.arrayBuffer()))).toEqual(["sample+carter@in.test", "sample+hughes@in.test",
+      "sample+larkhall@in.test", "sample+q@q.test", "sample+zed@in.test"]); // never SendGrid's sender
     const bad = new FormData();
     bad.set("envelope", "{not json");
     const badReq = new Request("https://cs.test/", { method: "POST", body: bad });
-    expect(envelopeRecipients(badReq, new Uint8Array(await badReq.arrayBuffer()), badReq.headers.get("content-type")!)).toEqual([]);
-    const many = new Request("https://cs.test/", { headers: { "x-envelope-to": Array.from({ length: 20 }, (_, i) => `a${i}@b.test`).join(",") } });
-    expect(envelopeRecipients(many, new Uint8Array(), "")).toHaveLength(MAX_ENVELOPE);
+    expect(env(badReq, new Uint8Array(await badReq.arrayBuffer()))).toEqual([]);
+    const list = (n: number) => new Request("https://cs.test/", { headers: { "x-envelope-to": Array.from({ length: n }, (_, i) => `sample+c${i}@b.test`).join(",") } });
+    expect(env(list(MAX_ENVELOPE))).toHaveLength(MAX_ENVELOPE);
+    expect(env(list(MAX_ENVELOPE + 1))).toEqual([]); // too many: none, rather than a list cut short
   });
 });

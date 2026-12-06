@@ -76,7 +76,7 @@ messages and stores attachments unread. Anything unrouted goes to `_inbox` for t
   envelope. Pass it as the request header `X-Envelope-To` or `X-Original-To`, the query parameter `?to=`, or a multipart
   field `envelope[to]`, `envelope` (only the `to` of SendGrid's JSON, never its sender), `recipient` (Mailgun) or `to`; a repeated field or `?to=` keeps every value. It is read only when no message
   header carries a plus-address, and only a `<firm>+<known client>@` address routes (two different ones stay in
-  `_inbox`); bare addresses are passed, at most 10. The stored bytes are unchanged, and the store path is still the
+  `_inbox`); only the firm's own `<firm>+…@` addresses are passed, and none if there are more than 20. The stored bytes are unchanged, and the store path is still the
   firm's and client's id, never text from the request.
 - **Errors:** `{"error"}` with 400 (not an email, or no `email` field), 404 (token), 413 (over 10 MB; the body is
   read at most 10 MB plus 64 KB, chunked or not), 415 (content type) or 503 (the engine could not run).

@@ -19,8 +19,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const got = await extractMessage(body, req.headers.get("content-type") ?? "");
   if ("error" in got) return err(got.error, got.status);
   // Envelope recipients are routing hints only (#567): the engine checks each against the firm's plus-addresses.
-  const envelope = envelopeRecipients(req, body, req.headers.get("content-type") ?? "").map((a) => `--envelope-to=${a}`);
-  const out = await runIntake(configuredFirmId(), got.message, "message.eml",
+  const firmId = configuredFirmId();
+  const envelope = envelopeRecipients(req, body, req.headers.get("content-type") ?? "", firmId).map((a) => `--envelope-to=${a}`);
+  const out = await runIntake(firmId, got.message, "message.eml",
     ["--channel=email", "--sender=inbound-email", `--received-at=${new Date().toISOString()}`, ...envelope]);
   return NextResponse.json(out.body, { status: out.status });
 }

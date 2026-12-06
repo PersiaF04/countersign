@@ -81,8 +81,8 @@ export async function extractMessage(body: Uint8Array, contentType: string): Pro
   return { message };
 }
 
-/** At most this many envelope recipients are passed on; a real message has one per firm address. */
-export const MAX_ENVELOPE = 10;
+/** At most this many of the firm's plus-addresses are passed on; past it none are, so a list is never cut short. */
+export const MAX_ENVELOPE = 20;
 const ADDRESS = /[a-z0-9._%+=-]{1,64}@[a-z0-9.-]{1,190}/gi;
 const ENVELOPE_HEADERS = ["x-envelope-to", "x-original-to"];
 const ENVELOPE_FIELDS = ["envelope[to]", "recipient", "to"];
@@ -97,15 +97,17 @@ function sendgridTo(text: string): string[] {
 
 /** The SMTP envelope recipients the provider reported (#567): request headers X-Envelope-To or X-Original-To, the
  *  `to` query parameter, or a multipart field (`envelope[to]`, SendGrid's `envelope` JSON, Mailgun's `recipient`,
- *  `to`). Only bare addresses come out; the engine reads them only when no message header has a plus-address. */
-export function envelopeRecipients(req: Request, body: Uint8Array, contentType: string): string[] {
+ *  `to`). Only the firm's own `<firmId>+…@` addresses come out, since nothing else can route; more than
+ *  MAX_ENVELOPE gives none. The engine reads them only when no message header has a plus-address. */
+export function envelopeRecipients(req: Request, body: Uint8Array, contentType: string, firmId: string): string[] {
   const found = [...ENVELOPE_HEADERS.map((h) => req.headers.get(h)), ...new URL(req.url).searchParams.getAll("to")];
   if (/^multipart\/form-data/i.test(contentType.trim())) {
-    const text = (name: string) => multipartParts(body, contentType, name).filter((p) => p.byteLength <= 4096)
-      .map((p) => new TextDecoder().decode(p));
+    const text = (name: string) => multipartParts(body, contentType, name).map((p) => new TextDecoder().decode(p));
     for (const name of ENVELOPE_FIELDS) found.push(...text(name));
     found.push(...text("envelope").flatMap(sendgridTo));
   }
-  const all = found.flatMap((v) => (v ?? "").match(ADDRESS) ?? []).map((a) => a.toLowerCase());
-  return [...new Set(all)].slice(0, MAX_ENVELOPE);
+  const tag = `${firmId.toLowerCase()}+`;
+  const all = new Set(found.flatMap((v) => (v ?? "").match(ADDRESS) ?? []).map((a) => a.toLowerCase())
+    .filter((a) => a.startsWith(tag)));
+  return all.size > MAX_ENVELOPE ? [] : [...all];
 }
