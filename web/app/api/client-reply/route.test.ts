@@ -89,6 +89,27 @@ describe("signed client links", () => {
       });
     });
 
+    it("gives the link back when the reply can't be logged, and refuses memory-only claims in production", async () => {
+      vi.stubEnv("COUNTERSIGN_CLIENT_LINK_SINGLE_USE", "1");
+      vi.stubEnv("COUNTERSIGN_DB", "");
+      vi.stubEnv("KV_REST_API_URL", "https://kv.test");
+      vi.stubEnv("KV_REST_API_TOKEN", "t");
+      const kv = new Map<string, string>();
+      vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
+        const [cmd, key] = JSON.parse(String(init.body));
+        if (cmd === "LPUSH") return new Response("down", { status: 500 });
+        const result = cmd === "SET" ? (kv.has(key) ? null : (kv.set(key, "1"), "OK")) : (kv.delete(key), 1);
+        return Response.json({ result });
+      });
+      const t = link(A, 300_000);
+      expect(await (await reply({ note: "lost" }, t)).json()).toMatchObject({ persisted: false });
+      expect(kv.size).toBe(0);
+      vi.unstubAllGlobals();
+      vi.stubEnv("KV_REST_API_URL", "");
+      vi.stubEnv("NODE_ENV", "production");
+      expect((await reply({ note: "x" }, t)).status).toBe(503);
+    });
+
     it("refuses a countersign decision made with a client link (403)", async () => {
       expect((await decide(post("/api/decisions", { item: `question:${A.id}`, action: "approve" }, link()))).status).toBe(403);
     });

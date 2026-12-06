@@ -208,4 +208,4 @@ expires. With `COUNTERSIGN_CLIENT_LINK_SINGLE_USE=1` it answers once (`web/lib/c
 
 `{"error": string}` with 400 (no note), 401 (missing, tampered or expired link), 403 (another case's `item`), 404
 (case not this firm's or client's), 410 (single-use on, and this link has already answered) or 503 (single-use on,
-and the used-link store can't be reached; nothing is logged).
+the used-link store can't be reached, or neither `COUNTERSIGN_DB` nor KV is set in production; nothing is logged).

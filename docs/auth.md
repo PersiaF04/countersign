@@ -111,8 +111,9 @@ A client has no account, so the firm sends a signed link for one reply to one ca
   valid reply claims the token's SHA-256 for its firm (`web/lib/clientLinkUse.ts`) in one atomic insert, so two at
   once can't both pass; a later one answers 410 "already been used", and the client page says to ask for a new link.
   A request refused for another reason (400, 403, 404) doesn't spend the link. The claim lives where decisions do:
-  table `used_client_links` (firm, hash) in `COUNTERSIGN_DB`, else KV key `firm:<firm>:used-link:<hash>` expiring with
-  the link, else this server's memory (forgotten on restart). 503 if that store can't be reached. Unset, a link
+  table `used_client_links` (firm, hash) in `COUNTERSIGN_DB`, else KV key `firm:<firm>:used-link:<hash>` kept an hour
+  past the link's expiry; with neither, this process's memory in dev and 503 in production. 503 too if the store
+  can't be reached. If the reply then fails to reach the log, the claim is given back so the client can resend. Unset, a link
   answers as often as the client likes until it expires, for follow-up answers.
 
 ### Issuing a link: `POST /api/client-links` (#452)

@@ -1,25 +1,37 @@
 // Single-use client reply links (#448), opt in with COUNTERSIGN_CLIENT_LINK_SINGLE_USE=1. A link is spent the
 // first time it answers: its SHA-256 is claimed per firm in the same store as the decision log (COUNTERSIGN_DB
-// SQLite, else Vercel KV with the key expiring with the link, else this server's memory). The claim is one atomic
-// insert, so two replies sent at once can't both get through.
+// SQLite, else Vercel KV), with one atomic insert, so two replies sent at once can't both get through.
+// Without either, claims live in this process's memory, which is refused in production (a restart would forget them).
 import { sha256 } from "./auth/store";
 import { openDb, type Db } from "./caseStoreSqlite";
 import { kvCmd, kvConfigured } from "./decisionLog";
 
 export const singleUseLinks = () => process.env.COUNTERSIGN_CLIENT_LINK_SINGLE_USE === "1";
+// A KV claim outlives the link by this much, so a reply verified just before expiry still finds it.
+const KV_GRACE_MS = 60 * 60 * 1000;
 
 const SCHEMA = `CREATE TABLE IF NOT EXISTS used_client_links (firm_id TEXT NOT NULL, token_hash TEXT NOT NULL,
   used_at TEXT NOT NULL, PRIMARY KEY (firm_id, token_hash));`;
 let opened: [string, Db] | undefined;
 const db = (path: string) => {
   if (opened?.[0] !== path) {
-    opened = [path, openDb(path)];
-    opened[1].exec(SCHEMA);
+    const conn = openDb(path);
+    try {
+      conn.exec(SCHEMA);
+    } catch (e) {
+      conn.close();
+      throw e;
+    }
+    opened = [path, conn];
   }
   return opened[1];
 };
 const g = globalThis as { __usedClientLinks?: Set<string> };
-const memory = () => (g.__usedClientLinks ??= new Set());
+const memory = () => {
+  if (process.env.NODE_ENV === "production") throw new Error("single-use client links need COUNTERSIGN_DB or KV");
+  return (g.__usedClientLinks ??= new Set());
+};
+const kvKey = (firmId: string, hash: string) => `firm:${firmId}:used-link:${hash}`;
 
 /** Claims the link for its one reply: true the first time, false once it has been used. Throws if the store is unreachable. */
 export async function claimClientLink(firmId: string, token: string, exp: number, now = Date.now()): Promise<boolean> {
@@ -29,9 +41,19 @@ export async function claimClientLink(firmId: string, token: string, exp: number
       .run(firmId, hash, new Date(now).toISOString()) as { changes: number | bigint };
     return Number(r.changes) === 1;
   }
-  if (kvConfigured()) return (await kvCmd(["SET", `firm:${firmId}:used-link:${hash}`, "1", "NX", "PX", Math.max(1, exp - now)])) === "OK";
+  if (kvConfigured()) return (await kvCmd(["SET", kvKey(firmId, hash), "1", "NX", "PX", Math.max(0, exp - now) + KV_GRACE_MS])) === "OK";
   const key = `${firmId}\0${hash}`, used = memory();
   if (used.has(key)) return false;
   used.add(key);
   return true;
+}
+
+/** Gives the link back when its reply could not be saved, so the client can send it again. Best effort. */
+export async function releaseClientLink(firmId: string, token: string): Promise<void> {
+  const hash = sha256(token);
+  try {
+    if (process.env.COUNTERSIGN_DB) db(process.env.COUNTERSIGN_DB).prepare("DELETE FROM used_client_links WHERE firm_id = ? AND token_hash = ?").run(firmId, hash);
+    else if (kvConfigured()) await kvCmd(["DEL", kvKey(firmId, hash)]);
+    else memory().delete(`${firmId}\0${hash}`);
+  } catch {}
 }
