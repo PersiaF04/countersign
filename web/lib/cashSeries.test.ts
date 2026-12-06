@@ -23,7 +23,11 @@ test("weekly lows are one point per Monday-to-Sunday week, in date order", () =>
   expect(weeklyLows(d.series.dates, d.series.with_deal)).toHaveLength(31);
 });
 
-test("y ticks are round £ steps inside the data range", () => {
-  expect(roundTicks(-2_700_000, 5_900_000)).toEqual([-2_000_000, 0, 2_000_000, 4_000_000]);
-  expect(roundTicks(-900_000, 1_200_000)).toEqual([-500_000, 0, 500_000, 1_000_000]);
+test("y ticks are round £ steps covering the data range, so no line runs past a tick", () => {
+  expect(roundTicks(-2_700_000, 5_900_000)).toEqual([-4_000_000, -2_000_000, 0, 2_000_000, 4_000_000, 6_000_000]);
+  expect(roundTicks(-900_000, 1_200_000)).toEqual([-1_000_000, -500_000, 0, 500_000, 1_000_000, 1_500_000]);
+  const vs = [0, ...d.series.without_deal, ...d.series.with_deal, ...(d.scenarios ?? []).flatMap((s) => s.series!)];
+  const ticks = roundTicks(Math.min(...vs), Math.max(...vs));
+  expect(ticks[0]).toBeLessThanOrEqual(Math.min(...vs));
+  expect(ticks[ticks.length - 1]).toBeGreaterThanOrEqual(Math.max(...vs));
 });

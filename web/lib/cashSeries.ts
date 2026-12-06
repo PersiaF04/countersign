@@ -16,6 +16,6 @@ export function weeklyLows(dates: string[], series: number[]): Pt[] {
 export function roundTicks(lo: number, hi: number): number[] {
   const step = [5e5, 1e6, 2e6, 2.5e6, 5e6, 1e7].find((s) => (hi - lo) / s <= 5) ?? 1e7;
   const out = [];
-  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) out.push(t);
+  for (let t = Math.floor(lo / step) * step; t <= Math.ceil(hi / step) * step; t += step) out.push(t);
   return out;
 }
