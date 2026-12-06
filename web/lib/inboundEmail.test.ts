@@ -45,13 +45,18 @@ describe("inbound email helpers", () => {
       .toEqual(["a@b.test", "sample+carter@in.test", "sample+larkhall@in.test"]);
     const form = new FormData();
     form.set("email", EML);
-    form.set("envelope", JSON.stringify({ to: ["sample+hughes@in.test"], from: "x@y.test" }));
+    form.set("envelope", JSON.stringify({ to: ["sample+hughes@in.test"], from: "sample+jordan-lee@relay.test" }));
     form.set("envelope[to]", "sample+carter@in.test");
     form.set("recipient", "Clerk <sample+larkhall@in.test>, not an address");
-    const req = new Request("https://cs.test/", { method: "POST", body: form });
+    form.append("recipient", "sample+zed@in.test"); // a repeated field keeps every value, so ambiguity survives
+    const req = new Request("https://cs.test/?to=a%40q.test&to=b%40q.test", { method: "POST", body: form });
     const body = new Uint8Array(await req.arrayBuffer()), type = req.headers.get("content-type")!;
-    expect(envelopeRecipients(req, body, type).sort())
-      .toEqual(["sample+carter@in.test", "sample+hughes@in.test", "sample+larkhall@in.test", "x@y.test"]);
+    expect(envelopeRecipients(req, body, type).sort()).toEqual(["a@q.test", "b@q.test", "sample+carter@in.test",
+      "sample+hughes@in.test", "sample+larkhall@in.test", "sample+zed@in.test"]); // never SendGrid's sender
+    const bad = new FormData();
+    bad.set("envelope", "{not json");
+    const badReq = new Request("https://cs.test/", { method: "POST", body: bad });
+    expect(envelopeRecipients(badReq, new Uint8Array(await badReq.arrayBuffer()), badReq.headers.get("content-type")!)).toEqual([]);
     const many = new Request("https://cs.test/", { headers: { "x-envelope-to": Array.from({ length: 20 }, (_, i) => `a${i}@b.test`).join(",") } });
     expect(envelopeRecipients(many, new Uint8Array(), "")).toHaveLength(MAX_ENVELOPE);
   });

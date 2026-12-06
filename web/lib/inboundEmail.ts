@@ -44,8 +44,13 @@ export type Extracted = { message: Uint8Array } | { error: string; status: numbe
 /** The bytes of the multipart part named `name`, untouched: formData() would decode a text field as UTF-8 and
  *  replace an 8-bit message's other-charset bytes, so the evidence would not be the email that arrived. */
 export function multipartPart(body: Uint8Array, contentType: string, name: string): Uint8Array | undefined {
-  const m = /boundary=(?:"([^"]+)"|([^;\s]+))/i.exec(contentType), boundary = m?.[1] ?? m?.[2];
-  if (!boundary) return undefined;
+  return multipartParts(body, contentType, name)[0];
+}
+
+/** Every multipart part named `name`, in order (a provider may repeat a field). */
+export function multipartParts(body: Uint8Array, contentType: string, name: string): Uint8Array[] {
+  const m = /boundary=(?:"([^"]+)"|([^;\s]+))/i.exec(contentType), boundary = m?.[1] ?? m?.[2], out: Uint8Array[] = [];
+  if (!boundary) return out;
   const buf = Buffer.from(body.buffer, body.byteOffset, body.byteLength);
   const open = Buffer.from(`--${boundary}`), next = Buffer.from(`\r\n--${boundary}`);
   // The header name is case-insensitive, the field name is not: an "EMAIL" address field is not the "email" part.
@@ -53,12 +58,12 @@ export function multipartPart(body: Uint8Array, contentType: string, name: strin
   const named = (head: string) => head.split("\r\n").some((l) => /^content-disposition:/i.test(l) && field.test(l));
   for (let at = buf.indexOf(open); at !== -1;) {
     const start = at + open.length, end = buf.indexOf(next, start);
-    if (end === -1) return undefined;
+    if (end === -1) return out;
     const part = buf.subarray(start, end), split = part.indexOf("\r\n\r\n");
-    if (split !== -1 && named(part.subarray(0, split).toString("latin1"))) return new Uint8Array(part.subarray(split + 4));
+    if (split !== -1 && named(part.subarray(0, split).toString("latin1"))) out.push(new Uint8Array(part.subarray(split + 4)));
     at = end + 2;
   }
-  return undefined;
+  return out;
 }
 
 /** The raw message from a `message/rfc822` body or the `email` field of a `multipart/form-data` one. */
@@ -80,18 +85,26 @@ export async function extractMessage(body: Uint8Array, contentType: string): Pro
 export const MAX_ENVELOPE = 10;
 const ADDRESS = /[a-z0-9._%+=-]{1,64}@[a-z0-9.-]{1,190}/gi;
 const ENVELOPE_HEADERS = ["x-envelope-to", "x-original-to"];
-const ENVELOPE_FIELDS = ["envelope[to]", "envelope", "recipient", "to"];
+const ENVELOPE_FIELDS = ["envelope[to]", "recipient", "to"];
+
+/** SendGrid's `envelope` JSON names the sender too: only its `to` is a recipient; malformed JSON gives none. */
+function sendgridTo(text: string): string[] {
+  try {
+    const to = (JSON.parse(text) as { to?: unknown } | null)?.to;
+    return (Array.isArray(to) ? to : [to]).filter((a): a is string => typeof a === "string");
+  } catch { return []; }
+}
 
 /** The SMTP envelope recipients the provider reported (#567): request headers X-Envelope-To or X-Original-To, the
  *  `to` query parameter, or a multipart field (`envelope[to]`, SendGrid's `envelope` JSON, Mailgun's `recipient`,
  *  `to`). Only bare addresses come out; the engine reads them only when no message header has a plus-address. */
 export function envelopeRecipients(req: Request, body: Uint8Array, contentType: string): string[] {
-  const found = [...ENVELOPE_HEADERS.map((h) => req.headers.get(h)), new URL(req.url).searchParams.get("to")];
+  const found = [...ENVELOPE_HEADERS.map((h) => req.headers.get(h)), ...new URL(req.url).searchParams.getAll("to")];
   if (/^multipart\/form-data/i.test(contentType.trim())) {
-    for (const name of ENVELOPE_FIELDS) {
-      const part = multipartPart(body, contentType, name);
-      if (part && part.byteLength <= 4096) found.push(new TextDecoder().decode(part));
-    }
+    const text = (name: string) => multipartParts(body, contentType, name).filter((p) => p.byteLength <= 4096)
+      .map((p) => new TextDecoder().decode(p));
+    for (const name of ENVELOPE_FIELDS) found.push(...text(name));
+    found.push(...text("envelope").flatMap(sendgridTo));
   }
   const all = found.flatMap((v) => (v ?? "").match(ADDRESS) ?? []).map((a) => a.toLowerCase());
   return [...new Set(all)].slice(0, MAX_ENVELOPE);
