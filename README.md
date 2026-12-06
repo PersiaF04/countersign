@@ -77,7 +77,7 @@ Each kind of check maps onto one `Case` shape, so a new client or check needs a 
   | Friday client round-up | [`n8n/friday-roundup.json`](n8n/friday-roundup.json) | Ready to import |
   | Desk digest | [`n8n/desk-digest.json`](n8n/desk-digest.json) | Ready to import |
   | Overdue-question watch | [`n8n/deadline-watch.json`](n8n/deadline-watch.json) | Ready to import |
-  | Nightly watch (new catches to the reviewer) | [`n8n/nightly-watch.json`](n8n/nightly-watch.json) | Ready to import; set `WATCH_URL` |
+  | Nightly watch (new catches to the reviewer) | [`n8n/nightly-watch.json`](n8n/nightly-watch.json) | Ready to import; set `WATCH_URL` and `WATCH_ACK_URL` |
   | Workflow error alert | [`n8n/error-alert.json`](n8n/error-alert.json) | Ready to import |
   | Countersigned to client | [`n8n/countersigned-to-client.json`](n8n/countersigned-to-client.json) | Ready to import |
   | Activity feed | [`n8n/activity-feed.json`](n8n/activity-feed.json) | Ready to import |

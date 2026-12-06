@@ -12,8 +12,9 @@ const runNode = async (catches) => {
   const items = (catches.length ? catches : [{}]).map((json) => ({ json })), fn = new AsyncFunction("$input", "$now", js);
   return (await fn({ all: () => items }, $now)).map((i) => i.json);
 };
-const c = (id, client, title, gbp, deadline, firstSeen = TODAY) =>
-  ({ id, client, clientName: client.toUpperCase(), title, gbp, deadline, url: `https://TEST_HOST/cases/${client}`, pence: 1, firstSeen });
+const BATCH = `${TODAY}-abc12345`;
+const c = (id, client, title, gbp, deadline, raised = TODAY, note = null) => ({ id, client, clientName: client.toUpperCase(), title,
+  gbp, deadline, url: `https://TEST_HOST/cases/${client}`, pence: 1, firstSeen: "2026-12-01", raised, note, key: `${client}:${id}`, batch: BATCH });
 const THREE = [
   c("vat.threshold", "jordan-lee", "Jordan passed the VAT threshold", "£91,300.00", "2026-11-30"),
   c("receipts.missing", "larkhall", "Receipts missing", "£1,234.50", null),
@@ -27,12 +28,34 @@ test("no new catches, or only a stale batch from yesterday: no message, so nothi
 });
 
 test("one catch: firm header, client, title, figure as written, deadline and case link", async () => {
-  assert.deepEqual(await runNode(THREE.slice(0, 1)), [{ count: 1, message: [
+  assert.deepEqual(await runNode(THREE.slice(0, 1)), [{ count: 1, batch: BATCH, ids: ["jordan-lee:vat.threshold"], message: [
     "Keane & Keith nightly watch: 1 new catch for Fiona to review before any client hears.",
     "1. JORDAN-LEE: Jordan passed the VAT threshold",
     "   £91,300.00 · deadline 2026-11-30",
     "   https://TEST_HOST/cases/jordan-lee",
   ].join("\n") }]);
+});
+
+test("a re-raised catch carries the engine's 'changed since' or 'not delivered' note", async () => {
+  const [out] = await runNode([c("vat.threshold", "jordan-lee", "VAT", "£1.00", null, TODAY, "not delivered 2026-12-05")]);
+  assert.ok(out.message.includes("   £1.00 · no deadline · not delivered 2026-12-05"));
+});
+
+// "Build delivery ack" runs after the Telegram node, which returns one item per message it sent.
+const ackJs = wf.nodes.find((n) => n.name === "Build delivery ack").parameters.jsCode;
+const runAck = async (built, sent) =>
+  (await new AsyncFunction("$input", "$", ackJs)({ all: () => sent.map((json) => ({ json })) }, () => ({ all: () => built }))).map((i) => i.json);
+
+test("the ack lists exactly the ids sent across every split message, and nothing when a send is missing or none was due", async () => {
+  const many = Array.from({ length: 60 }, (_, i) => c(`k${i}`, `client-${i}`, "x".repeat(i === 7 ? 9000 : 80), "£5.00", null));
+  const built = (await runNode(many)).map((json) => ({ json }));
+  assert.ok(built.length > 1);
+  assert.deepEqual(await runAck(built, built.map(() => ({ ok: true }))), [{ batch: BATCH, ids: many.map((x) => x.key) }]);
+  assert.deepEqual(await runAck(built, built.slice(1).map(() => ({ ok: true }))), []);
+  assert.deepEqual(await runAck([{ json: { count: 0, message: null } }], []), []);
+  const post = wf.nodes.find((n) => n.name === "Post delivery ack").parameters;
+  assert.deepEqual([post.method, post.url, wf.connections["Send new catches to TEST chat"].main[0][0].node],
+    ["POST", "https://WATCH_ACK_URL/ack", "Build delivery ack"]);
 });
 
 test("three catches keep the engine's order and its figures, never recomputed from pence", async () => {
