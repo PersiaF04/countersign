@@ -27,6 +27,7 @@ test("fixture rows give the right counts, total and top 3", () => {
   assert.ok(top[1].startsWith("2. Pilgrim Bakes"));
   assert.ok(top[2].startsWith("3. Hughes Build & Renovate"));
   assert.ok(!d.text.includes("Closed Co") && !d.text.includes("Marram"));
+  assert.ok(d.text.includes("1. Larkhall Coffee Roasters") && d.text.includes("\n   https://TEST_HOST/cases/larkhall\n"));
 });
 
 test("empty queue gives a short all-clear text that still sends", () => {

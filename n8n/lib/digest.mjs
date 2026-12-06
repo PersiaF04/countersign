@@ -29,7 +29,8 @@ export function caseLine(r, todayISO) {
   return meta.length ? `${head} · ${meta.join(" · ")}` : head;
 }
 
-/** rows: /api/cases array. Returns { text, open, atRisk_pence }. An empty queue still yields text. */
+/** rows: /api/cases array. Returns { text, open, atRisk_pence }. An empty queue still yields text.
+ *  Each top-3 line links its case page, where every figure shows its source. */
 export function buildDigest(rows, todayISO) {
   const open = (Array.isArray(rows) ? rows : []).filter(isOpen);
   const atRisk_pence = open.reduce((s, r) => s + pence(r), 0);
@@ -41,7 +42,7 @@ export function buildDigest(rows, todayISO) {
     `Desk digest ${day}: ${open.length} open case${open.length === 1 ? "" : "s"}, ${gbp(atRisk_pence)} at risk${waiting ? `, ${waiting} waiting on client` : ""}.`,
     "",
     "Top by money at risk:",
-    ...top.map((r, i) => `${i + 1}. ${caseLine(r, todayISO)}`),
+    ...top.map((r, i) => `${i + 1}. ${caseLine(r, todayISO)}${r.url ? `\n   ${r.url}` : ""}`),
   ].join("\n");
   return { text, open: open.length, atRisk_pence };
 }
