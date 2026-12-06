@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import UploadDrop, { readFile } from "./UploadDrop";
 
 afterEach(() => { cleanup(); localStorage.clear(); });
@@ -28,9 +28,25 @@ it("shows the headers of an unknown layout, maps them, and remembers the mapping
   expect(screen.getByText("Same columns as b.csv: map them once, above.")).toBeTruthy();
   for (const [label, col] of [["Date", "Posted"], ["Description", "Memo, text"], ["Amount or money out", "Value"]])
     fireEvent.change(screen.getByLabelText(label), { target: { value: col } });
-  expect(screen.getByText(/^Mapped\. Remembered in this browser only/)).toBeTruthy();
+  expect(await screen.findByText(/^Mapped\. Saved in this browser only/)).toBeTruthy();
   cleanup();
   render(<UploadDrop profiles={profiles} />);
   fireEvent.change(document.querySelector("input[type=file]")!, { target: { files: [csv("c.csv", "Posted,\"Memo, text\",Value\n")] } });
   expect(await screen.findByText(/^Mapped\./)).toBeTruthy();
+});
+
+it("a finished mapping posts to /api/bank-profiles as the firm's profile (#210)", async () => {
+  const posts: RequestInit[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (_u: string, init?: RequestInit) => { posts.push(init!); return new Response("{}", { status: 201 }); }));
+  render(<UploadDrop profiles={profiles} />);
+  fireEvent.change(document.querySelector("input[type=file]")!, { target: { files: [csv("nw-savings.csv", "When,Narrative,Paid out,Paid in\n01/11/2026,Rent,5.00,\n")] } });
+  await screen.findByText(/columns: When, Narrative, Paid out, Paid in/);
+  for (const [label, col] of [["Date", "When"], ["Description", "Narrative"], ["Amount or money out", "Paid out"], ["Money in (if separate)", "Paid in"]])
+    fireEvent.change(screen.getByLabelText(label), { target: { value: col } });
+  await act(async () => {});
+  const { profile } = JSON.parse(posts.at(-1)!.body as string);
+  expect(profile).toMatchObject({ id: "firm-nw-savings", match: ["When", "Narrative", "Paid out", "Paid in"],
+    date: { column: "When", format: "%d/%m/%Y" }, amount: { debit: "Paid out", credit: "Paid in" }, description: "Narrative" });
+  expect(screen.getByText(/^Mapped and saved for the firm/)).toBeTruthy();
+  vi.unstubAllGlobals();
 });
