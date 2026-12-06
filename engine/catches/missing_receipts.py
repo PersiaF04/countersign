@@ -88,4 +88,4 @@ def missing_alert(missing: list[dict], *, name: str) -> dict | None:
             "title": f"{name} has {len(missing)} payments with no receipt (£{total / 100:,.2f})",
             "detail": "No receipt or invoice with the same amount, a date within 3 days and a matching supplier.",
             "action": f"Ask {name} for the receipts", "pence": total, "deadline": None, "rule": None,
-            "sources": [ln["source"] for ln in missing]}
+            "sources": [s for ln in missing for s in ln.get("sources", [ln["source"]])]}
