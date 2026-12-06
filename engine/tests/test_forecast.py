@@ -14,7 +14,7 @@ def test_deal_inputs_read_the_clients_manifest(tmp_path):
     ev = [{**e, "path": (sample_client_dir().parents[1] / e["path"]).resolve().as_posix()} for e in m["evidence"]][::-1]
     (d := tmp_path / "clients" / "other").mkdir(parents=True)
     (d / "client.json").write_text(json.dumps({**m, "id": "other", "evidence": ev,
-                                               "files": {**m["files"], "packaging_price_list": "./x.pdf"}}))
+                                               "files": {**m["files"], "packaging_price_list": "x.pdf"}}))
     other = deal_inputs(d)  # another firm's folder: its own paths, absolute; statements in month order
     assert other["client"] == "other" and other["packaging"]["source"]["file"] == (tmp_path / "x.pdf").resolve().as_posix()
     assert [f.rsplit("/", 1)[-1] for f in other["bank"]] == ["2026-09.csv", "2026-10.csv", "2026-11.csv"]
