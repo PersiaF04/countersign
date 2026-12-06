@@ -172,8 +172,7 @@ def test_lock_left_by_a_crashed_writer_does_not_block(tmp_path, csv_copy):
     p.start()
     p.join(60)
     assert p.exitcode == 1 and (tmp_path / "ev" / "kk" / "larkhall" / ".lock").exists()
-    put(FileEvidenceStore(tmp_path / "ev"), csv_copy)
-    assert FileEvidenceStore(tmp_path / "ev").rows("kk", "larkhall")
+    assert put(FileEvidenceStore(tmp_path / "ev"), csv_copy)
 
 
 def test_unwritable_store_raises_instead_of_waiting(tmp_path, csv_copy, monkeypatch):

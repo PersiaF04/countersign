@@ -27,8 +27,7 @@ def _put(store, firm_id, client_id, data: bytes, name: str, kind: str, fields: d
 
 def _locked(store, firm_id, client_id):
     """The store's client write lock, so a check-then-write (upgrade, approve) is not raced by another writer."""
-    lock = getattr(store, "lock", None)
-    return lock(firm_id, client_id) if lock else nullcontext()
+    return store.lock(firm_id, client_id) if hasattr(store, "lock") else nullcontext()
 
 
 def _iso(d) -> bool:
