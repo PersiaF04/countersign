@@ -1,12 +1,27 @@
 "use client";
 
-// The reviewer's home: every case across clients, held money first, one action per row.
+// The reviewer's home: every case across clients, held money first, each row one link.
 import { useEffect, useState } from "react";
-import { CASES, STATUS_PILL, morphName, type Case, type CaseStatus } from "../lib/cases";
+import { CASES, morphName, type Case, type CaseStatus } from "../lib/cases";
 import { NOTIFY_EVENT, readEvents } from "../lib/notifications";
 import { Cascade, CascadeItem, Tally } from "../lib/motion";
 import { gbp } from "../lib/scenario";
 
+const DAY = 86_400_000;
+// Every open row needs review, so a row only gets a status when it says more than that.
+// heldByYou: this tab held the case (the engine sets on-hold for any alert, so status alone cannot say).
+type Row = Case & { heldByYou?: boolean };
+export function rowStatus(c: Row, now = new Date()): { tone: string; text: string } | null {
+  const held = c.alerts.find((a) => a.payment_held);
+  if (held) return { tone: "held", text: /bank details/i.test(held.title) ? "Bank details changed" : "Payment held" };
+  if (c.heldByYou) return { tone: "held", text: "Payment held" };
+  if (c.status === "decided") return { tone: "ok", text: "Decided" };
+  if (!c.due) return null;
+  const days = Math.round((Date.parse(c.due) - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / DAY);
+  if (days < 0) return { tone: "missing", text: "Overdue" };
+  if (days > 3) return null;
+  return { tone: "pending", text: days === 0 ? "Due today" : days === 1 ? "Due tomorrow" : `Due in ${days} days` };
+}
 const RANK: Record<CaseStatus, number> = { "on-hold": 0, "needs-review": 1, decided: 2 };
 const rank = (c: Case) => RANK[c.status];
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -15,8 +30,9 @@ export const sortQueue = (cases: Case[]) =>
   [...cases].sort((a, b) => rank(a) - rank(b) || b.atRisk - a.atRisk || (a.due ?? "9").localeCompare(b.due ?? "9"));
 
 // This tab's decisions (newest first) override the engine status, so a decided case leaves the queue.
-export function withSessionDecisions(cases: Case[]): Case[] {
+export function withSessionDecisions(cases: Case[]): Row[] {
   const status = new Map<string, CaseStatus>();
+  const held = new Set<string>();
   for (const e of readEvents()) {
     if (e.kind !== "decision") continue;
     const id = e.item === "deal" ? "larkhall-deal-check" : e.item.startsWith("case:") ? e.item.slice(5)
@@ -24,13 +40,14 @@ export function withSessionDecisions(cases: Case[]): Case[] {
     const c = cases.find((x) => x.id === id);
     if (!c || status.has(c.id)) continue;
     // A failed request changes nothing; approving does not release a held payment.
+    if (e.saved !== "failed" && e.action === "hold") held.add(c.id);
     status.set(c.id, e.saved === "failed" ? c.status : e.action === "hold" || c.alerts.some((a) => a.payment_held) ? "on-hold" : "decided");
   }
-  return cases.map((c) => (status.has(c.id) ? { ...c, status: status.get(c.id)! } : c));
+  return cases.map((c) => (status.has(c.id) ? { ...c, status: status.get(c.id)!, heldByYou: held.has(c.id) } : c));
 }
 
-export default function ReviewQueue({ cases: given = CASES }: { cases?: Case[] }) {
-  const [cases, setCases] = useState(given);
+export default function ReviewQueue({ cases: given = CASES, now }: { cases?: Case[]; now?: Date }) {
+  const [cases, setCases] = useState<Row[]>(given);
   useEffect(() => {
     const sync = () => setCases(withSessionDecisions(given));
     sync();
@@ -64,32 +81,39 @@ export default function ReviewQueue({ cases: given = CASES }: { cases?: Case[] }
       {rows.length > 0 && (
         <Cascade as="ul">
           {rows.map((c) => {
-            const pill = STATUS_PILL[c.status];
+            const st = rowStatus(c, now);
             return (
-              <CascadeItem as="li" key={c.id} className="aprow relative">
-                <div className="min-w-0 flex-1 basis-full sm:basis-64">
-                  <p className="text-caption text-muted">{c.client.name}</p>
-                  <h2 className="text-body font-medium" style={{ viewTransitionName: morphName(c.id, "title") }}>{c.title || c.ask.text}</h2>
-                  <p className="mt-1 text-caption text-muted">{c.verdict.headline}</p>
-                </div>
-                <div className="flex w-full items-center gap-3 sm:w-auto sm:gap-4">
-                  <dl className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1 text-caption">
-                    {c.atRisk > 0 && (
-                      <div className="flex items-baseline gap-1">
-                        <dt className="text-muted">At risk</dt>
-                        <dd className="num text-alert">{gbp(c.atRisk)}</dd>
-                      </div>
-                    )}
-                    {c.due && (
-                      <div className="flex items-baseline gap-1">
-                        <dt className="text-muted">Due</dt>
-                        <dd className="num">{fmtDate(c.due)}</dd>
-                      </div>
-                    )}
-                  </dl>
-                  {pill && <span className={`pill shrink-0 ${pill[0]}`} style={{ viewTransitionName: morphName(c.id, "pill") }}><span className="sr-only">Status: </span>{pill[1]}</span>}
-                  <a href={`/cases/${c.id}`} className="btn-ghost ml-auto min-h-11! shrink-0 px-3! text-caption! after:absolute after:inset-0" aria-label={`Open ${c.client.name}: ${c.title || c.ask.text}`}>Open <span aria-hidden="true">→</span></a>
-                </div>
+              <CascadeItem as="li" key={c.id} className="border-b border-edge-1 last:border-b-0">
+                <a href={`/cases/${c.id}`} className={`qrow ${st?.tone === "held" ? "held" : ""}`} aria-labelledby={`q-${c.id}-who q-${c.id}`} aria-describedby={`q-${c.id}-meta`}>
+                  <div className="min-w-0 flex-1 basis-full sm:basis-64">
+                    <p id={`q-${c.id}-who`} className="text-caption text-muted">{c.client.name}</p>
+                    <h2 id={`q-${c.id}`} className="text-body font-medium" style={{ viewTransitionName: morphName(c.id, "title") }}>{c.title || c.ask.text}</h2>
+                    <p className="mt-1 text-caption text-muted">{c.verdict.headline}</p>
+                  </div>
+                  <div className="flex w-full items-center gap-3 sm:w-auto sm:gap-4">
+                    <dl id={`q-${c.id}-meta`} className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1 text-caption">
+                      {st && (
+                        <div className="flex items-baseline">
+                          <dt className="sr-only">Status</dt>
+                          <dd className={st.tone === "held" ? "font-medium text-alert" : `pill ${st.tone}`} style={{ viewTransitionName: morphName(c.id, "pill") }}>{st.text}</dd>
+                        </div>
+                      )}
+                      {c.atRisk > 0 && (
+                        <div className="flex items-baseline gap-1">
+                          <dt className="text-muted">At risk</dt>
+                          <dd className="num text-alert">{gbp(c.atRisk)}</dd>
+                        </div>
+                      )}
+                      {c.due && (
+                        <div className="flex items-baseline gap-1">
+                          <dt className="text-muted">Due</dt>
+                          <dd className="num">{fmtDate(c.due)}</dd>
+                        </div>
+                      )}
+                    </dl>
+                    <svg aria-hidden="true" viewBox="0 0 16 16" className="ml-auto size-4 shrink-0 text-muted"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+                  </div>
+                </a>
               </CascadeItem>
             );
           })}

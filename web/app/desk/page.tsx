@@ -2,6 +2,8 @@ import ReviewQueue from "../../components/ReviewQueue";
 import Workspace from "../../components/Workspace";
 
 export const metadata = { title: "Review queue · Countersign" };
+// Today's date and the "Due in N days" statuses are read at render, so re-render hourly.
+export const revalidate = 3600;
 
 export default function Page() {
   return (

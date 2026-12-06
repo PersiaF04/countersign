@@ -165,6 +165,12 @@ body {
 /* Approval row: avatar, title + meta, status pill, amount, actions. Wraps on phones. */
 .aprow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 0; border-bottom: 1px solid rgba(232, 238, 242, 0.08); }
 .aprow:last-child { border-bottom: 0; }
+/* Queue row: the whole row is the link, edge to edge of its card. A held payment gets a red rule. */
+.qrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 44px; margin: 0 -16px; padding: 12px 16px 12px 13px; border-left: 3px solid transparent; color: inherit; transition: background-color var(--dur-quick) var(--ease); }
+.qrow.held { border-left-color: var(--color-alert); }
+@media (hover: hover) { .qrow:hover { background: var(--color-edge-1); } }
+.qrow:active { background: var(--color-edge-2); }
+.qrow:focus-visible { outline-offset: -2px; }
 .avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #171c22; border: 1px solid rgba(232, 238, 242, 0.08); font-size: var(--text-caption); font-weight: 600; color: rgba(242, 245, 247, 0.86); }
 }
 
