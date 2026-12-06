@@ -130,19 +130,31 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
   const pin = useRef<HTMLDivElement>(null);
   const split = !(tab === "receipts" && receipts);
 
-  // The sign-off panel sticks exactly where it first renders, so it never slides while the page scrolls.
+  // The sign-off panel sticks exactly where it renders, so it never slides while the page scrolls.
+  // Re-measured whenever anything on the page resizes: a stale `top` after async content (a late
+  // fetch, a font swap, a growing card) leaves the panel pinned above or below its own slot.
   useEffect(() => {
     const el = pin.current;
     if (!el) return;
+    let raf = 0;
     const place = () => {
-      el.style.position = "static";
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      el.style.position = "";
-      el.style.top = `${top}px`;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        el.style.position = "static";
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        el.style.position = "";
+        el.style.top = `${top}px`;
+      });
     };
     place();
+    const observer = new ResizeObserver(place);
+    observer.observe(document.body);
     window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+    };
   }, [split]);
 
   // Whether this client's reply could actually be sent right now: gates the "send" promise on the approve
