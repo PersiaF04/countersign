@@ -84,6 +84,7 @@ def test_sort_code_and_account_read_with_any_label_or_none():  # #375
     assert accounts_in("Please pay to 40 11 22 / 87654321.") == ["40-11-22 87654321"]
     assert accounts_in("Qty\tPrice\tOrder number\n12\t34\t1234567890") == []  # one 10-digit field, not an account
     assert accounts_in("Invoice dated 30-11-26\t12\t12345678") == []  # never restarts inside a dashed date
+    assert accounts_in("Please pay invoice BCI-5549 40-11-22 / 87654321") == ["40-11-22 87654321"]
     assert accounts_in("Delivered 20-03-26 12345678") == [] == accounts_in("Delivery date:\n20-03-26 12345678")
     for text in ["Order shipped.\nPlease use 40-11-22 / 87654321", "Invoice due\n40-11-22 / 87654321"]:
         assert accounts_in(text) == ["40-11-22 87654321"], text

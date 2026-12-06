@@ -34,7 +34,7 @@ test('a dated invoice is not a sort code; dates and bare pairs read as the engin
     'Qty\tPrice\tOrder number\n12\t34\t1234567890', 'Invoice dated 30-11-26\t12\t12345678'])
     assert.notEqual(classifyInbound({ subject: 'Delivery', body }).label, 'bank-details-change', body);
   for (const body of ['Order shipped.\nPlease use 40-11-22 / 87654321', 'Invoice due\n40-11-22 / 87654321',
-    'Please pay to 40 11 22 / 87654321.'])
+    'Please pay to 40 11 22 / 87654321.', 'Please pay invoice BCI-5549 40-11-22 / 87654321'])
     assert.equal(classifyInbound({ subject: 'Delivery', body }).label, 'bank-details-change', body);
   const spaced = { from: 'accounts@newsupplier.test', subject: 'Invoice INV-2207', body: 'Please pay to 40 11 22 / 87654321.' };
   assert.equal(bankChangeHold(spaced, KNOWN).status, 'HOLD');
