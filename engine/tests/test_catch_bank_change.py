@@ -99,6 +99,11 @@ def test_quoted_history_is_never_new_details():  # #375 review: a reply quoting 
     (b,) = bank_change([msg("Pay BCI-5549 to 12-35-10 / 81002345 no more: use 40-11-22 / 87654321." + on_file,
                             "Bluebell <a@bluebell-coffee.test>")], PAYEES)
     assert (a["severity"], a["invoice"], b["new_account"]) == ("amber", None, "40-11-22 87654321")
+    inline = "> When was it delivered?\n20-03-26\n> What was the order number?\n12345678"
+    assert bank_change([msg(inline)], PAYEES) == []  # answers under separate quoted questions are not one pair
+    reply = "Re: BCI-5512\n\nPlease pay the bill below to 40-11-22 / 87654321.\n> BCI-5549 is due on 9 December."
+    (c,) = bank_change([msg(reply, "Bluebell <a@bluebell-coffee.test>")], TWO)
+    assert c["invoice"] == "BCI-5549"  # the quoted bill beside the new details, not the one in the subject
 
 
 FWD, ASK = "Maya <maya@larkhall.test>", "Please pay {} to Sort Code 11-22-33 Account 12345678"
