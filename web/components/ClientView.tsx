@@ -177,9 +177,11 @@ export default function ClientView({ cases }: { cases: Case[] }) {
         </main>
 
         <footer className="sticky bottom-0 z-10 max-h-[70dvh] overflow-y-auto border-t border-line bg-ground px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <a href={REVIEWER_TEL} role="button" className="btn-light min-h-12! w-full text-body-lg">
-            {`Call ${REVIEWER}`}
-          </a>
+          {REVIEWER_TEL && (
+            <a href={REVIEWER_TEL} role="button" className="btn-light min-h-12! w-full text-body-lg">
+              {`Call ${REVIEWER}`}
+            </a>
+          )}
           {asked && (
             <details className="text-body">
               <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-center text-muted underline decoration-line underline-offset-4 hover:text-ink">
