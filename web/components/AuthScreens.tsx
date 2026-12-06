@@ -78,9 +78,11 @@ export function AcceptInvite({ token, firmName }: { token: string; firmName: str
     } catch (e) { if (e instanceof Failed && e.status === 410) setGone(true); else setError(why(e)); setBusy(false); }
   }
   if (gone) return (
-    <Section id="invite-gone" title={token ? "This invite link was used or has expired" : "This link has no invite in it"}>
-      <p className="text-body text-muted">An invite link works once, for 24 hours. Ask the owner at {firmName} for a new one.</p>
-    </Section>
+    <div role="alert" className="contents">
+      <Section id="invite-gone" title={token ? "This invite link was used or has expired" : "This link has no invite in it"}>
+        <p className="text-body text-muted">An invite link works once, for 24 hours. Ask the owner at {firmName} for a new one.</p>
+      </Section>
+    </div>
   );
   return (
     <Section id="invite-join" title={`Join ${firmName}`}>
