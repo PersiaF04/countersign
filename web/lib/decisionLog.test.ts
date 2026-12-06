@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { loadedCase } from "../app/api/cases/caseJson";
 import { CASES } from "./cases";
 import { DECISION_KINDS, kindOf, list } from "./decisionLog";
-import { bundledCase } from "./engineOutput";
 import { firm } from "./firm";
 
 describe("decision kind (#456)", () => {
@@ -50,7 +50,7 @@ describe("decision log scope (#510)", () => {
     writeFileSync(join(dir, "firm.json"), JSON.stringify(firm));
     vi.stubEnv("COUNTERSIGN_FIRM", join(dir, "firm.json"));
     vi.stubEnv("COUNTERSIGN_AUTH", "1");
-    expect(bundledCase(CASES[0].id)).toBe(CASES[0]);
+    expect(loadedCase(CASES[0].id)).toBe(CASES[0]);
     const ring = (globalThis as { __decisionRing?: object[] }).__decisionRing!;
     ring.unshift({ item: "deal", action: "hold", by: "Fiona", note: "", at: "2026-12-06T09:00:00.000Z", persisted: false, via: null, id: null });
     expect((await list()).decisions).toContainEqual(ring[0]);

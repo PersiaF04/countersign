@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 
 import { guard, recordAudit, sees, type Caller } from "../../../lib/auth/guard";
 import { authStore } from "../../../lib/auth/store";
-import { firm } from "../../../lib/firm";
+import { loadedFirm } from "../../../lib/engineOutput";
 import { STEP_IDS, onboardingState, type OnboardingState } from "../../../lib/onboarding";
 import { serverCases } from "../cases/caseJson";
 
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const step = body?.step, opened = body?.case;
   if (typeof step !== "string" || !STEP_IDS.includes(step)) return NextResponse.json({ error: `step must be one of ${STEP_IDS.join(", ")}` }, { status: 400 });
-  if (opened !== undefined && (typeof opened !== "string" || !sees(who, firm.id) || !serverCases().some((c) => c.id === opened))) {
+  if (opened !== undefined && (typeof opened !== "string" || !sees(who, loadedFirm(false).firmId) || !serverCases(who.open).some((c) => c.id === opened))) {
     return NextResponse.json({ error: "unknown case" }, { status: 404 });
   }
   if (who.open) return NextResponse.json(OFF);

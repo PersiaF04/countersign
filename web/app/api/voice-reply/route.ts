@@ -3,7 +3,7 @@
 // or if text-to-speech fails, it returns the text only with spoken: false and a fallback_reason.
 // Callers must send the shared VOICE_REPLY_SECRET as x-voice-reply-secret; with it unset, nothing is spoken.
 import { guard } from "../../../lib/auth/guard";
-import { caseById } from "../../../lib/cases";
+import { loadedCase as caseById } from "../cases/caseJson";
 import { REVIEWER } from "../../../lib/firm";
 import { composeReply } from "../../../lib/pocketFd";
 import { speak } from "../../../lib/tts";

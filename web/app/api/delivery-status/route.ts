@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { guard } from "../../../lib/auth/guard";
-import { CASES } from "../../../lib/cases";
 import { deliveryStatus, SIGN_IN_TO_SEND } from "../../../lib/delivery";
+import { serverCases } from "../cases/caseJson";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   if (caller instanceof Response) return caller;
   const id = new URL(req.url).searchParams.get("client")?.trim();
   if (!id) return NextResponse.json({ channel: null, ready: false, reason: "No client given" }, { status: 400 });
-  const client = CASES.find((c) => c.client.id === id)?.client;
+  const client = serverCases(caller.open).find((c) => c.client.id === id)?.client;
   if (!client) return NextResponse.json({ channel: null, ready: false, reason: "Unknown client" }, { status: 404 });
   const who = (client.contact || client.name).split(" ")[0];
   const status = await deliveryStatus(id, who);

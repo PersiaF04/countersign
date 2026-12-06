@@ -1,13 +1,17 @@
 // @vitest-environment node
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { signClientLink } from "../../lib/auth/clientLink";
 import { memoryAuthStore, setAuthStore, sha256 } from "../../lib/auth/store";
 import type { Role } from "../../lib/auth/types";
 import { CASES } from "../../lib/cases";
 import { firm } from "../../lib/firm";
 import { GET as oneCase } from "./cases/[id]/route";
+import { POST as issueLink } from "./client-links/route";
+import { POST as clientReply } from "./client-reply/route";
 import { GET as cases } from "./cases/route";
 import { GET as decisions, POST as decide } from "./decisions/route";
 import { POST as voiceReply } from "./voice-reply/route";
@@ -33,6 +37,7 @@ beforeEach(() => {
   add("rev", firm.id, "reviewer");
   add("prep", firm.id, "preparer");
   add("other", "firm-b", "owner");
+  add("brev", "firm-b", "reviewer");
   setAuthStore(store);
 });
 afterEach(() => {
@@ -85,6 +90,41 @@ describe("route guard", () => {
       expect((await cases(svc("https://cs.test/api/cases"))).status).toBe(200);
       expect((await decide(svc("https://cs.test/api/decisions", { method: "POST", body: "{}" }))).status).toBe(403);
       expect((await cases(new Request("https://cs.test/api/cases", { headers: { authorization: "Bearer nope" } }))).status).toBe(401);
+    });
+
+    it("serves a loaded real firm its own cases from its engine output, and the sample firm none (#512)", async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "firm-")), out = path.join(dir, "out");
+      fs.mkdirSync(path.join(out, "cases"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "firm.json"), JSON.stringify({ schemaVersion: 1, id: "firm-b" }));
+      fs.copyFileSync(path.join(process.cwd(), "public", "data", "deal.json"), path.join(out, "deal.json"));
+      fs.writeFileSync(path.join(out, "cases", "index.json"), JSON.stringify({ schemaVersion: 1, cases: [
+        { id: ID, firmId: "firm-b", file: "../deal.json", kind: "deal-check" },
+        { id: "theirs", firmId: firm.id, file: "../../../elsewhere.json", kind: "deal-check" }] }));
+      vi.stubEnv("COUNTERSIGN_FIRM", path.join(dir, "firm.json"));
+      expect((await cases(as("brev"))).status).toBe(503);  // no COUNTERSIGN_OUT: never the public folder
+      vi.stubEnv("COUNTERSIGN_OUT", out);
+      for (const db of ["", ":memory:"]) {
+        vi.stubEnv("COUNTERSIGN_DB", db);
+        expect((await (await cases(as("brev"))).json()).map((c: { id: string }) => c.id)).toEqual([ID, "larkhall-vat-check"]);
+        expect((await one("brev")).status).toBe(200);
+        expect((await decide(decision("brev"))).status).toBe(200);
+        expect((await (await decisions(as("brev"))).json()).decisions[0]).toMatchObject({ item: "deal", by: "reviewer brev" });
+        expect(await (await cases(as("rev"))).json()).toEqual([]);
+        expect((await one("rev")).status).toBe(404);
+        expect((await (await decisions(as("rev"))).json()).decisions).toEqual([]);
+        expect((await decide(decision("rev"))).status).toBe(404);
+      }
+      // A client link for its own case is issued and answered in the same firm; the sample firm's is refused.
+      vi.stubEnv("COUNTERSIGN_ORIGIN", "https://cs.test");
+      vi.stubEnv("COUNTERSIGN_CLIENT_LINK_SECRET", "s".repeat(32));
+      const body = JSON.stringify({ client: CASES[0].client.id, case: ID });
+      const issue = (who: string) => issueLink(as(who, "https://cs.test/api/client-links", { method: "POST", body }));
+      expect((await issue("rev")).status).toBe(404);
+      const url = new URL((await (await issue("brev")).json()).url);
+      const answer = (token: string) => clientReply(new Request("https://cs.test/api/client-reply", { method: "POST",
+        body: JSON.stringify({ note: "Yes, go ahead" }), headers: { "content-type": "application/json", authorization: `Bearer ${token}` } }));
+      expect((await answer(new URLSearchParams(url.hash.slice(1)).get("link")!)).status).toBe(200);
+      expect((await answer(signClientLink({ firm: firm.id, client: CASES[0].client.id, case: ID }))).status).toBe(404);
     });
   });
 });

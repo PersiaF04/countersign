@@ -8,7 +8,8 @@ import { bearerLink, verifyClientLink } from "../../../lib/auth/clientLink";
 import { audit } from "../../../lib/auth/session";
 import { authStore } from "../../../lib/auth/store";
 import { authEnabled } from "../../../lib/auth/types";
-import { bundledCase as caseById, currentFirm } from "../../../lib/engineOutput";
+import { currentFirm } from "../../../lib/engineOutput";
+import { loadedCase as caseById } from "../cases/caseJson";
 import { durableStore, record } from "../../../lib/decisionLog";
 
 export const dynamic = "force-dynamic";

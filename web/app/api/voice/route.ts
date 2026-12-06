@@ -5,7 +5,7 @@
 import { guard } from "../../../lib/auth/guard";
 import dealJson from "../../../public/data/deal.json";
 import type { Deal } from "../../../lib/deal";
-import { caseById } from "../../../lib/cases";
+import { loadedCase as caseById } from "../cases/caseJson";
 import { pocketAnswer } from "../../../lib/pocketFd";
 import { answerFor, findScenario, NO_SCENARIO } from "../../../lib/scenario";
 import { transcribe } from "../../../lib/stt";
