@@ -172,3 +172,6 @@ def test_only_a_sure_twin_is_merged(flip):  # #473 review: no partial names; ref
                                                         "Acme Supplies INV-100", "INV-200 / Acme Supplies",
                                                         "CARD PAYMENT 12345 / Ardmore Timber"])
     assert [len(ln.get("sources", [])) for ln in led[1:4]] == [2, 2, 2]
+    moves = _rows([{"payee": "TRANSFER"}, {"payee": "SPEND-TRANSFER"}], False) + \
+        _rows([{"payee": "", "type": "SPEND-TRANSFER"}], True)  # a raw synced transfer: no contact, no reference
+    assert [len(ln.get("sources", [])) for ln in run_mod._ledger(moves)] == [0, 2]

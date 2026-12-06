@@ -83,7 +83,9 @@ def _same_payment(a: tuple, b: tuple) -> int:
         return 0
     if ref and f" {ref} " in f" {_norm(ln['payee'] + ' ' + str(f.get('reference') or ''))} ":
         return 2
-    return int(_named_alike(ln["payee"], sy["payee"]))
+    if s.get("payee"):
+        return int(_named_alike(ln["payee"], s["payee"]))
+    return int(bool(s.get("type")) and _norm(ln["payee"]) == _norm(s["type"]))  # no contact: the exact type only
 
 
 def _ledger(rows: list[Row]) -> list[dict]:
