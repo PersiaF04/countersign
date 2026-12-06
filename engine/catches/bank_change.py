@@ -18,6 +18,9 @@ BARE = re.compile(r"\b(\d\d)-(\d\d)-(\d\d)[ \t]*[/,;:]?[ \t]*(\d{8})\b")  # "40-
 # Not bare details: a date ("delivered 20-03-26 12345678", "Date:\n20-03-26 12345678").
 NOT_BARE = re.compile(r"\b(?:date|dated|delivered|shipped|due|order|ref)(?:\s*:\s*|[^\w\n]{0,3})\Z", re.I)
 QUOTED = re.compile(r"^[ \t]*>.*$", re.M)  # a line quoted from earlier mail: history, not this message's request
+YOURS = re.compile(r"\byour\s+(?:\w+\s+)?$", re.I)  # "your trade account details": the customer's account
+# "we received your payment from <details>": the customer's own account, not the payee's
+THEIRS = re.compile(r"\b(?:paid|payment|received|sent|transfer\w*)\b[^.\n]{0,25}\bfrom\s*:?\s*$", re.I)
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b")  # candidates; see iban()
 IBAN_LEN = dict((c[:2], int(c[2:])) for c in (  # per-country length, SWIFT IBAN registry
     "AD24 AE23 AL28 AT20 AZ28 BA20 BE16 BG22 BH22 BR29 BY28 CH21 CR22 CY28 CZ24 DE22 DK18 DO28 EE20 EG29 ES24 FI18 "
@@ -45,8 +48,9 @@ def _accounts(text: str) -> list[tuple[str, list[tuple[int, int]]]]:
             continue
         if (a := f"{'-'.join(m.group(1, 2, 3))} {m.group(4)}") not in [x for x, _ in pair]:
             pair.append((a, [m.span()]))
-    return pair + [(i, [(m.start(), m.start() + len(re.match(r"(?:\s*\S){%d}" % len(i), m.group(0)).group(0)))])
-                   for m in IBAN.finditer(text) if (i := iban(m.group(0)))]
+    found = pair + [(i, [(m.start(), m.start() + len(re.match(r"(?:\s*\S){%d}" % len(i), m.group(0)).group(0)))])
+                    for m in IBAN.finditer(text) if (i := iban(m.group(0)))]
+    return [(a, at) for a, at in found if not THEIRS.search(text[max(0, at[0][0] - 60):at[0][0]])]
 
 
 def accounts_in(text: str) -> list[str]:
@@ -60,8 +64,11 @@ def _nearest(text: str, refs: list[str], at: list[tuple[int, int]], invoices: di
 
 
 def asks_change(text: str) -> bool:
-    """Change wording, unless negated just before it ("our bank details have not changed")."""
-    return any(not NEGATION.search(text[max(0, m.start() - 25):m.start()] + m.group(0)) for m in WORDING.finditer(text))
+    """Change wording, unless negated just before it ("our bank details have not changed") or about the reader's own
+    account ("your trade account details have been updated")."""
+    noun = lambda m: m.start(2) if m.group(2) else m.start(4) if m.group(4) else m.start()
+    return any(not NEGATION.search(text[max(0, m.start() - 25):m.start()] + m.group(0))
+               and not YOURS.search(text[max(0, noun(m) - 30):noun(m)]) for m in WORDING.finditer(text))
 
 
 def _payee(msg: dict, sender: str, known_payees: dict):

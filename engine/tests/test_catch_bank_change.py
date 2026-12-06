@@ -144,3 +144,12 @@ def test_a_request_in_the_cover_note_is_the_forwarders():
     (a,) = bank_change([msg(quote("Thanks, received.", "Our bank details have changed: Sort Code 11-22-33 Account 12345678"),
                             "Bluebell New <clerk@bluebellcoffee.test>")], PAYEES)
     assert (a["sender"], a["severity"]) == ("clerk@bluebellcoffee.test", "red")
+
+
+def test_the_readers_own_account_is_not_a_change_but_ours_still_is():  # #374
+    assert bank_change([msg("Your trade account details have been updated."),
+                        msg("We received your payment from Sort Code: 20-00-00 Account Number: 12345678.")], PAYEES) == []
+    for text in ["Please update your records: our bank details have changed.",
+                 "Please send your payment to Sort Code: 20-00-00 Account Number: 12345678."]:
+        (a,) = bank_change([msg(text, "x@bluebell-pay.test")], PAYEES)
+        assert a["supplier"] == "bluebell", text
