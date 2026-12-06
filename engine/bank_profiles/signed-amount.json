@@ -1,0 +1,3 @@
+{"id": "signed-amount", "match": ["Date", "Description", "Amount", "Balance"],
+ "date": {"column": "Date", "format": "%d/%m/%Y"}, "amount": {"column": "Amount"},
+ "description": "Description", "balance": "Balance", "skip_rows": 0, "encoding": "utf-8", "decimal": "."}

@@ -1,0 +1,111 @@
+"""Bank CSV import for any layout: column mappings saved per bank as JSON under engine/bank_profiles/ (PRD Phase 2.6).
+
+A profile: {id, match: [header columns that identify it], date: {column, format}, amount: {column, suffix?} for one
+signed column (suffix: "12.34 CR"/"12.34 DR") or {debit, credit} for a pair, description, type?, balance?, skip_rows,
+encoding, decimal}. Rows come back in engine.bank's shape: pence ints, ISO dates, source {file, row = CSV line}.
+"""
+import csv
+import io
+import json
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+
+PROFILES_DIR = Path(__file__).resolve().parent / "bank_profiles"
+
+
+class UnknownLayout(ValueError):
+    """No saved mapping fits these headers; `headers` lets the UI ask the user to map the columns."""
+
+    def __init__(self, headers: list[str]):
+        self.headers = headers
+        super().__init__(f"unknown bank CSV layout; headers: {headers}. Save a column mapping for this bank.")
+
+
+def load_profiles(folder: Path = PROFILES_DIR) -> list[dict]:
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(Path(folder).glob("*.json"))]
+
+
+def detect(header, profiles: list[dict] | None = None) -> dict | None:
+    """The profile whose `match` columns all appear in `header`; the most specific wins."""
+    cols = {c.strip() for c in header}
+    fits = [p for p in (load_profiles() if profiles is None else profiles) if set(p["match"]) <= cols]
+    return max(fits, key=lambda p: len(p["match"]), default=None)
+
+
+def _text(path: Path, encoding: str) -> str:
+    data = Path(path).read_bytes()
+    return data.removeprefix(b"\xef\xbb\xbf").decode("utf-8" if data.startswith(b"\xef\xbb\xbf") else encoding)
+
+
+def detect_file(path, profiles: list[dict] | None = None) -> dict:
+    """Find the profile for a file by its header line, at the profile's skip_rows; raises UnknownLayout."""
+    profiles = load_profiles() if profiles is None else profiles
+    lines = _text(path, "cp1252").splitlines()[:10]  # the header sits near the top
+    fits = [p for p in profiles if (n := p.get("skip_rows", 0)) < len(lines)
+            and detect(next(csv.reader([lines[n]]), []), [p])]
+    if fits:
+        return max(fits, key=lambda p: len(p["match"]))
+    first = next((ln for ln in lines if ln.strip()), "")
+    raise UnknownLayout([c.strip() for c in next(csv.reader([first]), [])])
+
+
+def amount(text: str, decimal: str = ".") -> int:
+    """Signed pence from '1,234.56', '£-12.34', '(12.34)', '12.34 DR' or '12.34 CR'; blank is 0."""
+    t = (text or "").strip().replace("£", "").replace(" ", "").upper()
+    sign = 1
+    if t.endswith(("CR", "DR")):
+        sign, t = (-1 if t.endswith("DR") else 1), t[:-2]
+    if t.startswith("(") and t.endswith(")"):
+        sign, t = -sign, t[1:-1]
+    t = t.replace(".", "").replace(",", ".") if decimal == "," else t.replace(",", "")
+    try:
+        return sign * int((Decimal(t or "0") * 100).to_integral_value())
+    except InvalidOperation:
+        raise ValueError(f"not an amount: {text!r}") from None
+
+
+def _date(text: str, fmt: str) -> str | None:
+    try:
+        return datetime.strptime(text.strip(), fmt).date().isoformat()
+    except ValueError:
+        return None
+
+
+def parse(path, profile: dict | None = None, name: str | None = None) -> list[dict]:
+    """Rows {date, type, description, out, in, balance, source}. Rows without a date (a trailing summary or blank
+    line) are dropped only at the end of the file; an undated row followed by dated ones is an error."""
+    profile = profile or detect_file(path)
+    dec, a = profile.get("decimal", "."), profile["amount"]
+    lines = _text(path, profile.get("encoding", "utf-8")).splitlines()[profile.get("skip_rows", 0):]
+    reader = csv.DictReader(io.StringIO("\n".join(lines)))
+    if not detect([c or "" for c in reader.fieldnames or []], [profile]):
+        raise UnknownLayout([c.strip() for c in reader.fieldnames or []])
+    rows, undated = [], []
+    for rec in reader:
+        rec = {(k or "").strip(): (v or "") for k, v in rec.items()}
+        line = reader.line_num + profile.get("skip_rows", 0)
+        day = _date(rec.get(profile["date"]["column"], ""), profile["date"]["format"])
+        if day is None:
+            undated.append(line)
+            continue
+        if undated:
+            raise ValueError(f"{name or path}: line {undated[0]} has no valid date but dated rows follow it")
+        if "column" in a:
+            p = amount(rec[a["column"]], dec)
+            out, inn = max(-p, 0), max(p, 0)
+        else:
+            out, inn = abs(amount(rec[a["debit"]], dec)), abs(amount(rec[a["credit"]], dec))
+        rows.append({"date": day, "type": rec.get(profile.get("type") or "", ""),
+                     "description": rec[profile["description"]], "out": out, "in": inn,
+                     "balance": amount(rec[profile["balance"]], dec) if profile.get("balance") else None,
+                     "source": {"file": name or str(path), "row": line}})
+    return rows
+
+
+def parse_bank_csv_any(path) -> list[tuple[dict, int, str]]:
+    """Evidence parser: like evidence.parse_bank_csv but for any saved layout; excerpt is the raw CSV line."""
+    profile = detect_file(path)
+    lines = _text(path, profile.get("encoding", "utf-8")).splitlines()
+    return [({k: v for k, v in r.items() if k != "source"}, r["source"]["row"], lines[r["source"]["row"] - 1])
+            for r in parse(path, profile)]

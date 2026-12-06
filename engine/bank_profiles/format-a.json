@@ -1,0 +1,4 @@
+{"id": "format-a", "match": ["Transaction Date", "Transaction Type", "Transaction Description", "Debit Amount", "Credit Amount", "Balance"],
+ "date": {"column": "Transaction Date", "format": "%d/%m/%Y"}, "amount": {"debit": "Debit Amount", "credit": "Credit Amount"},
+ "description": "Transaction Description", "type": "Transaction Type", "balance": "Balance",
+ "skip_rows": 0, "encoding": "cp1252", "decimal": "."}
