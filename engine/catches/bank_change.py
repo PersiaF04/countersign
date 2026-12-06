@@ -146,7 +146,9 @@ def _call_back(msg: dict, text: str, sender: str, known_payees: dict, reviewers:
     return None
 
 
-def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
+def bank_change(messages: list[dict], known_payees: dict, own: list[str] = ()) -> list[dict]:
+    """`own`: the client's own bank accounts (#470). Details in a message that are the client's own ("Thanks, received
+    payment from <them>") are where the money came from, not where to pay: they are dropped, whatever the wording."""
     alerts, seen, forwards, notes, reviewers = [], set(), set(), [], _reviewers()
     for msg in messages:
         fwd = FORWARDED.search(msg["text"])
@@ -163,7 +165,7 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         if note := _call_back(msg, text, sender, known_payees, reviewers):  # judged after every message, in any order
             notes.append([sender, None, *note, msg["source"]])  # [1]: the catch its own details raise, if any
         key, p = (note[0], known_payees[note[0]]) if note else _payee(msg, sender, known_payees)  # the payee it phoned
-        spots, wording = _accounts(text), asks_change(text)
+        spots, wording = [(a, x) for a, x in _accounts(text) if not same_account(a, own)], asks_change(text)
         found = [a for a, _ in spots]
         new = [a for a in found if not p or not same_account(a, p["accounts"])]
         if not (wording or (p and new)) or (found and not new):
