@@ -61,3 +61,12 @@ export function intakeSummary(res) {
     : `Receipt stored${where ? ` in ${where}` : ""} — no bank line matched, so it waits for your review.`;
   return { hasMatch: false, decisionItem: "", approveText: "", storedText };
 }
+
+// The WhatsApp sender's reply line: they get told what happened to their file, never the reviewer's internals.
+export function intakeReply(res) {
+  const m = res?.proposal?.match;
+  if (m) return `Got it — filed for review. It looks like a match for ${m.bank_line.date} · ${m.bank_line.payee} ${gbp(m.bank_line.pence)} (${m.confidence} confidence); the reviewer confirms before anything is logged.`;
+  if (!res || res.error) return "Couldn't store that file — nothing was filed. Try sending it again, or drop it on the upload page.";
+  if (res.duplicate) return "Already on file — it wasn't stored twice.";
+  return "Got it — filed for the firm's review.";
+}
