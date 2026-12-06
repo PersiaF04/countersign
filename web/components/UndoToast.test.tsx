@@ -1,7 +1,14 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import UndoToast from "./UndoToast";
+import { toastMotion } from "../lib/motion";
 import { queueWithUndo, showToast } from "../lib/toast";
+
+// Reduced motion: toasts leave at once, so the queue timing below is exact.
+vi.mock("motion/react", async (orig) => ({
+  ...(await orig<typeof import("motion/react")>()),
+  useReducedMotion: () => true,
+}));
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { act(() => { vi.runAllTimers(); }); cleanup(); vi.useRealTimers(); });
@@ -41,4 +48,11 @@ it("leaving the page sends what is still queued instead of dropping it", () => {
   expect(screen.queryByText(/queued/)).toBeNull();
   act(() => { vi.advanceTimersByTime(10000); });
   expect(run).toHaveBeenCalledOnce();
+});
+
+it("the toast springs in without overshoot, and stays put under reduced motion", () => {
+  const m = toastMotion(false);
+  expect(m.animate?.transition.y).toMatchObject({ type: "spring", bounce: 0 });
+  expect(m.animate?.transition.opacity.duration).toBeLessThanOrEqual(0.25);
+  expect(toastMotion(true)).toEqual({});
 });
