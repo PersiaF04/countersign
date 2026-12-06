@@ -1,0 +1,73 @@
+import shutil
+
+import pytest
+
+from engine.bank import PACK, read_bank
+from engine.evidence import FileEvidenceStore, parse_bank_csv
+
+BANK = "clients/larkhall/bank/2026-11.csv"
+
+
+@pytest.fixture
+def csv_copy(tmp_path):
+    dst = tmp_path / "in" / "bank.csv"
+    dst.parent.mkdir()
+    shutil.copyfile(PACK / BANK, dst)
+    return dst
+
+
+def put(store, path, firm="kk"):
+    return store.put_file(firm, "larkhall", path, "transaction", parse_bank_csv)
+
+
+def test_same_hash_is_a_no_op(tmp_path, csv_copy):
+    store = FileEvidenceStore(tmp_path / "ev")
+    a = put(store, csv_copy)
+    n = len(store.rows("kk", "larkhall"))
+    assert put(store, csv_copy) == a
+    assert len(store.rows("kk", "larkhall")) == n
+
+
+def test_changed_file_gets_new_id(tmp_path, csv_copy):
+    store = FileEvidenceStore(tmp_path / "ev")
+    a = put(store, csv_copy)
+    csv_copy.write_bytes(csv_copy.read_bytes() + b"\r\n")
+    b = put(store, csv_copy)
+    assert a != b
+    assert {r.file_id for r in store.rows("kk", "larkhall")} == {a, b}
+
+
+def test_firms_never_see_each_others_rows(tmp_path, csv_copy):
+    store = FileEvidenceStore(tmp_path / "ev")
+    put(store, csv_copy, firm="firm-a")
+    assert store.rows("firm-b", "larkhall") == []
+    # Rows stamped firm-a but planted in firm-b's folder are still filtered out at the port.
+    planted = tmp_path / "ev" / "firm-b" / "larkhall"
+    planted.mkdir(parents=True)
+    shutil.copyfile(tmp_path / "ev" / "firm-a" / "larkhall" / "rows.jsonl", planted / "rows.jsonl")
+    assert store.rows("firm-b", "larkhall") == []
+    with pytest.raises(ValueError):
+        store.rows("../firm-a", "larkhall")
+
+
+def test_bank_rows_match_bank_loader(tmp_path, csv_copy):
+    store = FileEvidenceStore(tmp_path / "ev")
+    fid = put(store, csv_copy)
+    rows = store.rows("kk", "larkhall", kind="transaction")
+    today = read_bank(BANK)
+    assert len(rows) == len(today)
+    assert sum(r.fields["in"] - r.fields["out"] for r in rows) == sum(t["in"] - t["out"] for t in today)
+    assert rows[-1].fields["balance"] == 2_077_962
+    pilgrim = next(r for r in rows if r.fields["in"] == 221_720)
+    assert pilgrim.locator == 17 and "PILGRIM" in pilgrim.excerpt and pilgrim.file_id == fid
+    assert all(len(r.content_hash) == 64 and len(r.excerpt) <= 200 for r in rows)
+    assert store.rows("kk", "larkhall", kind="document") == []
+
+
+def test_rebuild_gives_identical_rows(tmp_path, csv_copy):
+    store = FileEvidenceStore(tmp_path / "ev")
+    put(store, csv_copy)
+    before = store.rows("kk", "larkhall")
+    shutil.rmtree(tmp_path / "ev")
+    put(store, csv_copy)
+    assert store.rows("kk", "larkhall") == before
