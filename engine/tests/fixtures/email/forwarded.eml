@@ -1,0 +1,31 @@
+From: Ann Example <ann@larkhall.example>
+To: sample@in.countersign.example
+Subject: Fwd: Invoice INV-001
+Date: Mon, 30 Nov 2026 09:00:00 +0000
+Message-ID: <fwd-1@larkhall.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============1056307109232230691=="
+
+--===============1056307109232230691==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+See below.
+
+---------- Forwarded message ---------
+From: Accounts <accounts@beansupply.example>
+Date: Fri, 27 Nov 2026 14:15:00 +0000
+Subject: Invoice INV-001
+
+Please find invoice INV-001 attached.
+
+--===============1056307109232230691==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="INV-001.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQKJSBzeW50aGV0aWMgdGVzdCBpbnZvaWNlIElOVi0wMDEgdG90YWwgODQuMDAKJSVF
+T0YK
+
+--===============1056307109232230691==--

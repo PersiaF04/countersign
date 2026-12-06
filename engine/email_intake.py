@@ -1,0 +1,110 @@
+"""Inbound email, provider-agnostic (#227): parse an .eml, route it to a client, store it and its attachments.
+
+Body text is data, never instructions: it is only searched for phishing signals and kept as an excerpt.
+An email no rule routes goes to the reviewer's inbox (client INBOX); the engine never guesses a client.
+"""
+import email
+import html
+import re
+from dataclasses import dataclass, field
+from email import policy
+from email.utils import getaddresses, parseaddr
+
+from engine.intake import _put, intake
+
+INBOX = "_inbox"
+FWD = re.compile(r"-{5,} ?Forwarded message ?-{5,}(.*)", re.S | re.I)
+BANK_CHANGE = re.compile(r"\b(new|chang\w*|updat\w*|switch\w*)\b[^.\n]{0,40}\b(bank|account|payment)\s+(details|account)"
+                         r"|\b(bank|account|payment)\s+details\s+(have|has)\s+(changed|been updated)", re.I)
+
+
+@dataclass
+class Email:
+    sender: str
+    to: list[str]
+    subject: str
+    date: str
+    message_id: str
+    text: str
+    attachments: list[tuple[str, str, bytes]] = field(default_factory=list)  # (filename, content type, bytes)
+    original_sender: str = ""  # of a forwarded message, else ""
+    original_date: str = ""
+
+
+def _addr(value) -> str:
+    return parseaddr(str(value or ""))[1].lower()
+
+
+def _text(msg) -> str:
+    body = msg.get_body(preferencelist=("plain", "html"))
+    if body is None:
+        return ""
+    text = body.get_content()
+    if body.get_content_subtype() == "html":
+        text = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", text)
+        text = html.unescape(re.sub(r"<[^>]+>", " ", text))
+    return text.strip()
+
+
+def parse_eml(raw: bytes) -> Email:
+    msg = email.message_from_bytes(raw, policy=policy.default)
+    to = [a.lower() for _, a in getaddresses([str(v) for h in ("To", "Cc", "Delivered-To", "X-Original-To")
+                                              for v in msg.get_all(h, [])]) if a]
+    e = Email(_addr(msg["From"]), to, str(msg["Subject"] or ""), str(msg["Date"] or ""),
+              str(msg["Message-ID"] or "").strip(), _text(msg))
+    for part in msg.walk():
+        if part.get_content_type() == "message/rfc822" and not e.original_sender:
+            inner = part.get_payload()[0]
+            e.original_sender, e.original_date = _addr(inner["From"]), str(inner["Date"] or "")
+            e.text = (e.text + "\n" + _text(inner)).strip()
+        elif part.get_filename() and part.get_content_maintype() != "multipart":
+            e.attachments.append((part.get_filename(), part.get_content_type(), part.get_payload(decode=True) or b""))
+    fwd = FWD.search(e.text)
+    if fwd and not e.original_sender:
+        head = fwd.group(1)
+        m, d = re.search(r"^\s*From:\s*(.+)$", head, re.M), re.search(r"^\s*Date:\s*(.+)$", head, re.M)
+        e.original_sender, e.original_date = (_addr(m.group(1)) if m else ""), (d.group(1).strip() if d else "")
+    return e
+
+
+def route(e: Email, firm_id: str, clients: list[dict]) -> tuple[str | None, str]:
+    """(client id, reason): `<firm>+<client>@` plus-address first, then the original sender against client `emails`."""
+    ids = {c["id"] for c in clients}
+    for a in e.to:
+        local = a.split("@")[0]
+        if local.startswith(firm_id.lower() + "+"):
+            cid = local.split("+", 1)[1]
+            if cid in ids:
+                return cid, f"plus address {a}"
+    for who in dict.fromkeys(x for x in (e.original_sender, e.sender) if x):
+        domain = "@" + who.split("@")[-1]
+        hits = sorted({c["id"] for c in clients for k in c.get("emails", []) if k.lower() in (who, domain)})
+        if len(hits) == 1:
+            return hits[0], f"known sender {who}"
+        if hits:
+            return None, f"ambiguous sender {who}: {', '.join(hits)}"
+    return None, "unknown sender"
+
+
+def flags(e: Email) -> list[str]:
+    return ["bank_change"] if BANK_CHANGE.search(e.subject + "\n" + e.text) else []
+
+
+def ingest(store, firm_id: str, clients: list[dict], raw: bytes, read) -> dict:
+    """Store the .eml as a message row (once per Message-ID or content) and each attachment through intake().
+
+    `read(filename, data) -> dict` reads a routed attachment; an unrouted one is stored unread in INBOX."""
+    e = parse_eml(raw)
+    client_id, reason = route(e, firm_id, clients)
+    cid = client_id or INBOX
+    prior = next((r for r in store.rows(firm_id, cid, "message")
+                  if e.message_id and r.fields.get("message_id") == e.message_id), None)
+    if prior:
+        return {"client_id": client_id, "reason": reason, "file_id": prior.file_id, "duplicate": True, "attachments": []}
+    fields = {"channel": "email", "message_id": e.message_id, "from": e.sender, "to": e.to, "subject": e.subject,
+              "date": e.date, "original_from": e.original_sender, "original_date": e.original_date,
+              "route": reason, "attachments": [a[0] for a in e.attachments], "flags": flags(e)}
+    file_id = _put(store, firm_id, cid, raw, "message.eml", "message", fields)
+    done = [intake(store, firm_id, cid, channel="email", file_bytes=data, filename=name,
+                   read=read(name, data) if client_id else {"ok": False}) for name, _, data in e.attachments]
+    return {"client_id": client_id, "reason": reason, "file_id": file_id, "duplicate": False, "attachments": done}

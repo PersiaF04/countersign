@@ -1,0 +1,32 @@
+From: Someone <someone@webmail.example>
+To: sample@in.countersign.example
+Subject: Fwd: Invoice INV-002
+Date: Mon, 30 Nov 2026 09:00:00 +0000
+Message-ID: <fwd-2@webmail.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============6216813754902461987=="
+
+--===============6216813754902461987==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Forwarding.
+
+--===============6216813754902461987==
+Content-Type: message/rfc822
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+Content-Disposition: attachment
+
+From: Accounts <accounts@beansupply.example>
+To: ann@larkhall.example
+Subject: Invoice INV-002
+Date: Thu, 26 Nov 2026 08:00:00 +0000
+Message-ID: <inv-2@beansupply.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Invoice INV-002.
+
+--===============6216813754902461987==--

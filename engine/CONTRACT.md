@@ -13,6 +13,9 @@ Every figure is a `Figure`:
 ## `cases/index.json` (case manifest)
 `{"schemaVersion": 1, "cases": [{"id", "firmId", "file", "kind"}]}` lists every case file (`file` relative to `cases/`). The web app reads cases only through `CaseStore` (`web/lib/caseStore.ts`), filtered by `firmId`, and rejects any other `schemaVersion`. After editing it, run `node web/scripts/case-manifest.mjs` to regenerate `web/lib/caseManifest.ts`.
 
+## `clients/<id>/client.json` (client manifest)
+`{"schemaVersion": 1, "id", "firmId", "name", "evidence": [{"kind", "path", "parser"}], "checks": [{"check", "params"}], "emails": [...]}`. `emails` is optional: the client's own and its suppliers' addresses (`ann@example.com`) or whole domains (`@supplier.example`). Inbound email (`engine/email_intake.py`) routes a message by the firm's plus-address `<firm-id>+<client-id>@…` first, then by the original sender against `emails`; anything else goes unrouted to the reviewer's inbox (client `_inbox`), never guessed. Each email is a `message` evidence row (`message_id`, `from`, `original_from`, `subject`, `route`, `attachments`, `flags`, e.g. `["bank_change"]`) and each attachment goes through receipt intake with channel `email`.
+
 ## `deal.json` (Tab 1)
 ```json
 {

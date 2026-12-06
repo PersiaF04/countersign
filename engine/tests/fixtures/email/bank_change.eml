@@ -1,0 +1,11 @@
+From: Accounts <accounts@beansupply-payments.example>
+To: sample+larkhall@in.countersign.example
+Subject: Important: please update your records
+Date: Mon, 30 Nov 2026 09:00:00 +0000
+Message-ID: <bank-1@beansupply-payments.example>
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Please pay INV-001 to our <b>new bank details</b>: Sort Code 0=
+0-00-00.</p><script>x()</script></body></html>
