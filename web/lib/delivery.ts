@@ -47,7 +47,7 @@ export function deliveryFirm(): Firm {
 // A client's own Telegram chat (#570): firm.json clientTelegramChats, a numeric chat id or an @channel. The sample uses
 // the TEST_CLIENT_CHAT_ID placeholder, which reads COUNTERSIGN_TEST_CHAT_ID (the team's test chat); anything else is no chat.
 const TEST_CHAT = "TEST_CLIENT_CHAT_ID";
-const CHAT_ID = /^(?:-?\d+|@[A-Za-z]\w{4,})$/;
+const CHAT_ID = /^(?:-?\d+|@[A-Za-z]\w{3,})$/;
 export function telegramChat(f: Firm, clientId: string): string | undefined {
   const raw = f.clientTelegramChats?.[clientId];
   const id = String((raw === TEST_CHAT ? process.env.COUNTERSIGN_TEST_CHAT_ID : raw) ?? "").trim();

@@ -10,6 +10,7 @@ test('approve with signed text delivers the exact text to the client\'s own chat
   assert.deepEqual(out, { deliver: true, text: ` ${signed}\n`, chat_id: '-1001234', case_id: 'steamline' });
   assert.equal(gateDecision({ action: 'approve', text: signed, case_id: 'c1', chat_id: 42 }).chat_id, '42');
   assert.equal(gateDecision({ action: 'approve', text: signed, case_id: 'c1', chat_id: '@larkhall_desk' }).case_id, 'c1');
+  assert.equal(gateDecision({ action: 'approve', text: signed, chat_id: '@dogs' }).chat_id, '@dogs'); // 4-character collectible handle
 });
 
 test('approve without a real client chat does not deliver (#570)', () => {

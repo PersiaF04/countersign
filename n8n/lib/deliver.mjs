@@ -1,7 +1,7 @@
 // Countersigned to client: only an approved decision with signed text goes out.
 // The text is passed through byte-for-byte (no trimming); edits, holds and rejects never deliver.
 // It goes to the client's own chat from the payload (#570); without a chat id nothing is sent.
-const CHAT_ID = /^(?:-?\d+|@[A-Za-z]\w{4,})$/;
+const CHAT_ID = /^(?:-?\d+|@[A-Za-z]\w{3,})$/;
 const caseOf = (p) => {
   if (typeof p.case_id === 'string' && p.case_id) return p.case_id;
   const m = /^(?:case|question):(.+)$/.exec(String(p.item ?? ''));
