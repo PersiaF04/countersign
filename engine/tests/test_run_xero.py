@@ -104,7 +104,7 @@ def test_cash_forecast_without_an_opening_balance_says_what_to_set(tmp_path):
 
 def test_payment_run_takes_payee_history_from_xero_bills_and_bank_lines(tmp_path):
     from engine.payment_run import report
-    d = xero_client(tmp_path, [])
+    d = xero_client(tmp_path, [], evidence=[])  # no bank-change email: history alone decides
     (f := tmp_path / "run.csv").write_text("payee,sort_code,account,amount,reference\n"
                                            "Ardmore Timber Supplies,20-41-07,63019284,412.05,ATS-7790\n"
                                            "Ardmore Timber Supplies,40-11-22,87654321,412.05,ATS-7791\n", "utf-8")
@@ -112,6 +112,12 @@ def test_payment_run_takes_payee_history_from_xero_bills_and_bank_lines(tmp_path
     assert [ln["status"] for ln in lines] == ["pass", "hold"]
     assert lines[1]["reasons"][0]["code"] == "bank_details_differ" and "20-41-07 63019284" in lines[1]["reasons"][0]["text"]
     assert {s["system"] for s in lines[0]["reasons"][0]["sources"]} == {"xero"}  # the bill and the payment it matches
+    # #488: the manifest's email asking ATS-7781 (a synced bill) to go to new details holds every Ardmore line
+    (ask := tmp_path / "ask").mkdir()
+    (ln, _) = report(xero_client(ask, []), f, date(2026, 12, 7), ask / "store")["lines"]
+    email, bill = ln["reasons"][0]["sources"]
+    assert ln["status"] == "hold" and email["file"] == "2026-11-18_ask.txt"
+    assert bill["system"] == "xero" and bill["id"] == bill["row"] and bill["excerpt"].startswith("bill ATS-7781 ")  # its own record
 
 
 def test_nightly_watch_reads_a_xero_client_from_its_store(tmp_path, monkeypatch):
