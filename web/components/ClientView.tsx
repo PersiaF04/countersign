@@ -3,7 +3,7 @@
 // The client's side of their cases: phone-first messaging view from the reviewer, real case data only.
 import { Fragment, useState } from "react";
 import type { Case } from "../lib/cases";
-import { FIRM, REVIEWER, REVIEWER_TEL } from "../lib/firm";
+import { FIRM, IS_SAMPLE_FIRM, REVIEWER, REVIEWER_TEL, SAMPLE_DATA_LABEL } from "../lib/firm";
 import { Cascade, CascadeItem } from "../lib/motion";
 
 type Saved = { ok: boolean; text: string; reason?: string };
@@ -139,7 +139,12 @@ export default function ClientView({ cases }: { cases: Case[] }) {
 
   return (
     <div className="min-h-dvh w-full overflow-x-clip bg-ground">
-      {fixture && <div className="bg-ink px-4 py-2 text-center text-body text-paper">Sample data</div>}
+      {(IS_SAMPLE_FIRM || fixture) && (
+        <div role="region" aria-label={SAMPLE_DATA_LABEL} className="border-b border-amber-line bg-paper px-4 py-2 text-center text-caption text-ink">
+          <span className="pill pending mr-2">{SAMPLE_DATA_LABEL}</span>
+          <span className="text-muted">{FIRM} sample firm</span>
+        </div>
+      )}
       <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col sm:border-x sm:border-line">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-ground px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-body font-semibold text-green">

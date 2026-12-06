@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SAMPLE_DATA_LABEL, SAMPLE_FIRM_HREF } from "../../lib/firm";
 import RunReplay from "./RunReplay";
 import type { ReplayStep } from "./replaySteps";
 
@@ -12,13 +13,16 @@ export default function Hero({ steps, ask }: { steps: ReplayStep[]; ask: string 
           Your clients ask on WhatsApp. Countersign checks the books, drafts the answer, and waits for your signature.
         </p>
         <div className="lp-enter mt-8 flex flex-wrap gap-3" style={{ "--i": 3 } as React.CSSProperties}>
-          <Link href="/desk" className="btn-light min-h-11 px-4 text-sm">Open the review desk</Link>
+          <Link href={SAMPLE_FIRM_HREF} className="btn-light min-h-11 px-4 text-sm">Try the sample firm</Link>
           <a href="#flow" className="btn-ghost min-h-11 px-4 text-sm">See how a case flows</a>
         </div>
       </div>
       <figure className="lp-enter min-w-0" style={{ "--i": 4 } as React.CSSProperties}>
         <figcaption className="mb-3">
-          <span className="block text-caption font-medium uppercase tracking-wide text-muted">A real case: a coffee roaster&rsquo;s supplier deal</span>
+          <span className="inline-flex flex-wrap items-center gap-2 text-caption font-medium uppercase tracking-wide text-muted">
+            Sample case: a coffee roaster&rsquo;s supplier deal
+            <span className="pill pending normal-case tracking-normal">{SAMPLE_DATA_LABEL}</span>
+          </span>
           <span className="mt-1 block text-body text-muted">The owner forwarded a big wholesale offer and asked &ldquo;{ask}&rdquo;</span>
         </figcaption>
         <RunReplay steps={steps} />

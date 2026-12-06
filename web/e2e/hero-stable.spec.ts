@@ -21,7 +21,7 @@ test("hero columns top-align and the replay pane fits the first screen", async (
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const eyebrow = page.getByText("Countersign, for accounting firms");
-  const caption = page.getByText(/A real case:/).first();
+  const caption = page.getByText(/Sample case:/).first();
   const pane = page.getByLabel("Replay of the agent run");
   await expect(caption).toBeVisible();
   await expect(pane).toBeVisible();
