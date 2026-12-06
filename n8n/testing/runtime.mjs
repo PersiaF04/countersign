@@ -14,16 +14,15 @@ export const installRuntime = () => (existsSync(bin) || execFileSync("npm", ["in
   "--no-audit", "--no-fund", "--omit=dev", "--legacy-peer-deps", `n8n@${N8N_VERSION}`],
   { shell: win, stdio: "pipe", maxBuffer: 1 << 26, timeout: 600_000 }), bin);
 export async function startRuntime({ port = PORT, timeoutMs = 240_000 } = {}) {
-  const home = mkdtempSync(join(tmpdir(), "n8n-runtime-"));
+  const home = mkdtempSync(join(tmpdir(), "n8n-runtime-")), url = `http://127.0.0.1:${port}`;
   const { NODE_TEST_CONTEXT, ...base } = process.env; // n8n must not run as a node:test child
   const env = { ...base, N8N_USER_FOLDER: home, N8N_PORT: String(port), N8N_LISTEN_ADDRESS: "127.0.0.1",
     N8N_ENCRYPTION_KEY: randomBytes(24).toString("hex"), N8N_DIAGNOSTICS_ENABLED: "false",
     N8N_VERSION_NOTIFICATIONS_ENABLED: "false", N8N_PERSONALIZATION_ENABLED: "false", N8N_HIRING_BANNER_ENABLED: "false" };
-  const child = spawn(process.execPath, [installRuntime(), "start"], { env, detached: !win, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.env.N8N_NODE ?? process.execPath, [installRuntime(), "start"], { env, detached: !win, stdio: ["ignore", "pipe", "pipe"] });
   let log = "", exited = false;
   child.stdout.on("data", (d) => { log += d; }); child.stderr.on("data", (d) => { log += d; });
   child.on("exit", (code, signal) => { exited = `exited ${code ?? signal}`; });
-  const url = `http://127.0.0.1:${port}`;
   const stop = () => {
     if (!exited) try { win ? execFileSync("taskkill", ["/pid", String(child.pid), "/t", "/f"]) : process.kill(-child.pid, "SIGTERM"); } catch {}
     try { rmSync(home, { recursive: true, force: true }); } catch {}

@@ -20,15 +20,18 @@ jobs:
       - run: npm test
       - run: npm run build
   n8n:
-    # Node 20 finds tests in a directory argument. Runtime: pinned local n8n from npm, no secrets or Cloud.
+    # Pinned local n8n (no secrets or Cloud) needs Node 22; Node 20 finds tests in a directory argument.
     runs-on: ubuntu-latest
     permissions: {contents: read}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: 20}
+        with: {node-version: 22}
       - uses: actions/cache@v4
-        with: {path: ~/.cache/n8n-runtime-*, key: "n8n-runtime-${{ hashFiles('n8n/testing/runtime.mjs') }}"}
+        with: {path: ~/.cache/n8n-runtime-*, key: "n8n-runtime-node22-${{ hashFiles('n8n/testing/runtime.mjs') }}"}
+      - run: echo "N8N_NODE=$(command -v node)" >> "$GITHUB_ENV" && node --input-type=module -e "(await import('./n8n/testing/runtime.mjs')).installRuntime()"
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
       - run: node n8n/build.mjs --check
       - run: node --test --test-concurrency=1 n8n/
   e2e:

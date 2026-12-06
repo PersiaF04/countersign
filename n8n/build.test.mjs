@@ -61,11 +61,10 @@ test("the repo exports are current and the effective LEGACY list only shrinks", 
 });
 
 test("synthetic delivery and activity fixtures state provenance and the contract fields", () => {
-  const load = (f) => JSON.parse(readFileSync(new URL(`./fixtures/${f}.json`, import.meta.url)));
   const fields = { delivery: ["id", "case_id", "client_id", "text", "approved_by", "approved_at", "to"],
     activity: ["id", "workflow", "action", "at", "case_url", "execution_url"] };
   for (const [name, keys] of Object.entries(fields)) {
-    const data = load(name);
+    const data = JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url)));
     assert.match(data.provenance, /^Synthetic/);
     assert.ok(data.records.length > 0 && data.records.every((r) => keys.every((k) => k in r)));
   }

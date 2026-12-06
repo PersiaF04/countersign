@@ -1,5 +1,4 @@
-// Runtime health check, plus discovery: each n8n/testing/*.int.mjs default-exports
-// `async (runtime, t) => {}` and runs as a subtest against the same local n8n.
+// Health check, then each discovered n8n/testing/*.int.mjs (`export default async (runtime, t) => {}`) as a subtest.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
