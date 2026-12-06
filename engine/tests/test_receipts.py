@@ -63,3 +63,17 @@ def test_every_source_exists():
         assert len(i["amount"]["sources"]) >= 2
         assert all({"row", "page", "line", "message_id"} & s.keys() for s in located)
         assert all((PACK / s["file"]).is_file() for s in located) and all((PACK / f).is_file() for f in files)
+
+
+def test_intake_per_item():
+    by = items()
+    for pence in (6840, 12600):
+        i = by[pence]["intake"]
+        assert i["received"]["via"] == "whatsapp" and i["received"]["when"] == "2026-12-02"
+        assert i["received"]["source"]["file"].endswith("_chat.txt") and i["matched"] and not i["approved"]
+    for pence in (8400, 8280, 14400, 9240, 30000):
+        i = by[pence]["intake"]
+        assert i["received"] is None and not i["matched"]
+    for i in build()["items"]:
+        assert i["intake"]["asked"]["source"]["message_id"] == "<kk-ql-lar-20261127@keane-keith.test>"
+        assert (PACK / i["intake"]["asked"]["source"]["file"]).is_file()

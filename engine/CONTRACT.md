@@ -41,5 +41,6 @@ Every figure is a `Figure`:
   "status": "ready|missing|explained|approved", "receipt": {"file": "...", "read": {...}} , "asked": {"who": "Tom", "when": "2026-11-27", "channel": "email"}}],
  "checks": {"receipt_attached": [x, y], "amount_match": [x, y], "date_match": [x, y]}}
 ```
+Each item also carries `intake`, where it is in the chase: `{"asked": {"who", "when", "channel", "source"}, "received": {"via": "whatsapp|email|folder", "when": "YYYY-MM-DD"|null, "source": {...}}|null, "matched": bool, "approved": bool}`. `received.when` is the arrival date, null when unknown (a PDF found in the folder). `matched` means the receipt's amount equals the statement line to the penny; `approved` is the engine's view only (reviewer approvals go through `/api/decisions`).
 ## Decisions (`POST /api/decisions`)
 `{"item": "deal|receipt:<id>|alert:<id>", "action": "approve|edit|hold", "by": "Fiona", "note": "...", "at": ISO}`. Saved server-side (n8n webhook when `N8N_DECISION_WEBHOOK` is set, else Vercel KV/Blob if configured, else the response says `persisted:false` and the UI says so; never pretend).

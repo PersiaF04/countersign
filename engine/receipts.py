@@ -98,7 +98,7 @@ def whatsapp_receipts() -> list[dict]:
         cap = re.search(r"\(([^)]+) £([\d,.]+)\)", msg["text"])
         if att and cap and prev["line"] + 1 == msg["line"]:
             photo = f"{CHAT.rsplit('/', 1)[0]}/{att[1]}"
-            found.append({"file": photo, "read": {"supplier": cap[1], "pence": amount(cap[2]), "via": "whatsapp",
+            found.append({"file": photo, "when": msg["date"], "read": {"supplier": cap[1], "pence": amount(cap[2]), "via": "whatsapp",
                                                   "source": {"file": CHAT, "line": msg["line"]}, "excerpt": msg["text"]}})
     return found
 
@@ -112,6 +112,14 @@ def explanation(q: dict) -> dict | None:
                 return {"text": "Stall float (change tin), not spent", "source": {"file": f.relative_to(PACK).as_posix(), "line": n},
                         "excerpt": line.strip()}
     return None
+
+
+def intake(q: dict, line: dict | None, receipt: dict | None, status: str) -> dict:
+    """Where each queried item is: asked, received (which channel, when), matched to the statement, approved."""
+    got = receipt and {"via": receipt["read"].get("via", "folder"), "when": receipt.get("when"),
+                       "source": receipt["read"]["source"]}
+    return {"asked": {**ASKED, "source": q["source"]}, "received": got or None,
+            "matched": bool(receipt and line and receipt["read"]["pence"] == line["pence"]), "approved": status == "approved"}
 
 
 def build() -> dict:
@@ -133,7 +141,7 @@ def build() -> dict:
                 "channel": line["channel"] if line else ("card" if "card" in q else "bank"),
                 "amount": fig(f"receipts.q{n}", f"{q['supplier']} {q['date']}", q["amount"], srcs + [q["source"]],
                               f"{ASKED['who']}'s queried amount, matched to the statement line"),
-                "status": status, "receipt": receipt, "asked": dict(ASKED)}
+                "status": status, "receipt": receipt, "asked": dict(ASKED), "intake": intake(q, line, receipt, status)}
         if why:
             item["explanation"] = why
         items.append(item)
