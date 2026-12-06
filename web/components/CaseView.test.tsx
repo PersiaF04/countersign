@@ -51,6 +51,15 @@ it("deal case: answer first, then the catch, the files, the sign-off; countersig
   expect(screen.getAllByRole("button", { name: /^Hold payment/ })).toHaveLength(2);
 });
 
+it("a held case leads with 'Held: payment stopped' and the call as its next step", async () => {
+  const deal = larkhall();
+  await act(async () => { render(<CaseView c={deal} />); });
+  const head = within(screen.getByRole("banner"));
+  expect(head.getByText("Held: payment stopped")).toBeTruthy();
+  expect(head.getByText(nextStep(deal))).toBeTruthy();
+  expect(head.queryByText(/^Needs you/)).toBeNull();
+});
+
 it("each catch is its own card with one sec-A0 anchor; header says one status from the desk", async () => {
   const jl = caseById("jordan-lee-tax-bill-check")!;
   await act(async () => { render(<CaseView c={jl} />); });
