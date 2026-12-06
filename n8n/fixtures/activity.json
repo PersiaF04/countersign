@@ -1,0 +1,7 @@
+{
+  "provenance": "Synthetic, written for n8n/build.test.mjs. Names follow the Keane & Keith synthetic data pack (Alfrd, CC BY 4.0); URLs point at placeholder hosts.",
+  "records": [
+    { "id": "act-0001", "workflow": "bank-change-hold", "action": "held", "at": "2026-12-05T09:00:00Z", "case_url": "https://app.example.test/cases/bank-change-bluebell", "execution_url": "https://n8n.example.test/workflow/bank-change-hold/executions/101" },
+    { "id": "act-0002", "workflow": "decision-log", "action": "approved", "at": "2026-12-05T09:30:00Z", "case_url": "https://app.example.test/cases/bank-change-bluebell", "execution_url": null }
+  ]
+}
