@@ -2,7 +2,7 @@
 // accountant) signs off. Every client, whatever the question, renders through it.
 // Engine outputs keep their own shape; the adapters below map them onto a Case.
 import type { Alert, Figure, Source } from "./deal";
-import { fileCaseStore } from "./caseStore";
+import { fileCaseStore, type CaseStore } from "./caseStore";
 import { CASE_FILES, MANIFEST } from "./caseManifest";
 import { gbp } from "./scenario";
 import { firm } from "./firm";
@@ -155,8 +155,9 @@ const ADAPTERS: Record<string, (r: Raw) => (Case | undefined)[]> = {
   "channel-check": (r) => [fromChannel(r)],
 };
 // The loaded firm.json names the firm; a new firm with no cases in the manifest gets an empty desk.
-const store = fileCaseStore(MANIFEST, (file) => CASE_FILES[file]);
-export const CASES: Case[] = store.list(firm.id)
+export const FILE_STORE = fileCaseStore(MANIFEST, (file) => CASE_FILES[file]);
+/** The firm's cases from any CaseStore adapter, most urgent first. */
+export const casesFrom = (store: CaseStore): Case[] => store.list(firm.id)
   .flatMap((c) => {
     const adapt = ADAPTERS[c.kind];
     if (!adapt) throw new Error(`case ${c.id}: no adapter for kind ${c.kind}`);
@@ -164,6 +165,7 @@ export const CASES: Case[] = store.list(firm.id)
   })
   .filter((c): c is Case => !!c)
   .sort(byUrgency);
+export const CASES: Case[] = casesFrom(FILE_STORE);
 export const caseById = (id: string) => CASES.find((c) => c.id === id);
 export const casesFor = (clientId: string) => CASES.filter((c) => c.client.id === clientId);
 /** URL of the client's receipts file (engine output), when the client has a receipts chase. */

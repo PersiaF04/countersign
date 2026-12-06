@@ -2,7 +2,9 @@
 State is {"schemaVersion": 2, "catches": {"<client>:<catch id>": {"hash", "firstSeen", "batch", "raised", "delivered"}}}.
 A catch is listed when it is new, when its figures or sources changed ("changed since <date>"), or when the batch
 that carried it was never acknowledged ("not delivered <date>"). `watch_ack` marks a batch's catches delivered.
-Only catches present in this run are kept, so a catch that disappears and later comes back counts as new again."""
+Only catches present in this run are kept, so a catch that disappears and later comes back counts as new again.
+A client whose run fails (#362) is listed in <out>/watch_failures.json with the reason; its earlier state is kept
+untouched and every other client's catches are still published."""
 import hashlib
 import json
 import sys
@@ -47,21 +49,39 @@ def _save(state_path: Path, catches: dict, batch: str | None) -> None:
     state_path.write_text(json.dumps({"schemaVersion": SCHEMA_VERSION, "batch": batch, "catches": catches}, indent=1), "utf-8")
 
 
+def _client_id(d: Path) -> str:
+    """The manifest's id when it still parses to a non-empty string, else the folder name (clients/<id>/)."""
+    try:
+        cid = json.loads((d / "client.json").read_text("utf-8"))["id"]
+    except Exception:
+        cid = None
+    return cid if isinstance(cid, str) and cid else d.name
+
+
 def watch(clients, state_file, out, today: date | None = None, root=None, case_url=CASE_URL) -> list[dict]:
     """Write <out>/new_catches.json (catches to raise, ranked, each with `key`, `batch` and `note`) and the state."""
     today = today or date.today()
     state_path, day = Path(state_file), today.isoformat()
     prev = _load(state_path)
-    found = []
+    found, failed = [], []
     for d in sorted(p.parent for p in Path(clients).glob("*/client.json")):
-        m = load_manifest(d)
-        with tempfile.TemporaryDirectory(prefix="watch-") as tmp:
-            run(d, Path(tmp) / "out", Path(tmp) / "store", root=root, today=today)
-            catches = json.loads((Path(tmp) / "out" / m["id"] / "catches.json").read_text("utf-8"))
-        found += [(m, c, f"{m['id']}:{c['id']}", catch_hash(c)) for c in catches]
+        try:
+            m = load_manifest(d)
+            with tempfile.TemporaryDirectory(prefix="watch-") as tmp:
+                run(d, Path(tmp) / "out", Path(tmp) / "store", root=root, today=today)
+                catches = json.loads((Path(tmp) / "out" / m["id"] / "catches.json").read_text("utf-8"))
+            who = {"client": m["id"], "clientName": str(m["name"]), "url": case_url.format(client=m["id"])}
+            # everything a catch needs is prepared here, so a malformed catch fails only its own client
+            mine = [(who, {**c, "gbp": _gbp(c)}, f"{m['id']}:{c['id']}", catch_hash(c)) for c in catches]
+        except Exception as e:  # one broken client must not hold back the others' catches
+            failed.append({"client": _client_id(d), "dir": d.name, "error": f"{type(e).__name__}: {e}"})
+            print(f"warning: watch skipped client {failed[-1]['client']!r}: {failed[-1]['error']}", file=sys.stderr)
+            continue
+        found += mine
     batch = f"{day}-{hashlib.sha256(json.dumps(sorted([k, h] for _, _, k, h in found)).encode()).hexdigest()[:8]}"
-    current, fresh = {}, []
-    for m, c, key, h in found:
+    held = tuple(f"{f['client']}:" for f in failed)  # a failed client's catches are unknown tonight: keep its state
+    current, fresh = {k: v for k, v in prev.items() if held and k.startswith(held)}, []
+    for who, c, key, h in found:
         p = prev.get(key)
         if p and p["hash"] is None:  # migrated from v1: adopt tonight's hash without re-raising
             p = {**p, "hash": h}
@@ -71,11 +91,11 @@ def watch(clients, state_file, out, today: date | None = None, root=None, case_u
         note = None if not p else (f"changed since {p['delivered'] or p['raised']}" if p["hash"] != h
                                    else f"not delivered {p['raised']}")
         current[key] = {"hash": h, "firstSeen": p["firstSeen"] if p else day, "batch": batch, "raised": day, "delivered": None}
-        fresh.append({**c, "client": m["id"], "clientName": m["name"], "gbp": _gbp(c), "url": case_url.format(client=m["id"]),
-                      "firstSeen": current[key]["firstSeen"], "key": key, "batch": batch, "raised": day, "note": note})
+        fresh.append({**c, **who, "firstSeen": current[key]["firstSeen"], "key": key, "batch": batch, "raised": day, "note": note})
     fresh = rank(fresh, today)
     Path(out).mkdir(parents=True, exist_ok=True)
     (Path(out) / "new_catches.json").write_text(json.dumps(fresh, indent=1), "utf-8")
+    (Path(out) / "watch_failures.json").write_text(json.dumps(failed, indent=1), "utf-8")
     _save(state_path, current, batch)
     return fresh
 

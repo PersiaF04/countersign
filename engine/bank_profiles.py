@@ -1,6 +1,7 @@
 """Bank CSV import for any layout via column mappings saved per bank as JSON in engine/bank_profiles/ (PRD Phase 2.6).
 Profile: {id, match: [identifying headers], date: {column, format}, amount: {column} (signed, '(1.00)' or '1.00 DR')
-or {debit, credit}, description, type?, balance?, skip_rows, encoding, decimal}. Rows match engine.bank's shape."""
+or {debit, credit}, description, type?, balance?, skip_rows, encoding, decimal, footers?}. `footers` lists the bank's own
+summary-row labels (e.g. "Grand Total"), matched like FOOTERS and added to them. Rows match engine.bank's shape."""
 import csv
 import io
 import json
@@ -72,19 +73,20 @@ def _date(text: str, fmt: str) -> str | None:
 
 def parse(path, profile: dict | None = None, name: str | None = None) -> list[dict]:
     """Rows {date, type, description, out, in, balance, source}. A date cell that does not parse is an error unless
-    blank or a FOOTERS label ("Total (2 items)"); those summary rows are dropped only at the end of the file."""
+    blank or a FOOTERS or profile `footers` label ("Total (2 items)"); those summary rows are dropped only at the end of the file."""
     profile = profile or detect_file(path)
     dec, a = profile.get("decimal", "."), profile["amount"]
     lines = _text(path, profile.get("encoding", "utf-8")).splitlines()[profile.get("skip_rows", 0):]
     reader = csv.DictReader(io.StringIO("\n".join(lines)))
     if not detect([c or "" for c in reader.fieldnames or []], [profile]):
         raise UnknownLayout([c.strip() for c in reader.fieldnames or []])
+    footers = FOOTERS + tuple(f.strip().lower() for f in profile.get("footers", []) if f.strip())
     rows, undated = [], []
     for rec in reader:
         rec = {(k or "").strip(): (v or "") for k, v in rec.items()}
         line = reader.line_num + profile.get("skip_rows", 0)
         cell = rec.get(profile["date"]["column"], "").strip()
-        if (day := _date(cell, profile["date"]["format"])) is None and cell and not cell.lower().startswith(FOOTERS):
+        if (day := _date(cell, profile["date"]["format"])) is None and cell and not cell.lower().startswith(footers):
             raise ValueError(f"{name or path}: line {line} has a date {cell!r} not in {profile['date']['format']}")
         if day is None:
             undated.append(line)
