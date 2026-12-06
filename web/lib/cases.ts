@@ -110,12 +110,12 @@ export function fromReceipts(r: Raw): Case {
   const [missing, ready, explained] = [by("missing"), by("ready"), by("explained")];
   const line = (i: Query, what: string) => `${i.supplier} ${i.amount.display} (${i.date}): ${what}`;
   const owed = missing.reduce((s, i) => s + i.amount.pence, 0);
-  const quarter = String(r.trigger.chat_line).match(/\bQ\d\b/)?.[0] ?? "the quarter";
+  const quarter = String(r.trigger.chat_line).match(/\bQ\d\b/)?.[0];
   return {
     id: `${r.client}-receipts-chase`,
     kind: "receipts-chase",
     client: { id: r.client, name: r.name, contact: r.contact },
-    title: `${missing.length} receipts missing for ${quarter}`,
+    title: `${missing.length} receipts missing${quarter ? ` for ${quarter}` : ""}`,
     ask: { text: r.trigger.chat_line, when: r.trigger.when, source: r.trigger.source },
     status: "needs-review",
     verdict: {
@@ -165,6 +165,12 @@ export const CASES: Case[] = store.list("sample")
   .sort(byUrgency);
 export const caseById = (id: string) => CASES.find((c) => c.id === id);
 export const casesFor = (clientId: string) => CASES.filter((c) => c.client.id === clientId);
+/** URL of the client's receipts file (engine output), when the client has a receipts chase. */
+export function receiptsUrl(clientId: string): string | undefined {
+  const rc = CASES.find((c) => c.kind === "receipts-chase" && c.client.id === clientId);
+  const file = rc && MANIFEST.cases.find((m) => m.id === rc.id)?.file;
+  return file ? new URL(file, "https://x/data/cases/").pathname : undefined;
+}
 
 export function fromTaxBill(r: Raw): Case {
   return { ...base(r, { id: r.client, name: r.name, contact: r.contact }, "tax-bill-check", r.trigger?.chat_line ?? "Tax bill check"), due: "2027-01-31" };

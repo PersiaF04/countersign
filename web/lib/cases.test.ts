@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CASES, caseById } from "./cases";
+import { CASES, caseById, receiptsUrl } from "./cases";
 
 describe("cases", () => {
   it("maps every client onto one Case shape", () => {
@@ -25,6 +25,15 @@ describe("cases", () => {
     expect(c.verdict.conditions.filter((x) => x.endsWith("ready to approve"))).toHaveLength(2);
     expect(c.modules).toEqual({ receipts: true });
     expect(c.ask.source?.message_id).toBe("<kk-ql-lar-20261127@keane-keith.test>");
+  });
+  it("chases Jordan's receipts from the engine's receipts-jordan-lee.json", () => {
+    const c = caseById("jordan-lee-receipts-chase")!;
+    expect(c.title).toBe("3 receipts missing");
+    expect([c.client.name, c.modules.receipts]).toEqual(["Jordan Lee", true]);
+    expect(c.verdict.figures.map((f) => f.display)).toEqual(["£23.14", "£49.00", "£89.00"]);
+    expect(receiptsUrl("jordan-lee")).toBe("/data/receipts-jordan-lee.json");
+    expect(receiptsUrl("larkhall")).toBe("/data/receipts.json");
+    expect(receiptsUrl("hughes")).toBeUndefined();
   });
   it("makes the VAT refund overstatement its own case with the engine's £828.13", () => {
     const c = caseById("larkhall-vat-check")!;
