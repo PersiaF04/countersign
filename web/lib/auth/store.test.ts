@@ -1,13 +1,15 @@
 // @vitest-environment node
+import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 // @ts-expect-error plain-JS server CLI, no types
-import { createInvite, defaultFile } from "../../scripts/invite.mjs";
+import { createInvite, defaultDb, defaultFile } from "../../scripts/invite.mjs";
 import { openDb, type Db } from "../caseStoreSqlite";
-import { fileAuthStore, MAX_CHALLENGES, memoryAuthStore, sha256, type AuthStore } from "./store";
+import { authStore, fileAuthStore, MAX_CHALLENGES, memoryAuthStore, setAuthStore, sha256, type AuthStore } from "./store";
 import { sqliteAuthStore } from "./storeSqlite";
 import { CHALLENGE_TTL_MS } from "./types";
 
@@ -39,11 +41,46 @@ describe("auth store and invite CLI", () => {
     expect(() => createInvite({ file, firm: "../b", role: "owner", origin: "http://x" })).toThrow(/firm/);
   });
 
-  it("reads a relative COUNTERSIGN_AUTH_FILE from web/, wherever the CLI runs", () => {
+  it("reads a relative COUNTERSIGN_AUTH_FILE or COUNTERSIGN_DB from web/, wherever the CLI runs", () => {
     vi.stubEnv("COUNTERSIGN_AUTH_FILE", ".data/x.json");
     expect(defaultFile()).toBe(path.resolve(process.cwd(), ".data/x.json"));
+    expect(defaultDb()).toBeUndefined();
+    vi.stubEnv("COUNTERSIGN_DB", ".data/x.db");
+    expect(defaultDb()).toBe(path.resolve(process.cwd(), ".data/x.db"));
     vi.unstubAllEnvs();
   });
+
+  it("with COUNTERSIGN_DB the server uses SQLite, not the JSON file, and reads the CLI's invites", () => {
+    vi.stubEnv("COUNTERSIGN_DB", ":memory:");
+    vi.stubEnv("COUNTERSIGN_AUTH_FILE", path.join(dir, "unused.json"));
+    setAuthStore(undefined);
+    authStore().putUser({ id: "a", firmId: "acme", name: "Ann", role: "owner", createdAt: now.toISOString() });
+    expect(authStore().getUser("a")?.name).toBe("Ann");
+    expect(fs.existsSync(path.join(dir, "unused.json"))).toBe(false);
+    setAuthStore(undefined);
+    vi.unstubAllEnvs();
+    const db = path.join(dir, "shared.db");
+    const token = new URL(createInvite({ db, firm: "acme", role: "owner", origin: "http://x", now }).link).searchParams.get("token")!;
+    dbs.push(openDb(db));
+    expect(sqliteAuthStore(dbs.at(-1)!).useInvite(sha256(token), now)).toMatchObject({ firmId: "acme", role: "owner" });
+  });
+
+  // #368: the CLI and the server each rewrote the whole JSON file, so the later rename dropped the other's change.
+  it("loses no write when CLI runs and the server write the SQLite store at once", async () => {
+    const db = path.join(dir, "race.db");
+    dbs.push(openDb(db));
+    const server = sqliteAuthStore(dbs.at(-1)!);
+    const env = { ...process.env, COUNTERSIGN_DB: db };
+    const cli = () => promisify(execFile)(process.execPath, ["scripts/invite.mjs", "--firm", "acme", "--role", "reviewer"], { env });
+    const runs = Array.from({ length: 6 }, cli);
+    for (let i = 0; i < 40; i++) {
+      server.putInvite({ tokenHash: `s${i}`, firmId: "acme", role: "preparer", createdBy: "a", expiresAt: later(HOUR).toISOString(), usedAt: null });
+      await new Promise((r) => setImmediate(r));
+    }
+    const tokens = (await Promise.all(runs)).map(({ stdout }) => new URL(stdout.split("\n")[0]).searchParams.get("token")!);
+    for (const t of tokens) expect(server.findInvite(sha256(t), new Date())).toMatchObject({ role: "reviewer" });
+    for (let i = 0; i < 40; i++) expect(server.findInvite(`s${i}`, now)).toBeDefined();
+  }, 30_000);
 });
 
 // The same AuthStore contract runs on every adapter (#368).

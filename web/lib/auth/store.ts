@@ -1,9 +1,12 @@
 // AuthStore port (#340): users, passkeys, invites, challenges, sessions and audit rows, always read by firm or by hash.
-// Memory adapter for tests; JSON-file adapter (also written by scripts/invite.mjs); SQLite in storeSqlite.ts (#368).
+// Memory adapter for tests; SQLite (storeSqlite.ts) when COUNTERSIGN_DB is set; else the JSON file for dev.
+// scripts/invite.mjs writes the SQLite and file stores too.
 import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { openDb } from "../caseStoreSqlite";
+import { sqliteAuthStore } from "./storeSqlite";
 import { CHALLENGE_TTL_MS, MAX_CHALLENGES, type AuditRow, type Challenge, type Credential, type Invite, type Session, type User } from "./types";
 
 export interface AuthData { users: User[]; credentials: Credential[]; invites: Invite[]; challenges: Challenge[]; sessions: Session[]; audit: AuditRow[] }
@@ -94,6 +97,8 @@ export function fileAuthStore(file: string): AuthStore {
 }
 
 const g = globalThis as { __countersignAuthStore?: AuthStore };
-/** The server's store: COUNTERSIGN_AUTH_FILE, else web/.data/auth.json (git-ignored). */
-export const authStore = () => (g.__countersignAuthStore ??= fileAuthStore(process.env.COUNTERSIGN_AUTH_FILE ?? path.join(process.cwd(), ".data", "auth.json")));
+/** The server's store: SQLite at COUNTERSIGN_DB when set (#368), else the dev file COUNTERSIGN_AUTH_FILE or web/.data/auth.json. */
+export const authStore = () => (g.__countersignAuthStore ??= process.env.COUNTERSIGN_DB
+  ? sqliteAuthStore(openDb(process.env.COUNTERSIGN_DB))
+  : fileAuthStore(process.env.COUNTERSIGN_AUTH_FILE ?? path.join(process.cwd(), ".data", "auth.json")));
 export const setAuthStore = (s: AuthStore | undefined) => void (g.__countersignAuthStore = s);
