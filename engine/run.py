@@ -2,6 +2,7 @@
 Nightly watch over every client: python -m engine watch --clients <dir> --state <file> [--out <dir>] [--today]
 Acknowledge delivery: python -m engine watch-ack --state <file> (--batch <id> --ids <key>... | --ack <file>)"""
 import argparse
+import hashlib
 import json
 import os
 import tempfile
@@ -185,6 +186,13 @@ def load_manifest(client_dir) -> dict:
     return m
 
 
+def parser_version(ev: dict, path) -> str:
+    """put_file's parser_version for a manifest import: the parser, its options and, for bank_csv_any, the saved
+    mapping (#348). A lasting store keeps rows of unchanged bytes, so a corrected option or mapping must re-parse."""
+    v = [ev["parser"], ev.get("options", {}), profile_version(path) if ev["parser"] == "bank_csv_any" else None]
+    return hashlib.sha256(json.dumps(v, sort_keys=True).encode()).hexdigest()[:16]
+
+
 def evidence_store(store_dir=None) -> EvidenceStore:
     """The one place a run's evidence store is built: `store_dir` (--store) is a file store there; otherwise
     $COUNTERSIGN_DB picks SQLite, originals under $COUNTERSIGN_FILES or <db>.files/ (#339); otherwise a temp file store."""
@@ -219,7 +227,7 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
         for ev in m.get("evidence", []):
             parse, opts = PARSERS[ev["parser"]], ev.get("options", {})
             path = Path(root) / ev["path"] if root else evidence_path(firm, ev["path"])
-            version = profile_version(path) if ev["parser"] == "bank_csv_any" else None  # new mapping: re-parse (#348)
+            version = parser_version(ev, path)
             ids.append(store.put_file(m["firmId"], m["id"], path, ev["kind"], lambda p: parse(p, **opts),
                                       logical_path=ev["path"], parser_version=version))
     rows = sorted(store.rows(m["firmId"], m["id"]), key=lambda r: ids.index(r.file_id) if r.file_id in ids else len(ids))
