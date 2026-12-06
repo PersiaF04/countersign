@@ -1,4 +1,5 @@
 import PhoneMock from "./PhoneMock";
+import SourceChip from "../landing/SourceChip";
 import { caseById } from "../../lib/cases";
 import { composeReply } from "../../lib/pocketFd";
 import { REVIEWER } from "../../lib/firm";
@@ -10,6 +11,8 @@ export default function PocketFdCard() {
   if (!c) return null;
   const voice = !!process.env.ELEVENLABS_API_KEY;
   const { text } = composeReply(c, `${c.verdict.headline}.`);
+  const ids = new Set(c.verdict.figures.map((f) => (typeof f === "string" ? f : f.id)));
+  const figures = c.figures.filter((f) => ids.has(f.id) && f.sources[0]);
   return (
     <section className="on-dark card min-w-0" aria-labelledby="ch-pocket-fd">
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -23,6 +26,12 @@ export default function PocketFdCard() {
           <li>The answer goes back spoken by ElevenLabs, ending with the rule that changed it, taken from the case&apos;s own catch.</li>
           {!voice && <li className="text-ink">Voice is not connected here (no ElevenLabs key), so the signed answer goes back as text.</li>}
         </ol>
+        <ul className="flex max-w-[22rem] flex-col gap-2 text-body text-muted" aria-label="Figures behind this answer">
+          {figures.map((f) => (
+            <li key={f.id}><span className="num text-ink">{f.label} {f.display}</span> <SourceChip source={f.sources[0]} more={f.sources.length - 1} /></li>
+          ))}
+          <li><a className="underline" href={`/cases/${c.id}`}>Open the case and its sources</a></li>
+        </ul>
         <PhoneMock ask={c.ask.text} reply={text} caption="Sample replay of the signed answer, not a live call" />
       </div>
     </section>
