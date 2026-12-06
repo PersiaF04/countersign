@@ -2,8 +2,12 @@
 // the client has a channel, the delivery webhook is set and n8n answers its health check. N8N_DECISION_WEBHOOK
 // is not enough: it points at the decision log, which stores the decision and sends nothing.
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
-import { firm, type DeliveryChannel, type Firm } from "./firm";
+import { loadedFirm } from "./engineOutput";
+import { firm, loadFirm, type DeliveryChannel, type Firm } from "./firm";
+import { mailError, mailFrom, smtpTransport, type MailTransport } from "./mail";
 
 export type DeliveryStatus = { channel: DeliveryChannel | null; ready: boolean; reason: string };
 
@@ -33,12 +37,25 @@ async function reachable(hook: string, now: number): Promise<boolean> {
   return ok;
 }
 
+/** The firm deliveries use: COUNTERSIGN_FIRM's firm.json (relative to the repo root, as the engine reads it), else the
+ *  bundled sample, which is never read from disk (a deploy may not ship samples/). */
+export function deliveryFirm(): Firm {
+  if (loadedFirm(false).sample) return firm;
+  return loadFirm(JSON.parse(readFileSync(path.resolve(process.cwd(), "..", process.env.COUNTERSIGN_FIRM ?? ""), "utf8")));
+}
+
 /** `who` is the name the reason uses, e.g. the client contact's first name. No URL or secret goes in the result. */
 export async function deliveryStatus(clientId: string, who: string, opts: { firm?: Firm; hook?: string; now?: number } = {}): Promise<DeliveryStatus> {
-  const f = opts.firm ?? firm;
+  const f = opts.firm ?? deliveryFirm();
   const channel = f.clientChannels?.[clientId] ?? null;
   if (!channel) return { channel: null, ready: false, reason: `Sending isn't set up for ${who} yet: no channel` };
   if (!f.channels.includes(channel)) return { channel, ready: false, reason: `Sending isn't set up for ${who} yet: the firm hasn't connected ${LABEL[channel]}` };
+  if (channel === "email" && mailFrom()) { // SMTP sends directly (#228); without it, email stays unavailable as before
+    if (!f.clientEmails?.[clientId]) return { channel, ready: false, reason: `Sending isn't set up for ${who} yet: no email address` };
+    return { channel, ready: true, reason: `Ready to send to ${who} by email` };
+  }
+  // The Telegram workflow sends to one test chat (n8n/countersigned-to-client.json), so only the sample firm uses it.
+  if (channel === "telegram" && !f.sample) return { channel, ready: false, reason: `Sending to ${who} by Telegram isn't available for this firm yet` };
   if (!SENDS_ON.includes(channel)) return { channel, ready: false, reason: `Sending to ${who} by ${LABEL[channel]} isn't available yet` };
   const hook = "hook" in opts ? opts.hook : process.env.N8N_DELIVERY_WEBHOOK;
   if (!hook) return { channel, ready: false, reason: "Sending isn't set up yet: the delivery service isn't connected" };
@@ -62,7 +79,33 @@ export function decisionId(item: string, clientId: string, text: string): string
   return `d-${createHash("sha256").update(JSON.stringify(["countersign-delivery-v1", item, clientId, text])).digest("hex").slice(0, 24)}`;
 }
 
-export async function deliver(out: Outgoing, opts: { hook?: string; secret?: string; header?: string } = {}): Promise<Delivery> {
+type DeliverOpts = { hook?: string; secret?: string; header?: string; firm?: Firm; transport?: MailTransport };
+
+// An email reply goes out over SMTP with the same one-send-per-decision claim; its Message-ID is the decision id,
+// so even a resend after a restart threads as the same message in the client's mailbox.
+async function deliverEmail(out: Outgoing, opts: DeliverOpts): Promise<Delivery> {
+  const sender = mailFrom(), f = opts.firm ?? deliveryFirm(), to = f.clientEmails?.[out.client_id];
+  if (!sender) return { state: "not_sent", reason: "Not sent: email sending isn't set up" };
+  if (!to) return { state: "not_sent", reason: "Not sent: the client has no email address" };
+  const prior = claims.get(out.decision_id);
+  if (prior) return { state: "not_sent", reason: prior === "sent" ? "Not sent again: this reply was already sent" : "Not sent again: an earlier send of this reply is in flight or unconfirmed" };
+  claims.set(out.decision_id, "pending");
+  try {
+    await (opts.transport ?? smtpTransport()).sendMail({ from: sender.from, to, subject: `Reply from ${f.name}`, text: out.text, messageId: `<${out.decision_id}@${sender.domain}>` });
+    claims.set(out.decision_id, "sent");
+    return { state: "sent", reason: "Sent by email" };
+  } catch (e) {
+    const { code, nothingSent } = mailError(e);
+    if (nothingSent) {
+      claims.delete(out.decision_id);
+      return { state: "failed", reason: `Not sent: the mail server refused it (${code})` };
+    }
+    return { state: "failed", reason: `The mail server did not confirm the send (${code}): check the client's mailbox before sending again` };
+  }
+}
+
+export async function deliver(out: Outgoing, opts: DeliverOpts = {}): Promise<Delivery> {
+  if (out.channel === "email") return deliverEmail(out, opts);
   const hook = opts.hook ?? process.env.N8N_DELIVERY_WEBHOOK;
   const secret = opts.secret ?? process.env.N8N_DELIVERY_SECRET;
   const header = opts.header ?? (process.env.N8N_DELIVERY_HEADER || "x-countersign-secret");

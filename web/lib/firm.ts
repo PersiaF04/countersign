@@ -17,6 +17,8 @@ export type Firm = {
   telegramBot?: string;
   /** Where signed replies go for each client id; a client left out has no delivery channel yet. */
   clientChannels?: Record<string, DeliveryChannel>;
+  /** The address a client's signed replies go to when its channel is email (#228). */
+  clientEmails?: Record<string, string>;
   sample?: boolean;
   email: FirmEmail;
 };
