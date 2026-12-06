@@ -1,6 +1,8 @@
 // Can a countersigned reply actually reach this client? (#276) The sign-off button promises a send only when
 // the client has a channel, the delivery webhook is set and n8n answers its health check. N8N_DECISION_WEBHOOK
 // is not enough: it points at the decision log, which stores the decision and sends nothing.
+import { createHash } from "node:crypto";
+
 import { firm, type DeliveryChannel, type Firm } from "./firm";
 
 export type DeliveryStatus = { channel: DeliveryChannel | null; ready: boolean; reason: string };
@@ -42,4 +44,57 @@ export async function deliveryStatus(clientId: string, who: string, opts: { firm
   if (!hook) return { channel, ready: false, reason: "Sending isn't set up yet: the delivery service isn't connected" };
   if (!(await reachable(hook, opts.now ?? Date.now()))) return { channel, ready: false, reason: "The delivery service isn't reachable" };
   return { channel, ready: true, reason: `Ready to send to ${who} by ${LABEL[channel]}` };
+}
+
+// Sending a countersigned reply (#412). Only /api/decisions calls this, for an approve whose text passed the
+// figure re-check and only when deliveryStatus says ready. One send per decision id; never retried silently.
+export type Delivery = { state: "sent" | "not_sent" | "failed"; reason: string };
+export type Outgoing = { decision_id: string; item: string; case_id?: string; client_id: string; channel: DeliveryChannel; text: string; by: string; at: string };
+
+const SEND_TIMEOUT_MS = 8_000;
+// Decision ids already claimed for a send in this server process ("pending" until n8n answers).
+const claims: Map<string, "pending" | "sent"> = ((globalThis as { __deliveryClaims?: Map<string, "pending" | "sent"> }).__deliveryClaims ??= new Map());
+
+/** The same item, client and signed text is the same decision: a double click or a replayed POST gets the same id. */
+export function decisionId(item: string, clientId: string, text: string): string {
+  return `d-${createHash("sha256").update(JSON.stringify(["countersign-delivery-v1", item, clientId, text])).digest("hex").slice(0, 24)}`;
+}
+
+export async function deliver(out: Outgoing, opts: { hook?: string; secret?: string; header?: string } = {}): Promise<Delivery> {
+  const hook = opts.hook ?? process.env.N8N_DELIVERY_WEBHOOK;
+  const secret = opts.secret ?? process.env.N8N_DELIVERY_SECRET;
+  const header = opts.header ?? (process.env.N8N_DELIVERY_HEADER || "x-countersign-secret");
+  if (!hook || !secret) return { state: "not_sent", reason: "Not sent: the delivery service isn't connected" };
+  const prior = claims.get(out.decision_id);
+  if (prior) return { state: "not_sent", reason: prior === "sent" ? "Not sent again: this reply was already sent" : "Not sent again: an earlier send of this reply is in flight or unconfirmed" };
+  claims.set(out.decision_id, "pending");
+  try {
+    const res = await fetch(hook, {
+      method: "POST",
+      headers: { "content-type": "application/json", [header]: secret, "idempotency-key": out.decision_id },
+      body: JSON.stringify({ ...out, action: "approve", idempotency_key: out.decision_id }),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+      cache: "no-store",
+    });
+    // The workflow answers when it ends (responseMode lastNode). After Telegram took the text: the Deliveries row,
+    // or {error} if that row failed (the log node continues on error). Gate's {deliver: false, reason}; an error status.
+    const body = res.ok ? await res.json().catch(() => null) : null;
+    if (!res.ok || body?.deliver === false) {
+      claims.delete(out.decision_id);
+      return { state: "failed", reason: `Not sent: the delivery service ${res.ok ? `refused it (${body.reason})` : `answered ${res.status}`}` };
+    }
+    const logged = body?.status === "delivered";
+    if (!logged && typeof body?.error !== "string") {
+      return { state: "failed", reason: "The delivery service did not confirm the send: check the client's chat before sending again" };
+    }
+    claims.set(out.decision_id, "sent");
+    return { state: "sent", reason: `Sent by ${LABEL[out.channel]}${logged ? "" : " (its Deliveries log row was not written)"}` };
+  } catch (e) {
+    // A timeout may still have sent, so the claim stays and a second click can't send it twice.
+    if ((e as Error).name === "TimeoutError") {
+      return { state: "failed", reason: `The delivery service did not confirm in ${SEND_TIMEOUT_MS / 1000}s: it may have been sent, check the client's chat before sending again` };
+    }
+    claims.delete(out.decision_id);
+    return { state: "failed", reason: "Not sent: the delivery service is unreachable" };
+  }
 }

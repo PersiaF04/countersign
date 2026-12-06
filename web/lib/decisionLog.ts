@@ -5,10 +5,12 @@
 import { openDb } from "./caseStoreSqlite";
 import { sqliteDecisions } from "./decisionStoreSqlite";
 import { firm } from "./firm";
+import type { Delivery } from "./delivery";
 import type { SignedOn } from "./signedOn";
 
 // `signed_on` (figures and sources at sign-off) is absent on entries logged before it existed.
-export type Decision = { item: string; action: string; by: string; note: string; at: string; signed_on?: SignedOn };
+// `delivery` (#412) is set on approvals only: whether the signed text was sent to the client.
+export type Decision = { item: string; action: string; by: string; note: string; at: string; signed_on?: SignedOn; delivery?: Delivery };
 // `persisted`/`via`/`id`/`error` describe the n8n save; `logError` marks an entry KV refused (kept in memory only).
 export type Logged = Decision & { persisted: boolean; via: string | null; id: string | number | null; error?: string; logError?: string };
 export type LogStore = "sqlite" | "kv" | "memory";
