@@ -23,7 +23,7 @@ export default function PocketFdCard() {
           <li>The answer goes back spoken by ElevenLabs, ending with the rule that changed it, taken from the case&apos;s own catch.</li>
           {!voice && <li className="text-ink">Voice is not connected here (no ElevenLabs key), so the signed answer goes back as text.</li>}
         </ol>
-        <PhoneMock ask={`Voice note: “${c.ask.text}”`} reply={text} caption="Sample replay of the signed answer, not a live call" />
+        <PhoneMock ask={c.ask.text} reply={text} caption="Sample replay of the signed answer, not a live call" />
       </div>
     </section>
   );
