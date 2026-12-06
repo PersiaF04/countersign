@@ -40,11 +40,11 @@ export default function ClientCard({ client, cases }: { client: Client; cases: C
       </div>
       {open?.verdict.headline && <p className="line-clamp-2 text-body text-ink">{open.verdict.headline}</p>}
       <dl className="grid grid-cols-2 gap-2">
-        <div className="flex min-w-0 flex-col justify-between gap-2 rounded-[5px] border border-line bg-ground p-3">
+        <div className="flex min-w-0 flex-col justify-between gap-2 rounded-card border border-line bg-ground p-3">
           <dt className="text-caption text-muted">Cases</dt>
           <dd className="num text-title text-ink">{cases.length}</dd>
         </div>
-        <div className="flex min-w-0 flex-col justify-between gap-2 rounded-[5px] border border-line bg-ground p-3">
+        <div className="flex min-w-0 flex-col justify-between gap-2 rounded-card border border-line bg-ground p-3">
           <dt className="text-caption text-muted">Money at risk</dt>
           <dd className="num text-title text-ink">{gbp(atRisk)}</dd>
         </div>
