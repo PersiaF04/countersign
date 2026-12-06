@@ -9,7 +9,7 @@ import pytest
 
 from engine.evidence import FileEvidenceStore
 from engine.paths import SAMPLE_PACK_ID, pack_id, sample_firm_root
-from engine.run import run
+from engine.run import load_manifest, run
 
 ROOT = Path(__file__).resolve().parents[2]
 CLIENT = sample_firm_root() / "clients" / "larkhall"
@@ -26,6 +26,15 @@ def test_cash_forecast_matches_deal_json(tmp_path):
     assert res["low_with_deal"]["pence"] == want["cash.low.with_deal"] == -910_481
     assert res["close"]["pence"] == want["bank.close_30nov"] == 2_077_962
     assert res["close"]["source"]["row"] == 77
+    # #202: the deal inputs come from the evidence, not the manifest, each with the rows it was read from.
+    params = load_manifest(CLIENT)["checks"][0]["params"]
+    assert not {"green_pence", "price_pence", "kg_per_month", "payment_days", "start"} & params.keys()
+    got = res["inputs"]
+    assert (got["green"]["pence"], got["green"]["kg"], got["green"]["net_pence"]) == (want["green.cost_per_kg"], 1670, 1_400_400)
+    assert [s["excerpt"][:8] for s in got["green"]["sources"]] == ["BCI-5478", "BCI-5512", "BCI-5549"]
+    assert got["price"]["pence"] == want["deal.price_per_kg"] == 1950 and got["price"]["sources"][0]["row"] == "p1l33"
+    assert {k: got["offer"][k] for k in ("kg_per_month", "start", "payment_days", "months")} == \
+        {"kg_per_month": 1400, "start": "2027-01-11", "payment_days": 60, "months": 12}
     written = json.loads((tmp_path / "out" / "larkhall" / "cash_forecast.json").read_text("utf-8"))
     assert written["low_with_deal"] == res["low_with_deal"]
 
@@ -51,7 +60,9 @@ def test_cli_writes_check_json(tmp_path):
 def test_revised_pack_supersedes_the_old_file_in_a_reused_store(tmp_path):
     """#297: a changed bank file replaces its earlier version in a reused store; the old one stays for audit."""
     bank = tmp_path / "firm" / "pack" / "clients" / "larkhall" / "bank"
-    shutil.copytree(sample_firm_root() / "pack" / "clients" / "larkhall" / "bank", bank)
+    for ev in load_manifest(CLIENT)["evidence"]:
+        (tmp_path / "firm" / ev["path"]).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(sample_firm_root() / ev["path"], tmp_path / "firm" / ev["path"])
     store, firm = FileEvidenceStore(tmp_path / "store"), tmp_path / "firm"
     a = run(CLIENT, store_dir=store.root, root=firm)["cash_forecast"]
     n = len(store.rows("sample", "larkhall"))

@@ -76,8 +76,8 @@ export function fileAuthStore(file: string): AuthStore {
   const load = (): AuthData => (fs.existsSync(file) ? { ...emptyAuthData(), ...JSON.parse(fs.readFileSync(file, "utf8")) } : emptyAuthData());
   const save = (d: AuthData) => {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(`${file}.tmp`, JSON.stringify(d, null, 1));
-    fs.renameSync(`${file}.tmp`, file);
+    fs.writeFileSync(`${file}.${process.pid}.tmp`, JSON.stringify(d, null, 1));
+    fs.renameSync(`${file}.${process.pid}.tmp`, file);
   };
   const ops = Object.keys(memoryAuthStore()) as (keyof AuthStore)[];
   return Object.fromEntries(ops.map((op) => [op, (...args: unknown[]) => {

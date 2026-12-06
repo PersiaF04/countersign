@@ -73,5 +73,5 @@ Rows are append-only and filtered by firm.
 ## Storage
 
 Users, passkeys, invites, challenges, sessions and audit rows sit behind the `AuthStore` port. Until the SQLite
-adapter (#339) lands, the server uses a JSON file at `COUNTERSIGN_AUTH_FILE` (default `.data/auth.json`, git-ignored)
+adapter (#339) lands, the server uses a JSON file at `COUNTERSIGN_AUTH_FILE` (relative to `web/`; default `web/.data/auth.json`, git-ignored)
 and tests use an in-memory adapter.

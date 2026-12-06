@@ -8,6 +8,7 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
+from engine.bank_profiles import parse_bank_csv_any
 from engine.catches.assistant_contradiction import assistant_contradictions
 from engine.catches.cis_verification import cis_verification as cis_catch
 from engine.catches.deposit_protection import deposit_protection as deposit_catch
@@ -15,12 +16,14 @@ from engine.catches.missing_receipts import missing_alert, missing_receipts
 from engine.catches.rank import rank
 from engine.catches.tax_pot import RATES_2026_27, tax_pot as pot_rows
 from engine.catches.vat_threshold import vat_threshold as vat_catch
+from engine.deal_params import derive, parse_invoice_pdf, parse_ubl_lines
 from engine.evidence import FileEvidenceStore, Row, parse_bank_csv, parse_bank_json, parse_message, parse_xlsx_rows
 from engine.forecast import simulate
 from engine.paths import evidence_path, pack_root, tag_sources
 
 SCHEMA_VERSION = 1
-PARSERS = {"bank_csv": parse_bank_csv, "bank_json": parse_bank_json, "xlsx_rows": parse_xlsx_rows, "message": parse_message}
+PARSERS = {"bank_csv": parse_bank_csv, "bank_json": parse_bank_json, "xlsx_rows": parse_xlsx_rows, "message": parse_message,
+           "ubl_lines": parse_ubl_lines, "invoice_pdf": parse_invoice_pdf, "bank_csv_any": parse_bank_csv_any}
 
 
 def _src(r: Row) -> dict:
@@ -100,10 +103,11 @@ def tax_pot(rows: list[Row], params: dict) -> dict:
 
 
 def cash_forecast(rows: list[Row], params: dict) -> dict:
-    """Daily balance to `end` with and without the deal; lowest point and the closing balance, with sources."""
+    """Daily balance to `end` with and without the deal; lowest point and the closing balance, with sources.
+    The deal's cost, price and terms come from the evidence (engine.deal_params); `inputs` shows each with its rows."""
     bank_rows = [r for r in rows if r.kind == "transaction"]
     bank = [r.fields for r in bank_rows]
-    p = dict(params, start=date.fromisoformat(params["start"]), end=date.fromisoformat(params["end"]))
+    p, inputs = derive(rows, params)
     dates, base = simulate(**p, rows=bank, with_deal=False)
     _, deal = simulate(**p, rows=bank)
     i = deal.index(min(deal))
@@ -114,6 +118,7 @@ def cash_forecast(rows: list[Row], params: dict) -> dict:
         "low_with_deal": {"pence": deal[i], "date": dates[i]},
         "low_without_deal": {"pence": min(base)},
         "series": {"dates": dates, "without_deal": base, "with_deal": deal},
+        "inputs": inputs,
     }
 
 
