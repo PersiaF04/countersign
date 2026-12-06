@@ -1,7 +1,8 @@
 """Deal inputs for the cash forecast, derived from the client's evidence rows (issue #202).
 The manifest names where each comes from; every derived number keeps the rows it was read from."""
 import re
-from datetime import date
+from calendar import monthrange
+from datetime import date, timedelta
 from pathlib import Path
 
 from engine.offer import offer_terms
@@ -61,7 +62,7 @@ def offer(rows, sender: str) -> dict:
     msgs = [r for r in rows if r.kind == "message" and r.fields.get("from") == sender]
     if len(msgs) != 1:
         raise ValueError(f"{len(msgs)} messages from {sender!r}, expected 1")
-    o = offer_terms(msgs[0].fields["text"], _src(msgs[0]))
+    o = offer_terms(msgs[0].fields["text"], _src(msgs[0]), msgs[0].fields["date"])
     if o["needs_person"]:
         raise ValueError(f"offer from {sender!r} needs a person: {', '.join(o['needs_person'])}")
     return {k: o[k] for k in ("kg_per_month", "start", "payment_days", "months")} | {"checks": o["checks"]}
@@ -73,6 +74,9 @@ def derive(rows, params: dict) -> tuple[dict, dict]:
     inputs = {"green": green_cost(rows, **params["green"]), "price": price(rows, **params["price"]),
               "offer": offer(rows, **params["offer"])}
     o = inputs["offer"]
+    start = date.fromisoformat(o["start"])
+    y, m = divmod(start.month - 1 + o["months"], 12)  # deliveries stop when the agreement ends
+    deal_end = date(start.year + y, m + 1, min(start.day, monthrange(start.year + y, m + 1)[1])) - timedelta(days=1)
     p.update(green_pence=inputs["green"]["pence"], price_pence=inputs["price"]["pence"], kg_per_month=o["kg_per_month"],
-             payment_days=o["payment_days"], start=date.fromisoformat(o["start"]), end=date.fromisoformat(p["end"]))
+             payment_days=o["payment_days"], start=start, end=date.fromisoformat(p["end"]), deal_end=deal_end)
     return p, inputs

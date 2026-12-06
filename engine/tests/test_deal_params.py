@@ -1,7 +1,9 @@
 """Deal inputs derived from evidence rows (#202): weighted green cost over the last N bills; a failed offer field stops."""
 import pytest
 
-from engine.deal_params import green_cost, offer
+from datetime import date
+
+from engine.deal_params import derive, green_cost, offer
 from engine.evidence import Row
 
 
@@ -16,8 +18,25 @@ def test_green_cost_is_weighted_over_the_last_invoices():
     assert (g["pence"], g["kg"]) == (850, 400) and [s["file_id"] for s in g["sources"]] == ["f-B", "f-C"]
 
 
+def msg(text):
+    return Row("f", "c", "message", {"from": "S", "date": "2026-12-01", "text": text}, "f-m", "h", "m@x", text)
+
+
+TERMS = "a price fixed for the year. Reply by 11 December?"
+
+
+def test_offer_dates_use_a_written_year_and_the_agreement_ends_deliveries():
+    o = offer([msg(f"about 1,400 kg a month from 11 January 2028. Our terms are 60 days, a 12-month agreement, {TERMS}")], "S")
+    assert o["start"] == "2028-01-11"
+    price = Row("f", "c", "document", {"invoice": "I", "item": "Blend", "unit_pence": 1950}, "f-p", "h", "p1l1", "")
+    rows = [doc("A", "2026-09-01", 100, 80_000), price,
+            msg(f"about 1,400 kg a month from 11 January. Our terms are 60 days, a 3-month agreement, {TERMS}")]
+    p, _ = derive(rows, {"end": "2027-06-30", "green": {"item": "green", "last": 3}, "price": {"invoice": "I", "item": "blend"},
+                         "offer": {"sender": "S"}})
+    assert (p["start"], p["deal_end"], p["green_pence"], p["price_pence"]) == (date(2027, 1, 11), date(2027, 4, 10), 800, 1950)
+
+
 def test_offer_with_a_field_failing_its_check_needs_a_person():
-    text = "We'd need about 1,400 kg a month from 11 January. Our terms are 400 days from invoice, a 12-month agreement and a price fixed for the year. Reply by 11 December?"
-    rows = [Row("f", "c", "message", {"from": "S", "date": "2026-12-01", "text": text}, "f-m", "h", "m@x", text)]
+    text = f"about 1,400 kg a month from 11 January. Our terms are 400 days from invoice, a 12-month agreement, {TERMS}"
     with pytest.raises(ValueError, match="needs a person: payment_days$"):
-        offer(rows, sender="S")
+        offer([msg(text)], sender="S")
