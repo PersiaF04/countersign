@@ -231,6 +231,7 @@ Screens from the live site (https://larkhall-deal-check.vercel.app), taken with 
   - **WhatsApp off:** without Twilio env, `/api/whatsapp` and `/api/whatsapp/send` return `status: "whatsapp off"` and send nothing.
   - **Voice off:** without an ElevenLabs key the UI shows "Voice off: no ElevenLabs key" and falls back to typed input.
   - **Pocket FD:** `/api/voice-reply` speaks a countersigned reply only with `ELEVENLABS_API_KEY` and `VOICE_REPLY_SECRET` (sent by n8n as `x-voice-reply-secret`); otherwise it returns `spoken: false` with a `fallback_reason` and `/channels` shows "voice not connected". The phone on `/channels` is a sample replay. Its "Ask it yourself" box posts to `/api/voice` with a `case_id`: the answer is built from that case's engine figures and its own rule (no model), spoken only with an ElevenLabs key, and labelled a draft until the reviewer countersigns.
+  - **Payment run upload:** `/payments` shows the last run `python -m engine payments` wrote. A file picked or dropped there is not checked or stored; the screen says "Not checked" and gives the engine command.
   - Packaging cost per kg assumes 10 kg per carton.
   - The Steamline delivery plan (weekly deliveries from 11 Jan, invoiced on delivery) is an assumption.
 
