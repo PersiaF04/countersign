@@ -13,7 +13,8 @@ from engine.firm import load_firm
 from engine.vat import read_xlsx
 
 FIRM = load_firm()
-REVIEWER, PREPARER = (FIRM.by_role(r).name.split()[0] for r in ("reviewer", "preparer"))
+REVIEWER, PREPARER = (next((p.name.split()[0] for p in FIRM.reviewers if p.role == r), f"the {r}")
+                      for r in ("reviewer", "preparer"))
 OUT = Path(__file__).resolve().parents[2] / "web" / "public" / "data" / "jordan-lee.json"
 SHEET = "clients/jordan-lee/invoices/Invoices 2025-26.xlsx"
 PROFILE = "clients/jordan-lee/PROFILE.md"
