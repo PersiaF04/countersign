@@ -3,10 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { signClientLink } from "../../../lib/auth/clientLink";
 import { memoryAuthStore, setAuthStore, sha256 } from "../../../lib/auth/store";
+import { CASES } from "../../../lib/cases";
 import { firm } from "../../../lib/firm";
 import { fullyQualified } from "../../../lib/releases";
-import { POST } from "./route";
+import { POST as issueLink } from "../client-links/route";
+import { POST as clientReply } from "../client-reply/route";
+import { GET, POST } from "./route";
 
 // The Larkhall BCI-5549 hold; its payee's number on file is in web/public/data/larkhall/catches.json.
 const RELEASE = { kind: "bank_change.released", catch_id: "bank_change.bluebell", phone_called: "020 7946 0320", note: "Spoke to Ann",
@@ -16,6 +20,7 @@ const post = (body: object, token = "rev") =>
   POST(new Request("https://cs.test/api/decisions", {
     method: "POST", headers: { "content-type": "application/json", cookie: `__Host-cs_session=${token}` }, body: JSON.stringify(body),
   }));
+const get = (token: string) => new Request("https://cs.test/api/decisions", { headers: { cookie: `__Host-cs_session=${token}` } });
 
 describe("POST /api/decisions bank_change.released (#479)", () => {
   beforeEach(() => {
@@ -94,5 +99,46 @@ describe("POST /api/decisions bank_change.released (#479)", () => {
     expect((await post({ ...release, new_account: null })).status).toBe(409);
     vi.stubEnv("COUNTERSIGN_OUT", join(process.cwd(), "public", "data"));
     expect((await post(release)).status).toBe(503);
+  });
+
+  it("lets a reviewer of the loaded non-sample firm decide and release, and not the sample firm's (#508)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "firm-")), out = join(dir, "out");
+    mkdirSync(join(dir, "clients", "larkhall"), { recursive: true });
+    mkdirSync(join(out, "larkhall"), { recursive: true });
+    writeFileSync(join(dir, "firm.json"), JSON.stringify({ schemaVersion: 1, id: "acme" }));
+    writeFileSync(join(dir, "clients", "larkhall", "client.json"), "{}");
+    writeFileSync(join(out, "larkhall", "catches.json"), JSON.stringify([{ id: RELEASE.catch_id, kind: "bank_change",
+      invoice: "BCI-5549", known_phone: RELEASE.phone_called, new_account: RELEASE.new_account }]));
+    vi.stubEnv("COUNTERSIGN_FIRM", join(dir, "firm.json"));
+    vi.stubEnv("COUNTERSIGN_OUT", out);
+    store.putUser({ id: "acme", firmId: "acme", name: "Ada Acme", role: "reviewer", createdAt: "" });
+    store.putSession({ tokenHash: sha256("acme"), userId: "acme", firmId: "acme", expiresAt: "2999-01-01T00:00:00Z" });
+    expect((await post({ item: "deal", action: "hold", note: "waiting" }, "acme")).status).toBe(200);
+    expect((await (await post(RELEASE, "acme")).json()).decision).toMatchObject({ by: "Ada Acme", client_id: "larkhall" });
+    expect((await post({ item: "deal", action: "hold", note: "waiting" }, "rev")).status).toBe(404);
+    expect((await post(RELEASE, "rev")).status).toBe(404);
+    // Its own history reads back what it saved; the sample firm's session sees none of it (#510).
+    const history = async (token: string) => (await (await GET(get(token))).json()).decisions as { by: string }[];
+    expect((await history("acme")).map((d) => d.by)).toEqual(["Ada Acme", "Ada Acme"]);
+    expect(await history("rev")).toEqual([]);
+    // A bundled case is the sample firm's: no signed text to its client, and no client link for it (#510).
+    const text = { item: "deal", action: "approve", text: "Thanks Maya" };
+    expect((await post(text, "acme")).status).toBe(404);
+    const kase = CASES[0], linkBody = JSON.stringify({ client: kase.client.id, case: kase.id });
+    vi.stubEnv("COUNTERSIGN_ORIGIN", "https://cs.test");
+    vi.stubEnv("COUNTERSIGN_CLIENT_LINK_SECRET", "s".repeat(32));
+    const issue = (token: string) => issueLink(new Request("https://cs.test/api/client-links", { method: "POST", body: linkBody,
+      headers: { "content-type": "application/json", cookie: `__Host-cs_session=${token}` } }));
+    expect((await issue("acme")).status).toBe(404);
+    for (const firmId of ["acme", firm.id]) {
+      const token = signClientLink({ firm: firmId, client: kase.client.id, case: kase.id });
+      const res = await clientReply(new Request("https://cs.test/api/client-reply", { method: "POST", body: JSON.stringify({ note: "hi" }),
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}` } }));
+      expect(res.status).toBe(404);
+    }
+    // Loading the sample firm again shows its own log, never Acme's release or bank details.
+    vi.stubEnv("COUNTERSIGN_FIRM", "");
+    expect(JSON.stringify(await history("rev"))).not.toContain("Ada Acme");
+    expect((await issue("rev")).status).toBe(200);
   });
 });

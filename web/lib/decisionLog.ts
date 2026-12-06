@@ -4,7 +4,8 @@
 // COUNTERSIGN_DB (self-hosted, #339) wins over both: decisions go into the `decisions` table of that SQLite file.
 import { openDb } from "./caseStoreSqlite";
 import { sqliteDecisions } from "./decisionStoreSqlite";
-import { firm } from "./firm";
+import { currentFirm } from "./engineOutput";
+import { firm as sampleFirm } from "./firm";
 import type { Delivery } from "./delivery";
 import type { SignedOn } from "./signedOn";
 import type { DecisionKind } from "./decisionKind";
@@ -26,7 +27,15 @@ export type LogResult = { store: LogStore; durable: boolean; decisions: Logged[]
 const KEY = "larkhall:decisions";
 // KV keeps every decision (it may be the only copy when no n8n webhook is set); MAX bounds what is shown and the memory ring.
 const MAX = 50;
-const ring: Logged[] = ((globalThis as { __decisionRing?: Logged[] }).__decisionRing ??= []);
+const SAMPLE_RING: Logged[] = ((globalThis as { __decisionRing?: Logged[] }).__decisionRing ??= []);
+const rings = new Map<string, Logged[]>();
+/** Each firm's log is its own (#510): the sample firm keeps the original KV key and ring, a real firm gets its own. */
+function scope() {
+  const f = currentFirm();
+  if (f.firmId === sampleFirm.id) return { firmId: f.firmId, key: KEY, ring: SAMPLE_RING };
+  if (!rings.has(f.firmId)) rings.set(f.firmId, []);
+  return { firmId: f.firmId, key: `firm:${f.firmId}:decisions`, ring: rings.get(f.firmId)! };
+}
 const SESSION_NOTE = "Session-only: kept in this server's memory, lost on restart or on another server instance. Not durable.";
 
 const kv = () => {
@@ -50,7 +59,8 @@ let opened: [string, ReturnType<typeof sqliteDecisions<Logged>>] | undefined;
 function sqlite() {
   const path = process.env.COUNTERSIGN_DB;
   if (!path) return null;
-  if (opened?.[0] !== path) opened = [path, sqliteDecisions<Logged>(openDb(path), firm.id)];
+  const { firmId } = scope(), key = `${path}\0${firmId}`;
+  if (opened?.[0] !== key) opened = [key, sqliteDecisions<Logged>(openDb(path), firmId)];
   return opened[1];
 }
 
@@ -70,7 +80,7 @@ export async function record(entry: Logged): Promise<{ store: LogStore; error?: 
   }
   if (kv()) {
     try {
-      await kvCmd(["LPUSH", KEY, JSON.stringify(entry)]);
+      await kvCmd(["LPUSH", scope().key, JSON.stringify(entry)]);
       return { store: "kv" };
     } catch (e) {
       const error = `log store not reachable: ${(e as Error).message}`;
@@ -83,11 +93,13 @@ export async function record(entry: Logged): Promise<{ store: LogStore; error?: 
 }
 
 function remember(entry: Logged) {
+  const { ring } = scope();
   ring.unshift(entry);
   ring.length = Math.min(ring.length, MAX);
 }
 
 export async function list(): Promise<LogResult> {
+  const { key, ring } = scope();
   if (process.env.COUNTERSIGN_DB) {
     try {
       const all = [...ring.filter((d) => d.logError), ...sqlite()!.list(MAX)].sort((a, b) => b.at.localeCompare(a.at));
@@ -98,7 +110,7 @@ export async function list(): Promise<LogResult> {
   }
   if (kv()) {
     try {
-      const rows: string[] = (await kvCmd(["LRANGE", KEY, 0, MAX - 1])) ?? [];
+      const rows: string[] = (await kvCmd(["LRANGE", key, 0, MAX - 1])) ?? [];
       const all = [...ring, ...rows.map((r) => JSON.parse(r) as Logged)].sort((a, b) => b.at.localeCompare(a.at));
       return { store: "kv", durable: true, decisions: all.slice(0, MAX) };
     } catch (e) {
