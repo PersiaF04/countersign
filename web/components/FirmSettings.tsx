@@ -4,11 +4,11 @@ import EmailConnection from "./EmailConnection";
 
 const ROLE: Record<Person["role"], string> = { reviewer: "Reviewer", preparer: "Preparer" };
 const CHANNEL: Record<string, string> = { whatsapp: "WhatsApp", telegram: "Telegram", email: "Email" };
-const Empty = ({ children }: { children: React.ReactNode }) => (
+export const Empty = ({ children }: { children: React.ReactNode }) => (
   <p className="rounded-card border border-dashed border-line p-3 text-body text-muted">{children}</p>
 );
 
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+export function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="on-dark card flex min-w-0 flex-col gap-3">
       <h2 id={id} className="card-title">{title}</h2>
