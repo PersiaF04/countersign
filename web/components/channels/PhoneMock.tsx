@@ -18,7 +18,7 @@ function Bubble({ from, delay, children }: { from: "client" | "bot"; delay: numb
   );
 }
 
-export default function PhoneMock({ ask, reply }: { ask: string; reply: string }) {
+export default function PhoneMock({ ask, reply, caption = "The reply n8n sends, built from the checked deal" }: { ask: string; reply: string; caption?: string }) {
   const [run, setRun] = useState(0);
   return (
     <figure className="flex w-full max-w-[300px] flex-col items-center gap-2">
@@ -39,7 +39,7 @@ export default function PhoneMock({ ask, reply }: { ask: string; reply: string }
         </div>
       </div>
       <figcaption className="flex flex-wrap items-center justify-center gap-2 text-caption text-muted">
-        The reply n8n sends, built from the checked deal
+        {caption}
         <button type="button" className="btn-ghost min-h-7! px-2! text-caption!" onClick={() => setRun((r) => r + 1)}>Replay</button>
       </figcaption>
     </figure>
