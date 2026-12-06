@@ -12,7 +12,7 @@ type Line = { key: string; label: string; pts: Pt[] };
 
 const gbp = (p: number) => (p < 0 ? "-" : "") + "£" + Math.round(Math.abs(p) / 100).toLocaleString("en-GB");
 const gbpK = (p: number) => (p < 0 ? "-" : "") + "£" + Math.abs(p / 100_000) + (p ? "k" : "");
-const dayMonth = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const dayMonth = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 export default function CashChart({ deal, days, roast, dip }: { deal: Deal; days: number; roast: number; dip?: number }) {
   const { dates, without_deal } = deal.series;
