@@ -1,4 +1,4 @@
-from engine.catches.bank_change import accounts_in, bank_change, iban
+from engine.catches.bank_change import accounts_in, bank_change, iban, mark_released
 
 SRC = {"file": "email/x.eml", "message_id": "<x>"}
 INV = {"pence": 432_400, "due": "2026-12-09", "sources": [{"file": "bills/BCI-5549.xml", "line": 40}]}
@@ -167,18 +167,52 @@ def test_the_readers_own_account_is_not_a_change_but_ours_still_is():  # #374
     assert bank_change([msg(paid)], PAYEES) == []
 
 
-def test_a_call_back_note_clears_only_the_details_it_confirmed():  # #373
-    change = msg("Our bank details have changed: Sort Code: 40-11-22 Account Number: 87654321 for BCI-5549")
-    note = lambda text, sender="Fiona Keane <fiona@keane-keith.test>": msg(text, sender)  # a reviewer in firm.json
-    ok = ("Call-back: phoned Bluebell on 020 7946 0320. They confirmed the details are genuine: "
-          "Sort Code: 40-11-22 Account Number: 87654321.")
-    assert bank_change([change, note(ok)], PAYEES) == [] == bank_change([note(ok), change], PAYEES)  # either order
-    fwd = msg(quote(change["text"]), FWD)  # a forwarded request, then the note: no stale forward index
-    assert bank_change([fwd, note(ok)], PAYEES) == [] and len(bank_change([fwd, change, note(ok)], PAYEES)) == 0
-    for n in [note(ok.replace("87654321", "11112222")), note(ok.replace("020 7946 0320", "020 7000 0000")),
-              note(ok.replace("They confirmed", "Could not confirm")), note(ok.replace("genuine", "a scam")),
-              note(ok.replace("the details are genuine", "they did not send it")), note(ok, "Fiona <f@keane.test>"),
-              note(ok, "Mallory <m@else.test>")]:  # other details, a number not on file, unconfirmed, the opposite,
-        assert [a["new_account"] for a in bank_change([change, n], PAYEES)] == ["40-11-22 87654321"], n  # not firm
-    for who in ["Fiona Keane <a@bluebell-pay.test>", USUAL]:  # a lookalike, or the asker itself, writes the note
-        assert "40-11-22 87654321" in [a["new_account"] for a in bank_change([change, note(ok, who)], PAYEES)], who
+CHANGE = msg("Our bank details have changed: Sort Code: 40-11-22 Account Number: 87654321 for BCI-5549")
+NOTE_SRC = {"file": "notes/call-back.txt"}
+OK = ("Call-back: phoned Bluebell on 020 7946 0320. They confirmed the details are genuine: "
+      "Sort Code: 40-11-22 Account Number: 87654321.")
+note = lambda text=OK, sender="Fiona Keane <fiona@keane-keith.test>": {**msg(text, sender), "source": NOTE_SRC}
+EVIDENCE = [{"kind": "callback_note", "source": NOTE_SRC, "says": "Call-back: phoned Bluebell on 020 7946 0320. They confirmed "
+             "the details are genuine: Sort Code: 40-11-22 Account Number: 87654321"}]
+
+
+def test_a_forged_call_back_note_from_a_reviewers_name_leaves_the_hold():  # #479: From headers are not authenticated
+    forged = note(sender="Fiona Keane <fiona@keane-keith-accounts.test>")
+    for msgs in ([CHANGE, forged], [forged, CHANGE], [forged]):  # any order, or the forged note alone
+        (a,) = bank_change(msgs, PAYEES)
+        assert (a["new_account"], a["supplier"], a["severity"]) == ("40-11-22 87654321", "bluebell", "red")
+        assert "released" not in a and a["invoice"] == ("BCI-5549" if CHANGE in msgs else None)
+
+
+def test_a_genuine_call_back_note_is_evidence_only():  # #479 (was #373: it cleared the catch)
+    for msgs in ([CHANGE, note()], [note(), CHANGE]):
+        (a,) = bank_change(msgs, PAYEES)
+        assert (a["new_account"], a["severity"], a["evidence"]) == ("40-11-22 87654321", "red", EVIDENCE)
+    fwd = msg(quote(CHANGE["text"]), FWD)  # a forwarded request, then the note: no stale forward index
+    assert [a["evidence"] for a in bank_change([fwd, CHANGE, note()], PAYEES)] == [EVIDENCE]
+    for n in [note(OK.replace("87654321", "11112222")), note(OK.replace("020 7946 0320", "020 7000 0000")),
+              note(OK.replace("genuine", "a scam")), note(OK, "Mallory <m@else.test>"), note(OK, USUAL)]:
+        assert [a.get("evidence") for a in bank_change([CHANGE, n], PAYEES) if a["sources"][0] == SRC] == [None], n
+
+
+def test_a_note_never_displaces_a_request_and_lends_it_the_bill():  # #479 review
+    other = msg("Our bank details have changed: Sort Code: 30-99-88 Account Number: 11223344 for BCI-5549")
+    got = bank_change([note(OK + " Re BCI-5549."), other], PAYEES)  # the request comes first, the note's own hold after
+    assert [(a["new_account"], a["invoice"], a["sources"][0]) for a in got] == [
+        ("30-99-88 11223344", "BCI-5549", SRC), ("40-11-22 87654321", "BCI-5549", NOTE_SRC)]
+    (a,) = bank_change([msg("Our bank details have changed: Sort Code: 40-11-22 Account Number: 87654321"),
+                        note(OK + " Re BCI-5549.")], PAYEES)  # the request names no bill; the note's bill stays held
+    assert (a["invoice"], a["pence"], a["sources"], a["evidence"][0]["source"]) == (
+        "BCI-5549", 432_400, [SRC] + INV["sources"], NOTE_SRC)
+
+
+def test_a_release_decision_marks_the_hold_released_and_keeps_it():  # #479
+    alerts = bank_change([CHANGE, note()], PAYEES)
+    rel = {"kind": "bank_change.released", "catch_id": "bank_change.bluebell", "invoice": "BCI-5549",
+           "new_account": "40-11-22 87654321", "by": "Fiona Keane", "at": "2026-11-21T10:00:00Z",
+           "phone_called": "020 7946 0320", "note": "Spoke to Ann"}
+    (a,) = mark_released(alerts, [{**rel, "kind": "catch.resolved"}, {**rel, "catch_id": "bank_change.other"},
+                                  {**rel, "invoice": "BCI-5512"}, {**rel, "new_account": "30-99-88 11223344"}])
+    assert "released" not in a  # another kind, catch, bill or details is not this hold
+    (a,) = mark_released(alerts, [rel])
+    assert a["released"] == {k: rel[k] for k in ("by", "at", "phone_called", "note")} and a["evidence"] == EVIDENCE

@@ -92,7 +92,10 @@ def test_genuine_bank_change_confirmed_by_a_call_back_note():
         {"from": FIRM, "date": "2026-03-21", "source": _src("notes/call-back.txt"),
          "text": f"Call-back: phoned {p['name'].title()} on {p['phone']} (number on file). They confirmed the new "
                  "bank details are genuine: Sort Code: 40-11-22 Account Number: 87654321."}]
-    assert alerts(c)["bank_change"] == []
+    # #479: an emailed note can be forged, so the hold stays (until a reviewer's decision) with the call-back shown
+    (a,) = alerts(c)["bank_change"]
+    assert a["new_account"] == "40-11-22 87654321" and "released" not in a
+    assert [(e["kind"], e["source"]) for e in a["evidence"]] == [("callback_note", _src("notes/call-back.txt"))]
 
 
 @pytest.mark.parametrize("text", [

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from engine.bank_profiles import parse_bank_csv_any, profile_version
 from engine.catches.assistant_contradiction import assistant_contradictions
-from engine.catches.bank_change import bank_change as bank_change_catch
+from engine.catches.bank_change import bank_change as bank_change_catch, mark_released
 from engine.catches.cis_verification import cis_verification as cis_catch
 from engine.catches.deposit_protection import deposit_protection as deposit_catch
 from engine.catches.missing_receipts import missing_alert, missing_receipts
@@ -140,7 +140,15 @@ def bank_change(rows: list[Row], params: dict) -> dict:
         if (c["id"], c["invoice"]) not in catches:  # another bill from the same payee gets its own id
             ids = {x["id"] for x in catches.values()}
             catches[c["id"], c["invoice"]] = {**c, "id": f"{c['id']}:{c['invoice']}"} if c["id"] in ids else c
-    return {"catches": list(catches.values())}
+    return {"catches": mark_released(list(catches.values()), params.get("released", []))}
+
+
+def releases(firm: Path) -> list[dict]:
+    """Signed-in reviewers' decisions (#479), the JSON list /api/decisions appends `bank_change.released` to:
+    $COUNTERSIGN_RELEASES, else <firm>/decisions/released.json; [] when there is none. run() passes a client's
+    bank_change check only the decisions with its `client_id`."""
+    p = Path(os.environ.get("COUNTERSIGN_RELEASES") or Path(firm) / "decisions" / "released.json")
+    return json.loads(p.read_text("utf-8")) if p.is_file() else []
 
 
 def tax_pot(rows: list[Row], params: dict) -> dict:
@@ -253,6 +261,8 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
         params = c.get("params", {})
         if c["check"] in DATED:  # judged on the run's day, so the nightly watch sees a deadline pass
             params = {"as_of": (today or date.today()).isoformat(), **params}
+        if c["check"] == "bank_change":  # a hold stays until a reviewer's decision releases it (#479)
+            params = {"released": [d for d in releases(firm) if d.get("client_id") == m["id"]], **params}
         result = tag_sources({"client": m["id"], "check": c["check"], **CHECKS[c["check"]](rows, params)}, pack)
         results[c["check"]] = result
         if out:
