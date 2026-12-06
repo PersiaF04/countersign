@@ -124,7 +124,7 @@ def _fold_forwards(alerts: list[dict], forwards: set[int]) -> list[dict]:
         elif f["invoice"] and not d["invoice"]:  # only the client's note named the bill: hold it on the one catch
             d.update(invoice=f["invoice"], pence=f["pence"], deadline=f["deadline"],
                      detail=d["detail"] + f["detail"][f["detail"].index(" Hold "):])
-            d["sources"] = f["sources"] + d["sources"]  # the email naming the bill is cited first
+            d["sources"] += f["sources"]  # the supplier's own email stays first: alerts read its sender from it
         else:
             d["sources"].append(f["sources"][0])
     return direct + kept
