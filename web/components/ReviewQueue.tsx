@@ -9,11 +9,12 @@ import { gbp } from "../lib/scenario";
 
 const DAY = 86_400_000;
 // Every open row needs review, so a row only gets a status when it says more than that.
-export function rowStatus(c: Case, now = new Date()): { tone: string; text: string } | null {
+// heldByYou: this tab held the case (the engine sets on-hold for any alert, so status alone cannot say).
+type Row = Case & { heldByYou?: boolean };
+export function rowStatus(c: Row, now = new Date()): { tone: string; text: string } | null {
   const held = c.alerts.find((a) => a.payment_held);
   if (held) return { tone: "held", text: /bank details/i.test(held.title) ? "Bank details changed" : "Payment held" };
-  // The engine marks any alert on-hold; only a case with no alert is on hold because the reviewer held it.
-  if (c.status === "on-hold" && !c.alerts.length) return { tone: "held", text: "Payment held" };
+  if (c.heldByYou) return { tone: "held", text: "Payment held" };
   if (c.status === "decided") return { tone: "ok", text: "Decided" };
   if (!c.due) return null;
   const days = Math.round((Date.parse(c.due) - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / DAY);
@@ -29,8 +30,9 @@ export const sortQueue = (cases: Case[]) =>
   [...cases].sort((a, b) => rank(a) - rank(b) || b.atRisk - a.atRisk || (a.due ?? "9").localeCompare(b.due ?? "9"));
 
 // This tab's decisions (newest first) override the engine status, so a decided case leaves the queue.
-export function withSessionDecisions(cases: Case[]): Case[] {
+export function withSessionDecisions(cases: Case[]): Row[] {
   const status = new Map<string, CaseStatus>();
+  const held = new Set<string>();
   for (const e of readEvents()) {
     if (e.kind !== "decision") continue;
     const id = e.item === "deal" ? "larkhall-deal-check" : e.item.startsWith("case:") ? e.item.slice(5)
@@ -38,13 +40,14 @@ export function withSessionDecisions(cases: Case[]): Case[] {
     const c = cases.find((x) => x.id === id);
     if (!c || status.has(c.id)) continue;
     // A failed request changes nothing; approving does not release a held payment.
+    if (e.saved !== "failed" && e.action === "hold") held.add(c.id);
     status.set(c.id, e.saved === "failed" ? c.status : e.action === "hold" || c.alerts.some((a) => a.payment_held) ? "on-hold" : "decided");
   }
-  return cases.map((c) => (status.has(c.id) ? { ...c, status: status.get(c.id)! } : c));
+  return cases.map((c) => (status.has(c.id) ? { ...c, status: status.get(c.id)!, heldByYou: held.has(c.id) } : c));
 }
 
 export default function ReviewQueue({ cases: given = CASES, now }: { cases?: Case[]; now?: Date }) {
-  const [cases, setCases] = useState(given);
+  const [cases, setCases] = useState<Row[]>(given);
   useEffect(() => {
     const sync = () => setCases(withSessionDecisions(given));
     sync();
