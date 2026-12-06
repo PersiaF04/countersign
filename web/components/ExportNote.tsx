@@ -96,7 +96,7 @@ export default function ExportNote({ deal, decided }: { deal: Deal; decided: Dec
 
   return (
     <div ref={box} onBlur={(e) => { if (e.relatedTarget && !box.current?.contains(e.relatedTarget)) setOpen(false); }} className="relative flex items-center gap-2">
-      <span role="status" aria-live="polite" className={`text-caption max-md:order-last ${status === "failed" ? "text-alert" : "text-muted"}`}>
+      <span role="status" aria-live="polite" className={`pointer-events-none absolute right-0 top-full mt-1 whitespace-nowrap text-caption ${status === "failed" ? "text-alert" : "text-muted"}`}>
         {status === "copied" ? "Copied" : status === "failed" ? "Copy failed: use Download .md" : ""}
       </span>
       <button ref={trigger} type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="note-actions" aria-label="Note actions" className="btn-ghost min-w-11 px-2!">…</button>

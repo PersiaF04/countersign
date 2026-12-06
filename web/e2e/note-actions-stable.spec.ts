@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // The case header's "…" note menu at 390: the trigger and its items are full 44px targets, and
-// the "Copied" / "Copy failed" status that appears beside it must not push the trigger sideways.
+// the "Copied" / "Copy failed" status that appears after a copy must not push the trigger sideways.
 test("note actions trigger holds still and its targets are 44px at 390", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/cases/larkhall-deal-check");
