@@ -70,8 +70,8 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         fwd = FORWARDED.search(msg["text"])
         quoted = msg["text"][fwd.end():] if fwd else ""
         fwd = fwd if fwd and parseaddr(fwd.group(1))[1] and (asks_change(quoted) or accounts_in(quoted)) else None
-        if fwd:  # the quoted email makes the request: judge its sender, not the client who forwarded it
-            msg = {**msg, "from": fwd.group(1)}
+        if fwd:  # the quoted email makes the request: judge it and its sender, not the client's cover note
+            msg = {**msg, "from": fwd.group(1), "text": quoted}
         sender = parseaddr(msg["from"])[1].lower()
         first, text = sender not in seen, msg["text"]
         if not fwd:  # a forwarded copy is not a further email from that sender
