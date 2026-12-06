@@ -11,6 +11,7 @@ import type { Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "./VoiceAsk";
 import ReceiptsTab from "./ReceiptsTab";
 import AgentRun from "./AgentRun";
+import Button from "./Button";
 import MobileMore from "./MobileMore";
 import SourceDrawer from "./SourceDrawer";
 import { Cascade, CascadeItem, Reveal, Tally } from "../lib/motion";
@@ -107,6 +108,7 @@ export default function CaseView({ c }: { c: Case }) {
   const [decided, setDecided] = useState<Decided[]>([]);
   const [busy, setBusy] = useState(false);
   const [queued, setQueued] = useState(false);
+  const [acting, setActing] = useState<string | null>(null);
   const [fresh, setFresh] = useState<Decided | null>(null);
   const [days, setDays] = useState(60);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -182,8 +184,9 @@ export default function CaseView({ c }: { c: Case }) {
   function queue(action: string, it = item) {
     const from = document.activeElement as HTMLElement | null;
     const label = cap(action);
-    const done = () => { setQueued(false); requestAnimationFrame(() => { if (from?.isConnected && document.activeElement === document.body) from.focus(); }); };
+    const done = () => { setQueued(false); setActing(null); requestAnimationFrame(() => { if (from?.isConnected && document.activeElement === document.body) from.focus(); }); };
     setQueued(true);
+    setActing(`${it}:${action}`);
     queueWithUndo(label, async () => {
       const { saved, id } = await decide(action, it);
       showToast({ text: `${label}: ${saved}${id != null ? ` #${id}` : ""}`, tone: saved.startsWith("Saved") ? "ok" : "pending" });
@@ -204,9 +207,11 @@ export default function CaseView({ c }: { c: Case }) {
   const LABEL: Record<string, string> = { approve: "Approve and save", edit: "Edit", hold: "Hold payment" };
   // With a draft to edit, Edit opens it in a bottom sheet; approving there signs the checked edit.
   const edit = () => { setEditing(true); if (!draft) runDraft(); };
-  const signOff = (extra = "") => ["approve", "edit", "hold"].map((a) => (
-    <button key={a} disabled={busy || queued} onClick={() => (a === "edit" && deal ? edit() : queue(a))} aria-haspopup={a === "edit" && deal ? "dialog" : undefined} aria-label={`${LABEL[a]}: ${kind.toLowerCase()} for ${c.client.name}`}
-      className={`${a === "approve" ? `btn-light primary-action ${extra && "flex-1"}` : `btn-ghost ${extra && "px-3"}`} text-caption! ${extra}`}>{LABEL[a]}</button>
+  const wait = busy || queued ? "Undo or wait for your last decision to save" : undefined;
+  const signOff = (bar = false) => ["approve", "edit", "hold"].map((a) => (
+    <Button key={a} kind={a === "approve" ? "primary" : a === "edit" ? "secondary" : "tertiary"} busy={acting === `${item}:${a}`} reason={wait}
+      onClick={() => (a === "edit" && deal ? edit() : queue(a))} aria-haspopup={a === "edit" && deal ? "dialog" : undefined} aria-label={`${LABEL[a]}: ${kind.toLowerCase()} for ${c.client.name}`}
+      className={a === "approve" ? `primary-action ${bar ? "flex-1" : ""}` : bar ? "px-3" : ""}>{LABEL[a]}</Button>
   ));
 
   const editor = (
@@ -214,7 +219,7 @@ export default function CaseView({ c }: { c: Case }) {
       {!deal ? (
         <p className="text-body text-muted">No drafted reply: the engine builds none for this case.</p>
       ) : !draft ? (
-        <button onClick={() => runDraft()} className="btn-ghost text-caption! max-md:min-h-11!">Draft reply</button>
+        <button onClick={() => runDraft()} className="btn-ghost">Draft reply</button>
       ) : draft.status === "working" ? (
         <p className="text-muted">Drafting and checking…</p>
       ) : (
@@ -233,13 +238,13 @@ export default function CaseView({ c }: { c: Case }) {
             </div>
           )}
           {draft.status === "error" && <p className="text-body text-alert">Draft failed: {draft.error}</p>}
-          <button onClick={() => runDraft(text)} disabled={typing} className="btn-ghost text-caption! max-md:min-h-11!">Re-check my edit</button>
+          <Button reason={typing ? "Wait for the draft to finish" : undefined} onClick={() => runDraft(text)}>Re-check my edit</Button>
         </div>
       )}
     </>
   );
   return (
-    <div className="min-h-screen pb-24 lg:pb-0 max-md:[&_.btn-light]:min-h-11! max-md:[&_.btn-ghost]:min-h-11! max-md:[&_a.pill]:min-h-11! max-md:[&_button.pill]:min-h-11! max-md:[&_a.pill]:px-3! max-md:[&_button.pill]:px-3! max-md:[&_form_input]:min-h-11!">
+    <div className="min-h-screen pb-24 lg:pb-0 max-md:[&_a.pill]:min-h-11! max-md:[&_button.pill]:min-h-11! max-md:[&_a.pill]:px-3! max-md:[&_button.pill]:px-3! max-md:[&_form_input]:min-h-11!">
       {deal?.fixture && (
         <div className="bg-ink px-6 py-2 text-center text-body text-paper">Sample data: engine output pending</div>
       )}
@@ -300,7 +305,7 @@ export default function CaseView({ c }: { c: Case }) {
                   <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-body">
                     <button className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
                     {a.rule && <a className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
-                    {a.payment_held ? <button disabled={busy || queued} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto min-h-8 rounded-[6px] border border-alert px-4 text-caption font-semibold text-white transition-colors duration-150 hover:bg-alert-strong max-md:min-h-11">Keep payment held</button> : null}
+                    {a.payment_held ? <Button kind="danger" busy={acting === `alert:${a.id}:hold`} reason={wait} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto">Keep payment held</Button> : null}
                   </div>
                 </section>
               ))}
@@ -368,10 +373,10 @@ export default function CaseView({ c }: { c: Case }) {
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
                     Paid in
-                    <span className="inline-flex gap-1 rounded-[3px] border border-[#333] bg-ground p-1">
+                    <span className="seg">
                       {[30, 60, 90].map((d) => (
                         <button key={d} onClick={() => setDays(d)} aria-pressed={days === d}
-                          className={`num rounded-[2px] px-3 py-1 text-caption max-md:min-h-11 max-md:text-body transition-colors duration-150 ${days === d ? "bg-white text-black" : "text-muted hover:text-ink"}`}>
+                          className="num">
                           {d} days
                         </button>
                       ))}
@@ -492,7 +497,7 @@ export default function CaseView({ c }: { c: Case }) {
 
       {tab === "deal" && (
         <div className="signoff-bar on-dark fixed inset-x-0 bottom-0 z-[5] flex gap-2 border-t border-line px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
-          {signOff("min-h-11")}
+          {signOff(true)}
         </div>
       )}
 
@@ -505,11 +510,11 @@ export default function CaseView({ c }: { c: Case }) {
             <div aria-hidden="true" className="mx-auto my-3 h-1 w-10 shrink-0 rounded-full bg-edge-3" />
             <div className="mb-3 flex items-center justify-between gap-3">
               <Sheet.Title className="card-title">Edit reply to {first}</Sheet.Title>
-              <Sheet.Close className="btn-ghost min-h-11! text-caption!">Close</Sheet.Close>
+              <Sheet.Close className="btn-text">Close</Sheet.Close>
             </div>
             <div className="min-h-0 overflow-y-auto">{editor}</div>
             <button disabled={busy || queued || draft?.status !== "ok" || !text.trim() || text !== draft.draft} onClick={() => { setEditing(false); queue("edit"); }}
-              className="btn-light primary-action mt-3 min-h-11! w-full text-body!">Approve this reply</button>
+              className="btn-light primary-action mt-3 w-full">Approve this reply</button>
           </Sheet.Content>
         </Sheet.Portal>
       </Sheet.Root>
@@ -522,7 +527,7 @@ export default function CaseView({ c }: { c: Case }) {
                 <h3 id="drawer-title" className="card-title">{drawer.title}</h3>
                 {drawer.display && <div className="num mt-1 text-title tracking-[-0.5px]">{drawer.display}</div>}
               </div>
-              <button onClick={() => setDrawer(null)} className="btn-ghost text-caption!">Close</button>
+              <button onClick={() => setDrawer(null)} className="btn-text">Close</button>
             </div>
             {drawer.how && <p className="mt-4 rounded-[5px] border border-line bg-ground p-3 text-body text-muted max-md:text-body max-md:[overflow-wrap:anywhere]"><span className="font-medium text-ink">How: </span>{drawer.how}</p>}
             <ul className="mt-4 space-y-4">

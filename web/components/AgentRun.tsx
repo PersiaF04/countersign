@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Deal } from "../lib/deal";
+import Button from "./Button";
 import MobileMore from "./MobileMore";
 import { record } from "../lib/notifications";
 import { REVIEWER } from "../lib/firm";
@@ -192,7 +193,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
             )}
             {last && s.status === "person" && (
               <div className="mt-2 flex flex-wrap gap-2 pl-7">
-                {["approve", "edit", "hold"].map((a) => <button key={a} onClick={() => decide(a)} disabled={gate === "Saving…"} aria-label={`${a[0].toUpperCase()}${a.slice(1)} this case`} className={a === "approve" ? "btn-light" : "btn-ghost"}>{a[0].toUpperCase() + a.slice(1)}</button>)}
+                {["approve", "edit", "hold"].map((a) => <Button key={a} kind={a === "hold" ? "tertiary" : "secondary"} onClick={() => decide(a)} reason={gate === "Saving…" ? "Saving your decision" : undefined} aria-label={`${a[0].toUpperCase()}${a.slice(1)} this case`}>{a[0].toUpperCase() + a.slice(1)}</Button>)}
               </div>
             )}
           </li>
