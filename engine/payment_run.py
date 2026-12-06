@@ -130,8 +130,9 @@ def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -
         if p["accounts"] and not same_account(ln["account"], p["accounts"]):  # a GB IBAN by its sort code and account
             hold.append({"code": "bank_details_differ", "sources": [ln["source"]] + on_file,
                          "text": f"Pays {ln['account']}; the bills on file for {who} name {', '.join(p['accounts'])}."})
-        for c in catches:
-            if ln["key"] == payee_key(c.get("supplier") or c["id"].removeprefix("phish.")) or (ln["invoice"] and c.get("invoice") == ln["invoice"]):
+        for c in catches:  # a catch names its payee by supplier or a phish.<payee> id; bank_change.<sender> names none
+            named = c.get("supplier") or (c["id"].removeprefix("phish.") if c["id"].startswith("phish.") else None)
+            if (named and ln["key"] == payee_key(named)) or (ln["invoice"] and c.get("invoice") == ln["invoice"]):
                 hold.append({"code": "bank_change_request", "sources": c["sources"],
                              "text": f"{c['title']}. {c.get('action', 'Phone the payee on a number already on file')} before paying."})
         paid = [-x["pence"] for x in p["paid"]]
