@@ -80,6 +80,14 @@ def test_sort_code_and_account_read_with_any_label_or_none():  # #375
                  "Sort Code 40 11 22, Acc No. 87654321", "From today please use: 40-11-22 / 87654321."]:
         assert accounts_in(text) == ["40-11-22 87654321"], text
     assert accounts_in("Delivered 20-03-26, order ref 1234567890") == []
+    assert accounts_in("Invoice dated 30-11-26, total 120.00.") == []  # mirrors n8n/lib/triage.test.mjs (#487)
+    assert accounts_in("Please pay to 40 11 22 / 87654321.") == ["40-11-22 87654321"]
+    assert accounts_in("Qty\tPrice\tOrder number\n12\t34\t1234567890") == []  # one 10-digit field, not an account
+    assert accounts_in("Please pay invoice 42 40-11-22 / 87654321.") == ["40-11-22 87654321"]
+    for text in ("Invoice dated 30-11-26\t12\t12345678", "Invoice dated 30 11 26\t12\t12345678",
+                 "Invoice 42\n2026-11-30\t12\t12345678", "Qty\tNet\tTax\tGross\tOrder\n12\t34\t56\t78\t12345678"):
+        assert accounts_in(text) == [], text  # never restarts inside a date, after a lone two-digit group
+    assert accounts_in("Please pay invoice BCI-5549 40-11-22 / 87654321") == ["40-11-22 87654321"]
     assert accounts_in("Delivered 20-03-26 12345678") == [] == accounts_in("Delivery date:\n20-03-26 12345678")
     for text in ["Order shipped.\nPlease use 40-11-22 / 87654321", "Invoice due\n40-11-22 / 87654321"]:
         assert accounts_in(text) == ["40-11-22 87654321"], text

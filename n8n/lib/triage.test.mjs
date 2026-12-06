@@ -26,6 +26,23 @@ test('details written as Sort-code, A/C No, undashed or bare go to the bank-chan
   }
 });
 
+test('a dated invoice is not a sort code; dates and bare pairs read as the engine reads them (#487)', () => {
+  const dated = { from: 'accounts@newsupplier.test', subject: 'Invoice INV-2207', body: 'Invoice dated 30-11-26, total 120.00.' };
+  assert.equal(classifyInbound(dated).label, 'invoice');
+  // mirrors test_sort_code_and_account_read_with_any_label_or_none in engine/tests/test_catch_bank_change.py
+  for (const body of ['Delivered 20-03-26 12345678', 'Delivery date:\n20-03-26 12345678', '30-11-26 30-11-26',
+    'Qty\tPrice\tOrder number\n12\t34\t1234567890', 'Invoice dated 30-11-26\t12\t12345678',
+    'Invoice dated 30 11 26\t12\t12345678', 'Invoice 42\n2026-11-30\t12\t12345678',
+    'Qty\tNet\tTax\tGross\tOrder\n12\t34\t56\t78\t12345678'])
+    assert.notEqual(classifyInbound({ subject: 'Delivery', body }).label, 'bank-details-change', body);
+  for (const body of ['Order shipped.\nPlease use 40-11-22 / 87654321', 'Invoice due\n40-11-22 / 87654321',
+    'Please pay to 40 11 22 / 87654321.', 'Please pay invoice BCI-5549 40-11-22 / 87654321',
+    'Please pay invoice 42 40-11-22 / 87654321.'])
+    assert.equal(classifyInbound({ subject: 'Delivery', body }).label, 'bank-details-change', body);
+  const spaced = { from: 'accounts@newsupplier.test', subject: 'Invoice INV-2207', body: 'Please pay to 40 11 22 / 87654321.' };
+  assert.equal(bankChangeHold(spaced, KNOWN).status, 'HOLD');
+});
+
 test('IBAN stops at the checksum, not a following currency code', () => { // mirrors engine test_catch_bank_change
   assert.deepEqual(ibans('Pay BE68 5390 0754 7034 EUR today'), ['BE68539007547034']);
   assert.deepEqual(ibans('IBAN: DE89370400440532013000 EUR 1,200'), ['DE89370400440532013000']);
