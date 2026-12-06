@@ -45,21 +45,27 @@ def _good(read: dict) -> bool:
             and _iso(read.get("date")))
 
 
-def intake(store, firm_id, client_id, *, channel, file_bytes, filename, read) -> dict:
-    """Store the file and, for a good read, its document row. Returns the stored file's id and status."""
+def intake(store, firm_id, client_id, *, channel, file_bytes, filename, read, meta=None) -> dict:
+    """Store the file and, for a good read, its document row. Returns the stored file's id and status.
+
+    `meta` (e.g. sender, received_at) is kept on the row; it never overrides the fields intake sets."""
     if channel not in CHANNELS:
         raise ValueError(f"bad channel: {channel!r}")
     good = _good(read)
-    fields = {"channel": channel, "filename": filename, "status": "read" if good else "unread",
-              **({k: read.get(k) for k in ("supplier", "pence", "date")} if good else {})}
+    fields = {**(meta or {}), "channel": channel, "doc_type": "receipt", "filename": filename,  # a purchase, never a sale
+              "status": "read" if good else "unread", **({k: read.get(k) for k in ("supplier", "pence", "date")} if good else {})}
     with _locked(store, firm_id, client_id):
         file_id = _put(store, firm_id, client_id, file_bytes, filename, "document" if good else "file", fields)
         rows = [r for r in store.rows(firm_id, client_id) if r.file_id == file_id]
-        if good and not any(r.kind == "document" for r in rows):  # first read failed or was replayed: upgrade
+        ours = bool(rows) and all(r.kind == "file" and "status" in r.fields for r in rows)
+        if good and ours:  # first read failed or was replayed: upgrade
             store.reread(firm_id, client_id, file_id, "document", [(fields, 1, filename)])
             rows = [r for r in store.rows(firm_id, client_id) if r.file_id == file_id]
-    stored = next((r.fields for r in rows if r.kind == "document"), rows[0].fields)
-    return {"file_id": file_id, "status": stored["status"], "channel": stored["channel"]}
+    # Bytes a manifest import stored first keep their rows; intake reports them as "imported" and never rewrites them.
+    stored = next((r for r in rows if r.kind == "document"), rows[0] if rows else None)
+    if stored is None or "status" not in stored.fields:
+        return {"file_id": file_id, "status": "imported", "channel": None}
+    return {"file_id": file_id, "status": stored.fields["status"], "channel": stored.fields["channel"]}
 
 
 def _line_key(ln: dict) -> str:

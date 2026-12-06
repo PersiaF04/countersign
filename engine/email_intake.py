@@ -103,7 +103,8 @@ def ingest(store, firm_id: str, clients: list[dict], raw: bytes, read) -> dict:
     prior = next((r for r in store.rows(firm_id, cid, "message")
                   if e.message_id and r.fields.get("message_id") == e.message_id), None)
     fields = {"channel": "email", "message_id": e.message_id, "from": e.sender, "to": e.to, "subject": e.subject,
-              "date": e.date, "original_from": e.original_sender, "original_date": e.original_date,
+              "text": e.subject + "\n" + e.text, "date": e.date, "original_from": e.original_sender,
+              "original_date": e.original_date,
               "route": reason, "attachments": [a[0] for a in e.attachments], "flags": flags(e)}
     file_id = prior.file_id if prior else _put(store, firm_id, cid, raw, "message.eml", "message", fields)
     # A redelivery still runs every attachment (intake is idempotent), so one that failed last time is retried;
