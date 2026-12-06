@@ -494,7 +494,7 @@ export default function CaseView({ c }: { c: Case }) {
         </div>
 
         <aside className="min-w-0 space-y-3">
-          <div className="sticky top-4 space-y-3">
+          <div data-sticky-ok className="sticky top-4 space-y-3">
             <div className="hidden lg:block"><Section title="Sign-off" code="Z1">
               <div className="aprow pt-0">
                 <span className="avatar" aria-hidden="true">{c.client.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("")}</span>
