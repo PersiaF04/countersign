@@ -250,3 +250,14 @@ def test_a_shared_billing_domain_goes_to_the_supplier_whose_invoice_it_names(): 
     payees = {"ash": pay("ash", "ASH-7"), "birch": pay("birch", "BIR-9")}
     msg = {"from": "Accounts <ar@billing.test>", "text": "Re invoice BIR-9: please pay our new account."}
     assert _payee(msg, "ar@billing.test", payees)[0] == "birch"
+
+
+def test_an_exact_name_beats_a_reused_invoice_number_and_punctuation_still_matches():  # Devin on #542
+    from engine.catches.bank_change import _payee
+    pay = lambda n, inv: {"name": n, "domains": [], "accounts": [], "phone": None, "invoices": {inv: {}}}  # noqa: E731
+    payees = {"oak_packaging": pay("oak packaging", "OP-1"), "oak_furniture": pay("oak furniture", "123"),
+              "acme": pay("acme co.", "A-1")}
+    msg = {"from": "Oak Packaging <ar@new.test>", "text": "New bank details for invoice 123."}
+    assert _payee(msg, "ar@new.test", payees)[0] == "oak_packaging"
+    msg = {"from": "Acme Co. <ar@new.test>", "text": "Our bank details have changed."}
+    assert _payee(msg, "ar@new.test", payees)[0] == "acme"

@@ -149,3 +149,9 @@ def test_a_bank_change_from_one_oak_supplier_holds_only_its_own_payments_end_to_
     hist, _ = pack_inputs([], bills=bills[:2])  # without Services, the shorter name is Oak Packaging Ltd's
     (short,) = check_run([line("Oak Packaging", "11-22-33 12345678", 1000, "P-3")], hist, [catch], TODAY)
     assert "bank_change_request" in codes(short) and "no_details_on_file" not in codes(short)
+
+
+def test_a_bacs_name_clipped_mid_word_keeps_its_history():  # Devin on #542
+    from engine.payees import payee_keys
+    key = payee_keys(["Oak Packaging Limited", "Oak Furniture Limited"])
+    assert key("OAK PACKAGING LIMI") == key("Oak Packaging Limited") != key("Oak Furniture Limited")

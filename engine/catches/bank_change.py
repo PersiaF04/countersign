@@ -136,17 +136,18 @@ def asks_change(text: str) -> bool:
 
 
 def _payee(msg: dict, sender: str, known_payees: dict):
-    """Who a message claims to be (#513): the one payee whose domain it is from, then one whose bill it names (a billing
-    service's domain can sit on several suppliers' bills), then any payee on that domain, then the payee with the
-    longest name in the sender's name or domain, so "Oak Packaging Services" is never taken for Oak Packaging."""
+    """Who a message claims to be (#513): the one payee whose domain it is from; then the payee with the longest name in
+    the sender's name or domain, so "Oak Packaging Services" is never taken for Oak Packaging; then one whose bill it
+    names (invoice numbers repeat across suppliers, and a billing service's domain can sit on several bills); then
+    any payee on that domain."""
     name, domain = parseaddr(msg["from"])[0].casefold(), sender.split("@")[-1]
-    named = lambda p: (re.search(r"\b" + re.escape(p["name"].casefold()) + r"\b", name)  # noqa: E731
+    named = lambda p: (re.search(r"(?<!\w)" + re.escape(p["name"].casefold()) + r"(?!\w)", name)  # noqa: E731
                        or p["name"].casefold().replace(" ", "") in domain)
     on_domain = [kp for kp in known_payees.items() if domain in kp[1]["domains"]]
     sole = on_domain if len(on_domain) == 1 else []
     invoiced = [kp for kp in known_payees.items() if any(_names(i, msg["text"]) for i in kp[1]["invoices"])]
     by_name = sorted((kp for kp in known_payees.items() if named(kp[1])), key=lambda kp: -len(kp[1]["name"]))
-    ranked = sole + invoiced + on_domain + by_name
+    ranked = sole + by_name + invoiced + on_domain
     return ranked[0] if ranked else (None, None)
 
 

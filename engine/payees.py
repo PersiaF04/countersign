@@ -26,8 +26,9 @@ def payee_keys(names):
         shared = firsts.get(first, set())
         if len(shared) <= 1:
             return first
+        line = " ".join(w)  # a BACS name may be clipped mid-word: "oak packaging limi"
         full = [s for s in shared if w[:len(s)] == s]
-        part = [s for s in shared if s[:len(w)] == w]
+        part = [s for s in shared if " ".join(s).startswith(line)]
         pick = max(full, key=len) if full else part[0] if len(part) == 1 else w
         return "_".join(pick)
     return key
