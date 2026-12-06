@@ -120,7 +120,7 @@ export default function ReviewQueue({ cases: given = CASES }: { cases?: Case[] }
   }, [cases]);
   // deskRows' merge, fed the fetched catches: per case the unasked catches and the engine rank of the first.
   const ranked = spottedNotAsked(cases, engine);
-  const rows = deskRows(cases).map((c) => {
+  const rows = deskRows(cases, engine).map((c) => {
     const mine = ranked.flatMap((x, i) => (x.case.id === c.id ? [{ ...x, i }] : []));
     return { ...c, catches: mine.map((x) => x.alert), rank: mine[0]?.i };
   });
