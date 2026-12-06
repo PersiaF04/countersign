@@ -73,6 +73,8 @@ def test_lead_days_do_not_stretch_or_borrow_protection():
     early = [dep("2026-09-28", 60_000), dep("2026-10-30", 40_000)]  # money held by 28 Sep: due 28 Oct
     [c] = deposit_protection([dep()], early, as_of="2026-12-06", name="A")
     assert c["severity"] == "red"
+    [c] = deposit_protection([dep()], early[:1], as_of="2026-10-29", name="A")  # overdue from 28 Sep, not amber
+    assert (c["severity"], c["deadline"]) == ("red", "2026-10-28") and c["sources"] == SRC + SRC
     [c] = deposit_protection([dep()], [dep("2026-09-29", prop=None)], as_of="2026-12-06", name="A")
     assert c["severity"] == "red"
     two = [dep(), dep("2026-10-04", 40_000)]

@@ -35,11 +35,8 @@ def _cover(d: dict, protections: list[dict], used: set, deadline: str) -> list[i
         whole = next(([i] for i in mine if protections[i]["pence"] >= d["pence"]), None)
         if whole:
             return whole
-        # a part paid before the bank date shows the money was held by then, so the 30 days run from it
-        first = min([d["date"]] + [protections[i]["date"] for i in mine])
-        due = min(deadline, (date.fromisoformat(first) + timedelta(days=DAYS)).isoformat())
         parts, total = [], 0
-        for i in (i for i in mine if protections[i]["date"] <= due):
+        for i in mine:
             parts, total = parts + [i], total + protections[i]["pence"]
             if total >= d["pence"]:
                 return parts
@@ -54,18 +51,24 @@ def deposit_protection(deposits: list[dict], protections: list[dict], *, as_of: 
         return []
     out, used = [], set()  # each protection covers one deposit
     for d in sorted(deposits, key=lambda d: d["date"]):
-        deadline = (date.fromisoformat(d["date"]) + timedelta(days=DAYS)).isoformat()
+        # a protection naming the flat before the bank date shows the money was held by then: the 30 days run from it
+        start = (date.fromisoformat(d["date"]) - timedelta(days=LEAD)).isoformat()
+        early = sorted((p["date"], i) for i, p in enumerate(protections) if i not in used and d.get("property")
+                       and p.get("property") == d["property"] and start <= p["date"] < d["date"])
+        held = early[0][0] if early else d["date"]
+        deadline = (date.fromisoformat(held) + timedelta(days=DAYS)).isoformat()
         hit = _cover(d, protections, used, deadline)
         if hit:
             used.update(hit)
             continue
+        d = {**d, "sources": d["sources"] + (protections[early[0][1]]["sources"] if early else [])}
         late = as_of > deadline
         what = f"{d['property']}'s {_gbp(d['pence'])} deposit" if d.get("property") else f"A {_gbp(d['pence'])} deposit"
         out.append({
             "id": f"deposit.unprotected:{d['date']}:{d['pence']}", "kind": "deposit.unprotected",
             "severity": "red" if late else "amber",
             "title": f"{what} {'is not' if late else 'is not yet'} in a protection scheme",
-            "detail": f"{name} received it on {d['date']}. A landlord must protect a deposit within {DAYS} days of receiving it "
+            "detail": f"{name} received it on {held}. A landlord must protect a deposit within {DAYS} days of receiving it "
                       f"(by {deadline}) and give the tenant the prescribed information; a court can order the landlord to pay "
                       f"the tenant {_gbp(d['pence'])} to {_gbp(3 * d['pence'])} (1 to 3 times the deposit).",
             "action": "Protect the deposit in a government-backed scheme now and send the tenant the prescribed information",
