@@ -29,8 +29,8 @@ answer is kept as a strict xfail with its issue; the catches are not loosened to
 | Two equal payments to one supplier days apart, both receipted | false alarm (greedy match) | #369 |
 | Turnover 1p under £90,000; over only with exempt income or across 13 months | right (amber approaching only) | |
 | Deposit protected on day 30 | right | |
-| Deposit protected in two parts | false alarm | #370 |
-| Protection dated a day before the deposit reached the bank | false alarm | #371 |
+| Deposit protected in two parts | right (parts add up, #370) | |
+| Protection dated a day before the deposit reached the bank | right (up to 3 days before, #371) | |
 | CIS rate change after mid-year re-verification | false alarm (one status a year) | #372 |
 | Bank change confirmed by a call-back note | two alerts, one on the firm's own note | #373 |
 | Supplier email about a trade account, a portal login or the customer's own sort code | false alarm | #374 |
@@ -47,15 +47,15 @@ outcomes flipped / runs mutated (false alarms gained, catches lost); n/a: the ca
 | Catch | amount ±1p | amount ±1% | date ±1 day | synonym |
 |---|---|---|---|---|
 | vat_threshold | 0/100 (0 fa, 0 miss) | 0/100 (0 fa, 0 miss) | 0/100 (0 fa, 0 miss) | n/a |
-| deposit_protection | 44/100 (44 fa, 0 miss) | 51/100 (51 fa, 0 miss) | 4/100 (4 fa, 0 miss) | n/a |
+| deposit_protection | 44/100 (44 fa, 0 miss) | 51/100 (51 fa, 0 miss) | 3/100 (3 fa, 0 miss) | n/a |
 | cis_verification | 0/100 (0 fa, 0 miss) | 92/100 (92 fa, 0 miss) | n/a | n/a |
 | bank_change | n/a | n/a | n/a | 0/100 (0 fa, 0 miss) |
 | missing_receipts | 92/100 (92 fa, 0 miss) | 92/100 (92 fa, 0 miss) | 12/100 (12 fa, 0 miss) | 0/100 (0 fa, 0 miss) |
 | assistant_contradiction | 0/100 (0 fa, 0 miss) | 92/100 (92 fa, 0 miss) | 0/100 (0 fa, 0 miss) | 0/100 (0 fa, 0 miss) |
 
-For seed 343: a flip is not always wrong. Real gaps: deposit date flips that move a protection before
-its deposit (#371; those that push it to day 31 are right) and the assistant's ±1% flips (#376). Expected, the
-rule as written: deposit amounts (a protection 1p short does not cover the deposit), CIS ±1% (a real wrong
+For seed 343: a flip is not always wrong. Real gaps: the assistant's ±1% flips (#376). Expected, the
+rule as written: deposit dates that push a protection to day 31 (one a few days before the bank date counts,
+#371), deposit amounts (a protection 1p short does not cover the deposit), CIS ±1% (a real wrong
 deduction), receipt amounts (matched to the penny) and receipt dates pushed past the 3-day window. bank_change
 did not flip on any synonym, but #375 shows two changes at once evade it.
 

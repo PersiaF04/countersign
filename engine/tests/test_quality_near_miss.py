@@ -53,7 +53,6 @@ def test_deposit_protected_on_day_30():
     assert alerts(c)["deposit_protection"] == []
 
 
-@GAP(371)
 def test_deposit_protected_the_day_before_the_bank_shows_it():
     c = _c()
     c["deposits"].append({"date": "2025-10-05", "pence": 90_000, "property": "Flat 9", "sources": [_src("bank.csv", 80)]})
@@ -61,7 +60,6 @@ def test_deposit_protected_the_day_before_the_bank_shows_it():
     assert alerts(c)["deposit_protection"] == []
 
 
-@GAP(370)
 def test_deposit_protected_in_two_parts_within_30_days():
     c = _c()
     c["deposits"].append({"date": "2025-06-01", "pence": 120_000, "property": "Flat 9", "sources": [_src("bank.csv", 80)]})

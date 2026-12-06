@@ -29,7 +29,7 @@ def test_protected_within_30_days_is_not_a_catch():
 
 
 def test_late_or_other_flat_protection_is_still_red():
-    for p in (dep("2026-11-01"), dep("2026-10-05", prop="Flat 3"), dep("2026-09-30")):
+    for p in (dep("2026-11-01"), dep("2026-10-05", prop="Flat 3"), dep("2026-09-27")):
         [c] = deposit_protection([dep()], [p], as_of="2026-12-06", name="A")
         assert c["severity"] == "red" and c["rule"] == RULE
 
@@ -53,3 +53,15 @@ def test_inside_the_window_is_amber_and_non_landlords_are_skipped():
     [c] = deposit_protection([dep()], [], as_of="2026-10-15", name="A")
     assert c["severity"] == "amber" and c["deadline"] == "2026-10-31"
     assert deposit_protection([dep()], [], as_of="2026-12-06", name="A", landlord=False) == []
+
+
+def test_protection_just_before_the_bank_date_or_in_parts_covers_the_deposit():
+    """#371: a protection up to 3 days before the bank shows the deposit; #370: parts for one flat add up."""
+    assert deposit_protection([dep()], [dep("2026-09-28")], as_of="2026-12-06", name="A") == []
+    assert len(deposit_protection([dep()], [dep("2026-09-27")], as_of="2026-12-06", name="A")) == 1
+    parts = [dep("2026-10-05", 60_000), dep("2026-10-25", 40_000)]
+    assert deposit_protection([dep()], parts, as_of="2026-12-06", name="A") == []
+    for short in ([parts[0], dep("2026-10-25", 39_999)], [parts[0], dep("2026-11-01", 40_000)],
+                  [parts[0], dep("2026-10-25", 40_000, prop="Flat 3")]):
+        [c] = deposit_protection([dep()], short, as_of="2026-12-06", name="A")
+        assert c["severity"] == "red"
