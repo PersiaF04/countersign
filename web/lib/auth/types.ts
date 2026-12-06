@@ -30,7 +30,8 @@ export interface Challenge { challenge: string; kind: "register" | "login"; invi
 /** Server-side session: the cookie carries a random token and only its SHA-256 is stored. 12 h. */
 export interface Session { tokenHash: string; userId: string; firmId: string; expiresAt: string }
 
-export type AuditAction = "sign_in" | "decision" | "upload" | "invite" | "client_reply" | "client_link_issued";
+export type AuditAction = "sign_in" | "decision" | "upload" | "invite" | "client_reply" | "client_link_issued"
+  | "onboarding_step_completed" | "activated" | "case_open";
 export interface AuditRow { id: string; at: string; firmId: string; userId: string; action: AuditAction; target: string; detail?: string }
 
 export const SESSION_COOKIE = "__Host-cs_session";
