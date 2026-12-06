@@ -1,10 +1,10 @@
 // AuthStore port (#340): users, passkeys, invites, challenges, sessions and audit rows, always read by firm or by hash.
-// Memory adapter for tests; JSON-file adapter (also written by scripts/invite.mjs) until SQLite (#339) lands.
+// Memory adapter for tests; JSON-file adapter (also written by scripts/invite.mjs); SQLite in storeSqlite.ts (#368).
 import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { CHALLENGE_TTL_MS, type AuditRow, type Challenge, type Credential, type Invite, type Session, type User } from "./types";
+import { CHALLENGE_TTL_MS, MAX_CHALLENGES, type AuditRow, type Challenge, type Credential, type Invite, type Session, type User } from "./types";
 
 export interface AuthData { users: User[]; credentials: Credential[]; invites: Invite[]; challenges: Challenge[]; sessions: Session[]; audit: AuditRow[] }
 export const emptyAuthData = (): AuthData => ({ users: [], credentials: [], invites: [], challenges: [], sessions: [], audit: [] });
@@ -35,7 +35,7 @@ export interface AuthStore {
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 export const newToken = () => randomBytes(32).toString("base64url");
 const live = (expiresAt: string, now: Date) => Date.parse(expiresAt) > now.getTime();
-export const MAX_CHALLENGES = 1000;
+export { MAX_CHALLENGES };
 
 export function memoryAuthStore(d: AuthData = emptyAuthData()): AuthStore {
   const findInvite = (h: string, now: Date) => d.invites.find((i) => i.tokenHash === h && !i.usedAt && live(i.expiresAt, now));

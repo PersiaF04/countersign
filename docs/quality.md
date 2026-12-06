@@ -37,7 +37,7 @@ answer is kept as a strict xfail with its issue; the catches are not loosened to
 | Supplier email about new delivery details or a new account manager | right | |
 | Diversion written as Sort-code/A/C No, undashed or as bare numbers (must alert) | missed | #375 |
 | Assistant rounds to the pound | right | |
-| Assistant rounds to the nearest £10 or £100 | false alarm | #376 |
+| Assistant rounds to the nearest £10 or £100 | right (half the rounding step, #376) | |
 
 ## Mutation pass (#365)
 
@@ -53,10 +53,11 @@ outcomes flipped / runs mutated (false alarms gained, catches lost); n/a: the ca
 | missing_receipts | 92/100 (92 fa, 0 miss) | 92/100 (92 fa, 0 miss) | 12/100 (12 fa, 0 miss) | 0/100 (0 fa, 0 miss) |
 | assistant_contradiction | 0/100 (0 fa, 0 miss) | 92/100 (92 fa, 0 miss) | 0/100 (0 fa, 0 miss) | 0/100 (0 fa, 0 miss) |
 
-For seed 343: a flip is not always wrong. Real gaps: the assistant's ±1% flips (#376). Expected, the
-rule as written: deposit dates that push a protection to day 31 (one a few days before the bank date counts,
-#371), deposit amounts (a protection 1p short does not cover the deposit), CIS ±1% (a real wrong
-deduction), receipt amounts (matched to the penny) and receipt dates pushed past the 3-day window. bank_change
+For seed 343: a flip is not always wrong. No real gaps remain among them. Expected, the rule as
+written: deposit dates that push a protection to day 31 (one a few days before the bank date counts, #371),
+deposit amounts (a protection 1p short does not cover the deposit), CIS ±1% (a real wrong deduction), the
+assistant's ±1% (both amounts are written to the penny, so £25 apart is a different sum, not rounding; #376),
+receipt amounts (matched to the penny) and receipt dates pushed past the 3-day window. bank_change
 did not flip on any synonym, but #375 shows two changes at once evade it.
 
 Catches that lost a fault under a mutation: none.

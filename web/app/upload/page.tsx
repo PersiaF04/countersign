@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
+import UploadDrop, { type Profile } from "../../components/UploadDrop";
 import UploadView from "../../components/UploadView";
 import Workspace from "../../components/Workspace";
 import { CASES } from "../../lib/cases";
@@ -21,6 +22,12 @@ const clients = manifests.map((m) => {
   return { ...clientFiles(m, raws.find((r) => r.inbox)?.inbox, raws.flatMap(citedFiles)), foreign: raws.flatMap(foreignFiles) };
 });
 
+// Saved bank column mappings (engine/bank_profiles/*.json), so the browser can tell a known layout from an unknown one.
+const PROFILES_DIR = path.join(process.cwd(), "..", "engine", "bank_profiles");
+const profiles: Profile[] = (fs.existsSync(PROFILES_DIR) ? fs.readdirSync(PROFILES_DIR) : []).filter((f) => f.endsWith(".json")).sort()
+  .map((f) => JSON.parse(fs.readFileSync(path.join(PROFILES_DIR, f), "utf8")))
+  .map(({ id, match, skip_rows }) => ({ id, match, skip_rows }));
+
 export default function UploadPage() {
   return (
     <Workspace>
@@ -30,6 +37,7 @@ export default function UploadPage() {
           {firm.sample && <span className="pill pending">{SAMPLE_DATA_LABEL}</span>}
         </div>
         <h1 className="display-title text-display">Client files</h1>
+        <UploadDrop profiles={profiles} />
         <UploadView clients={clients} />
       </main>
     </Workspace>

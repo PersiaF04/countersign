@@ -1,5 +1,5 @@
 // Upload screen, read-only (#210): per client, the files the checks were built from and the ones nobody could read.
-// Dropping files and saving a bank's column mapping need file storage (#211), so neither is offered as a control.
+// Picking files to check in the browser lives in UploadDrop; storing them needs #339.
 import { sourceUrl } from "../lib/sourceLink";
 import type { ClientFiles } from "../lib/upload";
 
@@ -28,7 +28,7 @@ function Client({ c }: { c: ClientFiles }) {
       ) : (
         <p className="rounded-card border border-dashed border-line p-3 text-body text-muted">No files yet. Checks run once a bank statement or chat export is added.</p>
       )}
-      {banks > 0 && <p className="text-caption text-muted">Columns: {banks} bank CSV {banks === 1 ? "file uses" : "files use"} the standard reader. Saving a mapping per bank needs file storage (#211).</p>}
+      {banks > 0 && <p className="text-caption text-muted">Columns: {banks} bank CSV {banks === 1 ? "file uses" : "files use"} the standard reader. Saving a mapping per bank needs file storage (#339).</p>}
       {c.unread.length > 0 && (
         <div className="flex flex-col gap-1">
           <h3 className="text-body font-medium text-ink">Couldn&apos;t read ({c.unread.length})</h3>
@@ -46,9 +46,6 @@ function Client({ c }: { c: ClientFiles }) {
 export default function UploadView({ clients }: { clients: ClientFiles[] }) {
   return (
     <>
-      <p className="rounded-card border border-dashed border-line p-4 text-center text-body text-muted">
-        Dropping files here needs file storage (#211). Until then the engine reads each client&apos;s files from its client.json.
-      </p>
       {clients.length ? clients.map((c) => <Client key={c.id} c={c} />) : (
         <p className="on-dark card text-body text-muted">No clients yet. A client appears here once its client.json lists its files.</p>
       )}
