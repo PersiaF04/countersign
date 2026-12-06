@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import ReceiptsTab, { channelState } from "./ReceiptsTab";
@@ -50,4 +50,18 @@ it("names each channel's live state from firm.json", () => {
   expect(channelState("email", f)).toBe("inbox in@x.test connected");
   expect(channelState("whatsapp", f)).toBe("receipts not read live yet");
   expect(channelState("telegram", f)).toBe("not connected");
+});
+
+it("renders bundled rows on first paint and keeps them when revalidation fails", async () => {
+  const data = JSON.parse(readFileSync("public/data/receipts-jordan-lee.json", "utf8"));
+  const proposals = [{ match_id: "m1", line: { date: "2026-09-09", pence: 6840, payee: "X", source: { file: "a.pdf", page: 1 } }, document: { supplier: "X", channel: "whatsapp", file: "x.jpg", source: { file: "b.txt", line: 1 } }, confidence: "high" as const, reason: "same amount" }];
+  vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("offline"))));
+  render(<ReceiptsTab open={() => {}} url="/data/receipts-jordan-lee.json" initial={data} initialProposals={proposals} />);
+  // First paint is the rows — no loading skeleton — and a rejected revalidation keeps them.
+  expect(screen.queryByText("Loading receipts")).toBeNull();
+  expect((await screen.findAllByText(/SPLINECRAFT ASSETS/)).length).toBeGreaterThan(0);
+  await act(async () => {});
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByText(/has not been built yet/)).toBeNull();
+  expect(screen.getByRole("heading", { name: /Intake proposals/ })).toBeTruthy();
 });

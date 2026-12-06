@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { caseById, morphName } from "../lib/cases";
 import { nextStep } from "../lib/desk";
@@ -185,4 +186,16 @@ it("a catch saved earlier stays dealt with on revisit; a failed save keeps the c
   await act(async () => { fireEvent.click(card.getByRole("button", { name: "Mark as dealt with" })); });
   await act(async () => { flushPending(); });
   expect(screen.getByRole("region", { name: a1.title })).toBeTruthy();
+});
+
+it("opens on the Receipts tab when initialTab says so, and the tab switch keeps the URL honest", async () => {
+  const c = caseById("larkhall-receipts-chase")!;
+  const data = JSON.parse(readFileSync("public/data/receipts.json", "utf8"));
+  await act(async () => { render(<CaseView c={c} initialTab="receipts" receiptsData={{ data, proposals: [] }} />); });
+  expect(screen.getByRole("button", { name: "Receipts" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.queryByText(/What Maya asked/)).toBeNull();
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Receipts chase/ })); });
+  expect(window.location.pathname).toBe("/cases/larkhall-receipts-chase");
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Receipts" })); });
+  expect(window.location.pathname).toBe("/cases/larkhall-receipts-chase/receipts");
 });

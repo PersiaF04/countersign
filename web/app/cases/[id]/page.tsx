@@ -6,6 +6,7 @@ import CaseView from "../../../components/CaseView";
 import { CaseVisit } from "../../../components/OnboardingChecklist";
 import Workspace from "../../../components/Workspace";
 import { CASES, caseById } from "../../../lib/cases";
+import { receiptsData } from "./receipts/data";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -19,9 +20,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CasePage({ params }: Props) {
   const c = caseById((await params).id);
   if (!c) notFound();
+  // The receipts JSON ships in the page data even on the deal view (a deliberate trade: the in-page
+  // tab switch and kept-working #receipts links then never drop to the loading skeleton).
+  const r = receiptsData(c.client.id);
   return (
     <Workspace>
-      <CaseView c={c} />
+      <CaseView c={c} receiptsData={r} />
       <CaseVisit />
     </Workspace>
   );
