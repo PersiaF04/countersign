@@ -1,9 +1,11 @@
 // SQLite adapter for the AuthStore port (#368), on the #339 database (COUNTERSIGN_DB). Every change is one
 // statement or one BEGIN IMMEDIATE transaction, so the server and scripts/invite.mjs can write at once
 // without losing an update. Rows keep their record as JSON next to the columns they are looked up by.
+// Audit rows go to the shared `audit` table of decisionStoreSqlite.ts (#418).
 import type { Db } from "../caseStoreSqlite";
+import { sqliteAudit } from "../decisionStoreSqlite";
 import type { AuthStore } from "./store";
-import { CHALLENGE_TTL_MS, MAX_CHALLENGES, type AuditRow, type Challenge, type Credential, type Invite, type Session, type User } from "./types";
+import { CHALLENGE_TTL_MS, MAX_CHALLENGES, type Challenge, type Credential, type Invite, type Session, type User } from "./types";
 
 // scripts/invite.mjs creates auth_invites with the same statement; keep the two in step.
 export const AUTH_SCHEMA = `
@@ -12,9 +14,7 @@ CREATE TABLE IF NOT EXISTS auth_challenges (challenge TEXT PRIMARY KEY, expires_
 CREATE TABLE IF NOT EXISTS auth_users (id TEXT PRIMARY KEY, firm_id TEXT NOT NULL, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS auth_credentials (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS auth_sessions (token_hash TEXT PRIMARY KEY, expires_at TEXT NOT NULL, data TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS auth_audit (seq INTEGER PRIMARY KEY AUTOINCREMENT, firm_id TEXT NOT NULL, data TEXT NOT NULL);
-CREATE INDEX IF NOT EXISTS auth_users_firm ON auth_users (firm_id);
-CREATE INDEX IF NOT EXISTS auth_audit_firm ON auth_audit (firm_id, seq);`;
+CREATE INDEX IF NOT EXISTS auth_users_firm ON auth_users (firm_id);`;
 
 type Row = { data: string } | undefined;
 const parse = <T>(r: Row): T | undefined => (r ? (JSON.parse(r.data) as T) : undefined);
@@ -72,7 +72,6 @@ export function sqliteAuthStore(db: Db): AuthStore {
       return s && live(s.expiresAt, now) ? s : undefined;
     },
     deleteSession: (h) => void q("DELETE FROM auth_sessions WHERE token_hash = ?").run(h),
-    appendAudit: (row) => void q("INSERT INTO auth_audit (firm_id, data) VALUES (?, ?)").run(row.firmId, JSON.stringify(row)),
-    listAudit: (firmId) => (q("SELECT data FROM auth_audit WHERE firm_id = ? ORDER BY seq DESC").all(firmId) as Row[]).map((r) => parse<AuditRow>(r)!),
+    ...sqliteAudit(db),
   };
 }
