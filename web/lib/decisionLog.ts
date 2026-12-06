@@ -5,6 +5,7 @@
 import { openDb } from "./caseStoreSqlite";
 import { sqliteDecisions } from "./decisionStoreSqlite";
 import { currentFirm } from "./engineOutput";
+import { firm as sampleFirm } from "./firm";
 import type { Delivery } from "./delivery";
 import type { SignedOn } from "./signedOn";
 import type { DecisionKind } from "./decisionKind";
@@ -31,9 +32,9 @@ const rings = new Map<string, Logged[]>();
 /** Each firm's log is its own (#510): the sample firm keeps the original KV key and ring, a real firm gets its own. */
 function scope() {
   const f = currentFirm();
-  if (f.sample) return { firmId: f.firmId, key: KEY, ring: SAMPLE_RING };
+  if (f.firmId === sampleFirm.id) return { firmId: f.firmId, key: KEY, ring: SAMPLE_RING };
   if (!rings.has(f.firmId)) rings.set(f.firmId, []);
-  return { firmId: f.firmId, key: `${f.firmId}:decisions`, ring: rings.get(f.firmId)! };
+  return { firmId: f.firmId, key: `firm:${f.firmId}:decisions`, ring: rings.get(f.firmId)! };
 }
 const SESSION_NOTE = "Session-only: kept in this server's memory, lost on restart or on another server instance. Not durable.";
 

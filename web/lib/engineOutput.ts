@@ -24,8 +24,8 @@ export function loadedFirm(open: boolean): LoadedFirm {
 }
 /** The firm whose data this server holds: auth off is the open demo (the sample firm); on, the loaded firm. */
 export const currentFirm = () => loadedFirm(!authEnabled());
-/** A bundled case, only while the sample firm (whose cases they are) is loaded; never another firm's (#510). */
-export const bundledCase = (id: string): Case | undefined => (currentFirm().sample ? caseById(id) : undefined);
+/** A bundled case, only while the sample firm (by id, so a copied config counts) is loaded; never another firm's (#510). */
+export const bundledCase = (id: string): Case | undefined => (currentFirm().firmId === sampleFirm.id ? caseById(id) : undefined);
 
 /** The engine's `--out` folder for this firm, or why it can't be served. Never a folder inside web/public with auth on. */
 export function outputDir(open: boolean, f: LoadedFirm): string | { error: string } {

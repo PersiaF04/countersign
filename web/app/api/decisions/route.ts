@@ -112,7 +112,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const who = guard(req);
   if (who instanceof Response) return who;
-  if (!sees(who, loadedFirm(false).firmId)) return NextResponse.json({ store: "memory", durable: false, decisions: [] });
+  if (!sees(who, loadedFirm(who.open).firmId)) return NextResponse.json({ store: "memory", durable: false, decisions: [] });
   return NextResponse.json(await list());
 }
 
