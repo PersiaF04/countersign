@@ -73,3 +73,27 @@ def test_iban_stops_at_the_checksum_not_a_following_currency_code():  # mirrors 
     assert accounts_in("IBAN: DE89370400440532013000 EUR 1,200") == ["DE89370400440532013000"]
     assert accounts_in("Pay GB33 BUKB 2020\n1555 5555 55") == ["GB33BUKB20201555555555"]  # wrapped
     assert iban("GB33BUKB20201555555556") is None and accounts_in("Ref AB12 CDEF GHIJ KLMN") == []
+
+
+FWD, ASK = "Maya <maya@larkhall.test>", "Please pay {} to Sort Code 11-22-33 Account 12345678"
+
+
+def quote(body, note="can you update this?"):
+    return f"{note}\n\n---------- Forwarded message ---------\nFrom: {USUAL}\nSubject: s\n\n{body}"
+
+
+def test_a_forward_listed_first_does_not_downgrade_the_direct_copy():  # #389
+    (a,) = bank_change([msg(quote(ASK.format("BCI-5549")), FWD), msg(ASK.format("BCI-5549"))], PAYEES)
+    assert (a["severity"], a["sender"], len(a["sources"])) == ("red", "accounts@bluebellcoffee.test", 3)
+
+
+def test_a_forward_about_another_invoice_is_its_own_catch():
+    payees = {"bluebell": {**PAYEES["bluebell"], "invoices": {"BCI-5512": INV, "BCI-5549": INV}}}
+    got = bank_change([msg(ASK.format("BCI-5512")), msg(quote(ASK.format("BCI-5549")), FWD)], payees)
+    assert [a["invoice"] for a in got] == ["BCI-5512", "BCI-5549"]
+
+
+def test_a_request_in_the_cover_note_is_the_forwarders():
+    (a,) = bank_change([msg(quote("Thanks, received.", "Our bank details have changed: Sort Code 11-22-33 Account 12345678"),
+                            "Bluebell New <clerk@bluebellcoffee.test>")], PAYEES)
+    assert (a["sender"], a["severity"]) == ("clerk@bluebellcoffee.test", "red")

@@ -68,11 +68,14 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
     alerts, seen, forwards = [], set(), set()
     for msg in messages:
         fwd = FORWARDED.search(msg["text"])
-        if fwd and parseaddr(fwd.group(1))[1]:  # judge the original sender, not the client who forwarded it
+        quoted = msg["text"][fwd.end():] if fwd else ""
+        fwd = fwd if fwd and parseaddr(fwd.group(1))[1] and (asks_change(quoted) or accounts_in(quoted)) else None
+        if fwd:  # the quoted email makes the request: judge its sender, not the client who forwarded it
             msg = {**msg, "from": fwd.group(1)}
         sender = parseaddr(msg["from"])[1].lower()
         first, text = sender not in seen, msg["text"]
-        seen.add(sender)
+        if not fwd:  # a forwarded copy is not a further email from that sender
+            seen.add(sender)
         key, p = _payee(msg, sender, known_payees)
         spots, wording = _accounts(text), asks_change(text)
         found = [a for a, _ in spots]
@@ -104,10 +107,12 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
 
 
 def _fold_forwards(alerts: list[dict], forwards: set[int]) -> list[dict]:
-    """A forwarded copy whose sender and new details match a direct message's catch becomes a source of that catch."""
-    same = lambda a, b: (a["sender"], a["new_account"]) == (b["sender"], b["new_account"])
+    """A forwarded copy whose sender, payee and new details match a direct message's catch, and which names no other
+    invoice, becomes a source of that catch."""
+    same = lambda d, f: ((d["sender"], d["supplier"], d["new_account"]) == (f["sender"], f["supplier"], f["new_account"])
+                         and f["invoice"] in (None, d["invoice"]))
     direct = [a for i, a in enumerate(alerts) if i not in forwards]
     for i in sorted(forwards):
         if (orig := next((a for a in direct if same(a, alerts[i])), None)) is not None:
             orig["sources"].append(alerts[i]["sources"][0])
-    return [a for i, a in enumerate(alerts) if i not in forwards or not any(same(a, d) for d in direct)]
+    return [a for i, a in enumerate(alerts) if i not in forwards or not any(same(d, a) for d in direct)]
