@@ -44,6 +44,11 @@ it("deal case: answer first, then the catch, the files, the sign-off; countersig
   expect(at(deal.alerts[0].title)).toBeGreaterThan(0);
   expect(at(deal.alerts[0].title)).toBeLessThan(at("Built from"));
   expect(at("Built from")).toBeLessThan(at("Sign-off"));
+  // #556: sign-off is step 3, the last card of the case; "3 Countersign" in the step strip jumps to it.
+  if (deal.question) expect(at("One question for")).toBeLessThan(at("Sign-off"));
+  expect(at("Sign-off")).toBe(titles.length - 1);
+  expect(screen.getByRole("link", { name: "3 Countersign" }).getAttribute("href")).toBe("#sign-off");
+  expect(document.getElementById("sign-off")?.querySelector("h2")?.textContent).toBe("Sign-off");
   expect((document.getElementById("evidence") as HTMLDetailsElement).open).toBe(false);
   const approve = screen.getAllByRole("button", { name: `Countersign: deal check for ${deal.client.name}` });
   expect(approve).toHaveLength(2);

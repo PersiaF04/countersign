@@ -70,9 +70,9 @@ const Prose = ({ t }: { t: string }) => (
 
 // A black card (Karthik's design): Arimo title left. The code only names the anchor target now.
 // `still`: the answer sits where it renders, no entrance motion, so its figures never move.
-function Section({ title, code, still, children }: { title: string; code?: string; still?: boolean; children: React.ReactNode }) {
+function Section({ title, code, id, still, children }: { title: string; code?: string; id?: string; still?: boolean; children: React.ReactNode }) {
   const body = <><div className="mb-3 flex items-center justify-between gap-3"><h2 className="card-title">{title}</h2></div>{children}</>;
-  const props = { id: code && `sec-${code}`, className: "on-dark card min-w-0 scroll-mt-16" };
+  const props = { id: id ?? (code && `sec-${code}`), className: "on-dark card min-w-0 scroll-mt-16" };
   return still ? <section {...props}>{body}</section> : <CascadeItem as="section" {...props}>{body}</CascadeItem>;
 }
 
@@ -127,7 +127,6 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
   const [resolved, setResolved] = useState<string[]>([]);
   const [released, setReleased] = useState<string[]>([]);
   const [delivery, setDelivery] = useState<{ channel: string | null; ready: boolean; reason: string } | null>(null);
-  const split = !(tab === "receipts" && receipts);
 
   // Whether this client's reply could actually be sent right now: gates the "send" promise on the approve
   // button (#409). A missing or failed response reads as not-ready, so the button never overclaims.
@@ -350,9 +349,7 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
   );
   return (
     <div className="min-h-screen pb-24 lg:pb-0 max-md:[&_a.pill]:min-h-11! max-md:[&_button.pill]:min-h-11! max-md:[&_a.pill]:px-3! max-md:[&_button.pill]:px-3! max-md:[&_form_input]:min-h-11!">
-      <div className={split ? "mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_288px] lg:gap-x-3 lg:px-6" : ""}>
-      <header className={`mx-auto max-w-6xl px-4 pt-4 sm:px-6 ${split ? "lg:col-start-1 lg:w-full lg:px-0" : ""}`}>
-        {/* Inside column one, so nothing sits above the sign-off panel's column but the workspace banner. */}
+      <header className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
         {deal?.fixture && <p className="mb-3 rounded-card bg-ink px-4 py-2 text-center text-body text-paper">Sample data: engine output pending</p>}
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4 max-md:gap-2 max-md:pb-2">
           <div className="min-w-0">
@@ -373,7 +370,7 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
                 <ol aria-label="Order of work" className="flex flex-wrap items-center gap-x-2 text-caption">
                   {STEPS.map((t, i) => (c.alerts.length > 0 || i > 0) && (
                     <li key={t} aria-current={i === step ? "step" : undefined} className={i === step ? "font-semibold text-ink" : "text-muted"}>
-                      {i > (c.alerts.length ? 0 : 1) && <span aria-hidden="true" className="mr-2 text-muted">→</span>}{i === 0 && step === 0 ? <a href="#sec-A0" className="underline underline-offset-4"><span className="num">1</span> {t}</a> : <><span className="num">{i + 1}</span> {t}</>}{i < step && <span className="sr-only"> (done)</span>}
+                      {i > (c.alerts.length ? 0 : 1) && <span aria-hidden="true" className="mr-2 text-muted">→</span>}{i === 0 && step === 0 ? <a href="#sec-A0" className="underline underline-offset-4"><span className="num">1</span> {t}</a> : i === 2 ? <a href="#sign-off" className="underline underline-offset-4"><span className="num">3</span> {t}</a> : <><span className="num">{i + 1}</span> {t}</>}{i < step && <span className="sr-only"> (done)</span>}
                     </li>
                   ))}
                 </ol>
@@ -400,8 +397,8 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
         </nav>}
       </header>
 
-      {tab === "receipts" && receipts ? <ReceiptsTab open={open} url={receipts} initial={receiptsData?.data ?? null} initialProposals={receiptsData?.proposals ?? []} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:contents">
-        <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:py-4">
+      {tab === "receipts" && receipts ? <ReceiptsTab open={open} url={receipts} initial={receiptsData?.data ?? null} initialProposals={receiptsData?.proposals ?? []} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6">
+        <div className="flex min-w-0 flex-col gap-3">
           <Section title="The answer" code="B1" still>
             <p className="display-title text-title text-green">{c.verdict.headline}</p>
             {answerFigs.length > 0 && <div className="mt-2">{answerFigs.map((f) => <Chip key={f.id} f={f} open={open} />)}</div>}
@@ -569,33 +566,27 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
             </Section>
           )}
 
-        </div>
-
-        <aside className="min-w-0 space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-4">
-          {/* Not sticky (Persia, #351): the panel scrolls with the page like the rest of the case, and has no rise. */}
-          <div className="space-y-3">
-            <Section title="Sign-off" code="Z1" still>
-              <h3 className="mb-2 text-caption font-medium text-muted">Reply to {first}</h3>
-              {editing ? <p className="text-body text-muted">Open in the editor below.</p> : editor}
-              <div className="mt-3 hidden gap-2 lg:grid">{signOff()}</div>
-              {draftOk && delivery && !delivery.ready && <p className="mt-2 text-caption text-muted">{delivery.reason}</p>}
-              {gate && <p className="mt-2 text-caption text-muted">{gate}.</p>}
-              {mine?.result && <p className="mt-2 text-caption text-muted">{mine.result}</p>}
-            </Section>
-            <div aria-live="polite">{decided.length > 0 && <Section title="Just decided" code="Z2" still>
-                <ul className="space-y-2 text-caption">
-                  {decided.map((d, i) => (
-                    <li key={i} onAnimationEnd={() => d === fresh && setFresh(null)} className={`border-b border-line pb-2 ${d === fresh ? "feed-in" : ""}`}>
-                      <span className="font-medium capitalize">{d.action}</span> {d.item} <span className="num text-muted">{d.at}</span>
-                      <div className={`pill mt-1 whitespace-normal ${d.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">Status: </span>{d.result ?? d.saved}</div>
-                    </li>
-                  ))}
-                </ul>
-            </Section>}</div>
-          </div>
-        </aside>
-      </Cascade>}
+          {/* Step 3 ends the reading column (#556): not sticky (#351), no rise; "3 Countersign" in the step strip links here. */}
+          <Section title="Sign-off" id="sign-off" still>
+            <h3 className="mb-2 text-caption font-medium text-muted">Reply to {first}</h3>
+            {editing ? <p className="text-body text-muted">Open in the editor below.</p> : editor}
+            <div className="mt-3 hidden flex-wrap gap-2 lg:flex">{signOff()}</div>
+            {draftOk && delivery && !delivery.ready && <p className="mt-2 text-caption text-muted">{delivery.reason}</p>}
+            {gate && <p className="mt-2 text-caption text-muted">{gate}.</p>}
+            {mine?.result && <p className="mt-2 text-caption text-muted">{mine.result}</p>}
+          </Section>
+          <div aria-live="polite">{decided.length > 0 && <Section title="Just decided" code="Z2" still>
+              <ul className="space-y-2 text-caption">
+                {decided.map((d, i) => (
+                  <li key={i} onAnimationEnd={() => d === fresh && setFresh(null)} className={`border-b border-line pb-2 ${d === fresh ? "feed-in" : ""}`}>
+                    <span className="font-medium capitalize">{d.action}</span> {d.item} <span className="num text-muted">{d.at}</span>
+                    <div className={`pill mt-1 whitespace-normal ${d.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">Status: </span>{d.result ?? d.saved}</div>
+                  </li>
+                ))}
+              </ul>
+          </Section>}</div>
       </div>
+      </Cascade>}
 
       {tab === "deal" && (
         <div className="signoff-bar on-dark fixed inset-x-0 bottom-0 z-[5] flex gap-2 border-t border-line px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">

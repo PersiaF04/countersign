@@ -88,8 +88,10 @@ export default function CashChart({ deal, days, roast, dip }: { deal: Deal; days
 
   const lowY = y(lp.v) + fs + 10;
   const dipY = dip === undefined ? 0 : Math.abs(lowY - (y(dip) + fs + 3)) < fs + 4 ? y(dip) - 5 : y(dip) + fs + 3;
+  // The box takes H's formula in CSS (container widths) so its height is right before the width is measured: no shift on load (#556).
   return (
-    <div ref={box}>
+    <div className="@container">
+    <div ref={box} className="h-[max(300px,40cqw)] @max-[640px]:h-[125cqw]">
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block h-auto max-w-full" role="img"
         aria-label={`Weekly low cash balance: ${days} days at ${pct} roast loss${other ? `, ${other.payment_days} days` : ""} and current books. Lowest ${gbp(low.pence)} on ${dayMonth(low.date)}.`}>
         <clipPath id={`${id}a`}><rect x={0} y={0} width={W} height={y(0)} /></clipPath>
@@ -128,6 +130,7 @@ export default function CashChart({ deal, days, roast, dip }: { deal: Deal; days
           Low {gbp(low.pence)} · {dayMonth(low.date)}
         </text>
       </svg>
+    </div>
     </div>
   );
 }
