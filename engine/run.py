@@ -3,6 +3,7 @@ Nightly watch over every client: python -m engine watch --clients <dir> --state 
 Acknowledge delivery: python -m engine watch-ack --state <file> (--batch <id> --ids <key>... | --ack <file>)"""
 import argparse
 import json
+import os
 import tempfile
 from datetime import date
 from pathlib import Path
@@ -14,7 +15,7 @@ from engine.catches.tax_pot import RATES_2026_27, tax_pot as pot_rows
 from engine.catches.vat_threshold import vat_threshold as vat_catch
 from engine.evidence import FileEvidenceStore, Row, parse_bank_csv, parse_bank_json, parse_message, parse_xlsx_rows
 from engine.forecast import simulate
-from engine.paths import evidence_path
+from engine.paths import evidence_path, pack_root, tag_sources
 
 SCHEMA_VERSION = 1
 PARSERS = {"bank_csv": parse_bank_csv, "bank_json": parse_bank_json, "xlsx_rows": parse_xlsx_rows, "message": parse_message}
@@ -103,14 +104,16 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
     m = load_manifest(client_dir)
     firm = Path(client_dir).resolve().parents[1]
     store = FileEvidenceStore(store_dir or tempfile.mkdtemp(prefix="evidence-"))
+    ids = []  # manifest order: a revised file's rows keep their place in the series
     for ev in m["evidence"]:
         parse, opts = PARSERS[ev["parser"]], ev.get("options", {})
         path = Path(root) / ev["path"] if root else evidence_path(firm, ev["path"])
-        store.put_file(m["firmId"], m["id"], path, ev["kind"], lambda p: parse(p, **opts))
-    rows = store.rows(m["firmId"], m["id"])
+        ids.append(store.put_file(m["firmId"], m["id"], path, ev["kind"], lambda p: parse(p, **opts), logical_path=ev["path"]))
+    rows = sorted(store.rows(m["firmId"], m["id"]), key=lambda r: ids.index(r.file_id) if r.file_id in ids else len(ids))
+    pack = Path(root) / "pack" if root else pack_root() if os.environ.get("COUNTERSIGN_PACK") else firm / "pack"
     results = {}
     for c in m["checks"]:
-        result = {"client": m["id"], "check": c["check"], **CHECKS[c["check"]](rows, c.get("params", {}))}
+        result = tag_sources({"client": m["id"], "check": c["check"], **CHECKS[c["check"]](rows, c.get("params", {}))}, pack)
         results[c["check"]] = result
         if out:
             d = Path(out) / m["id"]

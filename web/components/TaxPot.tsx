@@ -1,9 +1,11 @@
 // Per-payment tax set-aside schedule from engine/catches/tax_pot.py (issue #217).
 // Money is always static (no count-ups); every row expands to its working and sources.
 import { gbp } from "../lib/scenario";
+import { sourceUrl } from "../lib/sourceLink";
 
 export interface TaxPotSource {
   file?: string;
+  pack?: string;
   file_id?: string;
   row?: number | string;
   page?: number;
@@ -31,12 +33,8 @@ export interface TaxPotData {
   pot_pence: number;
 }
 
-const REPO = "https://github.com/PersiaF04/countersign/blob/main/data/pack/";
 const fmtDate = (d: string) =>
   new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-
-const srcUrl = (s: TaxPotSource) =>
-  s.file ? REPO + encodeURI(s.file) + (typeof s.row === "number" ? `#L${s.row}` : s.line ? `#L${s.line}` : "") : null;
 
 const srcLabel = (s: TaxPotSource) => {
   const name = s.file ? s.file.split("/").pop() : s.file_id ?? "Source";
@@ -87,7 +85,7 @@ export default function TaxPot({ pot }: { pot: TaxPotData }) {
                   )}
                   <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-2 text-muted">
                     {r.sources.map((s, j) => {
-                      const href = srcUrl(s);
+                      const href = sourceUrl(s);
                       const label = srcLabel(s);
                       return href ? (
                         <a key={j} href={href} target="_blank" rel="noreferrer" className="break-all underline decoration-line underline-offset-4 hover:text-ink">

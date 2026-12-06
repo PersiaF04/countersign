@@ -6,6 +6,7 @@ from engine.alerts import bluebell_phish
 from engine.forecast import BANK, PACKAGING, PRICE, green_cost_per_kg, history, simulate
 from engine.inbox import this_week
 from engine.offer import parse_offer
+from engine.paths import tag_sources
 from engine.vat import vat_flag
 
 OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "data" / "deal.json"
@@ -132,7 +133,7 @@ def build() -> dict:
 
 def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(build(), indent=1, ensure_ascii=False), encoding="utf-8")
+    OUT.write_text(json.dumps(tag_sources(build()), indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {OUT}")
     __import__("engine.clients.hughes", fromlist=["main"]).main()  # second client, same engine
     __import__("engine.clients.carter", fromlist=["main"]).main()  # landlord tax set-aside

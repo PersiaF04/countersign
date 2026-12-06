@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 from engine.bank import read_bank
-from engine.paths import PACK
+from engine.paths import PACK, tag_sources
 from engine.build import fig, gbp
 
 OUT = Path(__file__).resolve().parents[2] / "web" / "public" / "data" / "hughes.json"
@@ -120,7 +120,7 @@ def build() -> dict:
 
 def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(build(), indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    OUT.write_text(json.dumps(tag_sources(build()), indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {OUT}")
 
 

@@ -9,6 +9,7 @@ Every figure is a `Figure`:
  "how": "min over daily running balance, Jan–Jun 2027 forecast"}
 ```
 `sources[].file` is relative to the pack; use `row` (CSV, header = row 1), `page`+`line` (PDF), `message_id`/`line` (email/chat), `cell` (xlsx, e.g. `Sales!H28`).
+A source built from a pack other than the bundled sample (`COUNTERSIGN_PACK` or `run(root=...)`) also carries `"pack": "<folder>-<hash8>"` (`engine.paths.tag_sources`); no `pack` means the sample pack `keane-keith`. The web links only sample-pack sources to GitHub and shows others as text (#297).
 
 ## `samples/<firm>/firm.json` (firm config)
 `{"schemaVersion": 1, "id", "name", "reviewers": [{"id", "name", "role": "reviewer|preparer"}], "signOff", "timezone", "channels": ["whatsapp"|"telegram"|"email"], "telegramBot"?, "sample"?, "email"?}`, read by `engine/firm.py` and `web/lib/firm.ts`. A new firm may leave `reviewers`, `channels` and `signOff` out; the web shows empty states.

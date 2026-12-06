@@ -2,9 +2,9 @@
 // Skip and step actions need sign-in, a firm store and an events store, so none are buttons yet.
 import type { Source } from "../lib/deal";
 import type { Step } from "../lib/onboarding";
+import { sourceUrl } from "../lib/sourceLink";
 
-const REPO = "https://github.com/PersiaF04/countersign/blob/main/samples/keane-keith/pack/";
-const srcUrl = (s: Source) => REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
+const srcUrl = (s: Source) => sourceUrl(s) ?? undefined; // no href (plain text) for a source from another pack
 const PILL: Record<Step["state"], [string, string]> = { done: ["ok", "Done"], todo: ["", "To do"], unrecorded: ["pending", "Not recorded"] };
 const link = "underline decoration-line underline-offset-4 hover:text-ink";
 

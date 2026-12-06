@@ -26,14 +26,14 @@ import { record } from "../lib/notifications";
 import { resultLine } from "../lib/signedOn";
 import { FIRM, IS_SAMPLE_FIRM, REVIEWER, SAMPLE_DATA_LABEL, firm } from "../lib/firm";
 import { evidenceChips } from "../lib/evidence";
+import { sourceUrl } from "../lib/sourceLink";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; replay_reason?: string; source?: string; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string; result?: string };
 type Drawer = { title: string; sources: Source[]; how?: string; display?: string };
 type CisRow = { invoice: string; gross: number; labour: number; net_paid: number; cis_taken: number; rate: number; over: number; sources: Source[] };
 
-const REPO = "https://github.com/PersiaF04/countersign/blob/main/samples/keane-keith/pack/";
-const srcUrl = (s: Source) => REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
+const srcUrl = (s: Source) => sourceUrl(s) ?? undefined; // no href (plain text) for a source from another pack
 const where = (s: Source) =>
   [s.row && `row ${s.row}`, s.page && `page ${s.page}`, s.line && `line ${s.line}`, s.message_id && `message ${s.message_id}`, s.attachment && `attachment ${s.attachment}`, s.cell && `cell ${s.cell}`]
     .filter(Boolean)
@@ -371,7 +371,7 @@ export default function CaseView({ c }: { c: Case }) {
                 <p className="text-body">{c.ask.text}</p>
               </div>
               {email && (
-                <a href={REPO + email.file} target="_blank" rel="noreferrer"
+                <a href={srcUrl(email)} target="_blank" rel="noreferrer"
                   className="flex min-w-0 max-w-full items-center gap-2 rounded-pill bg-ground px-2 py-2 max-md:min-h-11 font-mono text-caption text-muted hover:bg-paper hover:text-ink">
                   <span className="rounded-pill bg-[#f1f1f1] px-2 py-px text-caption text-black">EML</span>
                   <span className="min-w-0 break-all">{email.file.split("/").pop()}</span>

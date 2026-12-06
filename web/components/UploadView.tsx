@@ -1,8 +1,8 @@
 // Upload screen, read-only (#210): per client, the files the checks were built from and the ones nobody could read.
 // Dropping files and saving a bank's column mapping need file storage (#211), so neither is offered as a control.
+import { sourceUrl } from "../lib/sourceLink";
 import type { ClientFiles } from "../lib/upload";
 
-const REPO = "https://github.com/PersiaF04/countersign/blob/main/samples/keane-keith/pack/";
 const base = (f: string) => f.split("/").pop();
 const link = "underline decoration-line underline-offset-4 hover:text-ink";
 
@@ -20,7 +20,7 @@ function Client({ c }: { c: ClientFiles }) {
         <ul className="flex flex-col">
           {c.read.map((f) => (
             <li key={f.file} className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line py-2 last:border-b-0">
-              <a className={`min-w-0 break-all text-body text-ink ${link}`} href={REPO + encodeURI(f.file)}>{base(f.file)}</a>
+              <a className={`min-w-0 break-all text-body text-ink ${link}`} href={c.foreign?.includes(f.file) ? undefined : sourceUrl(f) ?? undefined}>{base(f.file)}</a>
               <span className="pill ok">{f.records ? `${f.records} read` : "Read"}</span>
             </li>
           ))}
