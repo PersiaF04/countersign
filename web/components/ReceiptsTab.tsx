@@ -31,7 +31,7 @@ type Item = {
   };
 };
 type Unmatched = { name: string; source: Source; why: string };
-type Receipts = { client?: string; items: Item[]; checks?: Record<string, [number, number]>; intake?: string; received_unmatched?: Unmatched[] };
+export type Receipts = { client?: string; items: Item[]; checks?: Record<string, [number, number]>; intake?: string; received_unmatched?: Unmatched[] };
 type Saved = { ok: boolean; text: string; action?: string };
 type Open = (d: { title: string; sources: Source[]; how?: string; display?: string }) => void;
 
@@ -75,13 +75,15 @@ function Intake({ i, approved, open }: { i: Item; approved: boolean; open: Open 
   );
 }
 
-export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { open: Open; url?: string }) {
-  const [data, setData] = useState<Receipts | null>(null);
-  const [state, setState] = useState<"loading" | "absent" | "ok">("loading");
+export default function ReceiptsTab({ open, url = "/data/receipts.json", initial = null, initialProposals = [] }: { open: Open; url?: string; initial?: Receipts | null; initialProposals?: Proposal[] }) {
+  // `initial` is the same file the fetch reads, inlined by the page so a deep-linked view renders rows
+  // on first paint instead of skeleton-then-content (a real layout shift). The fetch still revalidates.
+  const [data, setData] = useState<Receipts | null>(initial);
+  const [state, setState] = useState<"loading" | "absent" | "ok">(initial ? "ok" : "loading");
   const [saved, setSaved] = useState<Record<string, Saved>>({});
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
-  const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [proposals, setProposals] = useState<Proposal[]>(initialProposals);
   const readyHead = useRef<HTMLHeadingElement>(null);
   const pending = useRef<(() => void) | null>(null);
   // Leaving the tab drops the approval state, so a send after unmount would let the same receipt be approved twice.
@@ -98,14 +100,16 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
     fetch(url, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((j: Receipts) => { setData(j); setState("ok"); })
-      .catch(() => setState("absent"));
+      // With bundled data on screen, a failed revalidation keeps it rather than dropping to the error card.
+      .catch(() => { if (!initial) setState("absent"); });
   }, [url]);
   useEffect(() => {
     if (!data?.intake) return;
     fetch(new URL(data.intake, new URL(url, "https://x/")).pathname, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((j: { proposals: Proposal[] }) => setProposals(j.proposals ?? []))
-      .catch(() => setProposals([]));
+      // A failed revalidation keeps the bundled rows rather than wiping them mid-view.
+      .catch(() => { if (!initial) setProposals([]); });
   }, [data, url]);
 
   async function run(ids: string[], action: Action, name: string) {
