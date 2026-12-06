@@ -162,3 +162,16 @@ def test_only_a_bacs_width_name_may_end_mid_word():  # Devin on #542
     key = payee_keys(["Oak Packaging Limited", "Oak Furniture Limited"])
     assert key("Oak Pack") not in (key("Oak Packaging Limited"), key("Oak Furniture Limited"))  # a CSV's own payee
     assert key("Oak Packaging") == key("Oak Packaging Limited")  # whole words still resolve
+
+
+def test_a_bacs_name_cut_mid_word_is_not_a_supplier_whose_next_word_starts_the_same_way():  # #554, Devin on #542
+    from engine.payees import payee_keys
+    names = ["Acme Chemicals Laboratories", "Acme Chemicals - Lab Hire"]
+    key = payee_keys(names)
+    lab, hire = (key(n) for n in names)
+    assert key("ACME CHEMICALS LAB") == lab != hire  # "Acme Chemicals Laboratories" cut at 18 characters
+    assert key("Acme Chemicals Lab Hire") == hire  # the other supplier's own whole words still resolve
+    hist = payee_keys(["acme_chemicals_laboratories", "acme_chemicals_lab_hire"])  # a history's keys: both cut to it
+    assert hist("ACME CHEMICALS LAB") not in ("acme_chemicals_laboratories", "acme_chemicals_lab_hire")  # so neither
+    tie = payee_keys(["Acme Chemicals Laboratories", "Acme Chemicals Lab Equipment"])
+    assert tie("ACME CHEMICALS LAB") not in (tie("Acme Chemicals Laboratories"), tie("Acme Chemicals Lab Equipment"))
