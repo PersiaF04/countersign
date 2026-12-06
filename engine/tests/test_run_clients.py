@@ -30,3 +30,13 @@ def test_carter_tax_pot_matches_carter_on_property(tmp_path):
     assert sum(r["pence"] for r in res["rows"]) == 7_560_000
     assert res["pot_pence"] == res["rows"][-1]["pot_pence"] == 1_825_564  # £18,255.64, as carter.py's on_property
     assert json.loads((tmp_path / "out" / "carter" / "catches.json").read_text("utf-8")) == []
+
+
+def test_committed_catches_match_the_engine(tmp_path):
+    """web/public/data/<client>/catches.json is what `python -m engine run --today 2026-12-06` writes."""
+    web = Path(__file__).resolve().parents[2] / "web" / "public" / "data"
+    for client in ("jordan-lee", "carter", "larkhall"):
+        main(["run", "--client", str(CLIENTS / client), "--out", str(tmp_path), "--store", str(tmp_path / client),
+              "--today", "2026-12-06"])
+        got = json.loads((tmp_path / client / "catches.json").read_text("utf-8"))
+        assert json.loads((web / client / "catches.json").read_text("utf-8")) == got, client

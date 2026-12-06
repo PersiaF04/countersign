@@ -20,6 +20,9 @@ Optional `"email": {"inbound": {"address", "status": "connected|failing", "provi
 ## `clients/<id>/client.json` (client manifest)
 `{"schemaVersion": 1, "id", "firmId", "name", "evidence": [{"kind", "path", "parser"}], "checks": [{"check", "params"}], "emails": [...]}`. `emails` is optional: the client's own and its suppliers' addresses (`ann@example.com`) or whole domains (`@supplier.example`). Inbound email (`engine/email_intake.py`) routes a message by the firm's plus-address `<firm-id>+<client-id>@…` first, then by the original sender against `emails`; anything else goes unrouted to the reviewer's inbox (client `_inbox`), never guessed. Each email is a `message` evidence row (`message_id`, `from`, `original_from`, `subject`, `route`, `attachments`, `flags`, e.g. `["bank_change"]`) and each attachment goes through receipt intake with channel `email`.
 
+## `<client>/catches.json` (ranked catches)
+`python -m engine run --client samples/<firm>/clients/<id> --out web/public/data --today YYYY-MM-DD` writes it (commit only `catches.json`; the per-check files stay local). A list of every check's catches in `engine/catches/rank.py` order: `[{"id", "kind"?, "severity": "red|amber", "title", "detail", "action", "pence", "deadline": ISO|null, "rule": {"name", "url"}|null, "sources": [{"file_id", "row", "excerpt"}]}]`; `[]` when no check caught anything. `sources[].file_id` is the evidence store's id, not a `data/pack/` path, so the web takes source links from the case alert with the same `id` (or `kind`). The desk's "Spotted, not asked" and the client page use it for clients that have one, plus case alerts no engine check covers; other clients use their case alerts. `engine/tests/test_run_clients.py` checks the committed files match the engine (`--today 2026-12-06`).
+
 ## `deal.json` (Tab 1)
 ```json
 {

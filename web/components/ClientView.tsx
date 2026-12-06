@@ -3,6 +3,7 @@
 // The client's side of their cases: phone-first messaging view from the reviewer, real case data only.
 import { Fragment, useState } from "react";
 import type { Case } from "../lib/cases";
+import { srcUrl, type Catch } from "../lib/catches";
 import { FIRM, IS_SAMPLE_FIRM, REVIEWER, REVIEWER_TEL, SAMPLE_DATA_LABEL } from "../lib/firm";
 import { Cascade, CascadeItem } from "../lib/motion";
 import TaxPot, { type TaxPotData } from "./TaxPot";
@@ -107,7 +108,7 @@ function CaseMessages({ c, many }: { c: Case; many: boolean }) {
   );
 }
 
-export default function ClientView({ cases, taxPot }: { cases: Case[]; taxPot?: TaxPotData | null }) {
+export default function ClientView({ cases, taxPot, catches = [] }: { cases: Case[]; taxPot?: TaxPotData | null; catches?: Catch[] }) {
   const [reply, setReply] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -173,6 +174,29 @@ export default function ClientView({ cases, taxPot }: { cases: Case[]; taxPot?: 
           )}
           {cases.map((c) => <CaseMessages key={c.id} c={c} many={many} />)}
           {taxPot && taxPot.rows.length > 0 && <TaxPot pot={taxPot} />}
+          {catches.length > 0 && (
+            <Cascade as="section" aria-labelledby="client-spotted" className="flex flex-col gap-3">
+              <Bubble>
+                <h2 id="client-spotted" className="mb-2 text-caption font-medium text-ink">Also spotted</h2>
+                <ol className="flex flex-col">
+                  {catches.map(({ alert: a }) => {
+                    const src = a.amount?.sources[0];
+                    const due = (a.due ?? a.deadline) as string | null | undefined;
+                    return (
+                      <li key={a.id} className="border-t border-line py-2 first:border-t-0 first:pt-0">
+                        <p className="text-body-lg leading-snug text-ink">{a.title}</p>
+                        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body">
+                          {a.amount && <><dt className="text-muted">{a.amount.label === "Amount" ? "Amount" : "At risk"}</dt><dd className="num">{a.amount.display}</dd></>}
+                          {due && <><dt className="text-muted">Due</dt><dd className="num">{fmtDate(due)}</dd></>}
+                          {src && <><dt className="text-muted">Source</dt><dd className="min-w-0 break-all"><a href={srcUrl(src)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-mono text-caption text-muted underline underline-offset-4 hover:text-ink">{src.file.split("/").pop()}</a></dd></>}
+                        </dl>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </Bubble>
+            </Cascade>
+          )}
           <a href="/desk" className="mt-auto flex min-h-[44px] items-center justify-center text-caption text-muted hover:text-ink">
             {REVIEWER}&apos;s review screen
           </a>

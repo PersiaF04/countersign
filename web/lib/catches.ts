@@ -1,8 +1,23 @@
 // Advise Level 3: what each case spotted that the client did not ask about, so the reviewer sees it first.
 import type { Case } from "./cases";
 import type { Alert, Source } from "./deal";
+import { gbp } from "./scenario";
+import carter from "../public/data/carter/catches.json";
+import jordanLee from "../public/data/jordan-lee/catches.json";
+import larkhall from "../public/data/larkhall/catches.json";
+
+const REPO = "https://github.com/PersiaF04/countersign/blob/main/data/pack/";
+export const srcUrl = (s: Source) => REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
 
 export interface Catch { alert: Alert; case: Case }
+
+/** One line of `<client>/catches.json` (engine/CONTRACT.md), already in engine rank order. */
+export interface EngineCatch {
+  id: string; kind?: string; severity: string; title: string; detail: string; action?: string;
+  pence?: number; deadline?: string | null; rule?: Alert["rule"]; sources?: { file_id: string; row?: string | number; excerpt?: string }[];
+}
+// Clients the engine has run; any other client's catches come from its case alerts.
+export const ENGINE_CATCHES: Record<string, EngineCatch[]> = { carter, "jordan-lee": jordanLee, larkhall } as Record<string, EngineCatch[]>;
 
 // Asked: the answer already uses the alert's amount, or the question back to the client draws on its sources.
 export function isAsked(c: Case, a: Alert): boolean {
@@ -11,12 +26,41 @@ export function isAsked(c: Case, a: Alert): boolean {
   return (!!a.amount && answer.has(a.amount.id)) || (!!q && !!a.sources?.some((s) => s.file === q));
 }
 
-// Held payments, then red before amber. Swap for the catch rank (#214) when it lands.
-const SEVERITY: Record<string, number> = { red: 0, amber: 1 };
-export const catchRank = ({ alert: a }: Catch) => (a.payment_held ? 0 : 10) + (SEVERITY[a.severity] ?? 2);
+// The engine's catch with the case alert it stands for. Engine sources carry a store file id, not a pack path,
+// so the source links come from the case alert; with no case alert the figure has no link and is not shown.
+function fromEngine(e: EngineCatch, alerts: Alert[]): Alert {
+  const was = alerts.find((a) => a.id === e.id || a.id === e.kind);
+  const sources = was?.sources ?? [];
+  const amount = e.pence != null && sources.length ? { id: was?.amount?.id ?? e.id, label: "Amount", pence: e.pence, display: gbp(e.pence), sources } : was?.amount;
+  return { ...was, ...e, amount, sources, due: e.deadline ?? was?.due } as Alert;
+}
 
-export const spottedNotAsked = (cases: Case[]): Catch[] =>
-  cases
-    .filter((c) => c.status !== "decided")
-    .flatMap((c) => c.alerts.filter((a) => !isAsked(c, a)).map((alert) => ({ alert, case: c })))
-    .sort((x, y) => catchRank(x) - catchRank(y) || (y.alert.amount?.pence ?? 0) - (x.alert.amount?.pence ?? 0));
+/** A client's catches: the engine's where it has run (plus case alerts no engine check covers yet), else case alerts. */
+export function clientCatches(cases: Case[], engine = ENGINE_CATCHES): Catch[] {
+  const ranked = engine[cases[0]?.client.id];
+  const all = cases.flatMap((c) => c.alerts.map((alert) => ({ alert, case: c })));
+  if (!ranked) return all;
+  const covered = (a: Alert) => ranked.some((e) => a.id === e.id || a.id === e.kind);
+  const mine = ranked.map((e) => {
+    const home = all.find(({ alert: a }) => a.id === e.id || a.id === e.kind)?.case ?? cases[0];
+    return { alert: fromEngine(e, home.alerts), case: home };
+  });
+  return [...mine, ...all.filter(({ alert }) => !covered(alert))];
+}
+
+// engine/catches/rank.py: red before amber, then the sooner deadline (none last), then more money, then id.
+const SEVERITY: Record<string, number> = { red: 0, amber: 1 };
+const deadline = (a: Alert) => ((a.deadline ?? a.due) as string | null | undefined) || "9999-12-31";
+export const byRank = ({ alert: x }: Catch, { alert: y }: Catch) =>
+  (SEVERITY[x.severity] ?? 2) - (SEVERITY[y.severity] ?? 2) ||
+  deadline(x).localeCompare(deadline(y)) ||
+  Math.abs(y.amount?.pence ?? 0) - Math.abs(x.amount?.pence ?? 0) ||
+  x.id.localeCompare(y.id);
+
+export function spottedNotAsked(cases: Case[], engine = ENGINE_CATCHES): Catch[] {
+  const open = cases.filter((c) => c.status !== "decided");
+  return [...new Set(open.map((c) => c.client.id))]
+    .flatMap((id) => clientCatches(open.filter((c) => c.client.id === id), engine))
+    .filter(({ alert, case: c }) => !isAsked(c, alert))
+    .sort(byRank);
+}

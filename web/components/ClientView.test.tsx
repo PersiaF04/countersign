@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { caseById, casesFor } from "../lib/cases";
+import { byRank, clientCatches } from "../lib/catches";
 import { REVIEWER } from "../lib/firm";
 import ClientView from "./ClientView";
 import type { TaxPotData } from "./TaxPot";
@@ -77,4 +78,14 @@ it("renders Carter's tax pot rows with static figures and expandable working + s
 it("omits the tax pot section when no tax_pot data exists", () => {
   render(<ClientView cases={casesFor("jordan-lee")} taxPot={null} />);
   expect(screen.queryByRole("heading", { name: "Tax pot" })).toBeNull();
+});
+
+it("lists the client's catches in engine rank, each figure with its source link", () => {
+  const jordan = casesFor("jordan-lee");
+  render(<ClientView cases={jordan} catches={clientCatches(jordan).sort(byRank)} />);
+  const items = within(screen.getByRole("region", { name: "Also spotted" })).getAllByRole("listitem");
+  expect(items.map((li) => /VAT threshold|assistant/.exec(li.textContent ?? "")?.[0])).toEqual(["VAT threshold", "assistant"]);
+  expect(within(items[0]).getByText("£91,300.00")).toBeTruthy();
+  expect(within(items[0]).getByRole("link", { name: "Invoices 2025-26.xlsx" }).getAttribute("href")).toMatch(/data\/pack\/clients\/jordan-lee\/invoices\//);
+  expect(within(items[1]).getByText("£3,000.00")).toBeTruthy();
 });
