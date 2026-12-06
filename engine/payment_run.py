@@ -18,6 +18,7 @@ from statistics import median
 
 from engine.bank import pence as csv_pence, read_bank
 from engine.catches.bank_change import same_account
+from engine.paths import manifest_rel
 from engine.payees import payee_key, payee_keys  # noqa: F401 (payee_key: kept importable from here)
 
 INVOICE = re.compile(r"\b[A-Z]{2,4}(?:-[A-Z0-9]+)+\b")
@@ -82,7 +83,9 @@ def read_run(path, rel: str | None = None) -> list[dict]:
 
 def _cite(path: str, loc, excerpt: str) -> dict:
     """A source in a manifest file: `pack/...` relative to the pack, anything else in the firm folder. The locator is
-    a PDF's page, an email's Message-ID, or a row."""
+    a PDF's page, an email's Message-ID, or a row. The path is cited as evidence_path reads it: `./pack/a.csv` and
+    `pack//a.csv` are the pack's `a.csv` (#550)."""
+    path = manifest_rel(path)
     where = {"file": path.removeprefix("pack/")} if path.startswith("pack/") else {"file": path, "root": "firm"}
     at = {".pdf": "page", ".eml": "message_id"}.get(Path(path).suffix.lower(), "row")
     return {**where, at: loc, "excerpt": excerpt}
