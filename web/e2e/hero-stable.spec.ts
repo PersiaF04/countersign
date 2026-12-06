@@ -16,3 +16,20 @@ test("landing headline does not move while the agent run replays", async ({ page
   }
   for (const y of tops) expect(Math.abs(y - first)).toBeLessThanOrEqual(1);
 });
+
+test("hero columns top-align and the replay pane fits the first screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const eyebrow = page.getByText("Countersign, for accounting firms");
+  const caption = page.getByText(/A real case:/).first();
+  const pane = page.getByLabel("Replay of the agent run");
+  await expect(caption).toBeVisible();
+  await expect(pane).toBeVisible();
+  // Measure at rest: the lp-enter entrance (400ms + 70ms/i stagger) ends by ~700ms.
+  await page.waitForTimeout(1000);
+  const eyeTop = (await eyebrow.boundingBox())!.y;
+  const capTop = (await caption.boundingBox())!.y;
+  expect(Math.abs(eyeTop - capTop)).toBeLessThanOrEqual(8);
+  const paneBottom = (await pane.boundingBox())!.y + (await pane.boundingBox())!.height;
+  expect(paneBottom).toBeLessThanOrEqual(900);
+});
