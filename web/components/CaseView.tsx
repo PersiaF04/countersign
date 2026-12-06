@@ -7,7 +7,7 @@ import { Drawer as Sheet } from "vaul";
 
 import { STATUS_PILL, morphName, type Case } from "../lib/cases";
 import { gbp as money } from "../lib/scenario";
-import type { Deal, Figure, Source } from "../lib/deal";
+import type { Alert, Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "./VoiceAsk";
 import ReceiptsTab from "./ReceiptsTab";
 import AgentRun from "./AgentRun";
@@ -25,7 +25,7 @@ import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
 import { FIRM, IS_SAMPLE_FIRM, REVIEWER, SAMPLE_DATA_LABEL } from "../lib/firm";
 
-type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; error?: string };
+type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; replay_reason?: string; source?: string; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
 type Drawer = { title: string; sources: Source[]; how?: string; display?: string };
 type CisRow = { invoice: string; gross: number; labour: number; net_paid: number; cis_taken: number; rate: number; over: number; sources: Source[] };
@@ -46,6 +46,9 @@ const scrollTo = (id: string) => {
   el?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 };
 const cap = (a: string) => a[0].toUpperCase() + a.slice(1);
+const STOP = new Set(["about", "after", "before", "client", "could", "details", "email", "from", "have", "into", "money", "more", "other", "paid", "payment", "that", "their", "them", "this", "under", "what", "when", "with", "your"]);
+const words = (s: string) => (s.toLowerCase().match(/[a-z]{4,}|£[\d,]+|\b(?:cis|vat|tax)\b/g) ?? []).filter((w) => !STOP.has(w));
+const isUnasked = (a: Alert, c: Case) => !c.question?.text || !words(`${a.title} ${a.amount?.display ?? ""}`).some((w) => new Set(words(c.question!.text)).has(w));
 const KIND: Partial<Record<string, string>> = { "deal-check": "Deal check", "cis-check": "CIS check", "vat-check": "VAT check", "receipts-chase": "Receipts chase", "tax-check": "Tax set-aside", "channel-check": "Channel check", "tax-bill-check": "Tax bill check" };
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 // Engine prose: show ISO dates as "9 Feb 2027" and keep money and dates from breaking across lines.
@@ -112,6 +115,7 @@ export default function CaseView({ c }: { c: Case }) {
   const [fresh, setFresh] = useState<Decided | null>(null);
   const [days, setDays] = useState(60);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [draftCatch, setDraftCatch] = useState<Alert | null>(null);
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
   const [tab, setTab] = useState<"deal" | "receipts">("deal");
@@ -132,13 +136,16 @@ export default function CaseView({ c }: { c: Case }) {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
 
-  async function runDraft(edited?: string) {
+  async function runDraft(edited?: string, catchAlert: Alert | null = draftCatch) {
     setDraft({ status: "working" });
     try {
       const r = await fetch("/api/draft", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(edited === undefined ? {} : { draft: edited }),
+        body: JSON.stringify({
+          ...(edited !== undefined && { draft: edited }),
+          ...(catchAlert && { case_id: c.id, alert_id: catchAlert.id }),
+        }),
       });
       const j: Draft = await r.json();
       setDraft(j);
@@ -153,8 +160,10 @@ export default function CaseView({ c }: { c: Case }) {
     setBusy(true);
     let saved = "Not saved: request failed";
     let id: string | number | null = null;
-    // Logged before the request so the queue still sees it if the page is closing (keepalive sends it anyway).
-    record({ kind: "decision", item: it, action, saved: "sent", at: new Date().toISOString() });
+    // Logged before the request so the queue still sees case decisions and payment holds (catch messages don't close the case).
+    const tracksQueue = !it.startsWith("alert:") || action === "hold";
+    if (tracksQueue) record({ kind: "decision", item: it, action, saved: "sent", at: new Date().toISOString() });
+    const draftItem = draftCatch ? `alert:${draftCatch.id}` : item;
     try {
       const r = await fetch("/api/decisions", {
         method: "POST",
@@ -162,7 +171,7 @@ export default function CaseView({ c }: { c: Case }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           item: it, action, by: REVIEWER, at: new Date().toISOString(), case_id: c.id, client_id: c.client.id,
-          ...((action === "approve" || action === "edit") && text.trim() && draft?.status === "ok" && text === draft.draft && { text }),
+          ...((action === "approve" || action === "edit") && it === draftItem && text.trim() && draft?.status === "ok" && text === draft.draft && { text }),
         }),
       });
       if (!r.ok) throw new Error(String(r.status));
@@ -170,7 +179,7 @@ export default function CaseView({ c }: { c: Case }) {
       id = j.persisted ? j.id ?? null : null;
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
     } catch {
-      record({ kind: "decision", item: it, action, saved: "failed", at: new Date().toISOString() });
+      if (tracksQueue) record({ kind: "decision", item: it, action, saved: "failed", at: new Date().toISOString() });
     }
     const row = { item: it, action, at: new Date().toLocaleTimeString("en-GB"), saved };
     setDecided((d) => [row, ...d]);
@@ -203,28 +212,36 @@ export default function CaseView({ c }: { c: Case }) {
   const email = deal?.trigger?.email;
   const dip = c.figures.find((f) => f.id === "bank.mid_month_dip");
   const mine = decided.find((d) => d.item === item);
+  const answered = Boolean(mine);
+  const spotted = c.alerts.filter((a) => isUnasked(a, c));
+  const askedAlerts = c.alerts.filter((a) => !isUnasked(a, c));
   const pill = STATUS_PILL[c.status];
   const LABEL: Record<string, string> = { approve: "Approve and save", edit: "Edit", hold: "Hold payment" };
   // With a draft to edit, Edit opens it in a bottom sheet; approving there signs the checked edit.
-  const edit = () => { setEditing(true); if (!draft) runDraft(); };
+  const edit = () => { setDraftCatch(null); setEditing(true); if (!draft || draftCatch) runDraft(undefined, null); };
+  const draftForCatch = (a: Alert) => { setDraftCatch(a); setEditing(true); runDraft(undefined, a); };
   const wait = busy || queued ? "Undo or wait for your last decision to save" : undefined;
   const signOff = (bar = false) => ["approve", "edit", "hold"].map((a) => (
-    <Button key={a} kind={a === "approve" ? "primary" : a === "edit" ? "secondary" : "tertiary"} busy={acting === `${item}:${a}`} reason={wait}
+    <Button key={a} kind={a === "approve" ? (answered && spotted.length > 0 ? "secondary" : "primary") : a === "edit" ? "secondary" : "tertiary"} busy={acting === `${item}:${a}`} reason={wait}
       onClick={() => (a === "edit" && deal ? edit() : queue(a))} aria-haspopup={a === "edit" && deal ? "dialog" : undefined} aria-label={`${LABEL[a]}: ${kind.toLowerCase()} for ${c.client.name}`}
-      className={`${a === "approve" ? "primary-action" : ""} ${bar ? `${a === "approve" ? "flex-1" : "px-3!"} max-[379px]:px-2! max-[379px]:text-caption!` : ""}`}>{LABEL[a]}</Button>
+      className={`${a === "approve" && !(answered && spotted.length > 0) ? "primary-action" : ""} ${bar ? `${a === "approve" ? "flex-1" : "px-3!"} max-[379px]:px-2! max-[379px]:text-caption!` : ""}`}>{LABEL[a]}</Button>
   ));
 
   const editor = (
     <>
-      {!deal ? (
+      {!deal && !draft && !draftCatch ? (
         <p className="text-body text-muted">No drafted reply: the engine builds none for this case.</p>
       ) : !draft ? (
-        <button onClick={() => runDraft()} className="btn-ghost">Draft reply</button>
+        <button onClick={() => runDraft(undefined, null)} className="btn-ghost">Draft reply</button>
       ) : draft.status === "working" ? (
         <p className="text-muted">Drafting and checking…</p>
       ) : (
         <div className="space-y-3">
-          {draft.replayed && <p className="text-caption text-muted">Replayed draft: no model key configured.</p>}
+          {draft.replayed && (
+            <p className="text-caption text-muted">
+              Replayed draft{draft.replay_reason ? ` (${draft.replay_reason})` : ""}: {draft.source === "catch-template" ? "built from engine catch figures." : "no model key configured."}
+            </p>
+          )}
           <div className="rounded-card border border-line bg-ground p-3 text-ink">
             <p className="mb-2 text-caption text-muted">Draft · editable</p>
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label={`Draft reply to ${first}`} readOnly={typing}
@@ -286,12 +303,16 @@ export default function CaseView({ c }: { c: Case }) {
 
       {tab === "receipts" ? <ReceiptsTab open={open} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_288px]">
         <div className="flex min-w-0 flex-col gap-3">
-          {c.alerts.length > 0 && (
-            <div id="sec-A0" className="rise-in scroll-mt-16 overflow-hidden rounded-card border border-alert bg-alert-soft">
-              <div className="bg-alert-strong px-4 py-2 text-caption font-bold uppercase tracking-[0.08em] text-white">
-                {c.alerts.length > 1 ? `Stop: ${c.alerts.length} checks before replying` : c.alerts[0].payment_held ? "Stop: payment held" : "Stop: check before replying"}
+          {[
+            { items: spotted, isSpotted: true, label: "Spotted for you", sub: spotted.some((a) => a.payment_held) ? "Stop: payment held" : `${spotted.length} unasked ${spotted.length === 1 ? "catch" : "catches"}` },
+            { items: askedAlerts, isSpotted: false, label: askedAlerts.length > 1 ? `Stop: ${askedAlerts.length} checks before replying` : askedAlerts[0]?.payment_held ? "Stop: payment held" : "Stop: check before replying" },
+          ].filter((g) => g.items.length > 0).map((g, gi) => (
+            <div key={g.isSpotted ? "spotted" : "asked"} id={gi === 0 ? "sec-A0" : undefined} className="rise-in scroll-mt-16 overflow-hidden rounded-card border border-alert bg-alert-soft">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-alert-strong px-4 py-2 text-caption font-bold uppercase tracking-[0.08em] text-white">
+                {g.isSpotted ? <h2>{g.label}</h2> : <span>{g.label}</span>}
+                {g.sub && <span className="font-normal normal-case tracking-normal opacity-90">{g.sub}</span>}
               </div>
-              {c.alerts.map((a) => (
+              {g.items.map((a, i) => (
                 <section key={a.id} role="alert" className="border-alert/40 not-first-of-type:border-t">
                   <span className="sr-only">Status: {a.payment_held ? "held" : "alert"}</span>
                   <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:gap-6">
@@ -305,12 +326,18 @@ export default function CaseView({ c }: { c: Case }) {
                   <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-body">
                     <button className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
                     {a.rule && <a className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
-                    {a.payment_held ? <Button kind="danger" busy={acting === `alert:${a.id}:hold`} reason={wait} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`} className="ml-auto">Keep payment held</Button> : null}
+                    <div className="ml-auto flex flex-wrap items-center gap-2">
+                      {g.isSpotted && (
+                        <Button kind={answered && i === 0 ? "primary" : "secondary"} reason={wait} onClick={() => draftForCatch(a)} aria-haspopup="dialog"
+                          className={answered && i === 0 ? "primary-action" : ""}>Draft a message to the client</Button>
+                      )}
+                      {a.payment_held ? <Button kind="danger" busy={acting === `alert:${a.id}:hold`} reason={wait} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`}>Keep payment held</Button> : null}
+                    </div>
                   </div>
                 </section>
               ))}
             </div>
-          )}
+          ))}
 
           <Section title={`What ${first} asked`} code="R1">
             <div className="flex flex-wrap items-start gap-3">
@@ -509,11 +536,12 @@ export default function CaseView({ c }: { c: Case }) {
           <Sheet.Content aria-describedby={undefined} className="on-dark fixed inset-x-0 bottom-0 z-30 mx-auto flex max-h-[90dvh] max-w-[640px] flex-col rounded-t-card border border-edge-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none">
             <div aria-hidden="true" className="mx-auto my-3 h-1 w-10 shrink-0 rounded-full bg-edge-3" />
             <div className="mb-3 flex items-center justify-between gap-3">
-              <Sheet.Title className="card-title">Edit reply to {first}</Sheet.Title>
+              <Sheet.Title className="card-title">{draftCatch ? `Draft to ${first}` : `Edit reply to ${first}`}</Sheet.Title>
               <Sheet.Close className="btn-text">Close</Sheet.Close>
             </div>
+            {draftCatch && <p className="mb-2 text-caption text-muted">Spotted: {draftCatch.title}</p>}
             <div className="min-h-0 overflow-y-auto">{editor}</div>
-            <button disabled={busy || queued || draft?.status !== "ok" || !text.trim() || text !== draft.draft} onClick={() => { setEditing(false); queue("edit"); }}
+            <button disabled={busy || queued || draft?.status !== "ok" || !text.trim() || text !== draft.draft} onClick={() => { setEditing(false); queue("edit", draftCatch ? `alert:${draftCatch.id}` : item); }}
               className="btn-light primary-action mt-3 w-full">Approve this reply</button>
           </Sheet.Content>
         </Sheet.Portal>
