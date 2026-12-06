@@ -49,6 +49,8 @@ class EvidenceStore(Protocol):
 
     def rows(self, firm_id: str, client_id: str, kind: str | None = None, history: bool = False) -> list[Row]: ...
 
+    def retire(self, firm_id: str, client_id: str, live: Iterable[str], under: Iterable[str]) -> list[str]: ...
+
     def open_file(self, firm_id: str, client_id: str, file_id: str) -> bytes: ...
 
     def reread(self, firm_id: str, client_id: str, file_id: str, kind: str, parsed: Iterable[Parsed]) -> None: ...
@@ -209,13 +211,36 @@ class FileEvidenceStore:
             if e["file_id"] == file_id:
                 if logical_path not in paths:
                     e["paths"] = paths + [logical_path]
-                if e.get("superseded_by", {}).pop(logical_path, None) and not e["superseded_by"]:
-                    del e["superseded_by"]
+                if logical_path in e.get("superseded_by", {}):  # revised, or back in the manifest (#358)
+                    del e["superseded_by"][logical_path]
+                    if not e["superseded_by"]:
+                        del e["superseded_by"]
             elif logical_path in paths:
                 paths.remove(logical_path)
                 e.setdefault("superseded_by", {})[logical_path] = file_id
         if json.dumps(index) != before:
             self._save_index(d, index)
+
+    def retire(self, firm_id, client_id, live, under) -> list[str]:
+        """Retire every logical path starting with one of `under` that is not in `live` (the manifest's paths, #358).
+
+        A retired path is superseded by nothing (`superseded_by[path] = None`), so a file current at no other path
+        drops out of rows() like a revised one; rows(history=True) and open_file still serve it for figures that
+        cite it. Returns the paths retired."""
+        live, under = set(live), tuple(under)
+        if not under:
+            return []
+        with self.lock(firm_id, client_id):
+            d = self._dir(firm_id, client_id)
+            index, gone = self._index(d), []
+            for e in index.values():
+                for p in [p for p in self._current(e) if p.startswith(under) and p not in live]:
+                    e["paths"].remove(p)
+                    e.setdefault("superseded_by", {})[p] = None
+                    gone.append(p)
+            if gone:
+                self._save_index(d, index)
+            return sorted(gone)
 
     def lock(self, firm_id, client_id):
         """Hold this client's write lock; every read-modify-write of index.json and rows.jsonl runs under it."""
