@@ -40,6 +40,7 @@ it("shows a status only when it says more than the queue does", () => {
   expect(rowStatus(held, now)).toEqual({ tone: "held", text: "Bank details changed" });
   expect(rowStatus(plain, now)).toBeNull();
   expect(rowStatus({ ...plain, status: "on-hold" }, now)).toEqual({ tone: "held", text: "Payment held" });
+  expect(rowStatus({ ...held, status: "on-hold", alerts: [{ ...held.alerts[0], payment_held: false }] }, now)).toBeNull();
   expect(rowStatus({ ...plain, status: "decided" }, now)?.text).toBe("Decided");
   expect(rowStatus({ ...plain, due: "2026-12-08" }, now)?.text).toBe("Due in 2 days");
   expect(rowStatus({ ...plain, due: "2026-12-07" }, now)?.text).toBe("Due tomorrow");

@@ -12,7 +12,8 @@ const DAY = 86_400_000;
 export function rowStatus(c: Case, now = new Date()): { tone: string; text: string } | null {
   const held = c.alerts.find((a) => a.payment_held);
   if (held) return { tone: "held", text: /bank details/i.test(held.title) ? "Bank details changed" : "Payment held" };
-  if (c.status === "on-hold") return { tone: "held", text: "Payment held" };
+  // The engine marks any alert on-hold; only a case with no alert is on hold because the reviewer held it.
+  if (c.status === "on-hold" && !c.alerts.length) return { tone: "held", text: "Payment held" };
   if (c.status === "decided") return { tone: "ok", text: "Decided" };
   if (!c.due) return null;
   const days = Math.round((Date.parse(c.due) - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / DAY);
