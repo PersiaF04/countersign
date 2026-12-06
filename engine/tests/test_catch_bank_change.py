@@ -73,3 +73,10 @@ def test_iban_stops_at_the_checksum_not_a_following_currency_code():  # mirrors 
     assert accounts_in("IBAN: DE89370400440532013000 EUR 1,200") == ["DE89370400440532013000"]
     assert accounts_in("Pay GB33 BUKB 2020\n1555 5555 55") == ["GB33BUKB20201555555555"]  # wrapped
     assert iban("GB33BUKB20201555555556") is None and accounts_in("Ref AB12 CDEF GHIJ KLMN") == []
+
+
+def test_sort_code_and_account_read_with_any_label_or_none():  # #375
+    for text in ["Sort-code: 40-11-22 A/C No: 87654321", "sort code 401122, account 87654321",
+                 "Sort Code 40 11 22, Acc No. 87654321", "From today please use: 40-11-22 / 87654321."]:
+        assert accounts_in(text) == ["40-11-22 87654321"], text
+    assert accounts_in("Delivered 20-03-26, order ref 1234567890") == []

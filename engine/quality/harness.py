@@ -80,14 +80,14 @@ answer is kept as a strict xfail with its issue; the catches are not loosened to
 | Bank change confirmed by a call-back note | two alerts, one on the firm's own note | #373 |
 | Supplier email about a trade account, a portal login or the customer's own sort code | false alarm | #374 |
 | Supplier email about new delivery details or a new account manager | right | |
-| Diversion written as Sort-code/A/C No, undashed or as bare numbers (must alert) | missed | #375 |
+| Diversion written as Sort-code/A/C No, undashed or as bare numbers (must alert) | right (red), fixed in #375 | |
 | Assistant rounds to the pound | right | |
 | Assistant rounds to the nearest £10 or £100 | false alarm | #376 |"""
 VERDICT = """For seed 343: a flip is not always wrong. Real gaps: deposit date flips that move a protection before
 its deposit (#371; those that push it to day 31 are right) and the assistant's ±1% flips (#376). Expected, the
 rule as written: deposit amounts (a protection 1p short does not cover the deposit), CIS ±1% (a real wrong
 deduction), receipt amounts (matched to the penny) and receipt dates pushed past the 3-day window. bank_change
-did not flip on any synonym, but #375 shows two changes at once evade it."""
+did not flip on any synonym; #375 (two changes at once evaded it) is fixed."""
 
 
 def table(stats: dict, seed: int = SEED, n: int = N, flips: dict | None = None) -> str:

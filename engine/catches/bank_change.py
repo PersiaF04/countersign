@@ -6,10 +6,11 @@ from email.utils import parseaddr
 
 WORDING = re.compile(r"\b(new|chang\w*|updat\w*|amended|switch\w*)\b[^.]{0,40}?\b(bank|banking|account|payment)\s+"
                      r"(details|account|information)|\b(bank|banking|account|payment)\s+details\s+(have|has)\s+"
-                     r"(now\s+)?(changed|been\s+updated|updated|moved)", re.I)
+                     r"(now\s+)?(changed|been\s+updated|updated|moved)|\b(moved|switched|changed)\s+banks?\b", re.I)
 NEGATION = re.compile(r"\b(no|not|never|unchanged)\b|n't", re.I)
-SORT = re.compile(r"Sort\s*Code:?\s*(\d\d-\d\d-\d\d)", re.I)
-ACCOUNT = re.compile(r"Account(?:\s+Number|\s+No\.?)?:?\s*(\d{8})\b", re.I)
+SORT = re.compile(r"\bsort[\s-]*code\b[\s:.-]*(\d\d)[-\s/]?(\d\d)[-\s/]?(\d\d)\b", re.I)  # 40-11-22, 401122, 40 11 22
+ACCOUNT = re.compile(r"\b(?:account|acct|acc|a/c)\.?(?:\s*(?:number|num|no)\.?|\s*#)?[\s:.-]*(\d{8})\b", re.I)
+BARE = re.compile(r"\b(\d\d)-(\d\d)-(\d\d)\s*[/,;:]?\s*(\d{8})\b")  # "40-11-22 / 87654321": no labels
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b")  # candidates; see iban()
 IBAN_LEN = dict((c[:2], int(c[2:])) for c in (  # per-country length, SWIFT IBAN registry
     "AD24 AE23 AL28 AT20 AZ28 BA20 BE16 BG22 BH22 BR29 BY28 CH21 CR22 CY28 CZ24 DE22 DK18 DO28 EE20 EG29 ES24 FI18 "
@@ -30,8 +31,11 @@ def iban(candidate: str) -> str | None:
 
 def _accounts(text: str) -> list[tuple[str, list[tuple[int, int]]]]:
     """(account, spans of its fields in text): a sort code + account pair, then each valid IBAN."""
-    sc, ac = SORT.search(text), ACCOUNT.search(text)
-    pair = [(f"{sc.group(1)} {ac.group(1)}", [sc.span(), ac.span()])] if sc and ac else []
+    sc, ac, bare = SORT.search(text), ACCOUNT.search(text), BARE.search(text)
+    if sc and ac:  # labelled ("Sort-code", "A/C No"), anywhere in the text
+        pair = [(f"{'-'.join(sc.group(1, 2, 3))} {ac.group(1)}", [sc.span(), ac.span()])]
+    else:  # a dashed sort code with the account number right after it
+        pair = [(f"{'-'.join(bare.group(1, 2, 3))} {bare.group(4)}", [bare.span()])] if bare else []
     return pair + [(i, [(m.start(), m.start() + len(re.match(r"(?:\s*\S){%d}" % len(i), m.group(0)).group(0)))])
                    for m in IBAN.finditer(text) if (i := iban(m.group(0)))]
 
