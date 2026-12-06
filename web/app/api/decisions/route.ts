@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { guard, recordAudit, sees } from "../../../lib/auth/guard";
 import { caseById } from "../../../lib/cases";
 import type { Deal } from "../../../lib/deal";
-import { kvConfigured, list, record, type Decision } from "../../../lib/decisionLog";
+import { durableStore, list, record, type Decision } from "../../../lib/decisionLog";
 import { checkDraft } from "../../../lib/figureCheck";
 import { firm, REVIEWER } from "../../../lib/firm";
 import { signedOn } from "../../../lib/signedOn";
@@ -65,11 +65,11 @@ export async function GET(req: Request) {
 }
 
 // Every outcome, saved to n8n or not, goes into the history with its real n8n state. Per CONTRACT.md,
-// with no n8n webhook a successful durable KV write counts as the save (`via: "kv"`).
-async function reply(out: Out, decision: Signed, kvSaves = false) {
-  const why = kvSaves ? "N8N_DECISION_WEBHOOK not set: kept in the KV log only" : out.error ?? out.reason;
+// with no n8n webhook a successful durable log write (SQLite or KV) counts as the save (`via: "sqlite"|"kv"`).
+async function reply(out: Out, decision: Signed, saves: string | null = null) {
+  const why = saves ? `N8N_DECISION_WEBHOOK not set: kept in the ${saves === "kv" ? "KV" : "SQLite"} log only` : out.error ?? out.reason;
   const log = await record({ ...decision, persisted: out.persisted, via: out.via ?? null, id: out.id ?? null, error: why });
-  const res = kvSaves && log.store === "kv" && !log.error ? { persisted: true, via: "kv", id: null } : out;
+  const res = saves && log.store === saves && !log.error ? { persisted: true, via: saves, id: null } : out;
   return NextResponse.json({ ...res, decision, log, ...(decision.text_dropped && { textDropped: decision.text_dropped }) });
 }
 
@@ -95,7 +95,8 @@ export async function POST(req: Request) {
   recordAudit(who, "decision", decision.item, decision.action);
   const hook = process.env.N8N_DECISION_WEBHOOK;
   if (gate.dropped) (decision as Signed).text_dropped = gate.dropped;
-  if (!hook) return reply({ persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" }, decision, kvConfigured());
+  // With no webhook the log is the only copy, so it keeps the checked reply and its case/client too.
+  if (!hook) return reply({ persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" }, { ...decision, ...ctx }, durableStore());
   try {
     const res = await fetch(hook, {
       method: "POST",

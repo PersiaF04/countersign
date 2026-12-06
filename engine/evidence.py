@@ -45,7 +45,10 @@ class Row:
 
 
 class EvidenceStore(Protocol):
-    def put_file(self, firm_id: str, client_id: str, path, kind: str, parse: Parser, logical_path: str | None = None) -> str: ...
+    def put_file(self, firm_id: str, client_id: str, path, kind: str, parse: Parser, logical_path: str | None = None,
+                 parser_version: str | None = None) -> str:
+        """Same bytes are parsed once; given a `parser_version` (e.g. a bank mapping's id and hash, #348) that differs
+        from the one stored with the file, its rows of `kind` are parsed again and replace the old ones."""
 
     def rows(self, firm_id: str, client_id: str, kind: str | None = None, history: bool = False) -> list[Row]: ...
 
@@ -173,15 +176,16 @@ class FileEvidenceStore:
     def _dir(self, firm_id: str, client_id: str) -> Path:
         return self.root / _safe(firm_id) / _safe(client_id)
 
-    def put_file(self, firm_id, client_id, path, kind, parse, logical_path=None) -> str:
-        """Store a file and its rows; with `logical_path` (manifest path) it supersedes files stored there before (#297)."""
+    def put_file(self, firm_id, client_id, path, kind, parse, logical_path=None, parser_version=None) -> str:
+        """Store a file and its rows; with `logical_path` (manifest path) it supersedes files stored there before (#297).
+        A changed `parser_version` re-parses the stored file's rows of `kind` (#348)."""
         if kind not in KINDS:
             raise ValueError(f"bad kind: {kind!r}")
         path = Path(path)
         with self.lock(firm_id, client_id):
             d = self._dir(firm_id, client_id)
             pathless = {e["file_id"] for e in self._index(d).values() if "path" not in e and "paths" not in e}
-            file_id = self._put_file(firm_id, client_id, path, kind, parse)
+            file_id = self._put_file(firm_id, client_id, path, kind, parse, parser_version)
             if logical_path is not None:
                 self._supersede(d, file_id, kind, logical_path, adopt=file_id not in pathless)
             return file_id
@@ -250,7 +254,7 @@ class FileEvidenceStore:
         """Hold this client's write lock; every read-modify-write of index.json and rows.jsonl runs under it."""
         return client_lock(self._dir(firm_id, client_id))
 
-    def _put_file(self, firm_id, client_id, path, kind, parse) -> str:
+    def _put_file(self, firm_id, client_id, path, kind, parse, version=None) -> str:
         data = path.read_bytes()
         digest = hashlib.sha256(data).hexdigest()
         d = self._dir(firm_id, client_id)
@@ -269,17 +273,25 @@ class FileEvidenceStore:
             finally:
                 os.close(fd)
             part.replace(blob)
-        if entry:
+        file_id = (entry or {}).get("file_id") or "f-" + digest[:16]
+        stale = entry and version is not None and entry.get("parser_version") != version
+        if entry and not stale:
             if entry.get("blob") != blob.name:
                 entry["blob"] = blob.name
                 self._save_index(d, index)
-            return entry["file_id"]
-        file_id = "f-" + digest[:16]
+            return file_id
         rows = [Row(firm_id, client_id, kind, fields, file_id, digest, loc, excerpt[:200])
                 for fields, loc, excerpt in parse(path)]
-        self._append_rows(d / "rows.jsonl", digest,
-                          "".join(json.dumps(asdict(r), ensure_ascii=False) + "\n" for r in rows))
-        index[digest] = {"file_id": file_id, "name": path.name, "kind": kind, "rows": len(rows), "blob": blob.name}
+        text = "".join(json.dumps(asdict(r), ensure_ascii=False) + "\n" for r in rows)
+        if stale:  # the parser changed for the same bytes (#348): this file's rows of `kind` are replaced
+            f = d / "rows.jsonl"
+            kept = [ln for ln in (_whole_lines(f) if f.exists() else [])
+                    if (r := json.loads(ln))["content_hash"] != digest or r["kind"] != kind]
+            _atomic_write(f, "".join(ln + "\n" for ln in kept) + text)
+        else:
+            self._append_rows(d / "rows.jsonl", digest, text)
+        index[digest] = {**(entry or {"file_id": file_id, "name": path.name, "kind": kind}), "rows": len(rows),
+                         "blob": blob.name} | ({"parser_version": version} if version is not None else {})
         self._save_index(d, index)
         return file_id
 

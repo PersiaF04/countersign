@@ -127,8 +127,7 @@ def test_disguised_diversion_from_a_lookalike_domain_is_caught(text):
     assert [a["severity"] for a in alerts(c)["bank_change"]] == ["red"]
 
 
-@pytest.mark.parametrize("said", ["£2,463", "£2,463.00", pytest.param("£2,460", marks=GAP(376)),
-                                  pytest.param("£2,500", marks=GAP(376))], ids=["pound", "pence", "ten", "hundred"])
+@pytest.mark.parametrize("said", ["£2,463", "£2,463.00", "£2,460", "£2,500"], ids=["pound", "pence", "ten", "hundred"])
 def test_assistant_answer_that_differs_only_in_rounding(said):
     c = _c()
     c["messages"] = [

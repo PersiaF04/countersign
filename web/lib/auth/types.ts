@@ -36,6 +36,8 @@ export const SESSION_COOKIE = "__Host-cs_session";
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 export const INVITE_TTL_MS = 24 * 60 * 60 * 1000;
 export const CHALLENGE_TTL_MS = 5 * 60 * 1000;
+/** Unfinished sign-in ceremonies kept at most; the oldest go first. */
+export const MAX_CHALLENGES = 1000;
 
 /** Auth runs only when COUNTERSIGN_AUTH=1; otherwise the public sample deploy stays open. */
 export const authEnabled = (env: Record<string, string | undefined> = process.env) => env.COUNTERSIGN_AUTH === "1";
