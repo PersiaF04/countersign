@@ -53,6 +53,31 @@ test("binding a node retires it from the effective LEGACY list without editing t
   assert.deepEqual([after.errors, after.legacy], [[], []]);
 });
 
+test("app /api calls get the service-token credential, third-party calls don't (#417)", async () => {
+  const dir = setup();
+  const http = (name, url, extra = {}) => ({ id: name, name, type: "n8n-nodes-base.httpRequest",
+    parameters: { url, ...extra } });
+  writeFileSync(join(dir, "other.json"), JSON.stringify({ name: "o", nodes: [
+    code("Age"),
+    http("Send to intake", "https://larkhall-deal-check.vercel.app/api/intake",
+      { sendHeaders: true, headerParameters: { parameters: [{ name: "Authorization", value: "=Bearer hand-set" }] } }),
+    http("Get cases", "https://COUNTERSIGN_BASE_URL/api/cases"),
+    http("Ask the model", "https://api.anthropic.com/v1/messages"),
+    http("Public data", "https://larkhall-deal-check.vercel.app/data/deal.json"),
+  ] }, null, 2) + "\n");
+  const { written } = await build({ dir, workflow: "other", inventory: ["other:Age"] });
+  assert.deepEqual(written, ["other"]);
+  const nodes = Object.fromEntries(JSON.parse(readFileSync(join(dir, "other.json"))).nodes.map((n) => [n.name, n]));
+  for (const name of ["Send to intake", "Get cases"]) {
+    assert.equal(nodes[name].parameters.authentication, "genericCredentialType", name);
+    assert.equal(nodes[name].parameters.genericAuthType, "httpHeaderAuth", name);
+    assert.equal(nodes[name].credentials.httpHeaderAuth.name, "Countersign service token", name);
+  }
+  assert.equal(nodes["Send to intake"].parameters.sendHeaders, undefined); // the hand-set header is gone
+  assert.equal(nodes["Ask the model"].parameters.authentication, undefined); // third-party API untouched
+  assert.equal(nodes["Public data"].parameters.authentication, undefined); // /data isn't a guarded route
+});
+
 test("the repo exports are current and the effective LEGACY list only shrinks", async () => {
   const { errors, legacy } = await build({ dir: dirname(fileURLToPath(import.meta.url)), check: true });
   assert.deepEqual(errors, []);

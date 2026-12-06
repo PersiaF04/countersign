@@ -104,6 +104,14 @@
         },
         "options": {
           "timeout": 60000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Countersign service token"
         }
       }
     },
@@ -224,6 +232,14 @@
         },
         "options": {
           "timeout": 30000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Countersign service token"
         }
       }
     },
@@ -289,7 +305,15 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ item: $('Summarise intake').first().json.decisionItem, action: $json.data.approved ? 'approve' : 'reject', by: 'Fiona Keane', at: new Date().toISOString() }) }}",
-        "options": {}
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Countersign service token"
+        }
       }
     },
     {
