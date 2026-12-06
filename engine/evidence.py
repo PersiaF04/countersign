@@ -77,7 +77,7 @@ class FileEvidenceStore:
         if entry:
             if entry.get("blob") != blob.name:
                 entry["blob"] = blob.name
-                (d / "index.json").write_text(json.dumps(index, indent=1), "utf-8")
+                self._save_index(d, index)
             return entry["file_id"]
         file_id = "f-" + digest[:16]
         rows = [Row(firm_id, client_id, kind, fields, file_id, digest, loc, excerpt[:200])
@@ -87,13 +87,20 @@ class FileEvidenceStore:
             for r in rows:
                 fh.write(json.dumps(asdict(r), ensure_ascii=False) + "\n")
         index[digest] = {"file_id": file_id, "name": path.name, "kind": kind, "rows": len(rows), "blob": blob.name}
-        (d / "index.json").write_text(json.dumps(index, indent=1), "utf-8")
+        self._save_index(d, index)
         return file_id
 
     @staticmethod
     def _index(d: Path) -> dict:
         p = d / "index.json"
         return json.loads(p.read_text("utf-8")) if p.exists() else {}
+
+    @staticmethod
+    def _save_index(d: Path, index: dict) -> None:
+        """Write to a temp file, then rename, so an interrupted write never leaves a half index."""
+        tmp = d / "index.json.part"
+        tmp.write_text(json.dumps(index, indent=1), "utf-8")
+        tmp.replace(d / "index.json")
 
     def _entry(self, firm_id, client_id, file_id) -> tuple[str, dict]:
         """The index entry of a file this firm owns: a row stamped with the firm must name it."""

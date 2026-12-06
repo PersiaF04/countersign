@@ -99,6 +99,25 @@ def test_reimport_heals_a_missing_or_truncated_original(tmp_path, csv_copy):
     assert put(store, csv_copy) == fid and store.open_file("kk", "larkhall", fid) == csv_copy.read_bytes()
 
 
+def test_interrupted_index_write_keeps_the_old_index(tmp_path, csv_copy, monkeypatch):
+    store = FileEvidenceStore(tmp_path / "ev")
+    fid = put(store, csv_copy)
+    other = tmp_path / "in" / "other.csv"
+    other.write_bytes(csv_copy.read_bytes() + b"\r\n")
+
+    real = type(other).replace
+
+    def crash(self, target):
+        if type(other)(target).name == "index.json":
+            raise OSError("power cut")
+        return real(self, target)
+    monkeypatch.setattr(type(other), "replace", crash)
+    with pytest.raises(OSError):
+        put(store, other)
+    monkeypatch.undo()
+    assert store.open_file("kk", "larkhall", fid) == csv_copy.read_bytes()
+
+
 def test_open_file_is_firm_scoped_and_refuses_traversal(tmp_path, csv_copy):
     store = FileEvidenceStore(tmp_path / "ev")
     fid = put(store, csv_copy, firm="firm-a")
