@@ -1,6 +1,6 @@
 // Builds n8n Code nodes from pure modules. See n8n/CONTRACT.md.
 import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 // Frozen inventory of the original Code nodes. Never add to it: binding a node retires it,
@@ -25,14 +25,20 @@ const SAMPLE = loadFirm(SAMPLE_FIRM);
 const KEYS = ["signOff", "name", "reviewer", "reviewerFirst", "preparer"];
 const sameFirm = (firm) => KEYS.every((k) => firm[k] === SAMPLE[k]);
 
-// Committed exports are rendered for the sample firm. Map its names to `firm` in one pass, whole words only;
-// `quote` escapes the new values for use inside JSON text.
+// Committed exports are rendered for the sample firm, so samples/keane-keith/firm.json and the exports change
+// together. Map the sample names to `firm` in one pass, whole words only; `quote` escapes the new values.
 export function renderFirm(text, firm, quote = (v) => v) {
   const map = new Map(KEYS.map((k) => [SAMPLE[k], quote(firm[k])]));
   const words = [...map.keys()].sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   return text.replace(new RegExp(`\\b(?:${words.join("|")})\\b`, "g"), (w) => map.get(w));
 }
-const jsonText = (v) => JSON.stringify(v).slice(1, -1);
+// Inside jsCode a name can sit in any JS string literal, so escape it for all of them.
+const jsString = (v) => v.replace(/[\\'"`]|\$\{/g, (c) => `\\${c}`);
+const renderValue = (v, firm, key) =>
+  typeof v === "string" ? renderFirm(v, firm, key === "jsCode" ? jsString : undefined)
+  : Array.isArray(v) ? v.map((x) => renderValue(x, firm))
+  : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [renderFirm(k, firm), renderValue(x, firm, k)]))
+  : v;
 
 // Generated code gets the firm as a FIRM constant when its module or adapter reads it.
 export const nodeCode = (dir, { module, adapter }, firm = SAMPLE) => {
@@ -45,11 +51,12 @@ export const nodeCode = (dir, { module, adapter }, firm = SAMPLE) => {
 export async function build({ dir, workflow, check = false, inventory = INVENTORY, firm = loadFirm(), out }) {
   const errors = [], written = [], legacy = [];
   if (!out && !sameFirm(firm)) return { errors: [`${firm.name}: build a non-sample firm with --out <dir>`], written, legacy };
+  if (out && resolve(out) === resolve(dir)) return { errors: ["--out must not be the source folder"], written, legacy };
   const names = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
   for (const name of names.filter((n) => !workflow || n === workflow)) {
     const file = join(dir, `${name}.json`), bindingFile = join(dir, `${name}.binding.mjs`);
     const binding = existsSync(bindingFile) ? (await import(pathToFileURL(bindingFile))).default : {};
-    const wf = JSON.parse(renderFirm(readFileSync(file, "utf8"), firm, jsonText));
+    const wf = renderValue(JSON.parse(readFileSync(file, "utf8")), firm);
     let stale = false;
     for (const node of wf.nodes.filter((n) => n.type === "n8n-nodes-base.code")) {
       const key = `${name}:${node.name}`;
@@ -62,7 +69,7 @@ export async function build({ dir, workflow, check = false, inventory = INVENTOR
       if (node.parameters.jsCode !== code) { stale = true; node.parameters.jsCode = code; }
     }
     if (stale && check) errors.push(`${name}.json: stale export, run node n8n/build.mjs --workflow ${name}`);
-    if (out) { mkdirSync(out, { recursive: true }); writeFileSync(join(out, `${name}.json`), JSON.stringify(wf, null, 2) + "\n"); written.push(name); }
+    if (out && !check) { mkdirSync(out, { recursive: true }); writeFileSync(join(out, `${name}.json`), JSON.stringify(wf, null, 2) + "\n"); written.push(name); }
     else if (stale && !check) { writeFileSync(file, JSON.stringify(wf, null, 2) + "\n"); written.push(name); }
   }
   if (workflow && !names.includes(workflow)) errors.push(`${workflow}: no such workflow`);
@@ -70,7 +77,12 @@ export async function build({ dir, workflow, check = false, inventory = INVENTOR
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2), arg = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
+  const args = process.argv.slice(2), arg = (flag) => {
+    if (!args.includes(flag)) return undefined;
+    const v = args[args.indexOf(flag) + 1];
+    if (!v || v.startsWith("--")) { console.error(`${flag} needs a value`); process.exit(1); }
+    return v;
+  };
   const { errors, written } = await build({
     dir: dirname(fileURLToPath(import.meta.url)), check: args.includes("--check"),
     workflow: arg("--workflow"), out: arg("--out"),
