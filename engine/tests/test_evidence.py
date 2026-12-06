@@ -306,10 +306,10 @@ def test_retry_after_an_interrupted_import_keeps_each_row_once(tmp_path, csv_cop
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX mode bits; Windows relies on inherited ACLs")
-def test_new_store_is_owner_only(tmp_path, csv_copy):
+def test_new_store_is_owner_only(tmp_path, csv_copy, make):
     old = os.umask(0o022)
     try:
-        put(FileEvidenceStore(tmp_path / "ev"), csv_copy)
+        put(make(tmp_path / "ev"), csv_copy)
     finally:
         os.umask(old)
     for p in [tmp_path / "ev", *(tmp_path / "ev").rglob("*")]:
