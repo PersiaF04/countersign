@@ -194,3 +194,29 @@ def test_fresh_lock_makes_a_second_writer_wait(tmp_path, csv_copy):
         assert t.is_alive() and out == []
     t.join(10)
     assert len(out) == 1 and store.rows("kk", "larkhall")
+
+
+def test_rows_skip_a_half_appended_last_line_and_the_next_append_drops_it(tmp_path, csv_copy):
+    store = FileEvidenceStore(tmp_path / "ev")
+    put(store, csv_copy)
+    n = len(store.rows("kk", "larkhall"))
+    f = tmp_path / "ev" / "kk" / "larkhall" / "rows.jsonl"
+    with f.open("ab") as fh:
+        fh.write('{"firm_id": "kk", "excerpt": "café'.encode()[:-1])  # cut mid-character, no newline
+    assert len(store.rows("kk", "larkhall")) == n
+    other = csv_copy.with_name("other.csv")
+    other.write_bytes(csv_copy.read_bytes() + b"\n")
+    put(store, other)
+    assert len(store.rows("kk", "larkhall")) == 2 * n
+    assert f.read_bytes().endswith(b"\n")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX mode bits; Windows relies on inherited ACLs")
+def test_new_store_is_owner_only(tmp_path, csv_copy):
+    old = os.umask(0o022)
+    try:
+        put(FileEvidenceStore(tmp_path / "ev"), csv_copy)
+    finally:
+        os.umask(old)
+    for p in [tmp_path / "ev", *(tmp_path / "ev").rglob("*")]:
+        assert p.stat().st_mode & 0o077 == 0, p
