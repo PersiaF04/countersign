@@ -92,6 +92,26 @@ def test_ack_for_unknown_batch_is_a_warning_and_changes_nothing(tmp_path, capsys
     assert "1 delivered" in capsys.readouterr().out and _watch(tmp_path, date(2026, 12, 7)) == []
 
 
+def test_one_failed_client_does_not_stop_the_others(tmp_path, capsys):
+    _client(tmp_path, [("2026-11-02", 500)])
+    good = (tmp_path / "clients" / "ada" / "client.json").read_text("utf-8")
+    no_name = {k: v for k, v in json.loads(good).items() if k != "name"} | {"id": "aa"}  # runs, then fails on its name
+    for name, m in (("bad", {"schemaVersion": 1, "id": "bad", "name": "Bad", "evidence": [], "checks": [{"check": "nope"}]}),
+                    ("aa", no_name)):  # "aa" sorts before the healthy client
+        (tmp_path / "clients" / name).mkdir()
+        (tmp_path / "clients" / name / "client.json").write_text(json.dumps(m), "utf-8")
+    got = _watch(tmp_path)
+    assert [c["key"] for c in got] == ["ada:assistant.contradicts:2026-11-02:50000"]
+    failed = json.loads((tmp_path / "out" / "watch_failures.json").read_text("utf-8"))
+    assert [f["client"] for f in failed] == ["aa", "bad"] and failed[0]["error"] == "KeyError: 'name'"
+    assert "watch skipped client 'bad'" in capsys.readouterr().err
+    (tmp_path / "clients" / "ada" / "client.json").write_text(json.dumps({**json.loads(good), "id": None}), "utf-8")
+    assert _watch(tmp_path, date(2026, 12, 7)) == []  # ada breaks for a night (null id): kept under its folder
+    assert [f["client"] for f in json.loads((tmp_path / "out" / "watch_failures.json").read_text("utf-8"))] == ["aa", "ada", "bad"]
+    (tmp_path / "clients" / "ada" / "client.json").write_text(good, "utf-8")
+    assert _watch(tmp_path, date(2026, 12, 8)) == []  # its delivered catch was kept, so it is not raised again
+
+
 def test_cli_over_sample_clients(tmp_path, capsys):
     clients = Path(__file__).resolve().parents[2] / "samples" / "keane-keith" / "clients"
     main(["watch", "--clients", str(clients), "--state", str(tmp_path / "s.json"), "--out", str(tmp_path), "--today", "2026-12-06"])
