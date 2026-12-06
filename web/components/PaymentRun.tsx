@@ -18,6 +18,13 @@ const href = (s: Src) => isXeroSource(s) ? s.url : s.root !== "firm" ? sourceUrl
 const where = (s: Src) => isXeroSource(s) ? (s.row ?? "record") : s.row ? `row ${s.row}` : s.page ? `p. ${s.page}` : s.line ? `line ${s.line}` : "";
 const label = (s: Src) => isXeroSource(s) ? `xero ${s.id} ${where(s)}`.trim() : `${s.file.split("/").pop()} ${where(s)}`.trim();
 const title = (s: Src) => isXeroSource(s) ? `Xero ${s.id}` : s.file;
+// An uploaded run's sources name a deleted temp file: no link, the excerpt stands in for it (Devin Review, #493).
+const tip = (s: Src) => [title(s), s.excerpt].filter(Boolean).join(" — ");
+const REF_CLS = "mr-2 inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap align-bottom text-caption text-muted";
+function Ref({ s }: { s: Src }) {
+  const h = href(s);
+  return h ? <a href={h} title={tip(s)} className={`${REF_CLS} ${link}`}>{label(s)}</a> : <span title={tip(s)} className={REF_CLS}>{label(s)}</span>;
+}
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const link = "underline decoration-line underline-offset-4 hover:decoration-ink";
 const STATUS = { hold: ["Hold", "text-alert"], check: ["Check", "text-amber"], pass: ["Pass", "text-muted"] } as const;
@@ -28,8 +35,9 @@ export function summaryLine({ summary: s, run }: Run): string {
 }
 export const fileCount = (r: Run) => new Set(r.lines.flatMap((l) => [l.source, ...l.reasons.flatMap((x) => x.sources)]).map((s) => isXeroSource(s) ? s.url : s.file)).size;
 
-function Check({ client, checked }: { client: string; checked: (r: Run & { heldCsv?: string }) => void }) {
+function Check({ client, clients, checked }: { client: string; clients: { id: string; name: string }[]; checked: (r: Run & { heldCsv?: string }) => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const [who, setWho] = useState(client);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   async function send(file: File | undefined) {
@@ -37,7 +45,7 @@ function Check({ client, checked }: { client: string; checked: (r: Run & { heldC
     setBusy(file.name); setErr("");
     const form = new FormData();
     form.append("file", file);
-    form.append("client", client);
+    form.append("client", who);
     try {
       const r = await fetch("/api/payment-runs", { method: "POST", body: form });
       const j = await r.json().catch(() => null);
@@ -51,6 +59,13 @@ function Check({ client, checked }: { client: string; checked: (r: Run & { heldC
       onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void send(e.dataTransfer.files[0]); }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="check-run" className="card-title">This week&apos;s supplier payments</h2>
+        <label className="text-caption text-muted">for{" "}
+          <select aria-label="Client to check this run for" value={who} onChange={(e) => setWho(e.target.value)}
+            className="ml-1 rounded border border-line bg-transparent px-1 py-0.5 text-ink">
+            {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {!clients.some((c) => c.id === who) && <option value={who}>{who}</option>}
+          </select>
+        </label>
         <button type="button" className="btn-light min-h-11!" disabled={!!busy} onClick={() => input.current?.click()}>{busy ? `Checking ${busy}` : "Check this run"}</button>
         <input ref={input} type="file" accept=".csv,.txt" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void send(e.target.files?.[0])} />
       </div>
@@ -60,7 +75,7 @@ function Check({ client, checked }: { client: string; checked: (r: Run & { heldC
   );
 }
 
-export default function PaymentRun({ client, url, heldCsv }: { client: string; url?: string; heldCsv?: string }) {
+export default function PaymentRun({ client, clients = [], url, heldCsv }: { client: string; clients?: { id: string; name: string }[]; url?: string; heldCsv?: string }) {
   const [run, setRun] = useState<Run | null>(null);
   const [held, setHeld] = useState(heldCsv);
   const [state, setState] = useState<"loading" | "absent" | "error" | "ok">(url ? "loading" : "absent");
@@ -75,7 +90,7 @@ export default function PaymentRun({ client, url, heldCsv }: { client: string; u
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <Check client={client} checked={(j) => {
+      <Check client={client} clients={clients} checked={(j) => {
         const { heldCsv, ...run } = j;
         setRun(run);
         setState("ok");
@@ -101,7 +116,7 @@ export default function PaymentRun({ client, url, heldCsv }: { client: string; u
             <div className="min-w-0">
               <h2 id="run-summary" className="card-title">{summaryLine(run)}</h2>
               <p className="mt-1 text-caption text-muted">
-                {run.name} · run of {fmtDate(run.date)} · built from {fileCount(run)} files · <a className={`inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap align-bottom ${link}`} title={run.run.file} href={href(run.lines[0]?.source ?? { file: run.run.file, root: "firm" })}>{run.run.file.split("/").pop()}</a>
+                {run.name} · run of {fmtDate(run.date)} · built from {fileCount(run)} files · {(() => { const h = href(run.lines[0]?.source ?? { file: run.run.file, root: "firm" }); const n = run.run.file.split("/").pop(); return h ? <a className={`inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap align-bottom ${link}`} title={run.run.file} href={h}>{n}</a> : <span title={run.run.file}>{n}</span>; })()}
               </p>
             </div>
             {held && run.summary.hold > 0 && <a href={held} download="payment_run_held.csv" className="btn-ghost min-h-11!">Download held lines (CSV)</a>}
@@ -118,12 +133,14 @@ export default function PaymentRun({ client, url, heldCsv }: { client: string; u
                   <div className="min-w-0 space-y-1">
                     {l.reasons.map((r) => (
                       <p key={r.code} className="text-body text-ink">{r.text}{" "}
-                        {r.sources.map((s, i) => <a key={i} href={href(s)} title={title(s)} className={`mr-2 inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap align-bottom text-caption text-muted ${link}`}>{label(s)}</a>)}
+                        {r.sources.map((s, i) => <Ref key={i} s={s} />)}
                       </p>
                     ))}
                   </div>
                   <div className="flex items-baseline gap-3 md:flex-col md:items-end md:gap-1 max-md:row-start-2 max-md:justify-between">
-                    <a href={href(l.source)} title={`From ${label(l.source)}`} className={`text-body tabular-nums text-ink ${link}`}>{l.display}</a>
+                    {href(l.source)
+                      ? <a href={href(l.source)} title={`From ${tip(l.source)}`} className={`text-body tabular-nums text-ink ${link}`}>{l.display}</a>
+                      : <span title={`From ${tip(l.source)}`} className="text-body tabular-nums text-ink">{l.display}</span>}
                     <span className={`text-caption font-medium ${tone}`}>{word}</span>
                   </div>
                 </li>

@@ -67,3 +67,28 @@ test("a rejected check shows the route's reason and keeps the screen", async () 
   fireEvent.change(document.querySelector("input[type=file]")!, { target: { files: [new File(["x"], "bad.csv")] } });
   expect((await screen.findByRole("alert")).textContent).toContain("row 3: amount is not a number");
 });
+
+test("the run is checked for the picked client, not the one on display", async () => {
+  const calls: [string, RequestInit | undefined][] = [];
+  vi.stubGlobal("fetch", vi.fn(async (u: string, i?: RequestInit) => {
+    calls.push([u, i]);
+    if (u === "/api/payment-runs") return { ok: true, status: 200, json: async () => run };
+    return { ok: false, status: 404, json: async () => ({}) };
+  }));
+  render(<PaymentRun client="larkhall" clients={[{ id: "carter", name: "Carter Builders" }, { id: "larkhall", name: "Larkhall Joinery" }]} />);
+  fireEvent.change(screen.getByRole("combobox", { name: "Client to check this run for" }), { target: { value: "carter" } });
+  fireEvent.change(document.querySelector("input[type=file]")!, { target: { files: [new File(["payee\nA\n"], "run.csv")] } });
+  await screen.findByRole("link", { name: "£4,324.00" });
+  expect((calls.find(([u]) => u === "/api/payment-runs")![1]?.body as FormData).get("client")).toBe("carter");
+});
+
+test("an uploaded run's source is text with the engine's excerpt, not a dead link", async () => {
+  const up = { ...run, run: { ...run.run, file: "run.csv" },
+    lines: [{ ...run.lines[0], source: { file: "run.csv", row: 2, excerpt: "Bluebell Coffee Imports,12-39-99,99887766,,4324.00,BCI-5549,", root: "firm" } }] };
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => up })));
+  render(<PaymentRun client="larkhall" />);
+  fireEvent.change(document.querySelector("input[type=file]")!, { target: { files: [new File(["x"], "run.csv")] } });
+  await screen.findAllByRole("listitem");
+  expect(screen.queryByRole("link", { name: "£4,324.00" })).toBeNull();
+  expect(screen.getByText("£4,324.00").getAttribute("title")).toContain("Bluebell Coffee Imports,12-39-99");
+});
