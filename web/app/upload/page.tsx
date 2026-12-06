@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
+import ReceiptUpload from "../../components/ReceiptUpload";
 import UploadDrop, { type Profile } from "../../components/UploadDrop";
 import UploadView from "../../components/UploadView";
 import Workspace from "../../components/Workspace";
@@ -38,6 +39,7 @@ export default function UploadPage() {
         </div>
         <h1 className="display-title text-display">Client files</h1>
         <UploadDrop profiles={profiles} />
+        <ReceiptUpload clients={clients.map(({ id, name }) => ({ id, name }))} />
         <UploadView clients={clients} />
       </main>
     </Workspace>

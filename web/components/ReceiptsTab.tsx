@@ -10,6 +10,7 @@ import Button from "./Button";
 import { CardSkeleton, EmptyState } from "./States";
 import { queueWithUndo, showToast } from "../lib/toast";
 import IntakeProposals, { decide, type Action, type Proposal } from "./IntakeProposals";
+import ReceiptUpload from "./ReceiptUpload";
 
 // Shape from engine/CONTRACT.md (receipts.json).
 type Status = "ready" | "missing" | "explained" | "approved";
@@ -30,7 +31,7 @@ type Item = {
   };
 };
 type Unmatched = { name: string; source: Source; why: string };
-type Receipts = { items: Item[]; checks?: Record<string, [number, number]>; intake?: string; received_unmatched?: Unmatched[] };
+type Receipts = { client?: string; items: Item[]; checks?: Record<string, [number, number]>; intake?: string; received_unmatched?: Unmatched[] };
 type Saved = { ok: boolean; text: string; action?: string };
 type Open = (d: { title: string; sources: Source[]; how?: string; display?: string }) => void;
 
@@ -222,6 +223,7 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
         </p>
       )}
       {proposals.length > 0 && <IntakeProposals proposals={proposals} saved={saved} busy={busy} open={open} decide={(p, a) => queue([p.match_id], a, p.document.supplier)} />}
+      <ReceiptUpload client={data.client} open={open} saved={saved} busy={busy} onDecide={(id, a, label) => queue([id], a, label)} />
       {(ready.length > 0 || !proposals.length) && group("Ready for you", ready,
         (i) => row(i, <Button reason={busy ? "Saving the last approval" : undefined} onClick={() => queue([i.id])} aria-label={`Approve receipt ${i.id} — ${i.amount.display}`}>Approve</Button>),
         ready.length > 0 && (
