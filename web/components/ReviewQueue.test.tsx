@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { CASES, morphName, type Case } from "../lib/cases";
 import { gbp } from "../lib/scenario";
-import { byRank, clientCatches, type EngineCatch } from "../lib/catches";
+import { byRank, clientCatches, spottedNotAsked, type EngineCatch } from "../lib/catches";
 import ReviewQueue, { rowStatus, sortQueue } from "./ReviewQueue";
 
 afterEach(cleanup);
@@ -115,7 +115,13 @@ it("leads with what the client didn't ask about, in engine rank: Jordan's overdu
   expect(src.getAttribute("href")).toContain("data/pack/clients/jordan-lee/invoices/");
   expect(within(group).queryByText(/assistant called|wrong verification/)).toBeNull();
   expect(within(group).getByText("£4,324.00")).toBeTruthy();
+  expect(within(group).getByRole("link", { name: "BCI-5549.xml" })).toBeTruthy();
   expect(within(group).getByText("9 Dec 2026")).toBeTruthy();
+});
+
+it("drops a decided case's catches instead of moving them to the client's other open case", () => {
+  const cases = CASES.map((c) => (c.id === "jordan-lee-tax-bill-check" ? { ...c, status: "decided" as const } : c));
+  expect(spottedNotAsked(cases).filter((x) => x.case.client.id === "jordan-lee")).toEqual([]);
 });
 
 it("shows no Spotted group when every alert is what the client asked about", () => {

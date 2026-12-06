@@ -3,7 +3,7 @@
 // The client's side of their cases: phone-first messaging view from the reviewer, real case data only.
 import { Fragment, useState } from "react";
 import type { Case } from "../lib/cases";
-import { srcUrl, type Catch } from "../lib/catches";
+import { figureSource, srcUrl, type Catch } from "../lib/catches";
 import { FIRM, IS_SAMPLE_FIRM, REVIEWER, REVIEWER_TEL, SAMPLE_DATA_LABEL } from "../lib/firm";
 import { Cascade, CascadeItem } from "../lib/motion";
 import TaxPot, { type TaxPotData } from "./TaxPot";
@@ -180,7 +180,7 @@ export default function ClientView({ cases, taxPot, catches = [] }: { cases: Cas
                 <h2 id="client-spotted" className="mb-2 text-caption font-medium text-ink">Also spotted</h2>
                 <ol className="flex flex-col">
                   {catches.map(({ alert: a }) => {
-                    const src = a.amount?.sources[0];
+                    const src = a.amount && figureSource(a.amount);
                     const due = (a.due ?? a.deadline) as string | null | undefined;
                     return (
                       <li key={a.id} className="border-t border-line py-2 first:border-t-0 first:pt-0">

@@ -1,6 +1,6 @@
 // Advise Level 3: what each case spotted that the client did not ask about, so the reviewer sees it first.
 import type { Case } from "./cases";
-import type { Alert, Source } from "./deal";
+import type { Alert, Figure, Source } from "./deal";
 import { gbp } from "./scenario";
 import carter from "../public/data/carter/catches.json";
 import jordanLee from "../public/data/jordan-lee/catches.json";
@@ -8,6 +8,10 @@ import larkhall from "../public/data/larkhall/catches.json";
 
 const REPO = "https://github.com/PersiaF04/countersign/blob/main/data/pack/";
 export const srcUrl = (s: Source) => REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
+
+// The source that states the figure itself (its amount in the excerpt), else the figure's first source.
+export const figureSource = (f: Figure) =>
+  f.sources.find((s) => [gbp(Math.abs(f.pence)), (Math.abs(f.pence) / 100).toFixed(2)].some((t) => s.excerpt?.includes(t))) ?? f.sources[0];
 
 export interface Catch { alert: Alert; case: Case }
 
@@ -30,7 +34,7 @@ export function isAsked(c: Case, a: Alert): boolean {
 // so the source links come from the case alert; with no case alert the figure has no link and is not shown.
 function fromEngine(e: EngineCatch, alerts: Alert[]): Alert {
   const was = alerts.find((a) => a.id === e.id || a.id === e.kind);
-  const sources = was?.sources ?? [];
+  const sources = was?.amount?.sources ?? was?.sources ?? [];
   const amount = e.pence != null && sources.length ? { id: was?.amount?.id ?? e.id, label: "Amount", pence: e.pence, display: gbp(e.pence), sources } : was?.amount;
   return { ...was, ...e, amount, sources, due: e.deadline ?? was?.due } as Alert;
 }
@@ -58,9 +62,8 @@ export const byRank = ({ alert: x }: Catch, { alert: y }: Catch) =>
   x.id.localeCompare(y.id);
 
 export function spottedNotAsked(cases: Case[], engine = ENGINE_CATCHES): Catch[] {
-  const open = cases.filter((c) => c.status !== "decided");
-  return [...new Set(open.map((c) => c.client.id))]
-    .flatMap((id) => clientCatches(open.filter((c) => c.client.id === id), engine))
-    .filter(({ alert, case: c }) => !isAsked(c, alert))
+  return [...new Set(cases.map((c) => c.client.id))]
+    .flatMap((id) => clientCatches(cases.filter((c) => c.client.id === id), engine))
+    .filter(({ alert, case: c }) => c.status !== "decided" && !isAsked(c, alert))
     .sort(byRank);
 }

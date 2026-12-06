@@ -3,7 +3,7 @@
 // The reviewer's home: every case across clients, held money first, each row one link.
 import { useEffect, useState } from "react";
 import { CASES, morphName, type Case, type CaseStatus } from "../lib/cases";
-import { spottedNotAsked, srcUrl } from "../lib/catches";
+import { figureSource, spottedNotAsked, srcUrl } from "../lib/catches";
 import { NOTIFY_EVENT, readEvents } from "../lib/notifications";
 import { Cascade, CascadeItem, Tally } from "../lib/motion";
 import { IS_SAMPLE_FIRM, SAMPLE_DATA_LABEL } from "../lib/firm";
@@ -114,9 +114,9 @@ export default function ReviewQueue({ cases: given = CASES, now }: { cases?: Cas
                       <svg aria-hidden="true" viewBox="0 0 16 16" className="ml-auto size-4 shrink-0 text-muted"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
                     </div>
                   </a>
-                  {a.amount?.sources[0] && (
+                  {a.amount && figureSource(a.amount) && (
                     <p className="-mt-2 pb-2 text-caption text-muted">
-                      Source <a href={srcUrl(a.amount.sources[0])} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-mono underline underline-offset-4 hover:text-ink">{a.amount.sources[0].file.split("/").pop()}</a>
+                      Source <a href={srcUrl(figureSource(a.amount)!)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-mono underline underline-offset-4 hover:text-ink">{figureSource(a.amount)!.file.split("/").pop()}</a>
                     </p>
                   )}
                 </li>
