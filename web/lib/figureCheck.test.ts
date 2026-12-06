@@ -51,3 +51,8 @@ test("£k shorthand that does not round to a figure is rejected", () => {
   const r = checkDraft("You'd be about £15k short.", deal);
   assert.deepEqual(r.unmatched, [{ text: "£15k", kind: "money" }]);
 });
+
+test("£k shorthand with decimals keeps them (£4.3k ok, £4.9k rejected)", () => {
+  assert.equal(checkDraft("Bluebell is £4.3k.", deal).ok, true);
+  assert.deepEqual(checkDraft("Bluebell is £4.9k.", deal).unmatched, [{ text: "£4.9k", kind: "money" }]);
+});

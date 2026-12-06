@@ -52,7 +52,12 @@ function allowedDates(deal: Deal): Set<string> {
 
 function moneyMatches(m: RegExpMatchArray, allowed: number[]): boolean {
   const whole = Number(m[1].replace(/,/g, ""));
-  if (m[3]) return allowed.some((p) => Math.round(p / 100_000) === whole); // £12k: nearest £1k
+  if (m[3]) {
+    // £12k: nearest £1k; £4.3k: nearest £100 (the decimals given set the precision)
+    const dp = m[2] ? m[2].length - 1 : 0;
+    const k = Number(m[1].replace(/,/g, "") + (m[2] ?? ""));
+    return allowed.some((p) => Number((p / 100_000).toFixed(dp)) === k);
+  }
   if (m[2]) {
     const pence = Math.round(Number(m[1].replace(/,/g, "") + m[2]) * 100);
     return allowed.includes(pence);
