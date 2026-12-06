@@ -17,7 +17,6 @@ from statistics import median
 
 from engine.bank import pence as csv_pence, read_bank
 from engine.catches.bank_change import same_account
-from engine.paths import PACK
 
 INVOICE = re.compile(r"\b[A-Z]{2,4}(?:-[A-Z0-9]+)+\b")
 LABELS = ("VOL1", "HDR", "UHL", "EOF", "UTL")
@@ -73,31 +72,46 @@ def read_run(path, rel: str | None = None) -> list[dict]:
     return read_csv(path, rel) if str(path).lower().endswith(".csv") else read_bacs(path, rel)
 
 
-def pack_inputs(bank_files: list[str], bills: bool = True, paid=(), more_bills=()) -> tuple[dict, list[dict]]:
-    """Payee history {key: {"accounts": {account: [sources]}, "paid": [bank lines out]}} from the bills and the bank
-    CSVs given, and every bank_change catch on the emails (as engine/suppliers.py reads them), invoice or not.
-    `bills` False: bank history only (engine/suppliers.py reads one client's bills and emails). `paid`: more bank
-    lines out, {date, pence (negative), payee, source}, e.g. from a manifest's evidence. `more_bills`: bills shaped as
-    engine/suppliers.py reads them, with `sources`, e.g. a Xero client's synced bills (#405)."""
-    from engine.catches.bank_change import bank_change
-    from engine.sources import read_eml
-    from engine.suppliers import EMAILS, read_bills
+def _cite(path: str, loc, excerpt: str) -> dict:
+    """A source in a manifest file: `pack/...` relative to the pack, anything else in the firm folder. The locator is
+    a PDF's page, an email's Message-ID, or a row."""
+    where = {"file": path.removeprefix("pack/")} if path.startswith("pack/") else {"file": path, "root": "firm"}
+    at = {".pdf": "page", ".eml": "message_id"}.get(Path(path).suffix.lower(), "row")
+    return {**where, at: loc, "excerpt": excerpt}
+
+
+def manifest_inputs(client_dir, store_dir=None) -> tuple[list[dict], list[dict]]:
+    """The bills and bank_change catches in a client's manifest evidence (#396), loaded through the run's evidence
+    store (engine.run.evidence_store) and judged by engine.run's bank_change check; sources cite the manifest files."""
+    from engine.run import bank_change, evidence_store, load_evidence, load_manifest
+    m = load_manifest(client_dir)
+    rows, paths = load_evidence(m, Path(client_dir).resolve().parents[1], evidence_store(store_dir))
+    rows = [r for r in rows if r.file_id in paths]  # manifest files only (not intake rows), so every source has a file
+    bills = [{**r.fields, "sources": [_cite(paths[r.file_id], r.locator, r.excerpt)]} for r in rows
+             if r.kind == "document" and "payable_pence" in r.fields]
+    cite = lambda s: _cite(paths[s["file_id"]], s["row"], s["excerpt"])  # noqa: E731
+    return bills, [{**c, "sources": [cite(s) for s in c["sources"]]} for c in bank_change(rows, {})["catches"]]
+
+
+def pack_inputs(bank_files: list[str], bills=(), paid=(), catches=()) -> tuple[dict, list[dict]]:
+    """Payee history {key: {"accounts": {account: [sources]}, "paid": [bank lines out]}} from `bills` (shaped as
+    engine/suppliers.py reads them, with `sources`: a manifest's, or a Xero client's synced bills, #405) and the bank
+    CSVs given; `catches` (bank_change's, invoice or not) pass through. `paid`: more bank lines out, {date, pence
+    (negative), payee, source}, e.g. from a manifest's evidence."""
     hist = {}
-    for b in (read_bills() if bills else []) + list(more_bills):
+    for b in bills:
         k = hist.setdefault(payee_key(b["supplier"]), {"name": payee_key(b["supplier"]), "domains": [], "accounts": {},
                                                        "phone": b.get("phone"), "invoices": {}, "paid": []})
         k["domains"] += [b["domain"]] if b.get("domain") else []
         if acct := account(b["sort_code"], b["account"]) if b.get("account") else b.get("iban"):  # a Xero IBAN (#429)
             k["accounts"].setdefault(acct, b["sources"][:1])
         k["invoices"][b["id"]] = {"pence": b["payable_pence"], "due": b["due"], "sources": b["sources"]}
-    catches = bank_change([{**m, "text": m["subject"] + "\n" + m["text"]}
-                           for m in (read_eml(f"{EMAILS}/{f.name}") for f in sorted((PACK / EMAILS).glob("*.eml")))], hist) if bills else []
     for r in (r for f in bank_files for r in read_bank(f) if r["out"]):
         hist.setdefault(payee_key(r["description"]), {"accounts": {}, "paid": []})["paid"].append(
             {"date": r["date"], "pence": -r["out"], "payee": r["description"], "source": {**r["source"], "excerpt": r["description"]}})
     for x in paid:
         hist.setdefault(payee_key(x["payee"]), {"accounts": {}, "paid": []})["paid"].append(x)
-    return hist, catches
+    return hist, list(catches)
 
 
 def _gbp(p: int) -> str: return f"£{p / 100:,.2f}"  # noqa: E704
@@ -142,24 +156,22 @@ def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -
 
 
 def report(client_dir, run_file, today: date, store_dir=None) -> dict:
-    """payment_run.json (engine/CONTRACT.md) for one run file against a client manifest's bank evidence. Bills and
-    bank_change catches come from engine/suppliers.py, which reads one client's folder; others get bank history only.
-    A `source: xero` client also gets its synced bank lines and bills (payee bank details) from `store_dir` (#405)."""
+    """payment_run.json (engine/CONTRACT.md) for one run file against a client manifest's evidence: its bank lines,
+    and its bills and bank_change catches (manifest_inputs, any client, #396). A `source: xero` client also gets its
+    synced bank lines and bills (payee bank details) from `store_dir` (#405)."""
     import hashlib
-    from engine.paths import PACK, evidence_path
+    from engine.paths import evidence_path
     from engine.run import PARSERS, load_manifest, xero_rows
-    from engine.suppliers import BILLS
     m, firm, path = load_manifest(client_dir), Path(client_dir).resolve().parents[1], Path(run_file).resolve()
     paid, seen = [], set()  # money out on every transaction file in the manifest, read from this firm's folder
     for ev in (e for e in m.get("evidence", []) if e["kind"] == "transaction"):
         if (h := hashlib.sha256(evidence_path(firm, ev["path"]).read_bytes()).digest()) in seen:
             continue  # the same statement listed twice counts once, as in the evidence store
         seen.add(h)
-        where = {"file": ev["path"].removeprefix("pack/")} if ev["path"].startswith("pack/") else {"file": ev["path"], "root": "firm"}
         for f, loc, excerpt in PARSERS[ev["parser"]](evidence_path(firm, ev["path"]), **ev.get("options", {})):
             if (pence := f.get("pence", f.get("in", 0) - f.get("out", 0))) < 0:
                 paid.append({"date": f["date"], "pence": pence, "payee": re.sub(r"^(CARD \d+|DD|SO|FPO|BP|BGC)\s+", "", f.get("payee") or f.get("description", "")),
-                             "source": {**where, "row": loc, "excerpt": excerpt}})
+                             "source": _cite(ev["path"], loc, excerpt)})
     xero = xero_rows(store_dir, m) if m.get("source") == "xero" else []
     src = lambda r: {**r.fields["source"], "row": r.locator, "excerpt": r.excerpt}  # noqa: E731
     paid += [{"date": r.fields["date"], "pence": r.fields["pence"], "payee": r.fields["description"], "source": src(r)}
@@ -169,7 +181,8 @@ def report(client_dir, run_file, today: date, store_dir=None) -> dict:
     lines = read_run(path, rel)
     for ln in lines:
         ln["source"]["root"] = "firm"
-    out = check_run(lines, *pack_inputs([], bills=evidence_path(firm, f"pack/clients/{m['id']}/bills").resolve() == (PACK / BILLS).resolve(), paid=paid, more_bills=bills), today)
+    on_file, catches = manifest_inputs(client_dir, store_dir)
+    out = check_run(lines, *pack_inputs([], bills=on_file + bills, paid=paid, catches=catches), today)
     total, held = sum(o["pence"] for o in out), sum(o["pence"] for o in out if o["status"] == "hold")
     return {"schemaVersion": 1, "client": m["id"], "name": m["name"], "date": today.isoformat(),
             "run": {"file": rel, "format": "csv" if rel.lower().endswith(".csv") else "bacs_std18", "lines": len(out),

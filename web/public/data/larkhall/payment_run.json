@@ -43,9 +43,9 @@
        "root": "firm"
       },
       {
-       "file": "clients/larkhall/bills/e-invoices/BCI-5478.xml",
-       "line": 94,
-       "excerpt": "PayableAmount 6080.00"
+       "file": "clients/larkhall/bills/bluebell_coffee_imports_BCI-5478.pdf",
+       "page": 1,
+       "excerpt": "£6,080.00"
       }
      ],
      "text": "Pays 12-39-99 99887766; the bills on file for Bluebell Coffee Imports name 12-35-10 81002345."
@@ -55,22 +55,13 @@
      "sources": [
       {
        "file": "clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml",
-       "message_id": "<bank-update-20261120@bluebell-coffee.test>"
-      },
-      {
-       "file": "clients/larkhall/bills/e-invoices/BCI-5549.xml",
-       "line": 94,
-       "excerpt": "PayableAmount 4324.00"
+       "message_id": "bank-update-20261120@bluebell-coffee.test",
+       "excerpt": "Dear Accounts,\n\nDue to an internal banking migration this week, please update our payment details on your system with immediate effect for all open and future invoices (including BCI-5549):\n\nAccount N"
       },
       {
        "file": "clients/larkhall/bills/bluebell_coffee_imports_BCI-5549.pdf",
        "page": 1,
-       "line": 42,
        "excerpt": "£4,324.00"
-      },
-      {
-       "file": "clients/larkhall/email/2026-11-20_1044_fwd_bluebell_bank_update.eml",
-       "message_id": "<fwd-bb-20261120@larkhallcoffee.test>"
       }
      ],
      "text": "Bluebell asks to be paid to new bank details. Phone Bluebell on a number already on file before paying."
@@ -99,7 +90,6 @@
       {
        "file": "clients/larkhall/bills/brewline_equipment_BE-4102.pdf",
        "page": 1,
-       "line": 41,
        "excerpt": "£4,800.00"
       },
       {
@@ -134,7 +124,6 @@
       {
        "file": "clients/larkhall/bills/pressmark_packaging_PM-2026-0912.pdf",
        "page": 1,
-       "line": 40,
        "excerpt": "£1,092.00"
       },
       {
@@ -169,7 +158,6 @@
       {
        "file": "clients/larkhall/bills/volt_and_co_VC-2026-09.pdf",
        "page": 1,
-       "line": 41,
        "excerpt": "£402.00"
       },
       {
