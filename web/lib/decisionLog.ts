@@ -12,12 +12,16 @@ import type { SignedOn } from "./signedOn";
 // `delivery` (#412) is set on approvals of kind "answer" only: whether the signed text was sent to the client.
 // `kind` (#456): "answer" is a verdict on a reply, receipt or alert; "catch.resolved" is "Mark as dealt with"
 // on a catch and never delivers. Entries logged before it have no `kind` and read as "answer" (kindOf).
-export const DECISION_KINDS = ["answer", "catch.resolved"] as const;
+// "bank_change.released" (#479): a signed-in reviewer called the payee on the number on file and releases the hold
+// on `catch_id`; it carries `catch_id` and `phone_called` and never delivers.
+export const DECISION_KINDS = ["answer", "catch.resolved", "bank_change.released"] as const;
 export type DecisionKind = (typeof DECISION_KINDS)[number];
 export type Decision = {
   item: string; action: string; kind?: DecisionKind; by: string; note: string; at: string; signed_on?: SignedOn; delivery?: Delivery;
+  catch_id?: string; phone_called?: string;
 };
-export const kindOf = (d: { kind?: string }): DecisionKind => (d.kind === "catch.resolved" ? "catch.resolved" : "answer");
+export const kindOf = (d: { kind?: string }): DecisionKind =>
+  DECISION_KINDS.find((k) => k !== "answer" && k === d.kind) ?? "answer";
 // `persisted`/`via`/`id`/`error` describe the n8n save; `logError` marks an entry KV refused (kept in memory only).
 export type Logged = Decision & { persisted: boolean; via: string | null; id: string | number | null; error?: string; logError?: string };
 export type LogStore = "sqlite" | "kv" | "memory";

@@ -1,0 +1,64 @@
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { memoryAuthStore, setAuthStore, sha256 } from "../../../lib/auth/store";
+import { firm } from "../../../lib/firm";
+import { POST } from "./route";
+
+// The Larkhall BCI-5549 hold; its payee's number on file is in web/public/data/larkhall/catches.json.
+const RELEASE = { kind: "bank_change.released", catch_id: "bank_change.bluebell", phone_called: "020 7946 0320", note: "Spoke to Ann" };
+let store: ReturnType<typeof memoryAuthStore>;
+const post = (body: object, token = "rev") =>
+  POST(new Request("https://cs.test/api/decisions", {
+    method: "POST", headers: { "content-type": "application/json", cookie: `__Host-cs_session=${token}` }, body: JSON.stringify(body),
+  }));
+
+describe("POST /api/decisions bank_change.released (#479)", () => {
+  beforeEach(() => {
+    store = memoryAuthStore();
+    for (const role of ["owner", "reviewer", "preparer"] as const) {
+      const id = role.slice(0, 3);
+      store.putUser({ id, firmId: firm.id, name: `Fiona ${role}`, role, createdAt: "" });
+      store.putSession({ tokenHash: sha256(id), userId: id, firmId: firm.id, expiresAt: "2999-01-01T00:00:00Z" });
+    }
+    setAuthStore(store);
+    vi.stubEnv("COUNTERSIGN_AUTH", "1");
+    vi.stubEnv("COUNTERSIGN_RELEASES", join(mkdtempSync(join(tmpdir(), "rel-")), "released.json"));
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("a release never calls out"); }));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    setAuthStore(undefined);
+  });
+
+  it("a reviewer or owner releases the hold: written for the engine, audited, never delivered", async () => {
+    for (const token of ["rev", "own"]) {
+      const res = await post(RELEASE, token);
+      expect(res.status).toBe(200);
+      const out = await res.json();
+      expect(out.persisted).toBe(true);
+      expect(out.decision).toMatchObject({ ...RELEASE, item: "alert:bank_change.bluebell", by: `Fiona ${token === "rev" ? "reviewer" : "owner"}` });
+      expect(out.decision).not.toHaveProperty("delivery");
+    }
+    const file = JSON.parse(readFileSync(process.env.COUNTERSIGN_RELEASES!, "utf8"));
+    expect(file.map((d: { catch_id: string }) => d.catch_id)).toEqual(["bank_change.bluebell", "bank_change.bluebell"]);
+    const rows = store.listAudit(firm.id).filter((r) => r.action === "hold_released");
+    expect(rows.map((r) => [r.userId, r.target, r.detail])).toEqual(expect.arrayContaining([
+      ["rev", "bank_change.bluebell", "phone_called:020 7946 0320"], ["own", "bank_change.bluebell", "phone_called:020 7946 0320"]]));
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("refuses a preparer, open mode, a wrong phone, a missing field and an unknown catch", async () => {
+    expect((await post(RELEASE, "pre")).status).toBe(403);
+    vi.stubEnv("COUNTERSIGN_AUTH", "");
+    expect((await post(RELEASE)).status).toBe(403);
+    vi.stubEnv("COUNTERSIGN_AUTH", "1");
+    expect((await post({ ...RELEASE, phone_called: "020 7000 0000" })).status).toBe(400);
+    expect((await post({ ...RELEASE, note: "" })).status).toBe(400);
+    expect((await post({ ...RELEASE, catch_id: "vat.threshold" })).status).toBe(404);
+    expect(store.listAudit(firm.id).filter((r) => r.action === "hold_released")).toEqual([]);
+  });
+});

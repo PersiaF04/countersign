@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 
-import { guard, recordAudit, sees } from "../../../lib/auth/guard";
+import { guard, recordAudit, sees, type Caller } from "../../../lib/auth/guard";
 import { caseById } from "../../../lib/cases";
+import { ENGINE_CATCHES } from "../../../lib/catches";
 import type { Deal } from "../../../lib/deal";
 import { DECISION_KINDS, durableStore, list, record, type Decision, type DecisionKind } from "../../../lib/decisionLog";
 import { decisionId, deliver, deliveryStatus, type Delivery } from "../../../lib/delivery";
 import { checkDraft } from "../../../lib/figureCheck";
 import { firm, REVIEWER } from "../../../lib/firm";
+import { appendRelease } from "../../../lib/releases";
 import { signedOn } from "../../../lib/signedOn";
 
 const ITEM = /^(deal|question_for_maya|question:[\w.-]+|receipt:[\w.-]+|alert:[\w.-]+|case:[\w.-]+)$/;
@@ -73,6 +75,28 @@ async function sendIfReady(d: Decision, ctx: ReturnType<typeof context>, open: b
   });
 }
 
+// #479: only a signed-in reviewer's recorded decision releases a bank_change hold, never a call-back note in an
+// email (From headers are not authenticated). guard() already refuses a preparer; open mode is refused here.
+const digits = (s?: string | null) => (s ?? "").replace(/\D/g, "");
+async function release(who: Caller, body: Record<string, unknown>) {
+  if (who.open) return NextResponse.json({ error: "releasing a hold needs a signed-in reviewer, and sign-in is off here" }, { status: 403 });
+  const catch_id = str(body.catch_id), phone_called = str(body.phone_called), note = str(body.note);
+  if (!catch_id || !phone_called || !note) return NextResponse.json({ error: "catch_id, phone_called and note required" }, { status: 400 });
+  const held = Object.values(ENGINE_CATCHES).flat().find((c) => c.id === catch_id && c.kind === "bank_change");
+  if (!held) return NextResponse.json({ error: `no bank_change hold ${catch_id}` }, { status: 404 });
+  if (!digits(held.known_phone) || digits(phone_called) !== digits(held.known_phone)) {
+    return NextResponse.json({ error: "phone_called must be the payee's number on file" }, { status: 400 });
+  }
+  const decision: Decision = {
+    item: `alert:${catch_id}`, action: "release", kind: "bank_change.released", by: who.user.name, note,
+    at: new Date().toISOString(), catch_id, phone_called,
+  };
+  recordAudit(who, "hold_released", catch_id, `phone_called:${phone_called}`);
+  const file = appendRelease(decision); // never delivers: a release is a record, not a reply to the client
+  const log = await record({ ...decision, persisted: file.written, via: file.written ? "releases" : null, id: null, error: file.error });
+  return NextResponse.json({ persisted: file.written, ...(file.error && { error: file.error }), decision, log });
+}
+
 export const dynamic = "force-dynamic";
 
 // Decision history, most recent first. `durable: false` means session-only (or store down); the UI says so.
@@ -97,6 +121,7 @@ export async function POST(req: Request) {
   const who = guard(req, "countersign", true);
   if (who instanceof Response) return who;
   const body = await req.json().catch(() => null);
+  if (body?.kind === "bank_change.released") return release(who, body);
   const gate = gateText(body);
   if (gate.refuse) return NextResponse.json({ error: gate.refuse }, { status: 404 });
   if (!body || !ITEM.test(String(body.item)) || !ACTIONS.includes(body.action)) {
