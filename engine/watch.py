@@ -10,7 +10,6 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from engine.bank import PACK
 from engine.catches.rank import rank
 from engine.run import load_manifest, run
 
@@ -48,7 +47,7 @@ def _save(state_path: Path, catches: dict, batch: str | None) -> None:
     state_path.write_text(json.dumps({"schemaVersion": SCHEMA_VERSION, "batch": batch, "catches": catches}, indent=1), "utf-8")
 
 
-def watch(clients, state_file, out, today: date | None = None, pack=PACK, case_url=CASE_URL) -> list[dict]:
+def watch(clients, state_file, out, today: date | None = None, root=None, case_url=CASE_URL) -> list[dict]:
     """Write <out>/new_catches.json (catches to raise, ranked, each with `key`, `batch` and `note`) and the state."""
     today = today or date.today()
     state_path, day = Path(state_file), today.isoformat()
@@ -57,7 +56,7 @@ def watch(clients, state_file, out, today: date | None = None, pack=PACK, case_u
     for d in sorted(p.parent for p in Path(clients).glob("*/client.json")):
         m = load_manifest(d)
         with tempfile.TemporaryDirectory(prefix="watch-") as tmp:
-            run(d, Path(tmp) / "out", Path(tmp) / "store", pack=pack, today=today)
+            run(d, Path(tmp) / "out", Path(tmp) / "store", root=root, today=today)
             catches = json.loads((Path(tmp) / "out" / m["id"] / "catches.json").read_text("utf-8"))
         found += [(m, c, f"{m['id']}:{c['id']}", catch_hash(c)) for c in catches]
     batch = f"{day}-{hashlib.sha256(json.dumps(sorted([k, h] for _, _, k, h in found)).encode()).hexdigest()[:8]}"

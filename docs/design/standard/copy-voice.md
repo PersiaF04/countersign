@@ -29,6 +29,13 @@ research adds.
 6. **Reading level:** grade 7 [source: Shopify content guidelines]. People read 20-28% of a page, so the
    heading, the button and the hint beside it carry the meaning [source: NN/g].
 
+## Countersign glossary
+
+- **Countersign and send to {first name}** is the sign-off button when the firm has a channel set and a checked draft
+  will go out, else
+  **Countersign and save** (the phone bar drops "to {name}"). Never "Approve and save": the button names
+  where the approval goes.
+
 ## Interface states [source: playbook section 6 "Microcopy"]
 
 - **Errors** say what happened, how to fix it and what happened to the user's work: "Choose a CSV under

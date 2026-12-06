@@ -31,10 +31,10 @@ The hack version is above. Since the event we have been turning it into a produc
 
 - **n8n runs the week around the desk:** a morning desk digest, a deadline watch, a cash watch and receipt chase on Telegram, delivery of each countersigned reply to the client, failure alerts, receipt drop-off, supplier-inbox triage (phish-proof), an injection guard on every client message, VAT reminders, a weekly audit pack and a Friday client round-up. Fiona approves anything that reaches a client.
 - **An Automations page** in the app lists every workflow and shows its live runs.
-- **Phone-first desk:** Fiona can clear the queue one-handed (44px targets, Approve always in reach), and the client view is built for the phone link Maya opens.
+- **Phone-first desk:** the reviewer can clear the queue one-handed (44px targets, Approve always in reach), and the client view is built for the phone link the client opens.
 - **A cases API** (`/api/cases`) so every workflow reads the same checked figures as the desk.
-- **Fiona on Telegram:** `/queue`, `/case <client>` and `/held` from the existing bot; voice notes in and spoken replies out through ElevenLabs.
-- **Receipt drop-off:** a client sends a photo of a receipt; a narrow model read (`/api/receipt-read`) gets amount and date, code matches it to a missing receipt, and Fiona approves the match. A read that fails or is replayed never matches.
+- **Reviewer on Telegram:** `/queue`, `/case <client>` and `/held` from the existing bot; voice notes in and spoken replies out through ElevenLabs.
+- **Receipt drop-off:** a client sends a photo of a receipt; a narrow model read (`/api/receipt-read`) gets amount and date, code matches it to a missing receipt, and the reviewer approves the match. A read that fails or is replayed never matches.
 - **Calmer type, shape and motion:** one sans for words and figures, mono only for file and row references, squarer buttons and tags, and short entrances that switch off under reduced motion.
 
 Built by Claude and Devin working in parallel swarms; open PRs: [countersign/pulls](https://github.com/PersiaF04/countersign/pulls).
@@ -99,7 +99,7 @@ Chat replies come from `deal.json` and the engine's precomputed scenarios, never
 
 ## Design
 - **Workspace shell** (`web/components/Workspace.tsx`): Karthik's sidebar design is the main screen; working-paper reference codes in the left gutter link each section.
-- **Approvals restyle**: Fiona's approvals queue uses a dark approvals language with status pills (ok, missing, pending, held, info) and compact approval rows with per-row and bulk approve.
+- **Approvals restyle**: the reviewer's approvals queue uses a dark approvals language with status pills (ok, missing, pending, held, info) and compact approval rows with per-row and bulk approve.
 
 ## At a glance
 
@@ -143,8 +143,8 @@ Real engine output on Maya's files (`web/public/data/deal.json`, built by `pytho
 
 ## How it works
 - **Code reads every file and does all the money maths**; every figure keeps its source (file + row/page/message). See `engine/CONTRACT.md`.
-- **The model has two narrow jobs, both checked**: extract the offer, draft Fiona's reply. A checker rejects any draft whose £ amounts or dates don't match computed figures.
-- **People stay in charge**: Fiona approves, edits or holds; nothing goes to Maya without her.
+- **The model has two narrow jobs, both checked**: extract the offer, draft the reviewer's reply. A checker rejects any draft whose £ amounts or dates don't match computed figures.
+- **People stay in charge**: the reviewer approves, edits or holds; nothing goes to the client without their sign-off.
 
 Spec: [`docs/PRD.md`](docs/PRD.md) · Build brief: [`BRIEF.md`](BRIEF.md) · Decisions: [`docs/decisions.md`](docs/decisions.md) · Architecture model: [`docs/architecture/architecture.yaml`](docs/architecture/architecture.yaml)
 
@@ -159,14 +159,14 @@ Screens from the live site (https://larkhall-deal-check.vercel.app), taken with 
 
 ## Built today / reused / mocked
 - **Built today (from 10:30):** everything in `engine/` and `web/`.
-- **Reused:** Keane & Keith synthetic data pack (`data/pack/`) and its MIT starter.
+- **Reused:** Keane & Keith synthetic data pack (`samples/keane-keith/pack/`) and its MIT starter.
 - **What is mocked:** nothing in the engine; every figure is computed from the pack files. Around it:
   - **Draft replay fallback:** with no API key, a model timeout/error or an empty reply, `/api/draft` returns the recorded `web/public/data/replay/draft.json` (which passes the figure check) with `replayed: true` and a `replay_reason`. The agent run shows "Recorded replay, not a live model call (reason)"; the review screen shows "Replayed draft: no model key configured."
   - **Decisions:** stored only when `N8N_DECISION_WEBHOOK` is set. Otherwise `/api/decisions` returns `persisted: false` and the UI says "Not saved: …" (e.g. "no decision store connected, shown here only").
   - **Bank-change hold:** `/api/hold` posts to the live n8n bank-change webhook (default URL built in), so holds are logged for real; on failure it returns `logged: false, mode: "offline"`.
   - **WhatsApp off:** without Twilio env, `/api/whatsapp` and `/api/whatsapp/send` return `status: "whatsapp off"` and send nothing.
   - **Voice off:** without an ElevenLabs key the UI shows "Voice off: no ElevenLabs key" and falls back to typed input.
-  - **Pocket FD:** `/api/voice-reply` speaks a countersigned reply only with `ELEVENLABS_API_KEY` and `VOICE_REPLY_SECRET` (sent by n8n as `x-voice-reply-secret`); otherwise it returns `spoken: false` with a `fallback_reason` and `/channels` shows "voice not connected". The phone on `/channels` is a sample replay.
+  - **Pocket FD:** `/api/voice-reply` speaks a countersigned reply only with `ELEVENLABS_API_KEY` and `VOICE_REPLY_SECRET` (sent by n8n as `x-voice-reply-secret`); otherwise it returns `spoken: false` with a `fallback_reason` and `/channels` shows "voice not connected". The phone on `/channels` is a sample replay. Its "Ask it yourself" box posts to `/api/voice` with a `case_id`: the answer is built from that case's engine figures and its own rule (no model), spoken only with an ElevenLabs key, and labelled a draft until the reviewer countersigns.
   - Packaging cost per kg assumes 10 kg per carton.
   - The Steamline delivery plan (weekly deliveries from 11 Jan, invoiced on delivery) is an assumption.
 
@@ -212,4 +212,4 @@ Per-client readers behind one `Figure`/source contract. Today the readers know L
 Level reached: **Level 2**, with voice working (voice what-if on the deal screen, voice notes on WhatsApp).
 
 ## Credit
-Data: "Keane & Keith synthetic data, Alfrd" (CC BY 4.0). Starter code (`data/pack/starter`): MIT. All people, businesses and figures are fictional.
+Data: "Keane & Keith synthetic data, Alfrd" (CC BY 4.0). Starter code (`samples/keane-keith/pack/starter`): MIT. All people, businesses and figures are fictional.

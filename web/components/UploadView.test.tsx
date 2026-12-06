@@ -6,14 +6,14 @@ import UploadView from "./UploadView";
 afterEach(() => cleanup());
 
 const larkhall = clientFiles(
-  { schemaVersion: 1, id: "larkhall", name: "Larkhall", evidence: [{ kind: "transaction", path: "clients/larkhall/bank/2026-11.csv", parser: "bank_csv" }] },
+  { schemaVersion: 1, id: "larkhall", name: "Larkhall", evidence: [{ kind: "transaction", path: "pack/clients/larkhall/bank/2026-11.csv", parser: "bank_csv" }] },
   { needs_person: [{ file: "x/a.jpg", reason: "photo (JPEG): no receipt reader yet" }] },
 );
 
 it("shows what each client's case is built from, what couldn't be read, and no upload controls", () => {
   render(<UploadView clients={[larkhall]} />);
   expect(screen.getByText("Built from 1 file")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "2026-11.csv" }).getAttribute("href")).toMatch(/data\/pack\/clients\/larkhall\/bank\/2026-11\.csv$/);
+  expect(screen.getByRole("link", { name: "2026-11.csv" }).getAttribute("href")).toMatch(/samples\/keane-keith\/pack\/clients\/larkhall\/bank\/2026-11\.csv$/);
   expect(screen.getByText("Couldn't read (1)")).toBeTruthy();
   expect(screen.getByText(/1 bank CSV file uses the standard reader/)).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();

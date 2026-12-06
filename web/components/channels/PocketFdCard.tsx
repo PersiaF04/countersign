@@ -1,7 +1,8 @@
 import PhoneMock from "./PhoneMock";
 import SourceChip from "../landing/SourceChip";
-import { caseById } from "../../lib/cases";
-import { composeReply } from "../../lib/pocketFd";
+import PocketFdAsk from "./PocketFdAsk";
+import { CASES, caseById } from "../../lib/cases";
+import { answerFigures, composeReply, ruleFor } from "../../lib/pocketFd";
 import { REVIEWER } from "../../lib/firm";
 
 // The pocket FD for Helen: she asks out loud, the reviewer countersigns, the answer comes back spoken
@@ -11,8 +12,9 @@ export default function PocketFdCard() {
   if (!c) return null;
   const voice = !!(process.env.ELEVENLABS_API_KEY && process.env.VOICE_REPLY_SECRET);
   const { text } = composeReply(c, `${c.verdict.headline}.`);
-  const ids = new Set(c.verdict.figures.map((f) => (typeof f === "string" ? f : f.id)));
-  const figures = c.figures.filter((f) => ids.has(f.id) && f.sources[0]);
+  const figures = answerFigures(c);
+  const options = CASES.filter((x) => ruleFor(x) && x.ask.text).map((x) => ({ caseId: x.id, contact: x.client.contact, label: `${x.client.contact.split(" ")[0]} · ${x.kind.replace(/-check$/, "").replace(/-/g, " ")}`, ask: x.ask.text }))
+    .sort((a, b) => Number(b.caseId === "larkhall-deal-check") - Number(a.caseId === "larkhall-deal-check"));
   return (
     <section className="on-dark card min-w-0" aria-labelledby="ch-pocket-fd">
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -34,6 +36,7 @@ export default function PocketFdCard() {
         </ul>
         <PhoneMock ask={c.ask.text} reply={text} caption="Sample replay of the signed answer, not a live call" />
       </div>
+      <PocketFdAsk options={options} reviewer={REVIEWER} />
     </section>
   );
 }

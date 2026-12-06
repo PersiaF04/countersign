@@ -9,7 +9,7 @@ Before a small business says yes to a big deal, our agent reads its own records 
 Entry URL `/` opens Fiona's screen **from Maya's WhatsApp message** with Steamline's email attached. First thing on screen: a **red alert**: a look-alike Bluebell bank-details email aimed at the £4,324.00 BCI-5549 bill, payment held. Then the verdict "Yes, only if …", the cash chart with and without the deal with the lowest point marked, every figure clickable to its source row, one question for Maya, and Approve / Edit / Hold that is saved.
 
 ## Stack (recorded in docs/decisions.md)
-- `engine/`: Python 3.12, standard library (+ pytest). Reads `data/pack/` (Keane & Keith synthetic pack, Larkhall subset) and writes `web/public/data/deal.json` + `receipts.json` per `engine/CONTRACT.md`. The JSON is committed so Vercel needs no Python.
+- `engine/`: Python 3.12, standard library (+ pytest). Reads `samples/keane-keith/pack/` (or `$COUNTERSIGN_PACK`) (Keane & Keith synthetic pack, Larkhall subset) and writes `web/public/data/deal.json` + `receipts.json` per `engine/CONTRACT.md`. The JSON is committed so Vercel needs no Python.
 - `web/`: Next.js (App Router) + TypeScript + Tailwind v4 `@theme` tokens, shadcn components restyled, Recharts or hand SVG for the chart. Deployed on Vercel (root dir `web/`). `/api/decisions` saves decisions; `/api/draft` calls the model (env `ANTHROPIC_API_KEY`); every external call has a replay fallback (`web/public/data/replay/*.json`) so the demo works offline.
 - CI: GitHub Actions on ubuntu-latest: `pytest engine/tests`, `npm ci && npm run build` in `web/`.
 
@@ -29,7 +29,7 @@ Entry URL `/` opens Fiona's screen **from Maya's WhatsApp message** with Steamli
 
 ## Acceptance checks
 - `pytest engine/tests` green, including known answers: £20,779.62 (30 Nov), Pilgrim row 17 £2,217.20, BCI-5549 £4,324.00.
-- Every figure on screen opens a source that exists in `data/pack/`.
+- Every figure on screen opens a source that exists in `samples/keane-keith/pack/`.
 - Running `python -m engine.build` twice gives identical JSON.
 - Vercel production deploy of main renders `/` with the red alert, verdict, chart and Approve working (or honestly "not saved").
 - No secrets committed. Nothing mocked without a label.

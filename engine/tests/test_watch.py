@@ -16,7 +16,7 @@ def _client(root, msgs):
         (root / "pack" / f"{i}-AUDIO-{day}.txt").write_text(f"The £{pounds}.00 was a payment for a client job.", "utf-8")
     d = root / "clients" / "ada"
     d.mkdir(parents=True, exist_ok=True)
-    ev = [{"kind": "message", "path": f"{i}-AUDIO-{day}.txt", "parser": "message", "options": {"sender": "assistant"}}
+    ev = [{"kind": "message", "path": f"pack/{i}-AUDIO-{day}.txt", "parser": "message", "options": {"sender": "assistant"}}
           for i, (day, _) in enumerate(msgs)]
     (d / "client.json").write_text(json.dumps({"schemaVersion": 1, "id": "ada", "firmId": "t", "name": "Ada", "evidence": ev,
                                                "checks": [{"check": "assistant_contradiction", "params": {"name": "Ada"}}]}), "utf-8")
@@ -24,7 +24,7 @@ def _client(root, msgs):
 
 def _watch(tmp, today=TODAY, ack=True):
     """One night: run the watch and, like n8n after every Telegram send succeeds, ack what it raised."""
-    got = watch(tmp / "clients", tmp / "state.json", tmp / "out", today, pack=tmp / "pack")
+    got = watch(tmp / "clients", tmp / "state.json", tmp / "out", today)
     if ack and got:
         assert watch_ack(tmp / "state.json", got[0]["batch"], [c["key"] for c in got], today) == [c["key"] for c in got]
     return got
