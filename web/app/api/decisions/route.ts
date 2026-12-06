@@ -95,7 +95,8 @@ export async function POST(req: Request) {
   recordAudit(who, "decision", decision.item, decision.action);
   const hook = process.env.N8N_DECISION_WEBHOOK;
   if (gate.dropped) (decision as Signed).text_dropped = gate.dropped;
-  if (!hook) return reply({ persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" }, decision, durableStore());
+  // With no webhook the log is the only copy, so it keeps the checked reply and its case/client too.
+  if (!hook) return reply({ persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" }, { ...decision, ...ctx }, durableStore());
   try {
     const res = await fetch(hook, {
       method: "POST",

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import replay from "../../../public/data/replay/draft.json";
 import { memoryAuthStore } from "../../../lib/auth/store";
 import type { AuditRow } from "../../../lib/auth/types";
 import { openDb } from "../../../lib/caseStoreSqlite";
@@ -22,6 +23,13 @@ describe.each([["memory", ""], ["sqlite", ":memory:"]])("decision log on %s", (s
     expect(out).toMatchObject({ store, durable: store === "sqlite" });
     expect(out.decisions.slice(0, 2).map((d: { note: string }) => d.note)).toEqual([`${store}-2`, `${store}-1`]);
     expect(first).toMatchObject(store === "sqlite" ? { persisted: true, via: "sqlite" } : { persisted: false });
+  });
+
+  it("keeps the checked reply with its case and client when the log is the only copy", async () => {
+    for (const [k, v] of [["N8N_DECISION_WEBHOOK", ""], ["KV_REST_API_URL", ""], ["COUNTERSIGN_DB", db]]) vi.stubEnv(k, v);
+    await post({ item: "deal", action: "approve", text: replay.draft });
+    const { decisions } = await (await GET(new Request("http://localhost/api/decisions"))).json();
+    expect(decisions[0]).toMatchObject({ item: "deal", text: replay.draft, case_id: "larkhall-deal-check", client_id: "larkhall" });
   });
 });
 
