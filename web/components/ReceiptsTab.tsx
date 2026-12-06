@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { Figure, Source } from "../lib/deal";
-import { record } from "../lib/notifications";
+import { readEvents, record } from "../lib/notifications";
 import { Crossfade } from "../lib/motion";
 import Button from "./Button";
 import { CardSkeleton } from "./States";
@@ -19,14 +19,50 @@ type Item = {
   channel: "bank" | "card";
   amount: Figure;
   status: Status;
-  receipt?: { file: string; read?: Record<string, unknown> } | null;
+  receipt?: { file: string; read?: { source?: Source } & Record<string, unknown> } | null;
   asked?: { who: string; when: string; channel: string };
+  intake?: {
+    asked: { who: string; when: string; channel: string; source: Source };
+    received: { via: string; when: string | null; source: Source } | null;
+    matched: boolean;
+    approved: boolean;
+  };
 };
 type Receipts = { items: Item[]; checks?: Record<string, [number, number]> };
 type Saved = { ok: boolean; text: string };
 type Open = (d: { title: string; sources: Source[]; how?: string; display?: string }) => void;
 
-const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+// The engine's chase steps for one item; each step with evidence opens its source.
+// The receipt itself (photo or PDF), plus where it was sent when that is another file (the chat line).
+const receiptSources = (r: NonNullable<Item["receipt"]>): Source[] => {
+  const src = r.read?.source;
+  return !src ? [{ file: r.file }] : src.file === r.file ? [src] : [{ file: r.file }, src];
+};
+
+function Intake({ i, approved, open }: { i: Item; approved: boolean; open: Open }) {
+  const { asked: a, received: got, matched } = i.intake!;
+  const steps: [string, boolean, Source?][] = [
+    [`Asked by ${a.who} ${fmtDate(a.when)} (${a.channel})`, true, a.source],
+    [got ? `Received via ${got.via}${got.when ? ` ${fmtDate(got.when)}` : ""}` : "Not received", !!got, got?.source],
+    [matched ? "Matches the statement" : "Not matched", matched],
+    [approved ? "Approved" : "Not approved", approved],
+  ];
+  return (
+    <ol aria-label={`Intake for ${i.supplier}`} className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-caption max-md:text-body">
+      {steps.map(([label, done, src]) => (
+        <li key={label} className={done ? "text-green" : "text-muted"}>
+          <span aria-hidden="true">{done ? "✓ " : "○ "}</span>
+          {src ? (
+            <button aria-haspopup="dialog" onClick={() => open({ title: label, sources: [src] })} className="underline decoration-dotted underline-offset-2 hover:text-ink">{label}</button>
+          ) : label}
+          <span className="sr-only">{done ? " (done)" : " (not yet)"}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 async function approve(id: string): Promise<Saved> {
   try {
@@ -53,6 +89,13 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
   const pending = useRef<(() => void) | null>(null);
   // Leaving the tab drops the approval state, so a send after unmount would let the same receipt be approved twice.
   useEffect(() => () => pending.current?.(), []);
+  // Approvals saved earlier in this tab (another case or a revisit) stay approved, so they can't be sent twice.
+  useEffect(() => {
+    const prior: Record<string, Saved> = {};
+    for (const e of readEvents())
+      if (e.kind === "decision" && e.item.startsWith("receipt:") && e.saved.startsWith("Saved")) prior[e.item.slice(8)] ??= { ok: true, text: e.saved };
+    setSaved((m) => ({ ...prior, ...m }));
+  }, []);
 
   useEffect(() => {
     fetch(url, { cache: "no-store" })
@@ -119,11 +162,12 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
         <div className="text-body font-semibold">{i.supplier}</div>
         <div className="num text-caption text-muted max-md:text-body">
           {fmtDate(i.date)} · {i.channel}
-          {i.asked && <> · asked by {i.asked.who} {fmtDate(i.asked.when)} ({i.asked.channel})</>}
+          {!i.intake && i.asked && <> · asked by {i.asked.who} {fmtDate(i.asked.when)} ({i.asked.channel})</>}
         </div>
+        {i.intake && <Intake i={i} approved={i.status === "approved" || !!saved[i.id]?.ok} open={open} />}
       </div>
       {i.receipt?.file ? (
-        <button aria-haspopup="dialog" aria-label={`Receipt attached: open ${i.supplier} receipt`} onClick={() => open({ title: `Receipt: ${i.supplier}`, sources: [{ file: i.receipt!.file }] })}
+        <button aria-haspopup="dialog" aria-label={`Receipt attached: open ${i.supplier} receipt`} onClick={() => open({ title: `Receipt: ${i.supplier}`, sources: receiptSources(i.receipt!) })}
           className="pill ok hover:brightness-125">Receipt attached</button>
       ) : (
         <span className="pill missing"><span className="sr-only">Status: </span>No receipt</span>

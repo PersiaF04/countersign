@@ -5,6 +5,7 @@ export interface Source {
   page?: number;
   line?: number;
   message_id?: string;
+  attachment?: string;
   cell?: string;
   excerpt?: string;
 }

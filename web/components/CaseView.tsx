@@ -33,7 +33,7 @@ type CisRow = { invoice: string; gross: number; labour: number; net_paid: number
 const REPO = "https://github.com/PersiaF04/countersign/blob/main/data/pack/";
 const srcUrl = (s: Source) => REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
 const where = (s: Source) =>
-  [s.row && `row ${s.row}`, s.page && `page ${s.page}`, s.line && `line ${s.line}`, s.message_id && `message ${s.message_id}`, s.cell && `cell ${s.cell}`]
+  [s.row && `row ${s.row}`, s.page && `page ${s.page}`, s.line && `line ${s.line}`, s.message_id && `message ${s.message_id}`, s.attachment && `attachment ${s.attachment}`, s.cell && `cell ${s.cell}`]
     .filter(Boolean)
     .join(", ");
 const gbp = (p: number) => (p < 0 ? "-" : "") + "£" + Math.round(Math.abs(p) / 100).toLocaleString("en-GB");
