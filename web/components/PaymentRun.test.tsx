@@ -11,7 +11,7 @@ afterEach(() => vi.unstubAllGlobals());
 test("summary counts held lines and their money, not a total of unlike lines", () => {
   expect(summaryLine(run as Run)).toBe("1 of 4 held — £4,324.00");
   expect(summaryLine({ ...run, summary: { ...run.summary, hold: 0, check: 1 } } as Run)).toBe("1 of 4 to check");
-  expect(fileCount(run as Run)).toBe(9);
+  expect(fileCount(run as Run)).toBe(10);
 });
 
 test("only the held line gets the red edge, and every amount links to its run row", async () => {
