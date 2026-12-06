@@ -107,7 +107,7 @@ A client has no account, so the firm sends a signed link for one reply to one ca
 
 ## Audit log
 
-One row per sign-in, decision, upload and invite: `{ id, at, firmId, userId, action, target, detail? }`.
+One row per sign-in, decision, upload and invite, and per saved bank profile (`bank_profile_saved`, target the profile id, #457): `{ id, at, firmId, userId, action, target, detail? }`.
 Rows are append-only and filtered by firm.
 
 ## Storage
