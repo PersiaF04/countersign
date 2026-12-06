@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { CASES } from "./cases";
-import { byRank, clientCatches, spottedNotAsked, type EngineCatch } from "./catches";
+import { byRank, clientCatches, figureSource, spottedNotAsked, srcUrl, type EngineCatch } from "./catches";
 
 it("drops a decided case's catches instead of moving them to the client's other open case", () => {
   const cases = CASES.map((c) => (c.id === "jordan-lee-tax-bill-check" ? { ...c, status: "decided" as const } : c));
@@ -21,4 +21,23 @@ it("keeps a client's case alerts when the engine has not run for it, and those n
   expect(ids("carter", {})).toEqual(["deposit.unprotected"]);
   expect(ids("jordan-lee")).toEqual(["vat.threshold", "assistant.contradicts:2026-11-06:300000"]);
   expect(ids("jordan-lee", {})).toEqual(["vat.threshold", "assistant.contradicts"]);
+});
+
+it("keeps a Xero catch's own sources and amount with no matching case alert, and links them in Xero (#549)", () => {
+  const xero = { file: "xero/inv-1", system: "xero", id: "inv-1", url: "https://go.xero.com/AccountsReceivable/View.aspx?InvoiceID=inv-1" };
+  const engine = { carter: [{ id: "vat.synced:inv-1", kind: "vat.synced", severity: "amber", title: "t", detail: "d", pence: 1234, sources: [xero, { file_id: "f-1" }] }] };
+  const [c] = clientCatches(CASES.filter((x) => x.client.id === "carter"), engine);
+  expect(c.alert.amount?.pence).toBe(1234);
+  expect(c.alert.amount?.sources).toEqual([xero]);
+  expect(srcUrl(figureSource(c.alert.amount!))).toBe(xero.url);
+  expect(srcUrl({ file: "xero/x", system: "xero", url: "https://evil.example/x" })).toBeUndefined();
+});
+
+it("links an existing catch's pack-path sources to the sample pack, and falls back to the case alert for store-only ids", () => {
+  const [c] = clientCatches(CASES.filter((x) => x.client.id === "carter"));
+  expect(c.alert.amount?.sources.every((s) => srcUrl(s)?.startsWith("https://github.com/PersiaF04/countersign/blob/main/samples/keane-keith/pack/"))).toBe(true);
+  const alert = CASES.find((x) => x.client.id === "carter")!.alerts[0];
+  const engine = { carter: [{ id: alert.id, severity: "red", title: "t", detail: "d", pence: 5, sources: [{ file_id: "f-2" }] }] };
+  const [d] = clientCatches(CASES.filter((x) => x.client.id === "carter"), engine);
+  expect(d.alert.sources).toEqual(alert.amount?.sources ?? alert.sources);
 });

@@ -86,3 +86,21 @@ it("handles unrouted _inbox items, 404 when /api/intake is not live yet, and dis
   fireEvent.change(input, { target: { files: [jpg("inbox.jpg")] } });
   expect(await screen.findByText(/Stored unrouted in _inbox/)).toBeTruthy();
 });
+
+it("opens a merged CSV + Xero payment's Xero citation from its amount (#549)", async () => {
+  const xero = { file: "xero/bt-9", system: "xero", id: "bt-9", url: "https://go.xero.com/Bank/ViewTransaction.aspx?bankTransactionID=bt-9" };
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url === "/api/receipt-read") return new Response(JSON.stringify({ amount_pence: 4799, date: "2026-10-03", replayed: false }));
+    return new Response(JSON.stringify({
+      id: "f-222", stored: { hash: "x", path: "kk/larkhall/x.jpg" }, duplicate: false, needs_review: true,
+      proposal: { client: "larkhall", kind: "document", match: {
+        bank_line: { date: "2026-10-03", pence: 4799, payee: "LONDON DIRECT ONLINE", source: { bank: "csv", row: 7 }, sources: [{ bank: "csv", row: 7 }, xero] },
+        confidence: "high", reason: "Same amount to the penny",
+      } },
+    }));
+  }));
+  render(<ReceiptUpload client="larkhall" />);
+  fireEvent.change(screen.getByLabelText("Supplier (needed to propose a match)"), { target: { value: "London Direct" } });
+  fireEvent.change(document.querySelector("input[type=file]")!, { target: { files: [jpg("merged.jpg")] } });
+  expect((await screen.findByRole("link", { name: "£47.99" })).getAttribute("href")).toBe(xero.url);
+});

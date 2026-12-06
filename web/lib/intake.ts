@@ -23,7 +23,7 @@ export interface IntakeRequest {
   read?: IntakeRead;
 }
 
-export interface BankLine { date: string; pence: number; payee: string; source: unknown }
+export interface BankLine { date: string; pence: number; payee: string; source: unknown; sources?: unknown }
 
 export interface IntakeMatch { bank_line: BankLine; confidence: "high" | "medium"; reason: string }
 

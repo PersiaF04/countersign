@@ -18,6 +18,10 @@ type Props = { client?: string; clients?: { id: string; name: string }[]; open?:
 const ACCEPT = TYPES.map((t) => `.${t}`).join(",");
 const RECEIPT_TYPES = new Set(["jpg", "jpeg", "png", "heic", "pdf"]);
 const isSource = (v: unknown): v is Source => !!v && typeof v === "object" && typeof (v as Source).file === "string";
+// The first citation that opens somewhere: a payment in both a statement and the Xero sync keeps the CSV
+// reference in `source` and both in `sources` (#549), so the Xero one carries the link.
+const lineSource = (l: BankLine): Source | null =>
+  [...(Array.isArray(l.sources) ? l.sources : []), l.source].filter(isSource).find((s) => sourceUrl(s) != null) ?? (isSource(l.source) ? l.source : null);
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32) || "line";
 // Must fit /api/decisions ITEM regex: receipt:[\w.-]+
 const decisionKey = (id: string, line: BankLine) => `${id}.${line.date}.${line.pence}.${slug(line.payee)}`;
@@ -140,7 +144,7 @@ export default function ReceiptUpload({ client, clients, open, saved, busy, onDe
           {entries.map((e) => {
             const r = e.res, m = r?.proposal?.match, keyId = r && m ? decisionKey(r.id, m.bank_line) : r?.id;
             const d = keyId ? (saved?.[keyId] ?? localSaved[keyId]) : undefined;
-            const src = m && isSource(m.bank_line.source) ? m.bank_line.source : null, href = src ? sourceUrl(src) : null;
+            const src = m ? lineSource(m.bank_line) : null, href = src ? sourceUrl(src) : null;
             return (
               <li key={e.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div className="min-w-0 flex-1 basis-56">
