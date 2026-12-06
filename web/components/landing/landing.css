@@ -3,19 +3,19 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .lp-flash { animation: lp-flash 1.2s ease-in-out 1; }
-  .lp-reveal { transition: opacity var(--dur-enter) var(--ease), transform var(--dur-enter) var(--ease); }
-  .lp-reveal[data-hidden] { opacity: 0; transform: translateY(16px); }
+  .lp-reveal { transition: opacity var(--dur-move) var(--ease), transform var(--dur-move) var(--ease); }
+  .lp-reveal[data-hidden] { opacity: 0; transform: translateY(8px); }
 }
 
-/* Hero entrance: eyebrow, headline, lede, actions, then the agent run, 70 ms apart. CSS only, so it runs without JS. */
-@keyframes lp-enter { from { opacity: 0; transform: translateY(12px); } }
+/* Hero entrance: eyebrow, headline, lede, actions, then the agent run, 60 ms apart. CSS only, so it runs without JS. */
+@keyframes lp-enter { from { opacity: 0; transform: translateY(8px); } }
 /* Step bars fill left to right as the step scrolls into view (scroll-driven where supported; full bar otherwise). */
 @keyframes lp-fill { from { transform: scaleX(0); } }
 .lp-step { position: relative; }
 .lp-step::before { content: ""; position: absolute; inset: -2px 0 auto; height: 2px; background: var(--bar, var(--color-edge-3)); transform-origin: left; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lp-enter { animation: lp-enter var(--dur-enter) var(--ease) calc(var(--i, 0) * 70ms) backwards; }
+  .lp-enter { animation: lp-enter var(--dur-move) var(--ease) calc(var(--i, 0) * 60ms) backwards; }
   @supports (animation-timeline: view()) {
     .lp-step::before { animation: lp-fill linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
   }
@@ -28,3 +28,10 @@
 /* The one soft glow on the site: a faint amber radial behind the landing hero, inside its box (no overflow). */
 .lp-hero { position: relative; isolation: isolate; }
 .lp-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 60% 55% at 30% 35%, rgba(242, 183, 5, 0.07), transparent 70%); }
+
+/* Nav: the current section's link gets a hairline underline that grows in from its centre (still under reduced motion). */
+.lp-nav-link { transition: color var(--dur-quick) var(--ease); }
+.lp-nav-bar { position: relative; }
+.lp-nav-bar::after { content: ""; position: absolute; inset: auto 0.75rem 0.625rem; height: 1px; background: currentColor; transform: scaleX(0); }
+.lp-nav-bar[aria-current]::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: no-preference) { .lp-nav-bar::after { transition: transform var(--dur-move) var(--ease); } }

@@ -283,6 +283,6 @@ a[role="button"] {
   html:has(.signoff-bar) { scroll-padding-bottom: 5rem; }
 }
 
-/* Landing anchors: smooth jump (motion allowed only) and headings land below the fixed bar. */
+/* Landing anchors: smooth jump (motion allowed only); every target, back-to-top included, lands a little below the fixed bar. */
 @media (prefers-reduced-motion: no-preference) { html:has(.lp-nav) { scroll-behavior: smooth; } }
-html:has(.lp-nav) section[id] { scroll-margin-top: 3.5rem; }
+html:has(.lp-nav) { scroll-padding-top: 4rem; }
