@@ -47,3 +47,20 @@ def test_opposite_errors_do_not_cancel_and_materials_only_does_not_crash():
     [c] = cis_verification([{**pay(1, 5_000, gross=50_000), "labour": 0}], status="registered", name="A", contractor="B",
                            verification_sources=SRC)
     assert c["pence"] == 5_000 and "on materials" in c["title"]
+
+
+def test_each_payment_is_judged_at_the_status_on_its_date():
+    """#372: unmatched until a mid-year re-verification, registered after. A payment at the old rate is right
+    before it and wrong after it; an undated payment is judged at the single status."""
+    hist = [{"date": "2025-05-01", "status": "unmatched"}, {"date": "2025-10-01", "status": "registered"}]
+    paid = lambda d, rate: {**pay(100_000, rate * 1000), "invoice": d, "date": d}
+    ok = [paid("2025-06-15", 30), paid("2025-11-15", 20)]
+    assert cis_verification(ok, status="registered", name="A", contractor="B", verification_sources=SRC,
+                            verifications=hist) == []
+    [c] = cis_verification(ok + [paid("2025-12-15", 30)], status="registered", name="A", contractor="B",
+                           verification_sources=SRC, verifications=hist)
+    assert c["pence"] == 10_000 and [p["invoice"] for p in c["payments"]] == ["2025-12-15"]
+    assert "verified at 20%" in c["title"]
+    [c] = cis_verification([pay(100_000, 30_000)], status="registered", name="A", contractor="B",
+                           verification_sources=SRC, verifications=hist)
+    assert c["pence"] == 10_000
