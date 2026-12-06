@@ -2,7 +2,7 @@
 
 // One case, any kind: alerts (money first), question and verdict, key figures, the case's modules, evidence (collapsed),
 // draft reply, sign-off. Names and figures come from the Case (lib/cases.ts); deal-only panels read case.raw.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Drawer as Sheet } from "vaul";
 
 import { STATUS_PILL, morphName, receiptsUrl, type Case } from "../lib/cases";
@@ -97,7 +97,6 @@ function Tile({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
     >
       <span className="break-words text-caption leading-snug text-muted"><Prose t={f.label} /></span>
       <span className={`num text-title tracking-[-0.5px] ${f.pence < 0 ? "text-alert" : "text-ink"}`}>{f.display}</span>
-      <SourcePeek sources={f.sources} />
     </button>
   );
 }
@@ -123,6 +122,23 @@ export default function CaseView({ c }: { c: Case }) {
   const [typing, setTyping] = useState(false);
   const [tab, setTab] = useState<"deal" | "receipts">("deal");
   const [editing, setEditing] = useState(false);
+  const pin = useRef<HTMLDivElement>(null);
+  const split = !(tab === "receipts" && receipts);
+
+  // The sign-off panel sticks exactly where it first renders, so it never slides while the page scrolls.
+  useEffect(() => {
+    const el = pin.current;
+    if (!el) return;
+    const place = () => {
+      el.style.position = "static";
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      el.style.position = "";
+      el.style.top = `${top}px`;
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [split]);
 
   // Workspace sidebar links: "#receipts" opens the Receipts tab, "#sec-XX" returns to the case.
   useEffect(() => {
@@ -224,6 +240,10 @@ export default function CaseView({ c }: { c: Case }) {
   // Only a checked draft goes out on approve (n8n gateDecision); without one, approving just saves.
   const sends = firm.channels.length > 0 && !draftCatch && draft?.status === "ok" && Boolean(text.trim()) && text === draft.draft;
   const LABEL: Record<string, string> = { approve: sends ? `Countersign and send to ${first}` : "Countersign and save", edit: "Edit", hold: "Hold payment" };
+  // Approve signs the drafted reply; a case the engine drafts nothing for has nothing to countersign.
+  const unsigned = !deal && (!draft || draftCatch) ? "No drafted reply to countersign: the engine builds none for this case" : undefined;
+  const lead = !unsigned && !(answered && spotted.length > 0);
+  const actions = ["approve", "edit", ...(c.alerts.some((a) => a.payment_held) ? ["hold"] : [])];
   const chips = evidenceChips(c);
   const rest = chips.slice(4);
   const chip = (key: string, label: string, d: Drawer, title?: string) => (
@@ -239,10 +259,10 @@ export default function CaseView({ c }: { c: Case }) {
   const edit = () => { setDraftCatch(null); setEditing(true); if (!draft || draftCatch) runDraft(undefined, null); };
   const draftForCatch = (a: Alert) => { setDraftCatch(a); setEditing(true); runDraft(undefined, a); };
   const wait = busy || queued ? "Undo or wait for your last decision to save" : undefined;
-  const signOff = (bar = false) => ["approve", "edit", "hold"].map((a) => (
-    <Button key={a} kind={a === "approve" ? (answered && spotted.length > 0 ? "secondary" : "primary") : a === "edit" ? "secondary" : "tertiary"} busy={acting === `${item}:${a}`} reason={wait}
+  const signOff = (bar = false) => actions.map((a) => (
+    <Button key={a} kind={a === "approve" ? (lead ? "primary" : "secondary") : a === "edit" ? "secondary" : "tertiary"} busy={acting === `${item}:${a}`} reason={wait ?? (a === "approve" ? unsigned : undefined)}
       onClick={() => (a === "edit" && deal ? edit() : queue(a))} aria-haspopup={a === "edit" && deal ? "dialog" : undefined} aria-label={`${LABEL[a]}: ${kind.toLowerCase()} for ${c.client.name}`}
-      className={`${a === "approve" && !(answered && spotted.length > 0) ? "primary-action" : ""} ${bar ? `${a === "approve" ? "flex-1" : "px-3!"} max-[379px]:px-2! max-[379px]:text-caption!` : ""}`}>{bar && a === "approve" ? LABEL[a].replace(/ to \S+$/, "") : LABEL[a]}</Button>
+      className={`${a === "approve" && lead ? "primary-action" : ""} ${bar ? `${a === "approve" ? "flex-1" : "px-3!"} max-[379px]:px-2! max-[379px]:text-caption!` : ""}`}>{bar && a === "approve" ? LABEL[a].replace(/ to \S+$/, "") : LABEL[a]}</Button>
   ));
 
   const editor = (
@@ -283,7 +303,8 @@ export default function CaseView({ c }: { c: Case }) {
       {deal?.fixture && (
         <div className="bg-ink px-6 py-2 text-center text-body text-paper">Sample data: engine output pending</div>
       )}
-      <header className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
+      <div className={split ? "mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_288px] lg:gap-x-3 lg:px-6" : ""}>
+      <header className={`mx-auto max-w-6xl px-4 pt-4 sm:px-6 ${split ? "lg:col-start-1 lg:w-full lg:px-0" : ""}`}>
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4 max-md:gap-2 max-md:pb-2">
           <div className="min-w-0">
             <p className="mb-2 text-caption text-muted">{FIRM} · {tab === "deal" ? kind : "Receipts"} · {c.client.name}{IS_SAMPLE_FIRM ? ` · ${SAMPLE_DATA_LABEL}` : ""}</p>
@@ -299,7 +320,7 @@ export default function CaseView({ c }: { c: Case }) {
             )}
             {tab === "deal" && <p className="mt-2 max-w-[700px] text-body text-ink max-md:hidden">Every figure is checked against the books. Clear any alert first, read the verdict, then approve, edit or hold.</p>}
           </div>
-          <div className="flex flex-col items-start gap-3 md:items-end max-md:w-full max-md:flex-row max-md:items-center max-md:justify-between">
+          <div className="flex flex-col items-start gap-3 md:items-end max-md:w-full max-md:flex-row max-md:items-center max-md:justify-between lg:w-full lg:flex-row lg:items-center lg:justify-between">
           <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-caption max-md:flex max-md:flex-wrap">
             <dt className="text-muted">Prepared for</dt><dd className="font-medium">{c.client.contact}</dd>
             <dt className="text-muted">Reviewer</dt><dd className="font-medium">{REVIEWER}</dd>
@@ -319,8 +340,8 @@ export default function CaseView({ c }: { c: Case }) {
         </nav>}
       </header>
 
-      {tab === "receipts" && receipts ? <ReceiptsTab open={open} url={receipts} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_288px]">
-        <div className="flex min-w-0 flex-col gap-3">
+      {tab === "receipts" && receipts ? <ReceiptsTab open={open} url={receipts} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:contents">
+        <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:py-4">
           {[
             { items: spotted, isSpotted: true, label: "Spotted for you", sub: spotted.some((a) => a.payment_held) ? "Stop: payment held" : `${spotted.length} unasked ${spotted.length === 1 ? "catch" : "catches"}` },
             { items: askedAlerts, isSpotted: false, label: askedAlerts.length > 1 ? `Stop: ${askedAlerts.length} checks before replying` : askedAlerts[0]?.payment_held ? "Stop: payment held" : "Stop: check before replying" },
@@ -512,8 +533,8 @@ export default function CaseView({ c }: { c: Case }) {
           {tab === "deal" && <div className="lg:hidden"><p className="mb-2 text-caption text-muted">Signing off on</p>{evidence}</div>}
         </div>
 
-        <aside className="min-w-0 space-y-3">
-          <div data-sticky-ok className="sticky top-4 space-y-3">
+        <aside className="min-w-0 space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-4">
+          <div ref={pin} className="space-y-3 lg:sticky lg:top-4">
             <div className="hidden lg:block"><Section title="Sign-off" code="Z1">
               <div className="aprow pt-0">
                 <span className="avatar" aria-hidden="true">{c.client.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("")}</span>
@@ -527,6 +548,7 @@ export default function CaseView({ c }: { c: Case }) {
               </div>
               <div className="mt-3">{evidence}</div>
               <div className="mt-3 grid gap-2">{signOff()}</div>
+              {unsigned && <p className="mt-2 text-caption text-muted">{unsigned}.</p>}
               {mine?.result && <p className="mt-2 text-caption text-muted">{mine.result}</p>}
             </Section></div>
             <div aria-live="polite">{decided.length > 0 && <Section title="Just decided" code="Z2">
@@ -542,6 +564,7 @@ export default function CaseView({ c }: { c: Case }) {
           </div>
         </aside>
       </Cascade>}
+      </div>
 
       {tab === "deal" && (
         <div className="signoff-bar on-dark fixed inset-x-0 bottom-0 z-[5] flex gap-2 border-t border-line px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">

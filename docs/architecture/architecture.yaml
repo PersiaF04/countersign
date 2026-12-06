@@ -1,12 +1,15 @@
 people:
   fiona: {name: Fiona Keane, role: "Partner at Keane & Keith, reviews and approves"}
   maya: {name: Maya Fernandes, role: "Director of Larkhall Coffee Roasters, asks \"can I take it??\""}
+  client: {name: Any client of the firm, role: "Asks questions and sends receipt photos and voice notes on WhatsApp or Telegram; forwards bills by email"}
   sam: {name: Sam Hughes, role: "Owner of Hughes Build & Renovate (second client), asks \"why did one contractor pay me less in October?\""}
 systems:
   pack: {name: Keane & Keith data pack, kind: files, note: "synthetic CC BY 4.0, Larkhall and Hughes subsets in samples/keane-keith/pack (resolved by engine/paths.py)"}
-  model: {name: LLM (Claude), kind: external, note: "drafts the reply; output checked"}
+  model: {name: LLM (Claude), kind: external, note: "words and extraction only (drafts the reply, reads a receipt's amount and date); every figure comes from code, and the figure checker blocks any £ amount or date it can't match"}
+  email: {name: Inbound email, kind: external, note: "forwarded bills and supplier mail as raw .eml; the provider webhook is not chosen yet"}
+  xero: {name: Xero (read-only), kind: external, planned: true, issue: 342, note: "contacts, bank transactions, invoices and bills into the EvidenceStore"}
   elevenlabs: {name: ElevenLabs, kind: external, optional: true, note: "speech-to-text (scribe_v1) and text-to-speech for voice"}
-  n8n: {name: n8n Cloud, kind: external, note: "decision log, bank-change hold, WhatsApp and Telegram agents"}
+  n8n: {name: n8n Cloud, kind: external, note: "decision log, bank-change hold, WhatsApp and Telegram agents (injection guard first), countersigned reply to the client, receipt drop-off, inbox triage and receipt chase, nightly watch (02:00, reviewer only), desk digest, deadline and cash watch, VAT reminders, weekly audit pack, error alerts; exports in n8n/"}
   telegram: {name: "Telegram bot @larkhall_fiona_bot", kind: external, note: "live chat channel, Telegram trigger in n8n"}
   twilio: {name: Twilio WhatsApp Sandbox, kind: external, note: "built; trial accounts only send templates, team numbers only"}
 containers:
@@ -15,9 +18,19 @@ containers:
   evidence: {name: EvidenceStore port (engine/evidence.py), tech: Python, part_of: engine, note: "Evidence is the source of truth. put_file(firm, client, path, kind, parse) hashes the file (sha256) and stores its parsed rows; the same hash is a no-op returning the existing file id. Every Row carries firm_id, client_id, kind, file_id, content_hash, locator (CSV line or page) and a 200-char excerpt. rows(firm, client, kind) filters by firm_id at the port. Phase 1 adapter FileEvidenceStore writes JSONL, a hash index and the original bytes once per hash (files/<sha256><ext>, whitelisted ext else .bin) under root/<firm>/<client>/. open_file(firm, client, file_id) returns the bytes only when a row stamped with that firm names the file and refuses traversal; reread(firm, client, file_id, kind, parsed) appends rows for a stored file and marks its unread file rows superseded. SqliteEvidenceStore (engine/evidence_sqlite.py, #339) keeps rows, files, logical paths and supersedes in one WAL database (firm_id in every query) and the originals content-addressed on disk; the same contract tests run against both adapters, and Postgres and blob adapters can join them later."}
   intake: {name: Receipt intake (engine/intake.py), tech: Python, part_of: engine, note: "One intake for telegram, whatsapp, email and upload (#226). Files go through the EvidenceStore (same bytes on two channels = one file; kinds file and decision added); only a good, non-replayed read becomes a document row; a later good read of a file first stored unread adds its one document row and supersedes the file row (#267). match_pending runs the missing-receipts matcher and returns proposals awaiting the reviewer; approve writes a received decision row with reviewer and time. engine/intake_replay.py records one run for Larkhall (intake-larkhall.json); the Receipts tab shows it as Intake proposals, Approve/Reject via /api/decisions."}
   email_intake: {name: Inbound email (engine/email_intake.py), tech: Python stdlib email, part_of: engine, note: "Provider-agnostic core of #227: parse_eml (sender, body, attachments, forwarded original sender), route by <firm>+<client>@ plus-address then client.json emails, else unrouted to _inbox; ingest stores a message row (once per Message-ID or hash, bank-change wording flagged) and each attachment through intake. The provider webhook comes later."}
+  payment_run: {name: Payment-run check (engine/payment_run.py), tech: Python stdlib, part_of: engine, writes: "web/public/data/<client>/payment_run.json", note: "#341: each line of a payment run (CSV or synthetic BACS Standard 18) marked pass, hold or check against the payee's bank details on its bills, bank_change catches, payment history and duplicates; every reason sourced; held lines exported as CSV."}
   hughes: {name: "Second client reader (Sam Hughes, CIS)", tech: Python, part_of: engine, writes: web/public/data/hughes.json}
   web: {name: "Fiona's review screen", tech: Next.js on Vercel, reads: engine JSON, pages: "/ (review queue), /cases/[id] (every case through one CaseView; /hughes redirects to /cases/hughes-cis-check), /client/[id] (client message view; /maya redirects to /client/larkhall)"}
   api: {name: /api/decisions and /api/draft, tech: Next.js route handlers}
+  case_store_sqlite: {name: SQLite CaseStore (web/lib/caseStoreSqlite.ts), tech: "node:sqlite, WAL", part_of: web, note: "#339. With COUNTERSIGN_DB set, /api/cases reads cases through it, rebuilt per firm from the engine output (cases are derived). Unset, the file store serves them and static deploys are unchanged."}
+  figure_check: {name: Figure checker (web/lib/figureCheck.ts), tech: TypeScript, part_of: web, note: "rejects a draft or signed text whose £ amounts or dates match no computed figure; /api/decisions runs it again on the server before anything is sent"}
+  case_store: {name: CaseStore port (web/lib/caseStore.ts), tech: TypeScript, part_of: web, note: "reads the engine's case files through cases/index.json; every read names a firm and other firms' cases are invisible"}
+  firm_config: {name: "firm.json + client manifests", tech: JSON, note: "samples/keane-keith/firm.json (names, reviewers, sign-off, channels) and clients/<id>/client.json (evidence files, checks and parameters, client addresses)"}
+  run: {name: engine run (engine/run.py), tech: Python, part_of: engine, note: "loads a client manifest, puts its evidence through the EvidenceStore, runs each check and writes one file per check plus catches.json in ranked order"}
+  catches: {name: Catch library (engine/catches/), tech: Python, part_of: engine, note: "pure functions over evidence rows: vat_threshold, assistant_contradiction, missing_receipts, tax_pot, bank_change, deposit_protection, cis_verification; rank orders them by severity, days to deadline, then money at risk"}
+  watch: {name: Nightly watch (engine/watch.py), tech: Python, part_of: engine, note: "runs every client and lists only catches that are new, changed or never acknowledged; watch-ack marks a batch delivered"}
+  sqlite: {name: SQLite + file adapters, status: in progress, issue: 339, note: "self-hosted adapters behind the same port tests: SqliteEvidenceStore and the SQLite CaseStore have landed, decisions are next"}
+  passkey: {name: Passkey sign-in, planned: true, issue: 340, part_of: web, note: "reviewer sign-in, roles and an audit log of decisions, no third-party provider"}
   chat_api: {name: "/api/voice, /api/voice-reply, /api/transcribe and /api/whatsapp", tech: Next.js route handlers, note: "what-if answers from precomputed scenarios"}
 flows:
   - {from: maya, to: web, label: WhatsApp question + Steamline email}
@@ -35,3 +48,18 @@ flows:
   - {from: n8n, to: web, label: reads deal.json}
   - {from: n8n, to: chat_api, label: "what-if answer, voice note transcription"}
   - {from: chat_api, to: elevenlabs, label: speech-to-text and spoken answer}
+  - {from: client, to: n8n, label: "questions, receipt photos, voice notes (Telegram and WhatsApp agents)"}
+  - {from: email, to: n8n, label: forwarded bills and supplier mail (inbox triage)}
+  - {from: n8n, to: intake, label: receipts and bills become evidence}
+  - {from: intake, to: evidence, label: stored once by content hash}
+  - {from: firm_config, to: run, label: firm details and client manifest}
+  - {from: evidence, to: catches, label: "rows; every £ cites its source row", trust: true}
+  - {from: run, to: catches, label: runs each check}
+  - {from: run, to: case_store, label: case files with ranked catches}
+  - {from: case_store, to: web, label: cases by firm}
+  - {from: fiona, to: web, label: approve / edit / hold}
+  - {from: model, to: figure_check, label: "drafts words; unsupported £ and dates are blocked", trust: true}
+  - {from: api, to: figure_check, label: re-checks the signed text}
+  - {from: api, to: n8n, label: "countersigned reply to the client; nothing sent before countersign", trust: true}
+  - {from: n8n, to: watch, label: "runs engine watch at 02:00, acks the batch"}
+  - {from: xero, to: evidence, label: read-only sync, planned: true}
