@@ -8,6 +8,7 @@ export interface Source {
   attachment?: string;
   cell?: string;
   excerpt?: string;
+  pack?: string; // only on a source from a pack other than the bundled sample (#297)
 }
 export interface Figure {
   id: string;
@@ -42,7 +43,7 @@ export interface Offer {
 export interface Deal {
   client: string;
   fixture?: boolean;
-  trigger?: { chat_line: string; when?: string; source?: Source; email?: { file: string; message_id?: string } };
+  trigger?: { chat_line: string; when?: string; source?: Source; email?: Source };
   offer: Offer;
   alerts: Alert[];
   verdict: { answer: string; headline?: string; conditions: string[]; figures: Figure[] };

@@ -2,7 +2,7 @@
 // Built from the client manifest (samples/<firm>/clients/<id>/client.json) and the case inbox the engine wrote.
 export interface ReadFile { file: string; kind: string; parser?: string; records?: number }
 export interface Unread { file: string; reason: string }
-export interface ClientFiles { id: string; name: string; read: ReadFile[]; unread: Unread[]; error?: string }
+export interface ClientFiles { id: string; name: string; read: ReadFile[]; unread: Unread[]; error?: string; pack?: string }
 type Inbox = { imported?: ReadFile[]; duplicates?: Unread[]; needs_person?: Unread[] };
 type Manifest = { schemaVersion?: number; id?: string; name?: string; evidence?: { kind: string; path: string; parser?: string }[] };
 

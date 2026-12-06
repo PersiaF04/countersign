@@ -9,7 +9,7 @@ from email import policy
 from email.utils import parseaddr, parsedate_to_datetime
 from pathlib import Path
 
-from engine.paths import PACK
+from engine.paths import PACK, tag_sources
 from engine.build import fig
 from engine.catches.missing_receipts import missing_receipts
 from engine.clients.jordan_lee import ASSISTANT, usd_rate
@@ -112,7 +112,7 @@ def build() -> dict:
 
 
 def main():
-    OUT.write_text(json.dumps(build(), indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    OUT.write_text(json.dumps(tag_sources(build()), indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {OUT}")
 
 

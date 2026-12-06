@@ -45,9 +45,9 @@ class Row:
 
 
 class EvidenceStore(Protocol):
-    def put_file(self, firm_id: str, client_id: str, path, kind: str, parse: Parser) -> str: ...
+    def put_file(self, firm_id: str, client_id: str, path, kind: str, parse: Parser, logical_path: str | None = None) -> str: ...
 
-    def rows(self, firm_id: str, client_id: str, kind: str | None = None) -> list[Row]: ...
+    def rows(self, firm_id: str, client_id: str, kind: str | None = None, history: bool = False) -> list[Row]: ...
 
     def open_file(self, firm_id: str, client_id: str, file_id: str) -> bytes: ...
 
@@ -163,12 +163,32 @@ class FileEvidenceStore:
     def _dir(self, firm_id: str, client_id: str) -> Path:
         return self.root / _safe(firm_id) / _safe(client_id)
 
-    def put_file(self, firm_id, client_id, path, kind, parse) -> str:
+    def put_file(self, firm_id, client_id, path, kind, parse, logical_path=None) -> str:
+        """Store a file and its rows. With `logical_path` (a manifest evidence path) a file with other bytes stored
+        earlier under the same kind and path is superseded: rows() leaves its rows out unless history=True (#297)."""
         if kind not in KINDS:
             raise ValueError(f"bad kind: {kind!r}")
         path = Path(path)
         with self.lock(firm_id, client_id):
-            return self._put_file(firm_id, client_id, path, kind, parse)
+            file_id = self._put_file(firm_id, client_id, path, kind, parse)
+            if logical_path is not None:
+                self._supersede(self._dir(firm_id, client_id), file_id, kind, logical_path)
+            return file_id
+
+    def _supersede(self, d: Path, file_id: str, kind: str, logical_path: str) -> None:
+        """Make `file_id` the current file for (kind, logical_path); every other file stored there is superseded."""
+        index, changed = self._index(d), False
+        for e in index.values():
+            if e.get("kind") != kind:
+                continue
+            if e["file_id"] == file_id:
+                changed |= e.get("path") != logical_path or "superseded_by" in e
+                e["path"] = logical_path
+                e.pop("superseded_by", None)
+            elif e.get("path") == logical_path and e.get("superseded_by") != file_id:
+                e["superseded_by"], changed = file_id, True
+        if changed:
+            self._save_index(d, index)
 
     def lock(self, firm_id, client_id):
         """Hold this client's write lock; every read-modify-write of index.json and rows.jsonl runs under it."""
@@ -239,7 +259,7 @@ class FileEvidenceStore:
             raise ValueError(f"bad file id: {file_id!r}")
         hit = next(((h, e) for h, e in self._index(self._dir(firm_id, client_id)).items()
                     if e.get("file_id") == file_id), None)
-        if hit is None or not any(r.file_id == file_id for r in self.rows(firm_id, client_id)):
+        if hit is None or not any(r.file_id == file_id for r in self.rows(firm_id, client_id, history=True)):
             raise KeyError(file_id)
         return hit
 
@@ -270,13 +290,16 @@ class FileEvidenceStore:
                    for fields, loc, excerpt in parsed]
             _atomic_write(f, "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in old + new))
 
-    def rows(self, firm_id, client_id, kind=None) -> list[Row]:
-        f = self._dir(firm_id, client_id) / "rows.jsonl"
+    def rows(self, firm_id, client_id, kind=None, history=False) -> list[Row]:
+        """This client's rows; rows of superseded files only with history=True."""
+        d = self._dir(firm_id, client_id)
+        f = d / "rows.jsonl"
         if not f.exists():
             return []
+        gone = set() if history else {e["file_id"] for e in self._index(d).values() if e.get("superseded_by")}
         out = [Row(**json.loads(line)) for line in _whole_lines(f)]
         return [r for r in out if r.firm_id == firm_id and r.client_id == client_id
-                and (kind is None or r.kind == kind)]
+                and (kind is None or r.kind == kind) and r.file_id not in gone]
 
 
 def parse_bank_csv(path) -> list[Parsed]:

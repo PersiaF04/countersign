@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from engine.paths import PACK, ROOT, evidence_path, pack_root, sample_firm_root
+from engine.paths import PACK, ROOT, SAMPLE_PACK_ID, evidence_path, pack_id, pack_root, sample_firm_root, tag_sources
 from engine.run import run
 
 DATA = ROOT / "web" / "public" / "data"
@@ -37,6 +37,15 @@ def test_manifest_runs_read_pack_evidence_from_env_pack(monkeypatch, tmp_path):
     assert evidence_path(tmp_path, "notes/a.txt") == tmp_path / "notes" / "a.txt"
     with pytest.raises(FileNotFoundError, match="other"):  # the empty env pack is read, not the bundled one
         run(sample_firm_root() / "clients" / "larkhall", store_dir=tmp_path / "store")
+
+
+def test_sources_from_another_pack_carry_its_id(monkeypatch, tmp_path):
+    doc = {"figures": [{"sources": [{"file": "a.csv", "row": 2}]}], "file_count": 1}
+    monkeypatch.setenv("COUNTERSIGN_PACK", str(PACK))
+    assert tag_sources(doc) is doc and pack_id() == SAMPLE_PACK_ID
+    monkeypatch.setenv("COUNTERSIGN_PACK", str(tmp_path))
+    assert tag_sources(doc)["figures"][0]["sources"] == [{"file": "a.csv", "row": 2, "pack": pack_id()}]
+    assert pack_id().startswith(tmp_path.name + "-")
 
 
 def test_deal_json_is_byte_identical_when_built_from_env_pack():

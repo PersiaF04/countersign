@@ -2,9 +2,9 @@
 import type { Case, CaseStatus, Client } from "../lib/cases";
 import type { Source } from "../lib/deal";
 import { gbp } from "../lib/scenario";
+import { sourceUrl } from "../lib/sourceLink";
 
-const REPO = "https://github.com/PersiaF04/countersign/blob/main/samples/keane-keith/pack/";
-const srcUrl = (s: Source) => REPO + encodeURI(s.file) + (s.row ? `#L${s.row}` : s.line ? `#L${s.line}` : "");
+const srcUrl = (s: Source) => sourceUrl(s) ?? undefined; // no href (plain text) for a source from another pack
 
 // Worst first: a held case outranks one waiting for review.
 const RANK: CaseStatus[] = ["on-hold", "needs-review", "decided"];

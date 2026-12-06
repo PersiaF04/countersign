@@ -7,7 +7,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from engine.bank import read_bank
-from engine.paths import PACK
+from engine.paths import PACK, tag_sources
 from engine.build import fig
 from engine.firm import load_firm
 from engine.sources import money_pence, read_eml
@@ -163,7 +163,7 @@ def build() -> dict:
 
 
 def write(path: Path = OUT) -> dict:
-    data = build()
+    data = tag_sources(build())
     path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return data
 
