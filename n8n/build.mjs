@@ -3,13 +3,10 @@ import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync } from 
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-// Frozen inventory of the original Code nodes. Never add to it: binding a node retires it,
-// so the effective LEGACY list is this inventory minus bound nodes.
+// Frozen inventory of the original Code nodes not yet bound. Never add to it; drop a node once it is bound
+// (#266 retired the bound cash-watch, receipt-chase and agent reply nodes).
 export const INVENTORY = Object.freeze([
-  "bank-change-hold:Check sender domain", "cash-watch:Check next 30 days",
-  "receipt-chase:Build chase message", "telegram-agent:Read message",
-  "telegram-agent:Voice reply", "telegram-agent:Build reply",
-  "whatsapp-agent:Read message", "whatsapp-agent:Use transcript", "whatsapp-agent:Build reply",
+  "bank-change-hold:Check sender domain", "whatsapp-agent:Read message", "whatsapp-agent:Use transcript",
 ]);
 
 // The firm a build is for: samples/keane-keith/firm.json, or the path in COUNTERSIGN_FIRM (#205).
