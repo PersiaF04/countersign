@@ -61,7 +61,15 @@ def test_check_reasons(inputs):
     assert out[2]["reasons"][0]["sources"][1]["file"] == "clients/larkhall/bank/2026-11.csv"
 
 
-def test_bacs_rejects_a_record_it_cannot_read(tmp_path):
+def test_catch_without_invoice_holds_and_later_payments_are_not_history(tmp_path):
+    src = {"file": "x", "row": 2}
+    hist = {"acme": {"accounts": {"11-22-33 12345678": [src]},
+                     "paid": [{"date": "2026-12-20", "pence": -1000, "payee": "ACME A-1", "source": src}]}}
+    catch = {"id": "bank_change.acme", "supplier": "acme", "invoice": None, "title": "Acme asks", "sources": [src]}
+    out = check_run([line("Acme Ltd", "11-22-33 12345678", 1000, "A-1")], hist, [catch], TODAY)
+    assert [r["code"] for r in out[0]["reasons"]] == ["bank_change_request", "first_time_payee"]
+    (tmp_path / "run.csv").write_text("payee,sort_code,account,amount\nAcme,11-22-33,12345678,\n")
     (tmp_path / "bad.txt").write_text("not a standard 18 record\n")
-    with pytest.raises(ValueError, match="line 1"):
-        read_run(tmp_path / "bad.txt")
+    for f, where in (("run.csv", "row 2"), ("bad.txt", "line 1")):  # blank amount; unreadable BACS record
+        with pytest.raises(ValueError, match=where):
+            read_run(tmp_path / f)

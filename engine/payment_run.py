@@ -1,15 +1,12 @@
 """Payment-run check (#341): every line of a payment file against the payee's history before money leaves.
 
-Status per line: `hold` when the bank details differ from those on the payee's bills, or a bank_change catch names
-the payee or the invoice; `check` when the payee was never paid before, no bank details are on file, the amount is
-over 3x the median past payment, or it repeats a run line or a payment in the last 30 days (same payee, amount and
-reference); `pass` otherwise. Every reason carries its sources.
+Status: `hold` when the account differs from those on the payee's bills, or a bank_change catch names the payee
+or invoice; `check` for a first-time payee, no details on file, over 3x the median past payment, or a repeat (same
+payee, amount and reference) in the run or in the last 30 days; `pass` otherwise. Every reason carries sources.
 
-Inputs: a CSV with a header row (payee, sort_code, account, iban, amount in pounds, reference, invoice), or a
-synthetic BACS Standard 18-style file. Supported subset: 100-character detail records with 1-6 destination sort
-code, 7-14 destination account, 15 account type, 16-17 transaction code (17 = contra, skipped), 18-35 originator
-sort code, account and free field (ignored), 36-46 amount in pence, 47-64 originator name, 65-82 reference,
-83-100 payee name. Label records (VOL1, HDR, UHL, EOF, UTL) and blank lines are skipped; anything else is an error."""
+Input: CSV (payee, sort_code, account, iban, amount in pounds, reference, invoice) or a synthetic BACS Standard
+18-style file, subset: 100-char detail records, 1-6 sort code, 7-14 account, 16-17 transaction code (17 contra:
+skipped), 36-46 amount in pence, 65-82 reference, 83-100 payee name; VOL1/HDR/UHL/EOF/UTL labels skipped."""
 import csv
 import re
 from datetime import date, timedelta
@@ -17,6 +14,7 @@ from pathlib import Path
 from statistics import median
 
 from engine.bank import pence as csv_pence, read_bank
+from engine.paths import PACK
 
 INVOICE = re.compile(r"\b[A-Z]{2,4}(?:-[A-Z0-9]+)+\b")
 LABELS = ("VOL1", "HDR", "UHL", "EOF", "UTL")
@@ -45,6 +43,8 @@ def read_csv(path, rel: str) -> list[dict]:
     out = []
     for n, r in enumerate(csv.DictReader(text), start=2):
         r = {re.sub(r"\W+", "_", k.strip().lower()): (v or "").strip() for k, v in r.items()}
+        if not re.fullmatch(r"\d[\d,]*(\.\d{1,2})?", r.get("amount", "")):
+            raise ValueError(f"{rel}: row {n} has no amount in pounds ({r.get('amount')!r})")
         out.append(_line(r["payee"], account(r.get("sort_code", ""), r.get("account", ""), r.get("iban", "")),
                          csv_pence(r["amount"]), r.get("reference", ""), r.get("invoice", ""),
                          {"file": rel, "row": n, "excerpt": text[n - 1]}))
@@ -69,26 +69,27 @@ def read_run(path, rel: str | None = None) -> list[dict]:
     return read_csv(path, rel) if str(path).lower().endswith(".csv") else read_bacs(path, rel)
 
 
-def history(bills: list[dict], ledger: list[dict]) -> dict:
-    """payee key -> {"accounts": {account: [sources]}, "paid": [ledger lines out]} from bills and bank lines."""
-    h = {}
-    for b in bills:
-        p = h.setdefault(payee_key(b["supplier"]), {"accounts": {}, "paid": []})
-        if b.get("account"):
-            p["accounts"].setdefault(account(b["sort_code"], b["account"]), b["sources"][:1])
-    for ln in ledger:
-        if ln["pence"] < 0:
-            h.setdefault(payee_key(ln["payee"]), {"accounts": {}, "paid": []})["paid"].append(ln)
-    return h
-
-
 def pack_inputs(bank_files: list[str]) -> tuple[dict, list[dict]]:
-    """History and bank_change catches from the pack: bills and emails via engine/suppliers.py, bank CSVs given."""
-    from engine.suppliers import payee_alerts, read_bills
-    bills = read_bills()
-    ledger = [{"date": r["date"], "pence": r["in"] - r["out"], "payee": r["description"],
-               "source": {**r["source"], "excerpt": r["description"]}} for f in bank_files for r in read_bank(f)]
-    return history(bills, ledger), payee_alerts(bills)
+    """Payee history {key: {"accounts": {account: [sources]}, "paid": [bank lines out]}} from the bills and the bank
+    CSVs given, and every bank_change catch on the emails (as engine/suppliers.py reads them), invoice or not."""
+    from engine.catches.bank_change import bank_change
+    from engine.sources import read_eml
+    from engine.suppliers import EMAILS, read_bills
+    hist = {}
+    for b in read_bills():
+        k = hist.setdefault(payee_key(b["supplier"]), {"name": payee_key(b["supplier"]), "domains": [], "accounts": {},
+                                                       "phone": b.get("phone"), "invoices": {}, "paid": []})
+        k["domains"] += [b["domain"]] if b.get("domain") else []
+        if b.get("account"):
+            k["accounts"].setdefault(account(b["sort_code"], b["account"]), b["sources"][:1])
+        k["invoices"][b["id"]] = {"pence": b["payable_pence"], "due": b["due"], "sources": b["sources"]}
+    msgs = [{**m, "text": m["subject"] + "\n" + m["text"]}
+            for m in (read_eml(f"{EMAILS}/{f.name}") for f in sorted((PACK / EMAILS).glob("*.eml")))]
+    catches = bank_change(msgs, hist)
+    for r in (r for f in bank_files for r in read_bank(f) if r["out"]):
+        hist.setdefault(payee_key(r["description"]), {"accounts": {}, "paid": []})["paid"].append(
+            {"date": r["date"], "pence": -r["out"], "payee": r["description"], "source": {**r["source"], "excerpt": r["description"]}})
+    return hist, catches
 
 
 def _gbp(p: int) -> str:
@@ -99,6 +100,7 @@ def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -
     out, seen, since = [], set(), (today - timedelta(days=30)).isoformat()
     for ln in lines:
         p, who = hist.get(ln["key"], {"accounts": {}, "paid": []}), ln["payee"]
+        p = {**p, "paid": [x for x in p["paid"] if x["date"] < today.isoformat()]}  # history as of the run date
         on_file = [s for v in p["accounts"].values() for s in v]
         hold, check = [], []
         if p["accounts"] and ln["account"] not in p["accounts"]:
@@ -109,6 +111,8 @@ def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -
                 hold.append({"code": "bank_change_request", "sources": c["sources"],
                              "text": f"{c['title']}. {c.get('action', 'Phone the payee on a number already on file')} before paying."})
         paid = [-x["pence"] for x in p["paid"]]
+        if ln["pence"] <= 0:
+            check.append({"code": "amount_not_positive", "sources": [ln["source"]], "text": "The amount is not above £0."})
         if not paid:
             check.append({"code": "first_time_payee", "sources": [ln["source"]], "text": f"No earlier payment to {who}."})
         elif ln["pence"] > 3 * median(paid):
@@ -118,7 +122,7 @@ def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -
             check.append({"code": "no_details_on_file", "sources": [ln["source"]],
                           "text": f"No bank details for {who} on file to compare."})
         dup = (ln["key"], ln["pence"], ln["reference"])
-        recent = [x for x in p["paid"] if since <= x["date"] <= today.isoformat() and -x["pence"] == ln["pence"]
+        recent = [x for x in p["paid"] if since <= x["date"] and -x["pence"] == ln["pence"]
                   and ln["reference"] and ln["reference"] in x["payee"].split()]
         if dup in seen or recent:
             check.append({"code": "duplicate", "sources": [ln["source"]] + [x["source"] for x in recent],
