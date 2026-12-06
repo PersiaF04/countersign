@@ -31,7 +31,7 @@ def offer_terms(text: str, source: dict, sent: str) -> dict:
     """Terms from an offer email's plain text sent on `sent` (ISO), each with a field check citing `source`;
     failed fields in needs_person. A date without a year is the next one after the email (after the original's
     Date line when the offer is forwarded)."""
-    t = text.replace("=\n", "")
+    t = text.replace("\r\n", "\n").replace("=\n", "")
     head = re.search(r"-{5,} ?Forwarded message ?-{5,}\n(.*?)(?:\n\s*\n|$)", t, re.I | re.S)  # only its header block
     fwd = head and re.search(r"^\s*Date:\s+\w+,\s+(\d{1,2}\s+[a-z]{3})[a-z]*\s+(\d{4})", head[1], re.I | re.M)
     if fwd:  # a quoted older email's Date line elsewhere in the body is not the offer's

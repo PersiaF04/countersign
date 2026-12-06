@@ -54,6 +54,9 @@ def test_a_quoted_older_date_line_is_not_the_offers_send_date():
     text = (f"about 1,400 kg a month from 11 January. Our terms are 60 days, a 12-month agreement, {TERMS}\n\n"
             "> Date: Mon, 3 Mar 2025 at 09:00\n> our earlier note")  # a fresh offer quoting an old email
     assert offer_terms(text, {}, "2026-12-01")["start"] == "2027-01-11"
+    crlf = ("---------- Forwarded message ---------\r\nDate: Tue, 1 Dec 2026 at 16:52\r\n\r\n"
+            f"about 1,400 kg a month from 11 January. {TERMS}")  # a late CRLF forward keeps the original's date
+    assert offer_terms(crlf, {}, "2027-01-12")["start"] == "2027-01-11"
 
 
 def test_the_horizon_reaches_the_first_payment():
@@ -63,6 +66,15 @@ def test_the_horizon_reaches_the_first_payment():
     p, _ = derive(rows, {"end": "2027-02-01", "green": {"item": "green", "last": 3}, "price": {"invoice": "I", "item": "blend"},
                          "offer": {"sender": "S"}})
     assert p["end"] == date(2027, 3, 12)  # 11 Jan + 60 days, past the 1 Feb end asked for
+
+
+def test_the_deal_chart_reaches_the_first_payment_on_the_longest_terms(monkeypatch):
+    import engine.build as b
+    late = {**b.parse_offer(), "start": "2027-06-01"}
+    monkeypatch.setattr(b, "parse_offer", lambda: late)
+    d = b.build()
+    assert d["series"]["dates"][-1] == "2027-08-30" and len(d["scenarios"][-1]["series"]) == len(d["series"]["dates"])
+    assert "Daily forecast to 30 Aug 2027" in next(f["how"] for f in d["figures"] if f["id"] == "cash.low.with_deal")
 
 
 def test_build_reports_an_unread_start_and_keeps_deal_json(monkeypatch, tmp_path):
