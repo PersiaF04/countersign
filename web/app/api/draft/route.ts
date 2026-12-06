@@ -1,5 +1,6 @@
 // POST /api/draft: draft the reviewer's WhatsApp reply to Maya (or check a human-edited one),
 // then reject it if any £ amount or date does not match a computed figure in deal.json.
+import { guard } from "../../../lib/auth/guard";
 import dealJson from "../../../public/data/deal.json";
 import replayJson from "../../../public/data/replay/draft.json";
 import { checkDraft } from "../../../lib/figureCheck";
@@ -62,6 +63,8 @@ async function draftWithClaude(content: string, key: string): Promise<string> {
 }
 
 export async function POST(req: Request): Promise<Response> {
+  const who = guard(req, undefined, true);
+  if (who instanceof Response) return who;
   // Always check against the server's case data; client-supplied figures would let anything pass.
   const body = (await req.json().catch(() => ({}))) as { draft?: string; case_id?: string; alert_id?: string };
   const kase = body.case_id ? caseById(body.case_id) : undefined;

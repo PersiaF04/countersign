@@ -24,7 +24,8 @@ def alerts(c: dict) -> dict[str, list]:
         "vat_threshold": one(vat_threshold(c["invoices"], registered=False, as_of=c["as_of"][:7], name=c["name"])),
         "deposit_protection": deposit_protection(c["deposits"], c["protections"], as_of=c["as_of"], name=c["name"]),
         "cis_verification": cis_verification(cis["payments"], status=cis["status"], name=c["name"],
-                                             contractor=cis["contractor"], verification_sources=cis["sources"]),
+                                             contractor=cis["contractor"], verification_sources=cis["sources"],
+                                             verifications=cis.get("verifications")),
         "bank_change": bank_change(c["emails"], c["payees"]),
         "missing_receipts": one(missing_alert(missing_receipts(c["bank"], c["receipts"]), name=c["name"])),
         "assistant_contradiction": assistant_contradictions(c["messages"], c["bank"], name=c["name"]),
@@ -76,7 +77,7 @@ answer is kept as a strict xfail with its issue; the catches are not loosened to
 | Deposit protected on day 30 | right | |
 | Deposit protected in two parts | right (parts add up, #370) | |
 | Protection dated a day before the deposit reached the bank | right (up to 3 days before, #371) | |
-| CIS rate change after mid-year re-verification | false alarm (one status a year) | #372 |
+| CIS rate change after mid-year re-verification | right (status on each payment date, #372) | |
 | Bank change confirmed by a call-back note | two alerts, one on the firm's own note | #373 |
 | Supplier email about a trade account, a portal login or the customer's own sort code | false alarm | #374 |
 | Supplier email about new delivery details or a new account manager | right | |
