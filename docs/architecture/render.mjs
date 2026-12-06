@@ -41,7 +41,8 @@ try {
   await tab.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
   const out = await tab.evaluate((s) => window.render(s), scene);
   if (out.scene) writeFileSync(scenePath, JSON.stringify(out.scene, null, 2) + "\n");
-  const svgPath = scenePath.replace(/\.excalidraw$/, ".svg");
+  // Never write the SVG over the scene, whatever the scene file is called.
+  const svgPath = /\.excalidraw$/i.test(scenePath) ? scenePath.replace(/\.excalidraw$/i, ".svg") : `${scenePath}.svg`;
   writeFileSync(svgPath, out.svg + "\n");
   console.log(`wrote ${svgPath}${out.scene ? ` (expanded ${scenePath})` : ""}`);
   if (pngOut) {
