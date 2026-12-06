@@ -6,7 +6,7 @@ import { buildChase, missingFrom, gbp } from "./receiptChase.mjs";
 const receipts = JSON.parse(readFileSync(new URL("../../web/public/data/receipts.json", import.meta.url)));
 
 test("known answer: receipts.json chases 4 receipts totalling £403.20", () => {
-  const chase = buildChase(missingFrom(receipts));
+  const chase = buildChase(missingFrom(receipts), { from: "Fiona" });
   assert.equal(chase.count, 4);
   assert.equal(chase.total_pence, 40320);
   assert.equal(gbp(chase.total_pence), "£403.20");

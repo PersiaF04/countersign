@@ -14,7 +14,7 @@ export function missingFrom(body) {
     .map((i) => ({ date: i.date, pence: i.amount?.pence ?? 0, supplier: i.supplier }));
 }
 
-export function buildChase(missing, { to = "Maya", from = "Fiona" } = {}) {
+export function buildChase(missing, { to = "Maya", from = "the team" } = {}) {
   const items = missing ?? [];
   const total_pence = items.reduce((s, m) => s + m.pence, 0);
   if (!items.length) return { text: "", count: 0, total_pence: 0 };
