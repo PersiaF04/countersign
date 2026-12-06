@@ -113,7 +113,8 @@ def cis_verification(rows: list[Row], params: dict) -> dict:
     for inv in params["invoices"]:
         ln = next((ln for ln in led if inv["invoice"] in ln["payee"].split()), None)
         if ln:
-            pays.append({**inv, "net": ln["pence"], "sources": inv["sources"] + [ln["source"]]})
+            # dated by the bank credit, so dated `verifications` judge it at the status when it was paid (#372)
+            pays.append({**inv, "date": ln["date"], "net": ln["pence"], "sources": inv["sources"] + [ln["source"]]})
     p = {k: v for k, v in params.items() if k != "invoices"}
     return {"catches": cis_catch(pays, **p)}
 
