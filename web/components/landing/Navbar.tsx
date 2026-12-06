@@ -27,7 +27,7 @@ export default function Navbar({ links }: { links: NavLink[] }) {
     const visible = new Set<string>();
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id);
-      setActive(ids.split(" ").find((id) => visible.has(id)) ?? null);
+      setActive(ids.split(" ").findLast((id) => visible.has(id)) ?? null);
     }, { rootMargin: "-40% 0px -55% 0px" });
     for (const id of ids.split(" ")) { const el = document.getElementById(id); if (el) io.observe(el); }
     return () => io.disconnect();
@@ -37,6 +37,8 @@ export default function Navbar({ links }: { links: NavLink[] }) {
     if (!open) return;
     const body = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const behind = [...header.current!.parentElement!.children].filter((el): el is HTMLElement => el !== header.current && !(el as HTMLElement).inert);
+    for (const el of behind) el.inert = true;
     const items = () => [...header.current!.querySelectorAll<HTMLElement>("a[href], button")].filter((el) => el.offsetParent !== null);
     items()[0]?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -52,6 +54,7 @@ export default function Navbar({ links }: { links: NavLink[] }) {
     wide.addEventListener("change", onWide);
     return () => {
       document.body.style.overflow = body;
+      for (const el of behind) el.inert = false;
       document.removeEventListener("keydown", onKey);
       wide.removeEventListener("change", onWide);
     };
@@ -68,9 +71,9 @@ export default function Navbar({ links }: { links: NavLink[] }) {
     <header ref={header} data-scrolled={scrolled || open || undefined}
       className="lp-nav fixed inset-x-0 top-0 z-40 border-b border-transparent transition-[background-color,border-color] data-[scrolled]:border-line data-[scrolled]:bg-ground/80 data-[scrolled]:backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-8">
-        <Link href="/" className="mr-auto inline-flex min-h-11 items-center font-display text-body-lg font-semibold text-ink">Countersign</Link>
+        <Link href="/" onClick={() => setOpen(false)} className="mr-auto inline-flex min-h-11 items-center font-display text-body-lg font-semibold text-ink">Countersign</Link>
         <nav aria-label="Sections" className="hidden min-[641px]:flex">{links.map((l) => link(l))}</nav>
-        <Link href={SAMPLE_FIRM_HREF} className="btn-light ml-auto">Try the sample firm</Link>
+        <Link href={SAMPLE_FIRM_HREF} onClick={() => setOpen(false)} className="btn-light ml-auto">Try the sample firm</Link>
         <button ref={toggle} type="button" aria-expanded={open} aria-controls="lp-nav-sheet" onClick={() => setOpen((o) => !o)}
           className="inline-flex size-11 items-center justify-center rounded-button text-ink hover:bg-edge-1 min-[641px]:hidden">
           <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>

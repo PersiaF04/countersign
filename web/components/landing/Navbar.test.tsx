@@ -12,16 +12,26 @@ it("links the wordmark home and each shortcut to its section", () => {
   expect(screen.getAllByRole("link", { name: "How it works" })[0].getAttribute("href")).toBe("#flow");
 });
 
-it("phone menu locks scroll, traps focus and closes on Escape", () => {
-  render(<Navbar links={links} />);
+it("phone menu hides the page behind it, locks scroll and closes on Escape", () => {
+  render(<><Navbar links={links} /><main>page</main></>);
   const toggle = screen.getByRole("button", { name: "Open menu" });
   fireEvent.click(toggle);
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
   expect(document.body.style.overflow).toBe("hidden");
   expect(document.getElementById("lp-nav-sheet")).toBeTruthy();
+  expect(document.querySelector("main")!.inert).toBe(true);
 
   fireEvent.keyDown(document, { key: "Escape" });
   expect(document.getElementById("lp-nav-sheet")).toBeNull();
   expect(document.body.style.overflow).toBe("");
   expect(document.activeElement).toBe(toggle);
+  expect(document.querySelector("main")!.inert).toBe(false);
+});
+
+it("tapping the wordmark closes the phone menu", () => {
+  render(<Navbar links={links} />);
+  fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+  fireEvent.click(screen.getByRole("link", { name: "Countersign" }));
+  expect(document.getElementById("lp-nav-sheet")).toBeNull();
+  expect(document.body.style.overflow).toBe("");
 });
