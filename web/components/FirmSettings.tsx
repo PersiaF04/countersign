@@ -1,5 +1,6 @@
 // Firm settings, read-only from firm.json. Editing needs sign-in and a firm store (#208, #211), so nothing here writes.
 import type { Firm, Person } from "../lib/firm";
+import EmailConnection from "./EmailConnection";
 
 const ROLE: Record<Person["role"], string> = { reviewer: "Reviewer", preparer: "Preparer" };
 const CHANNEL: Record<string, string> = { whatsapp: "WhatsApp", telegram: "Telegram", email: "Email" };
@@ -70,6 +71,9 @@ export default function FirmSettings({ firm }: { firm: Firm }) {
         ) : (
           <Empty>No channels yet. Clients can&apos;t ask from their phone yet; countersigned answers are copied out by hand.</Empty>
         )}
+      </Section>
+      <Section id="firm-email" title="Email">
+        <EmailConnection email={firm.email} />
       </Section>
     </>
   );
