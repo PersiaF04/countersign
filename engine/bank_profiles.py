@@ -6,6 +6,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -17,9 +18,47 @@ FOOTERS = ("total", "closing", "opening", "balance", "summary", "end of")  # dat
 class UnknownLayout(ValueError):
     """No saved mapping fits these headers; `headers` lets the UI ask the user to map the columns."""
 
-    def __init__(self, headers: list[str]):
-        self.headers = headers
+    def __init__(self, headers: list[str], sample_rows: list[list[str]] | None = None):
+        self.headers, self.sample_rows = headers, sample_rows or []
         super().__init__(f"unknown bank CSV layout; headers: {headers}. Save a column mapping for this bank.")
+
+    def to_json(self) -> dict:
+        """The shape POST /api/uploads/inspect answers with (docs/api.md)."""
+        return {"unknown": True, "headers": self.headers, "sample_rows": self.sample_rows}
+
+
+SAMPLE_ROWS = 5
+PROFILE_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
+_KEYS = {"id", "match", "date", "amount", "description", "type", "balance", "skip_rows", "encoding", "decimal", "footers"}
+
+
+def validate_profile(p, builtin_ids=()) -> dict:
+    """A reviewer's mapping checked against the profile schema (docs/api.md); raises ValueError naming the field."""
+    def need(ok, field, why):
+        if not ok:
+            raise ValueError(f"{field}: {why}")
+    need(isinstance(p, dict), "profile", "must be an object")
+    need(not (extra := sorted(set(p) - _KEYS)), "profile", f"unknown keys {extra}")
+    need(isinstance(p.get("id"), str) and PROFILE_ID.fullmatch(p["id"]), "id", "lowercase letters, digits and -")
+    need(p["id"] not in builtin_ids, "id", "is a built-in profile's")
+    m = p.get("match")
+    need(isinstance(m, list) and 0 < len(m) <= 40 and all(isinstance(c, str) and c.strip() for c in m)
+         and len(set(m)) == len(m), "match", "1 to 40 distinct header names")
+    d, a = p.get("date"), p.get("amount")
+    need(isinstance(d, dict) and set(d) == {"column", "format"}, "date", "needs column and format")
+    need(isinstance(d["format"], str) and "%d" in d["format"] and any(f in d["format"] for f in ("%m", "%b", "%B"))
+         and any(f in d["format"] for f in ("%Y", "%y")), "date.format", "needs a day, month and year")
+    need(isinstance(a, dict) and set(a) in ({"column"}, {"debit", "credit"}), "amount", "needs column, or debit and credit")
+    named = {"date.column": d["column"], "description": p.get("description"),
+             **{f"amount.{k}": v for k, v in a.items()}, **{k: p[k] for k in ("type", "balance") if k in p}}
+    for field, col in named.items():
+        need(isinstance(col, str) and col in m, field, "must be one of the match columns")
+    need(p.get("skip_rows", 0) in range(21) and type(p.get("skip_rows", 0)) is int, "skip_rows", "0 to 20")
+    need(p.get("encoding", "utf-8") in ("utf-8", "cp1252"), "encoding", "utf-8 or cp1252")
+    need(p.get("decimal", ".") in (".", ","), "decimal", ". or ,")
+    f = p.get("footers", [])
+    need(isinstance(f, list) and len(f) <= 10 and all(isinstance(x, str) for x in f), "footers", "at most 10 labels")
+    return p
 
 
 def load_profiles(folder: Path = PROFILES_DIR) -> list[dict]:
@@ -46,8 +85,9 @@ def detect_file(path, profiles: list[dict] | None = None) -> dict:
             and detect(next(csv.reader([lines[n]]), []), [p])]
     if fits:
         return max(fits, key=lambda p: len(p["match"]))
-    first = next((ln for ln in lines if ln.strip()), "")
-    raise UnknownLayout([c.strip() for c in next(csv.reader([first]), [])])
+    body = [ln for ln in lines if ln.strip()]
+    cells = [[c.strip() for c in r] for r in csv.reader(body[:SAMPLE_ROWS + 1])]
+    raise UnknownLayout(cells[0] if cells else [], cells[1:])
 
 
 def amount(text: str, decimal: str = ".") -> int:
