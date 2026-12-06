@@ -11,11 +11,11 @@ it("shows each case once, as one link, split into Needs you and Ready to counter
   render(<ReviewQueue />);
   const needs = within(group("Needs you")).getAllByRole("link").map((a) => a.getAttribute("href"));
   const ready = within(group("Ready to countersign")).getAllByRole("link").map((a) => a.getAttribute("href"));
-  expect(needs).toEqual(["/cases/larkhall-deal-check", "/cases/jordan-lee-tax-bill-check", "/cases/carter-tax-check"]);
-  expect(ready).toHaveLength(5);
+  expect(needs).toEqual(["/cases/larkhall-deal-check", "/cases/jordan-lee-tax-bill-check", "/cases/carter-tax-check", "/cases/hughes-cis-check"]);
+  expect(ready).toHaveLength(4);
   expect(new Set([...needs, ...ready]).size).toBe(CASES.length);
-  expect(screen.getByRole("heading", { name: "Needs you 3" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Ready to countersign 5" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Needs you 4" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Ready to countersign 4" })).toBeTruthy();
   expect(screen.queryByText("Spotted, not asked")).toBeNull();
 });
 
@@ -44,7 +44,7 @@ it("gives a red edge only to held payments and never sums unlike money in the he
 it("shows no held total when nothing is held", () => {
   render(<ReviewQueue cases={CASES.filter((c) => c.kind === "cis-check")} />);
   expect(screen.queryByText(/on hold/)).toBeNull();
-  expect(within(group("Ready to countersign")).getAllByRole("link")).toHaveLength(1);
+  expect(within(group("Needs you")).getAllByRole("link")).toHaveLength(1);
 });
 
 it("explains how it works until dismissed, and remembers that", async () => {
@@ -71,7 +71,7 @@ it("moves a case this tab decided into Decided, so the queue empties as you work
   render(<ReviewQueue />);
   const decided = await screen.findByRole("list", { name: "Decided" });
   expect(within(decided).getByRole("link").getAttribute("href")).toBe("/cases/larkhall-vat-check");
-  expect(screen.getByRole("heading", { name: "Ready to countersign 4" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Ready to countersign 3" })).toBeTruthy();
 });
 
 it("a failed save leaves the case open, and approving the deal keeps held money held", async () => {
@@ -92,6 +92,6 @@ it("still shows the queue when the browser blocks storage", () => {
   const spy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new DOMException("blocked", "SecurityError"); });
   render(<ReviewQueue />);
   expect(screen.getByRole("region", { name: "How it works" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Needs you 3" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Needs you 4" })).toBeTruthy();
   spy.mockRestore();
 });

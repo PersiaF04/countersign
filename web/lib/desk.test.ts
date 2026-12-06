@@ -11,9 +11,11 @@ it("puts held money first, then red catches before amber, then the earliest due 
   expect(order.map((c) => c.id)).toEqual(["held", "red-soon", "red-late", "amber", "plain"]);
 });
 
-it("needs you only for held money or a catch the client did not ask about", () => {
-  expect(needsYou(base)).toBe(false);
-  expect(needsYou({ ...base, heldByYou: true })).toBe(true);
+it("needs you for held money or any open check, asked or not", () => {
+  expect(needsYou({ ...base, alerts: [] })).toBe(false);
+  expect(needsYou(base)).toBe(true);
+  expect(nextStep(base)).toBe("Clear the check before you reply");
+  expect(needsYou({ ...base, alerts: [], heldByYou: true })).toBe(true);
   expect(nextStep({ ...base, heldByYou: true })).toBe("Decide on the held payment");
   expect(needsYou({ ...base, alerts: [alert("deposit.x", "red")] })).toBe(true);
 });

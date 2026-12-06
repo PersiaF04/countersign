@@ -10,7 +10,7 @@ export const catchesOf = (c: Case) => c.alerts.filter((a) => !isAsked(c, a));
 export const heldAlert = (c: Case) => c.alerts.find((a) => a.payment_held);
 export const isHeld = (c: DeskRow) => !!heldAlert(c) || !!c.heldByYou;
 // Needs you: money is held, or something the client did not ask about has to be raised before signing.
-export const needsYou = (c: DeskRow) => isHeld(c) || catchesOf(c).length > 0;
+export const needsYou = (c: DeskRow) => isHeld(c) || c.alerts.length > 0;
 
 const firstName = (c: Case) => c.client.contact.split(" ")[0];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -21,6 +21,7 @@ export function nextStep(c: DeskRow): string {
   if (isHeld(c)) return "Decide on the held payment";
   if (c.alerts.some((a) => a.id.startsWith("assistant."))) return `Ask ${firstName(c)}, not the assistant`;
   if (catchesOf(c).length) return `Tell ${firstName(c)} before you countersign`;
+  if (c.alerts.length) return "Clear the check before you reply";
   return c.kind === "deal-check" ? "Review the draft" : "Review and countersign";
 }
 
