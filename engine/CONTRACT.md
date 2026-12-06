@@ -10,6 +10,10 @@ Every figure is a `Figure`:
 ```
 `sources[].file` is relative to `data/pack/`; use `row` (CSV, header = row 1), `page`+`line` (PDF), `message_id`/`line` (email/chat), `cell` (xlsx, e.g. `Sales!H28`).
 
+## `samples/<firm>/firm.json` (firm config)
+`{"schemaVersion": 1, "id", "name", "reviewers": [{"id", "name", "role": "reviewer|preparer"}], "signOff", "timezone", "channels": ["whatsapp"|"telegram"|"email"], "sample"?, "email"?}`, read by `engine/firm.py` and `web/lib/firm.ts`. A new firm may leave `reviewers`, `channels` and `signOff` out; the web shows empty states.
+Optional `"email": {"inbound": {"address", "status": "connected|failing", "provider"?, "checkedAt"? (ISO), "error"?} | null, "sending": {...same} | null}` is null on both sides until inbound (#227) and sending (#228) exist; settings shows "Not connected".
+
 ## `cases/index.json` (case manifest)
 `{"schemaVersion": 1, "cases": [{"id", "firmId", "file", "kind"}]}` lists every case file (`file` relative to `cases/`). The web app reads cases only through `CaseStore` (`web/lib/caseStore.ts`), filtered by `firmId`, and rejects any other `schemaVersion`. After editing it, run `node web/scripts/case-manifest.mjs` to regenerate `web/lib/caseManifest.ts`.
 

@@ -3,6 +3,8 @@
 import firmJson from "../../samples/keane-keith/firm.json";
 
 export type Person = { id: string; name: string; role: "reviewer" | "preparer" };
+export type EmailLink = { address: string; status: "connected" | "failing"; provider?: string; checkedAt?: string; error?: string };
+export type FirmEmail = { inbound: EmailLink | null; sending: EmailLink | null };
 export type Firm = {
   schemaVersion: 1;
   id: string;
@@ -12,13 +14,15 @@ export type Firm = {
   timezone: string;
   channels: string[];
   sample?: boolean;
+  email: FirmEmail;
 };
 
 /** A new firm may leave its reviewers, channels and sign-off line out; they read as empty. */
 export function loadFirm(raw: unknown = firmJson): Firm {
   const f = raw as Firm;
   if (f.schemaVersion !== 1) throw new Error(`firm.json: schemaVersion ${String(f.schemaVersion)}, expected 1`);
-  return { ...f, reviewers: f.reviewers ?? [], channels: f.channels ?? [], signOff: f.signOff ?? "", timezone: f.timezone ?? "Europe/London" };
+  return { ...f, reviewers: f.reviewers ?? [], channels: f.channels ?? [], signOff: f.signOff ?? "", timezone: f.timezone ?? "Europe/London",
+    email: { inbound: f.email?.inbound ?? null, sending: f.email?.sending ?? null } };
 }
 
 export const firm = loadFirm();
