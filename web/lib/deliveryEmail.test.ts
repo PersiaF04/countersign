@@ -40,8 +40,8 @@ describe("deliveryStatus for an email client", () => {
     try {
       expect((await deliveryStatus("acme", "Jo")).ready).toBe(true);
       const tg = { ...FIRM, sample: false, channels: ["telegram"], clientChannels: { acme: "telegram" } };
-      fs.writeFileSync(path.join(dir, "firm.json"), JSON.stringify(tg)); // a real firm's Telegram would reach the test chat
-      expect((await deliveryStatus("acme", "Jo", { hook: "https://n8n.test/webhook/x" })).reason).toBe("Sending to Jo by Telegram isn't available for this firm yet");
+      fs.writeFileSync(path.join(dir, "firm.json"), JSON.stringify(tg)); // a firm's Telegram client needs its own chat (#570)
+      expect((await deliveryStatus("acme", "Jo", { hook: "https://n8n.test/webhook/x" })).reason).toBe("Sending isn't set up for Jo yet: no Telegram chat");
       fs.writeFileSync(path.join(dir, "firm.json"), JSON.stringify(FIRM));
       vi.stubEnv("COUNTERSIGN_MAIL_FROM", "not an address");
       expect((await deliveryStatus("acme", "Jo")).ready).toBe(false);

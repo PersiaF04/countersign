@@ -2,7 +2,7 @@ import replay from "../../../public/data/replay/draft.json";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryAuthStore, setAuthStore, sha256 } from "../../../lib/auth/store";
 import { list } from "../../../lib/decisionLog";
-import { resetHealthCache } from "../../../lib/delivery";
+import { deliver, resetHealthCache } from "../../../lib/delivery";
 import { firm } from "../../../lib/firm";
 import { POST } from "./route";
 
@@ -39,6 +39,7 @@ describe("POST /api/decisions delivery (#412)", () => {
     vi.stubEnv("N8N_DECISION_WEBHOOK", "");
     vi.stubEnv("N8N_DELIVERY_WEBHOOK", HOOK);
     vi.stubEnv("N8N_DELIVERY_SECRET", "s3cret");
+    vi.stubEnv("COUNTERSIGN_TEST_CHAT_ID", "-100777"); // the sample client's chat (#570)
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -62,7 +63,7 @@ describe("POST /api/decisions delivery (#412)", () => {
     const headers = sends[0].headers as Record<string, string>;
     const p = JSON.parse(String(sends[0].body));
     expect(headers["x-countersign-secret"]).toBe("s3cret");
-    expect(p).toMatchObject({ action: "approve", text: replay.draft, client_id: "larkhall", case_id: "larkhall-deal-check", channel: "telegram" });
+    expect(p).toMatchObject({ action: "approve", text: replay.draft, client_id: "larkhall", case_id: "larkhall-deal-check", channel: "telegram", chat_id: "-100777" });
     expect(p.decision_id).toMatch(/^d-[0-9a-f]{24}$/);
     expect([p.idempotency_key, headers["idempotency-key"]]).toEqual([p.decision_id, p.decision_id]);
   });
@@ -85,6 +86,14 @@ describe("POST /api/decisions delivery (#412)", () => {
     expect((await approve({ text: `${replay.draft} ` })).delivery).toEqual({ state: "failed", reason: "The delivery service did not confirm the send: check the client's chat before sending again" });
     expect((await approve({ text: `${replay.draft} ` })).delivery.state).toBe("not_sent");
     expect(sends).toHaveLength(1);
+  });
+
+  it("never posts a Telegram reply without the client's own chat (#570)", async () => {
+    const sends = n8n(async () => delivered());
+    const out = { decision_id: "d-570", item: "deal", client_id: "larkhall", channel: "telegram" as const, text: "Hi", by: "Fiona", at: "" };
+    expect(await deliver(out, { firm: { ...firm, clientTelegramChats: {} } })).toEqual({ state: "not_sent", reason: "Not sent: the client has no Telegram chat" });
+    expect(await deliver(out, { firm: { ...firm, clientTelegramChats: { larkhall: "not a chat" } } })).toMatchObject({ state: "not_sent" });
+    expect(sends).toHaveLength(0);
   });
 
   it("sends nothing when the text was dropped by the figure re-check", async () => {

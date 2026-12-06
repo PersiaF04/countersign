@@ -19,6 +19,8 @@ export type Firm = {
   clientChannels?: Record<string, DeliveryChannel>;
   /** The address a client's signed replies go to when its channel is email (#228). */
   clientEmails?: Record<string, string>;
+  /** The Telegram chat id a client's signed replies go to when its channel is telegram (#570). */
+  clientTelegramChats?: Record<string, string | number>;
   sample?: boolean;
   email: FirmEmail;
 };

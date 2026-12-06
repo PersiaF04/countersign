@@ -44,6 +44,16 @@ export function deliveryFirm(): Firm {
   return loadFirm(JSON.parse(readFileSync(path.resolve(process.cwd(), "..", process.env.COUNTERSIGN_FIRM ?? ""), "utf8")));
 }
 
+// A client's own Telegram chat (#570): firm.json clientTelegramChats, a numeric chat id or an @channel. The sample uses
+// the TEST_CLIENT_CHAT_ID placeholder, which reads COUNTERSIGN_TEST_CHAT_ID (the team's test chat); anything else is no chat.
+const TEST_CHAT = "TEST_CLIENT_CHAT_ID";
+const CHAT_ID = /^(?:-?\d+|@[A-Za-z]\w{3,})$/;
+export function telegramChat(f: Firm, clientId: string): string | undefined {
+  const raw = f.clientTelegramChats?.[clientId];
+  const id = String((raw === TEST_CHAT ? process.env.COUNTERSIGN_TEST_CHAT_ID : raw) ?? "").trim();
+  return CHAT_ID.test(id) ? id : undefined;
+}
+
 /** `who` is the name the reason uses, e.g. the client contact's first name. No URL or secret goes in the result. */
 export async function deliveryStatus(clientId: string, who: string, opts: { firm?: Firm; hook?: string; now?: number } = {}): Promise<DeliveryStatus> {
   const f = opts.firm ?? deliveryFirm();
@@ -54,8 +64,7 @@ export async function deliveryStatus(clientId: string, who: string, opts: { firm
     if (!f.clientEmails?.[clientId]) return { channel, ready: false, reason: `Sending isn't set up for ${who} yet: no email address` };
     return { channel, ready: true, reason: `Ready to send to ${who} by email` };
   }
-  // The Telegram workflow sends to one test chat (n8n/countersigned-to-client.json), so only the sample firm uses it.
-  if (channel === "telegram" && !f.sample) return { channel, ready: false, reason: `Sending to ${who} by Telegram isn't available for this firm yet` };
+  if (channel === "telegram" && !telegramChat(f, clientId)) return { channel, ready: false, reason: `Sending isn't set up for ${who} yet: no Telegram chat` };
   if (!SENDS_ON.includes(channel)) return { channel, ready: false, reason: `Sending to ${who} by ${LABEL[channel]} isn't available yet` };
   const hook = "hook" in opts ? opts.hook : process.env.N8N_DELIVERY_WEBHOOK;
   if (!hook) return { channel, ready: false, reason: "Sending isn't set up yet: the delivery service isn't connected" };
@@ -110,6 +119,9 @@ export async function deliver(out: Outgoing, opts: DeliverOpts = {}): Promise<De
   const secret = opts.secret ?? process.env.N8N_DELIVERY_SECRET;
   const header = opts.header ?? (process.env.N8N_DELIVERY_HEADER || "x-countersign-secret");
   if (!hook || !secret) return { state: "not_sent", reason: "Not sent: the delivery service isn't connected" };
+  // The workflow sends to the chat in the payload and refuses one without it, so a reply never lands in another chat.
+  const chat_id = telegramChat(opts.firm ?? deliveryFirm(), out.client_id);
+  if (!chat_id) return { state: "not_sent", reason: "Not sent: the client has no Telegram chat" };
   const prior = claims.get(out.decision_id);
   if (prior) return { state: "not_sent", reason: prior === "sent" ? "Not sent again: this reply was already sent" : "Not sent again: an earlier send of this reply is in flight or unconfirmed" };
   claims.set(out.decision_id, "pending");
@@ -117,7 +129,7 @@ export async function deliver(out: Outgoing, opts: DeliverOpts = {}): Promise<De
     const res = await fetch(hook, {
       method: "POST",
       headers: { "content-type": "application/json", [header]: secret, "idempotency-key": out.decision_id },
-      body: JSON.stringify({ ...out, action: "approve", idempotency_key: out.decision_id }),
+      body: JSON.stringify({ ...out, chat_id, action: "approve", idempotency_key: out.decision_id }),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       cache: "no-store",
     });

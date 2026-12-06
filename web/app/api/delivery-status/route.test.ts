@@ -16,7 +16,10 @@ const health = (impl: (url: string) => Promise<Response>) => {
 };
 
 describe("GET /api/delivery-status", () => {
-  beforeEach(resetHealthCache);
+  beforeEach(() => {
+    resetHealthCache();
+    vi.stubEnv("COUNTERSIGN_TEST_CHAT_ID", "-100777"); // the sample client's chat is the TEST_CLIENT_CHAT_ID placeholder
+  });
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
@@ -29,6 +32,12 @@ describe("GET /api/delivery-status", () => {
     expect(status).toBe(200);
     expect(body).toEqual({ channel: null, ready: false, reason: "Sending isn't set up for Helen yet: no channel" });
     expect(f).not.toHaveBeenCalled();
+  });
+
+  it("is not ready without the client's own Telegram chat (#570)", async () => {
+    vi.stubEnv("N8N_DELIVERY_WEBHOOK", HOOK);
+    vi.stubEnv("COUNTERSIGN_TEST_CHAT_ID", "");
+    expect((await get("larkhall")).body).toEqual({ channel: "telegram", ready: false, reason: "Sending isn't set up for Maya yet: no Telegram chat" });
   });
 
   it("is not ready when the delivery webhook env is not set", async () => {

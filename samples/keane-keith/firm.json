@@ -11,5 +11,6 @@
   "channels": ["whatsapp", "telegram", "email"],
   "telegramBot": "larkhall_fiona_bot",
   "clientChannels": { "larkhall": "telegram" },
+  "clientTelegramChats": { "larkhall": "TEST_CLIENT_CHAT_ID" },
   "sample": true
 }
