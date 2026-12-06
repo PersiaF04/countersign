@@ -66,5 +66,5 @@ export interface CreateInviteResponse { link: string; role: Role; expiresAt: str
 /** GET /api/auth/team (owner, reviewer). This firm only. */
 export interface TeamResponse { members: Pick<User, "id" | "name" | "role" | "createdAt">[] }
 
-/** GET /api/audit (owner). Most recent first, this firm only. */
-export interface AuditResponse { rows: AuditRow[] }
+/** GET /api/audit?offset=N (owner). Most recent first, this firm only, 500 a page; `next` is the next offset. */
+export interface AuditResponse { rows: AuditRow[]; next?: number }

@@ -5,6 +5,7 @@ import firmJson from "../../samples/keane-keith/firm.json"; // keep in step with
 export type Person = { id: string; name: string; role: "reviewer" | "preparer" };
 export type EmailLink = { address: string; status: "connected" | "failing"; provider?: string; checkedAt?: string; error?: string };
 export type FirmEmail = { inbound: EmailLink | null; sending: EmailLink | null };
+export type DeliveryChannel = "telegram" | "whatsapp" | "email";
 export type Firm = {
   schemaVersion: 1;
   id: string;
@@ -14,6 +15,8 @@ export type Firm = {
   timezone: string;
   channels: string[];
   telegramBot?: string;
+  /** Where signed replies go for each client id; a client left out has no delivery channel yet. */
+  clientChannels?: Record<string, DeliveryChannel>;
   sample?: boolean;
   email: FirmEmail;
 };
