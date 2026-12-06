@@ -23,11 +23,12 @@ import { queueWithUndo, showToast } from "../lib/toast";
 import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
+import { resultLine } from "../lib/signedOn";
 import { FIRM, IS_SAMPLE_FIRM, REVIEWER, SAMPLE_DATA_LABEL, firm } from "../lib/firm";
 import { evidenceChips } from "../lib/evidence";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; replay_reason?: string; source?: string; error?: string };
-type Decided = { item: string; action: string; at: string; saved: string };
+type Decided = { item: string; action: string; at: string; saved: string; result?: string };
 type Drawer = { title: string; sources: Source[]; how?: string; display?: string };
 type CisRow = { invoice: string; gross: number; labour: number; net_paid: number; cis_taken: number; rate: number; over: number; sources: Source[] };
 
@@ -162,6 +163,7 @@ export default function CaseView({ c }: { c: Case }) {
     setBusy(true);
     let saved = "Not saved: request failed";
     let id: string | number | null = null;
+    let result = action === "approve" ? resultLine({ by: REVIEWER, persisted: false, error: "request failed" }) : undefined;
     // Logged before the request so the queue still sees case decisions and payment holds (catch messages don't close the case).
     const tracksQueue = !it.startsWith("alert:") || action === "hold";
     if (tracksQueue) record({ kind: "decision", item: it, action, saved: "sent", at: new Date().toISOString() });
@@ -180,10 +182,11 @@ export default function CaseView({ c }: { c: Case }) {
       const j = await r.json();
       id = j.persisted ? j.id ?? null : null;
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
+      if (result) result = resultLine({ by: REVIEWER, signed_on: j.decision?.signed_on, persisted: Boolean(j.persisted), via: j.via, error: j.error ?? j.reason });
     } catch {
       if (tracksQueue) record({ kind: "decision", item: it, action, saved: "failed", at: new Date().toISOString() });
     }
-    const row = { item: it, action, at: new Date().toLocaleTimeString("en-GB"), saved };
+    const row = { item: it, action, at: new Date().toLocaleTimeString("en-GB"), saved, result };
     setDecided((d) => [row, ...d]);
     setFresh(row);
     setBusy(false);
@@ -524,13 +527,14 @@ export default function CaseView({ c }: { c: Case }) {
               </div>
               <div className="mt-3">{evidence}</div>
               <div className="mt-3 grid gap-2">{signOff()}</div>
+              {mine?.result && <p className="mt-2 text-caption text-muted">{mine.result}</p>}
             </Section></div>
             <div aria-live="polite">{decided.length > 0 && <Section title="Just decided" code="Z2">
                 <ul className="space-y-2 text-caption">
                   {decided.map((d, i) => (
                     <li key={i} onAnimationEnd={() => d === fresh && setFresh(null)} className={`border-b border-line pb-2 ${d === fresh ? "feed-in" : ""}`}>
                       <span className="font-medium capitalize">{d.action}</span> {d.item} <span className="num text-muted">{d.at}</span>
-                      <div className={`pill mt-1 whitespace-normal ${d.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">Status: </span>{d.saved}</div>
+                      <div className={`pill mt-1 whitespace-normal ${d.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">Status: </span>{d.result ?? d.saved}</div>
                     </li>
                   ))}
                 </ul>

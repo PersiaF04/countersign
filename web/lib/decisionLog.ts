@@ -1,7 +1,10 @@
 // Decision history behind GET /api/decisions. The n8n decision-log webhook is write-only (it stores a
 // row and returns its id), so history is kept here: Vercel KV (Upstash REST) when KV_REST_API_URL and
 // KV_REST_API_TOKEN are set, else an in-memory ring buffer that lasts only as long as this server process.
-export type Decision = { item: string; action: string; by: string; note: string; at: string };
+import type { SignedOn } from "./signedOn";
+
+// `signed_on` (figures and sources at sign-off) is absent on entries logged before it existed.
+export type Decision = { item: string; action: string; by: string; note: string; at: string; signed_on?: SignedOn };
 // `persisted`/`via`/`id`/`error` describe the n8n save; `logError` marks an entry KV refused (kept in memory only).
 export type Logged = Decision & { persisted: boolean; via: string | null; id: string | number | null; error?: string; logError?: string };
 export type LogStore = "kv" | "memory";

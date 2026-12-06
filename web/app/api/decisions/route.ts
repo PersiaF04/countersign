@@ -5,6 +5,7 @@ import type { Deal } from "../../../lib/deal";
 import { kvConfigured, list, record, type Decision } from "../../../lib/decisionLog";
 import { checkDraft } from "../../../lib/figureCheck";
 import { REVIEWER } from "../../../lib/firm";
+import { signedOn } from "../../../lib/signedOn";
 
 const ITEM = /^(deal|question_for_maya|question:[\w.-]+|receipt:[\w.-]+|alert:[\w.-]+|case:[\w.-]+)$/;
 const ACTIONS = ["approve", "edit", "hold", "reject"];
@@ -42,6 +43,16 @@ function context(body: Record<string, unknown>, item: string) {
   return { ...(case_id && { case_id }), ...(client_id && { client_id }), ...(text && { text }) };
 }
 
+// The snapshot follows the item, never a caller-supplied case_id that disagrees with it: a case/question
+// item names its case, and an alert or receipt must belong to the case it claims.
+function signedCase(item: string, caseId?: string) {
+  const named = item === "deal" ? "larkhall-deal-check" : /^(?:case|question):(.+)$/.exec(item)?.[1];
+  const c = caseById(named ?? caseId ?? "");
+  const alert = /^alert:(.+)$/.exec(item)?.[1];
+  if (!c || (alert && !c.alerts.some((a) => a.id === alert)) || item.startsWith("receipt:")) return undefined;
+  return c;
+}
+
 export const dynamic = "force-dynamic";
 
 // Decision history, most recent first. `durable: false` means session-only (or store down); the UI says so.
@@ -65,12 +76,15 @@ export async function POST(req: Request) {
   if (!body || !ITEM.test(String(body.item)) || !ACTIONS.includes(body.action)) {
     return NextResponse.json({ error: "item and action required" }, { status: 400 });
   }
+  const ctx = context(body, String(body.item));
+  const signed = signedCase(String(body.item), ctx.case_id);
   const decision: Decision = {
     item: String(body.item),
     action: String(body.action),
     by: String(body.by ?? REVIEWER),
     note: String(body.note ?? ""),
     at: new Date().toISOString(),
+    ...(signed && { signed_on: signedOn(signed) }),
   };
   const hook = process.env.N8N_DECISION_WEBHOOK;
   if (gate.dropped) (decision as Signed).text_dropped = gate.dropped;
@@ -79,7 +93,7 @@ export async function POST(req: Request) {
     const res = await fetch(hook, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...decision, ...context(body, decision.item) }),
+      body: JSON.stringify({ ...decision, ...ctx }),
       signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) return reply({ persisted: false, error: `webhook ${res.status}` }, decision);
