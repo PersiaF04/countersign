@@ -9,7 +9,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain-JS server CLI, no types
 import { createInvite, defaultDb, defaultFile } from "../../scripts/invite.mjs";
 import { openDb, type Db } from "../caseStoreSqlite";
-import { authStore, fileAuthStore, MAX_CHALLENGES, memoryAuthStore, setAuthStore, sha256, type AuthStore } from "./store";
+import { authStore, fileAuthStore, importAuthFile, MAX_CHALLENGES, memoryAuthStore, setAuthStore, sha256, type AuthStore } from "./store";
 import { sqliteAuthStore } from "./storeSqlite";
 import { CHALLENGE_TTL_MS } from "./types";
 
@@ -59,10 +59,27 @@ describe("auth store and invite CLI", () => {
     expect(fs.existsSync(path.join(dir, "unused.json"))).toBe(false);
     setAuthStore(undefined);
     vi.unstubAllEnvs();
-    const db = path.join(dir, "shared.db");
+    const db = path.join(dir, "new-dir", "shared.db"); // the CLI creates a missing directory
     const token = new URL(createInvite({ db, firm: "acme", role: "owner", origin: "http://x", now }).link).searchParams.get("token")!;
     dbs.push(openDb(db));
     expect(sqliteAuthStore(dbs.at(-1)!).useInvite(sha256(token), now)).toMatchObject({ firmId: "acme", role: "owner" });
+  });
+
+  it("copies an existing JSON auth file into SQLite once, so passkeys and sessions survive the upgrade", () => {
+    const file = path.join(dir, "upgrade.json");
+    const old = fileAuthStore(file);
+    old.putUser({ id: "a", firmId: "acme", name: "Ann", role: "owner", createdAt: now.toISOString() });
+    old.putCredential({ id: "k", userId: "a", publicKey: "pk", counter: 3 });
+    old.putSession({ tokenHash: "h", userId: "a", firmId: "acme", expiresAt: later(HOUR).toISOString() });
+    old.appendAudit({ id: "1", at: now.toISOString(), firmId: "acme", userId: "a", action: "sign_in", target: "a" });
+    dbs.push(openDb(":memory:"));
+    const s = sqliteAuthStore(dbs.at(-1)!);
+    s.putUser({ id: "a", firmId: "acme", name: "Ann", role: "owner", createdAt: now.toISOString() }); // half-done earlier import
+    importAuthFile(s, file);
+    expect([s.getUser("a")?.name, s.getCredential("k")?.counter, s.getSession("h", now)?.userId]).toEqual(["Ann", 3, "a"]);
+    expect(s.listAudit("acme").map((r) => r.id)).toEqual(["1"]);
+    expect([fs.existsSync(file), fs.existsSync(`${file}.imported`)]).toEqual([false, true]);
+    importAuthFile(s, file); // nothing left to import
   });
 
   // #368: the CLI and the server each rewrote the whole JSON file, so the later rename dropped the other's change.

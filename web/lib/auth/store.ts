@@ -96,9 +96,33 @@ export function fileAuthStore(file: string): AuthStore {
   }])) as unknown as AuthStore;
 }
 
+/** Upgrading to SQLite keeps people signed up: the JSON file's rows are copied in once (a row already there is
+ * skipped), then the file is renamed `<file>.imported`. Unfinished challenges are not copied. */
+export function importAuthFile(store: AuthStore, file: string) {
+  if (!fs.existsSync(file)) return;
+  const d: AuthData = { ...emptyAuthData(), ...JSON.parse(fs.readFileSync(file, "utf8")) };
+  const copy = <T>(rows: T[], put: (r: T) => void) => rows.forEach((r) => {
+    try {
+      put(r);
+    } catch (e) {
+      if (!/UNIQUE/.test(String(e))) throw e;
+    }
+  });
+  copy(d.users, store.putUser);
+  copy(d.credentials, store.putCredential);
+  copy(d.invites, store.putInvite);
+  copy(d.sessions, store.putSession);
+  copy(d.audit, store.appendAudit);
+  fs.renameSync(file, `${file}.imported`);
+}
+
 const g = globalThis as { __countersignAuthStore?: AuthStore };
 /** The server's store: SQLite at COUNTERSIGN_DB when set (#368), else the dev file COUNTERSIGN_AUTH_FILE or web/.data/auth.json. */
-export const authStore = () => (g.__countersignAuthStore ??= process.env.COUNTERSIGN_DB
-  ? sqliteAuthStore(openDb(process.env.COUNTERSIGN_DB))
-  : fileAuthStore(process.env.COUNTERSIGN_AUTH_FILE ?? path.join(process.cwd(), ".data", "auth.json")));
+export const authStore = () => (g.__countersignAuthStore ??= (() => {
+  const file = process.env.COUNTERSIGN_AUTH_FILE ?? path.join(process.cwd(), ".data", "auth.json");
+  if (!process.env.COUNTERSIGN_DB) return fileAuthStore(file);
+  const store = sqliteAuthStore(openDb(process.env.COUNTERSIGN_DB));
+  importAuthFile(store, file);
+  return store;
+})());
 export const setAuthStore = (s: AuthStore | undefined) => void (g.__countersignAuthStore = s);

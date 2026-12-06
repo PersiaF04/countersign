@@ -85,7 +85,8 @@ Users, passkeys, invites, challenges, sessions and audit rows sit behind the `Au
 - **`COUNTERSIGN_DB` set:** the `auth_*` tables in that SQLite database (#339), `web/lib/auth/storeSqlite.ts`, with
   audit rows in its shared `audit` table (`web/lib/decisionStoreSqlite.ts`).
   Every change is one statement or one `BEGIN IMMEDIATE` transaction. The invite CLI inserts into the same database,
-  so it can run while people sign in.
+  so it can run while people sign in. On first start a JSON auth file left from before is copied in (users,
+  passkeys, invites, sessions, audit rows) and renamed `<file>.imported`, so nobody has to enrol again.
 - **Unset (dev):** a JSON file at `COUNTERSIGN_AUTH_FILE` (relative to `web/`; default `web/.data/auth.json`,
   git-ignored). It rewrites the whole file, so run one writer at a time.
 - **Tests:** an in-memory adapter. The same contract tests run on the memory, file and SQLite adapters.

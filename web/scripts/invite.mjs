@@ -20,6 +20,7 @@ export const defaultDb = () => (process.env.COUNTERSIGN_DB ? fromWeb(process.env
 function insert(dbPath, invite) {
   const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
   // A new database is created owner-only, as openDb in web/lib/caseStoreSqlite.ts does.
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   try {
     fs.closeSync(fs.openSync(dbPath, "wx", 0o600));
   } catch (e) {
