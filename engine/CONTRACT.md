@@ -10,6 +10,9 @@ Every figure is a `Figure`:
 ```
 `sources[].file` is relative to `data/pack/`; use `row` (CSV, header = row 1), `page`+`line` (PDF), `message_id`/`line` (email/chat), `cell` (xlsx, e.g. `Sales!H28`).
 
+## `cases/index.json` (case manifest)
+`{"schemaVersion": 1, "cases": [{"id", "firmId", "file", "kind"}]}` lists every case file (`file` relative to `cases/`). The web app reads cases only through `CaseStore` (`web/lib/caseStore.ts`), filtered by `firmId`, and rejects any other `schemaVersion`. After editing it, run `node web/scripts/case-manifest.mjs` to regenerate `web/lib/caseManifest.ts`.
+
 ## `deal.json` (Tab 1)
 ```json
 {

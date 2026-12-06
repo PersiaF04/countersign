@@ -2,11 +2,8 @@
 // accountant) signs off. Every client, whatever the question, renders through it.
 // Engine outputs keep their own shape; the adapters below map them onto a Case.
 import type { Alert, Figure, Source } from "./deal";
-import deal from "../public/data/deal.json";
-import hughes from "../public/data/hughes.json";
-import carter from "../public/data/carter.json";
-import receipts from "../public/data/receipts.json";
-import marramMoth from "../public/data/marram-moth.json";
+import { fileCaseStore } from "./caseStore";
+import { CASE_FILES, MANIFEST } from "./caseManifest";
 import { gbp } from "./scenario";
 
 export type CaseKind = "deal-check" | "cis-check" | "receipts-chase" | "tax-bill-check" | "tax-check" | "vat-check" | "channel-check";
@@ -147,13 +144,28 @@ const byUrgency = (a: Case, b: Case) =>
   (a.due ?? "9999").localeCompare(b.due ?? "9999") ||
   b.atRisk - a.atRisk;
 
-export const CASES: Case[] = [fromDeal(deal as Raw), fromCis(hughes as Raw), fromReceipts(receipts as Raw), fromTaxBill(jordanLee as Raw), fromTax(carter as Raw), fromVatFlag(deal as Raw), fromChannel(marramMoth as Raw)]
+// Each manifest kind maps onto its Case adapters; the deal check also yields the VAT case.
+const ADAPTERS: Record<string, (r: Raw) => (Case | undefined)[]> = {
+  "deal-check": (r) => [fromDeal(r), fromVatFlag(r)],
+  "cis-check": (r) => [fromCis(r)],
+  "receipts-chase": (r) => [fromReceipts(r)],
+  "tax-bill-check": (r) => [fromTaxBill(r)],
+  "tax-check": (r) => [fromTax(r)],
+  "channel-check": (r) => [fromChannel(r)],
+};
+// The sample firm is the only firm until reviewer sign-in (#199 phase 2) names one.
+const store = fileCaseStore(MANIFEST, (file) => CASE_FILES[file]);
+export const CASES: Case[] = store.list("sample")
+  .flatMap((c) => {
+    const adapt = ADAPTERS[c.kind];
+    if (!adapt) throw new Error(`case ${c.id}: no adapter for kind ${c.kind}`);
+    return adapt(c.data as Raw);
+  })
   .filter((c): c is Case => !!c)
   .sort(byUrgency);
 export const caseById = (id: string) => CASES.find((c) => c.id === id);
 export const casesFor = (clientId: string) => CASES.filter((c) => c.client.id === clientId);
 
-import jordanLee from "../public/data/jordan-lee.json";
 export function fromTaxBill(r: Raw): Case {
   return { ...base(r, { id: r.client, name: r.name, contact: r.contact }, "tax-bill-check", r.trigger?.chat_line ?? "Tax bill check"), due: "2027-01-31" };
 }
