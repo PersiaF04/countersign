@@ -7,7 +7,7 @@ import hashlib
 import io
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -66,7 +66,7 @@ def validate_profile(p, builtin_ids=()) -> dict:
 
 def _parses(fmt: str) -> bool:
     """A date format is usable only if a date written with it reads back as the same date."""
-    day = datetime(2026, 1, 31)
+    day = datetime(2026, 1, 31, tzinfo=timezone.utc)  # aware, so %z and %Z write something to read back
     try:
         return datetime.strptime(day.strftime(fmt), fmt).date() == day.date()
     except (ValueError, re.error):  # a repeated directive raises re.error inside strptime

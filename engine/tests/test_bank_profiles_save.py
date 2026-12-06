@@ -37,3 +37,8 @@ def test_validate_names_the_bad_field(change, field):
 def test_every_builtin_profile_passes_the_schema():
     for p in load_profiles():
         assert validate_profile(p) is p
+
+
+@pytest.mark.parametrize("fmt", ["%d/%m/%Y", "%Y-%m-%dT%H:%M:%S%z", "%d %b %Y %Z", "%d.%m.%y"])
+def test_a_usable_date_format_passes(fmt):  # #515 review: a time zone directive is valid
+    assert validate_profile({**MAPPING, "date": {**MAPPING["date"], "format": fmt}})["date"]["format"] == fmt
