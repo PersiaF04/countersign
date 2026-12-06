@@ -7,16 +7,20 @@ export interface CheckResult { ok: boolean; unmatched: Unmatched[]; matched: str
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const MONEY_RE = /-?£\s?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?\s?(k\b)?/gi;
 // Whole month words only, so "3 decades" or "market 5" are not dates.
-const MON = String.raw`(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b(?:\.(?=\s*\d))?`;
+const MON = String.raw`(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b`;
 const ORD = "(?:st|nd|rd|th)?";
+// A trailing year is 19xx/20xx and not the start of another date, so "11 Dec, 1400 kg" or "11 Dec 2027-01-11" keep their own figures.
+const YEAR = String.raw`(?:,?\s+((?:19|20)\d{2})\b(?![/.-]\d))?`;
+// A numeric date is not part of a longer run such as a filename timestamp "2026-12-03-19-12-00".
+const NOT_RUN = String.raw`(?<![\d/.-])`;
 // One regex tried left to right, so each date is read once: ISO 2026-12-09 | numeric 9/12/2026, 09.12.26,
 // 9-12-2026 (always UK DD/MM, never US MM/DD) | 9th December 2026, 9 Dec | December 9th, 2026. A leading
 // weekday ("Wednesday 9 Dec") sits outside the match. Plain years and ordinals ("3rd party") never match.
 const DATE_RE = new RegExp(
   String.raw`\b(\d{4})-(\d{2})-(\d{2})\b` +
-    String.raw`|\b(\d{1,2})([/.-])(\d{1,2})\5(\d{4}|\d{2})\b` +
-    String.raw`|\b(\d{1,2})${ORD}\s+(?:of\s+)?${MON}(?:,?\s+(\d{4})\b)?` +
-    String.raw`|\b${MON}\s+(\d{1,2})${ORD}\b(?:,?\s+(\d{4})\b)?`,
+    String.raw`|${NOT_RUN}\b(\d{1,2})([/.-])(\d{1,2})\5(\d{4}|\d{2})\b(?![/.-]\d)` +
+    String.raw`|\b(\d{1,2})${ORD}\s+(?:of\s+)?${MON}${YEAR}` +
+    String.raw`|\b${MON}\.?\s+(\d{1,2})${ORD}\b${YEAR}`,
   "gi",
 );
 

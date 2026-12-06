@@ -92,3 +92,10 @@ test("plain years, ordinals and number words are not dates", () => {
   );
   assert.deepEqual(r, { ok: true, unmatched: [], matched: [] });
 });
+
+test("a date never swallows a quantity, the next date or a filename time", () => {
+  assert.deepEqual(checkDraft("Reply by 11 Dec, 1400 kg/month works.", deal).matched, ["11 Dec"]);
+  assert.deepEqual(checkDraft("Reply by 11 Dec. 2027-01-11 is the start.", deal).matched, ["11 Dec", "2027-01-11"]);
+  const timed = { ...deal, alerts: [{ id: "x", title: "", detail: "calls/2026-12-03-19-12-00.txt" }] } as unknown as Deal;
+  assert.deepEqual(checkDraft("Protect the deposit by 19 Dec.", timed).unmatched, [{ text: "19 Dec", kind: "date" }]);
+});
