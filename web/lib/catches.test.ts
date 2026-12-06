@@ -37,7 +37,10 @@ it("links an existing catch's pack-path sources to the sample pack, and falls ba
   const [c] = clientCatches(CASES.filter((x) => x.client.id === "carter"));
   expect(c.alert.amount?.sources.every((s) => srcUrl(s)?.startsWith("https://github.com/PersiaF04/countersign/blob/main/samples/keane-keith/pack/"))).toBe(true);
   const alert = CASES.find((x) => x.client.id === "carter")!.alerts[0];
-  const engine = { carter: [{ id: alert.id, severity: "red", title: "t", detail: "d", pence: 5, sources: [{ file: "xero/a", system: "xero", url: "https://go.xero.com/a" }, { file_id: "f-2" }] }] }; // mixed: a linked subset never stands for the total
-  const [d] = clientCatches(CASES.filter((x) => x.client.id === "carter"), engine);
-  expect(d.alert.sources).toEqual(alert.amount?.sources ?? alert.sources);
+  const only = { carter: [{ id: alert.id, severity: "red", title: "t", detail: "d", pence: 5, sources: [{ file_id: "f-2" }] }] };
+  expect(clientCatches(CASES.filter((x) => x.client.id === "carter"), only)[0].alert.sources).toEqual(alert.amount?.sources ?? alert.sources);
+  // A Xero record beside a store-only id (a bank-change email, the CSV copy of a payment) keeps its Xero link.
+  const xero = { file: "xero/a", system: "xero", url: "https://go.xero.com/a" };
+  const mixed = { carter: [{ id: "x", severity: "red", title: "t", detail: "d", pence: 5, sources: [{ file_id: "f-2" }, xero] }] };
+  expect(clientCatches(CASES.filter((x) => x.client.id === "carter"), mixed)[0].alert.amount?.sources).toEqual([xero]);
 });
