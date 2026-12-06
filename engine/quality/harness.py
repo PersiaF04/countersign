@@ -71,7 +71,7 @@ answer is kept as a strict xfail with its issue; the catches are not loosened to
 
 | Near-miss | Catch's answer | Issue |
 |---|---|---|
-| Two equal payments to one supplier days apart, both receipted | false alarm (greedy match) | #369 |
+| Two equal payments to one supplier days apart, both receipted | right (optimal matching, #369) | |
 | Turnover 1p under £90,000; over only with exempt income or across 13 months | right (amber approaching only) | |
 | Deposit protected on day 30 | right | |
 | Deposit protected in two parts | false alarm | #370 |

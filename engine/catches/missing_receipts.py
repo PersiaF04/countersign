@@ -4,7 +4,8 @@ Bank lines are {"date", "pence", "payee", "source"} with outgoing payments as po
 Documents are receipts or invoices {"date", "pence", "supplier", "source"}; "date" may be None
 for an undated photo, which then matches on amount and supplier alone. A line is matched by a
 document with the exact pence, a date within 3 days and a similar supplier name. Each document
-matches at most one line, closest date first.
+matches at most one line: as many lines as possible are matched, then by the smallest total date gap
+(a minimum-cost bipartite matching, #369), so a greedy closest-first pick never strands a line.
 """
 import re
 from datetime import date
@@ -31,21 +32,42 @@ def _days(a: str, b: str | None) -> int:
 
 
 def match_pairs(bank_lines: list[dict], documents: list[dict]) -> list[tuple[int, int]]:
-    """(line index, document index) pairs: each side used once, closest date first."""
-    pairs = []
+    """(line index, document index) pairs, each side used once: the most pairs, then the least total gap.
+
+    Successive shortest augmenting paths (Bellman-Ford over the residual graph); inputs are a client's
+    lines, so the O(V * E) per augmentation is small."""
+    gap = {}
     for i, ln in enumerate(bank_lines):
         for j, doc in enumerate(documents):
-            if doc["pence"] != ln["pence"] or not similar(ln["payee"], doc["supplier"]):
-                continue
-            gap = _days(ln["date"], doc["date"])
-            if doc["date"] is None or gap <= WINDOW:
-                pairs.append((gap, i, j))
-    done, used, out = set(), set(), []
-    for _, i, j in sorted(pairs):
-        if i not in done and j not in used:
-            done.add(i), used.add(j)
-            out.append((i, j))
-    return out
+            if doc["pence"] == ln["pence"] and similar(ln["payee"], doc["supplier"]):
+                g = _days(ln["date"], doc["date"])
+                if doc["date"] is None or g <= WINDOW:
+                    gap[i, j] = g
+    doc_of, line_of = {}, {}  # line -> document, document -> line
+    while True:
+        dist = {("L", i): 0 for i in range(len(bank_lines)) if i not in doc_of}
+        prev = {}
+        for _ in range(len(bank_lines) + len(documents) + 1):
+            changed = False
+            for (i, j), g in gap.items():  # unmatched edge: line -> document
+                if doc_of.get(i) != j and ("L", i) in dist and dist["L", i] + g < dist.get(("D", j), float("inf")):
+                    dist["D", j], prev["D", j], changed = dist["L", i] + g, i, True
+            for j, i in line_of.items():  # matched edge, walked back: document -> its line
+                if ("D", j) in dist and dist["D", j] - gap[i, j] < dist.get(("L", i), float("inf")):
+                    dist["L", i], prev["L", i], changed = dist["D", j] - gap[i, j], j, True
+            if not changed:
+                break
+        free = [j for j in range(len(documents)) if j not in line_of and ("D", j) in dist]
+        if not free:
+            return sorted(doc_of.items())
+        j = min(free, key=lambda j: (dist["D", j], j))
+        while True:  # flip the path: each line on it takes the document before it
+            i = prev["D", j]
+            old = doc_of.get(i)
+            doc_of[i], line_of[j] = j, i
+            if old is None:
+                break
+            j = old
 
 
 def missing_receipts(bank_lines: list[dict], documents: list[dict], *, min_pence: int = 0,
