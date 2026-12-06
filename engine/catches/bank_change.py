@@ -45,6 +45,27 @@ def iban(candidate: str) -> str | None:
     return s[:n] if ok else None
 
 
+def normal_iban(raw: str | None) -> str | None:
+    """A whole field holding one IBAN, spaces stripped and uppercased, if it passes mod-97; else None (#429)."""
+    s = re.sub(r"\s", "", raw or "").upper()
+    return s if re.fullmatch(r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}", s) and iban(s) == s else None
+
+
+def account_key(a: str | None) -> str | None:
+    """One form to compare bank details by (#429): "12-34-56 12345678" for UK details and for the sort code and
+    account a GB IBAN embeds (GBkk BANK SSSSSS AAAAAAAA); any other IBAN itself. None when it reads as neither."""
+    if m := re.fullmatch(r"\s*(\d\d)[-\s]?(\d\d)[-\s]?(\d\d)\s+(\d{8})\s*", a or ""):
+        return f"{m[1]}-{m[2]}-{m[3]} {m[4]}"
+    if not (s := normal_iban(a)):
+        return None
+    return f"{s[8:10]}-{s[10:12]}-{s[12:14]} {s[14:22]}" if s[:2] == "GB" else s
+
+
+def same_account(a: str, known) -> bool:
+    """`a` names the same account as one of `known`, whichever form (UK details, IBAN) each is written in."""
+    return (k := account_key(a)) is not None and k in {account_key(x) for x in known}
+
+
 def _accounts(text: str) -> list[tuple[str, list[tuple[int, int]]]]:
     """(account, spans of its fields in text): a labelled sort code + account pair, each bare pair, then each IBAN."""
     acs, pair = list(ACCOUNT.finditer(text)), []  # labelled ("Sort-code", "A/C No"): each sort code with the account
@@ -134,7 +155,7 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         key, p = _payee(msg, sender, known_payees)
         spots, wording = _accounts(text), asks_change(text)
         found = [a for a, _ in spots]
-        new = [a for a in found if not p or a not in p["accounts"]]
+        new = [a for a in found if not p or not same_account(a, p["accounts"])]
         if not (wording or (p and new)) or (found and not new):
             continue
         who = p["name"].title() if p else "the sender"
