@@ -13,7 +13,7 @@ Fifteen workflows run beside the app on n8n Cloud. They read the same JSON the l
 | Receipt drop-off | `n8n/receipt-dropoff.json` | Telegram photo/document | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Supplier inbox triage | `n8n/inbox-triage.json` | Webhook `countersign-inbox` | Countersign inbox header, Anthropic API, Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Injection guard | `n8n/injection-guard.json` | Called by inbound message workflows | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
-| Fiona bot commands | `n8n/fiona-commands.json` | Called by the Telegram router | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
+| Fiona bot commands | `n8n/fiona-commands.json` | Called by the Telegram router | None: it returns `{ chatId, text }` and the router's *Send command reply* sends it | [below](#set-up-about-5-minutes) |
 | VAT quarter reminders | `n8n/vat-reminders.json` | Daily 08:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Weekly audit pack | `n8n/weekly-audit-pack.json` | Fridays 17:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Friday client round-up | `n8n/friday-roundup.json` | Fridays 16:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
