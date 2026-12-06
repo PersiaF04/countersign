@@ -27,3 +27,8 @@ test("missing fields don't throw", () => {
   assert.equal(formatError({}), "Unknown workflow: unknown node failed — no error message");
   assert.match(formatError({ execution: { error: "plain string" } }), /— plain string$/);
 });
+
+test("a trigger failure keeps its error and node", () => {
+  const text = formatError({ trigger: { mode: "trigger", error: { message: "Bad schedule", node: { name: "Every hour" } } }, workflow: { name: "W" } });
+  assert.equal(text, "W: Every hour failed — Bad schedule");
+});

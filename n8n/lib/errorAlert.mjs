@@ -12,10 +12,10 @@ export function truncate(text, max = MAX_LEN) {
 }
 
 /** payload: Error Trigger json `{ execution: { error, lastNodeExecuted, url }, workflow: { name } }`,
- *  or just the execution. Returns "workflow: node failed — message", ≤ MAX_LEN chars. Never throws. */
+ *  `{ trigger: { error }, workflow }` when the failed workflow's trigger errored, or just the execution. Returns "workflow: node failed — message", ≤ MAX_LEN chars. Never throws. */
 export function formatError(payload) {
   const p = payload && typeof payload === "object" ? payload : {};
-  const exec = p.execution && typeof p.execution === "object" ? p.execution : p;
+  const exec = [p.execution, p.trigger].find((v) => v && typeof v === "object") ?? p;
   const err = exec.error && typeof exec.error === "object" ? exec.error : { message: exec.error };
   const workflow = oneLine(p.workflow?.name ?? exec.workflow?.name) || "Unknown workflow";
   const node = oneLine(exec.lastNodeExecuted ?? err.node?.name) || "unknown node";
