@@ -31,16 +31,9 @@ const LABEL: Record<string, (d: Deal) => string> = {
 const saved = (action: string, id: unknown, via: string) =>
   window.dispatchEvent(new CustomEvent("decision-saved", { detail: { action, id, via } }));
 
-function CountUp({ to, run, ms = 700 }: { to: number; run: boolean; ms?: number }) {
-  const [v, setV] = useState(run ? 0 : to);
-  useEffect(() => {
-    if (!run) return setV(to);
-    let raf = 0; const t0 = performance.now();
-    const f = (t: number) => { const k = Math.min(1, (t - t0) / ms); setV(Math.round(to * k)); if (k < 1) raf = requestAnimationFrame(f); };
-    raf = requestAnimationFrame(f);
-    return () => cancelAnimationFrame(raf);
-  }, [to, run, ms]);
-  return <span className={`num font-semibold ${v < 0 ? "text-alert" : "text-ink"}`}>{gbp(v)}</span>;
+// The final figure only, fading in — never a count-up: a figure that was never true must never render.
+function CountUp({ to }: { to: number; run?: boolean; ms?: number }) {
+  return <span className={`num fig-in font-semibold ${to < 0 ? "text-alert" : "text-ink"}`}>{gbp(to)}</span>;
 }
 
 const STATUS_TEXT: Record<Status, string> = { queued: "Queued", running: "Running", done: "Done", person: "Needs a person", blocked: "Blocked" };

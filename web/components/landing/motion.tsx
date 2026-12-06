@@ -34,31 +34,19 @@ export function Reveal({ children, className = "", delay = 0 }: { children: Reac
 
 const gbp = (p: number) => (p < 0 ? "-" : "") + "£" + (Math.abs(p) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Counts a pence figure up from zero when mounted; shows the final figure under reduced motion. */
-export function CountUp({ pence, ms = 800, className = "" }: { pence: number; ms?: number; className?: string }) {
-  const [v, setV] = useState(pence);
-  useEffect(() => {
-    if (reducedMotion()) return setV(pence);
-    let raf = 0;
-    const t0 = performance.now();
-    const f = (t: number) => {
-      const k = Math.min(1, (t - t0) / ms);
-      setV(Math.round(pence * (1 - (1 - k) ** 3)));
-      if (k < 1) raf = requestAnimationFrame(f);
-    };
-    raf = requestAnimationFrame(f);
-    return () => cancelAnimationFrame(raf);
-  }, [pence, ms]);
-  return <span className={`num ${className}`}>{gbp(v)}</span>;
+/** Shows the final pence figure with a short fade — never intermediate values: a figure that
+ *  was never true must never render on a product that checks every figure. */
+export function CountUp({ pence, className = "" }: { pence: number; ms?: number; className?: string }) {
+  return <span className={`num lp-fig ${className}`}>{gbp(pence)}</span>;
 }
 
-/** Counts up the first time it scrolls into view. Server HTML, screen readers and reduced motion get the final figure. */
-export function CountUpInView({ pence, display }: { pence: number; display: string }) {
+/** Fades the figure in the first time it scrolls into view. Server HTML, screen readers and reduced motion get the final figure. */
+export function CountUpInView({ display }: { pence: number; display: string }) {
   const [ref, seen] = useInView<HTMLSpanElement>();
   return (
     <span ref={ref}>
       <span className="sr-only">{display}</span>
-      <span aria-hidden="true">{seen ? <CountUp pence={pence} /> : display}</span>
+      <span aria-hidden="true" className={seen ? "lp-fig" : undefined}>{display}</span>
     </span>
   );
 }
