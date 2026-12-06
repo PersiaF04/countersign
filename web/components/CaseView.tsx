@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Drawer as Sheet } from "vaul";
 
 import { morphName, receiptsUrl, type Case } from "../lib/cases";
-import { needsYou, nextStep } from "../lib/desk";
+import { catchesOf, needsYou, nextStep } from "../lib/desk";
 import type { Alert, Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "./VoiceAsk";
 import ReceiptsTab from "./ReceiptsTab";
@@ -264,7 +264,7 @@ export default function CaseView({ c }: { c: Case }) {
   // Catches the client didn't ask about first; dealt-with ones leave the status, the step strip and the approve gate.
   const catches = [...c.alerts].sort((a, b) => Number(isUnasked(b, c)) - Number(isUnasked(a, c)));
   const openCatches = catches.filter((a) => !resolved.includes(a.id));
-  const left = { ...c, alerts: openCatches, catches: openCatches };
+  const left = { ...c, alerts: openCatches, catches: catchesOf(c).filter((a) => !resolved.includes(a.id)) };
   const step = openCatches.length ? 0 : mine?.action === "approve" ? 3 : 1;
   const answerFigs = (c.verdict.figures as unknown as (string | Figure)[])
     .map((f) => (typeof f === "string" ? c.figures.find((x) => x.id === f) : f)).filter((f): f is Figure => !!f);
