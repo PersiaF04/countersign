@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetHealthCache } from "../../../lib/delivery";
+import { memoryAuthStore, setAuthStore, sha256 } from "../../../lib/auth/store";
+import { resetHealthCache, SIGN_IN_TO_SEND } from "../../../lib/delivery";
+import { firm } from "../../../lib/firm";
 import { GET } from "./route";
 
 const HOOK = "https://n8n.test/webhook/decision?token=secret";
@@ -59,10 +61,18 @@ describe("GET /api/delivery-status", () => {
     expect((await get("larkhall")).body.ready).toBe(false);
   });
 
-  it("is ready with a channel, the env and a healthy n8n, and leaks no URL or secret", async () => {
+  it("is ready for a signed-in reviewer with a channel, the env and a healthy n8n, and leaks no URL or secret", async () => {
     vi.stubEnv("N8N_DELIVERY_WEBHOOK", HOOK);
     health(async () => new Response("ok"));
-    const { body } = await get("larkhall");
+    expect((await get("larkhall")).body).toEqual({ channel: "telegram", ready: false, reason: SIGN_IN_TO_SEND }); // sign-in off (#443)
+    const store = memoryAuthStore();
+    store.putUser({ id: "rev", firmId: firm.id, name: "Fiona", role: "reviewer", createdAt: "" });
+    store.putSession({ tokenHash: sha256("rev"), userId: "rev", firmId: firm.id, expiresAt: "2999-01-01T00:00:00Z" });
+    setAuthStore(store);
+    vi.stubEnv("COUNTERSIGN_AUTH", "1");
+    const res = await GET(new Request("https://cs.test/api/delivery-status?client=larkhall", { headers: { cookie: "__Host-cs_session=rev" } }));
+    const body = await res.json();
+    setAuthStore(undefined);
     expect(body).toEqual({ channel: "telegram", ready: true, reason: "Ready to send to Maya by Telegram" });
     expect(JSON.stringify(body)).not.toMatch(/n8n\.test|secret|http/);
   });

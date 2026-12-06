@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { guard } from "../../../lib/auth/guard";
 import { CASES } from "../../../lib/cases";
-import { deliveryStatus } from "../../../lib/delivery";
+import { deliveryStatus, SIGN_IN_TO_SEND } from "../../../lib/delivery";
 
 export const dynamic = "force-dynamic";
 
@@ -16,5 +16,8 @@ export async function GET(req: Request) {
   const client = CASES.find((c) => c.client.id === id)?.client;
   if (!client) return NextResponse.json({ channel: null, ready: false, reason: "Unknown client" }, { status: 404 });
   const who = (client.contact || client.name).split(" ")[0];
-  return NextResponse.json(await deliveryStatus(id, who));
+  const status = await deliveryStatus(id, who);
+  // /api/decisions sends only for a signed-in reviewer (#412), so with sign-in off nothing can be sent (#443).
+  if (caller.open && status.ready) return NextResponse.json({ ...status, ready: false, reason: SIGN_IN_TO_SEND });
+  return NextResponse.json(status);
 }
