@@ -86,9 +86,10 @@ def manifest_inputs(client_dir, store_dir=None) -> tuple[list[dict], list[dict]]
     from engine.run import bank_change, evidence_store, load_evidence, load_manifest
     m = load_manifest(client_dir)
     rows, paths = load_evidence(m, Path(client_dir).resolve().parents[1], evidence_store(store_dir))
+    rows = [r for r in rows if r.file_id in paths]  # manifest files only (not intake rows), so every source has a file
     bills = [{**r.fields, "sources": [_cite(paths[r.file_id], r.locator, r.excerpt)]} for r in rows
-             if r.kind == "document" and "payable_pence" in r.fields and r.file_id in paths]
-    cite = lambda s: _cite(paths[s["file_id"]], s["row"], s["excerpt"]) if s.get("file_id") in paths else s  # noqa: E731
+             if r.kind == "document" and "payable_pence" in r.fields]
+    cite = lambda s: _cite(paths[s["file_id"]], s["row"], s["excerpt"])  # noqa: E731
     return bills, [{**c, "sources": [cite(s) for s in c["sources"]]} for c in bank_change(rows, {})["catches"]]
 
 
