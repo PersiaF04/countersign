@@ -249,6 +249,13 @@ it("a catch saved earlier stays dealt with on revisit; a failed save keeps the c
   expect(screen.getByRole("region", { name: a1.title })).toBeTruthy();
 });
 
+it("a catch resolved under the stored kind stays dealt with on revisit", async () => {
+  const j = caseById("jordan-lee-tax-bill-check")!;
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ decisions: [{ item: `alert:${j.alerts[0].id}`, kind: "catch.resolved", persisted: true }] }))));
+  await act(async () => { render(<CaseView c={j} />); });
+  expect(screen.getByText(`Dealt with: ${j.alerts[0].title}`)).toBeTruthy();
+});
+
 it("opens on the Receipts tab when initialTab says so, and the tab switch keeps the URL honest", async () => {
   const c = caseById("larkhall-receipts-chase")!;
   const data = JSON.parse(readFileSync("public/data/receipts.json", "utf8"));
