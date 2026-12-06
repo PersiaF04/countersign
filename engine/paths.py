@@ -6,7 +6,6 @@ paths follow COUNTERSIGN_PACK too (see evidence_path).
 """
 import hashlib
 import os
-import posixpath
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -66,7 +65,6 @@ def client_paths(client_dir) -> dict:
     m, firm = load_manifest(client_dir), Path(client_dir).resolve().parents[1]
 
     def rel(p: str) -> str:
-        p = posixpath.normpath(p)  # ./pack/x is pack/x
         at, inpack = evidence_path(firm, p).resolve(), p.removeprefix("pack/")
         return inpack if p.startswith("pack/") and at == (PACK / inpack).resolve() else at.as_posix()
     evidence = {}

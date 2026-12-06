@@ -13,7 +13,7 @@ from pathlib import Path
 
 from engine.bank_profiles import parse_bank_csv_any, profile_version
 from engine.catches.assistant_contradiction import assistant_contradictions
-from engine.catches.bank_change import bank_change as bank_change_catch, mark_released
+from engine.catches.bank_change import account_key, bank_change as bank_change_catch, mark_released
 from engine.catches.cis_verification import cis_verification as cis_catch
 from engine.catches.deposit_protection import deposit_protection as deposit_catch
 from engine.catches.missing_receipts import _tokens, missing_alert, missing_receipts
@@ -179,8 +179,11 @@ def bank_change(rows: list[Row], params: dict) -> dict:
     msgs = [{**r.fields, "from": r.fields.get("original_from") or r.fields["from"], "source": _src(r)}
             for r in rows if r.kind == "message"]
     bills = [{**r.fields, "sources": [_src(r)]} for r in rows if r.kind == "document" and "payable_pence" in r.fields]
+    # the client's own accounts (#470): the manifest's `accounts`, and any its bank statements' rows name
+    own = list(params.get("own_accounts", [])) + [r.fields["account"] for r in rows if r.kind == "transaction"
+                                                  and account_key(r.fields.get("account"))]
     catches = {}  # (id, invoice): a repeat about the same bill is the same catch, so keep the first
-    for c in bank_change_catch(msgs, known_payees(bills)):
+    for c in bank_change_catch(msgs, known_payees(bills), own):
         if (c["id"], c["invoice"]) not in catches:  # another bill from the same payee gets its own id
             ids = {x["id"] for x in catches.values()}
             catches[c["id"], c["invoice"]] = {**c, "id": f"{c['id']}:{c['invoice']}"} if c["id"] in ids else c
@@ -314,7 +317,8 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
         if c["check"] in DATED:  # judged on the run's day, so the nightly watch sees a deadline pass
             params = {"as_of": (today or date.today()).isoformat(), **params}
         if c["check"] == "bank_change":  # a hold stays until a reviewer's decision releases it (#479)
-            params = {"released": [d for d in releases(firm) if d.get("client_id") == m["id"]], **params}
+            params = {"released": [d for d in releases(firm) if d.get("client_id") == m["id"]],
+                      "own_accounts": m.get("accounts", []), **params}
         result = tag_sources({"client": m["id"], "check": c["check"], **CHECKS[c["check"]](rows, params)}, pack)
         results[c["check"]] = result
         if out:

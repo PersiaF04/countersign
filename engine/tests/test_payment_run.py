@@ -62,6 +62,8 @@ def test_catch_without_invoice_holds_same_day_payment_repeats_later_ones_ignored
     catch = {"id": "bank_change.acme", "supplier": "acme", "invoice": None, "title": "Acme asks", "sources": [src]}
     out = check_run([line("Acme Ltd", "11-22-33 12345678", 1000, "A-1")], hist, [catch], TODAY)
     assert [r["code"] for r in out[0]["reasons"]] == ["bank_change_request", "duplicate"]
+    anon = {**catch, "id": "bank_change.someone@x.example", "supplier": None}  # #488: names no payee, holds no "Bank ..."
+    assert check_run([line("Bank Rent Ltd", "11-22-33 12345678", 1000, "R-1")], hist, [anon], TODAY)[0]["status"] != "hold"
     (tmp_path / "run.csv").write_text("payee,sort_code,account,amount\nAcme,11-22-33,12345678,\n")
     (tmp_path / "bad.txt").write_text("not a standard 18 record\n")
     for f, where in (("run.csv", "row 2"), ("bad.txt", "line 1")):  # blank amount; unreadable BACS record

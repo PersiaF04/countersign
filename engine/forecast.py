@@ -15,7 +15,8 @@ def deal_inputs(client_dir=None) -> dict:
     params = next(c.get("params", {}) for c in p["manifest"]["checks"] if c["check"] == "cash_forecast")
     inv, item = params["price"]["invoice"], params["price"]["item"]
     price_file = next(f for f in p["evidence"]["invoice_pdf"] if f.rsplit("/", 1)[-1] == f"{inv}.pdf")
-    hit = [f["unit_pence"] for f, _, _ in parse_invoice_pdf(PACK / price_file) if item.lower() in f["item"].lower()]
+    hit = [f["unit_pence"] for f, _, _ in parse_invoice_pdf(PACK / price_file)
+           if f["invoice"] == inv and item.lower() in f["item"].lower()]
     if len(hit) != 1:
         raise ValueError(f"{len(hit)} lines naming {item!r} on {inv}")
     return {"client": p["manifest"]["id"], "files": p["files"],
