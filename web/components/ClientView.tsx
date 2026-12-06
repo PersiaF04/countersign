@@ -34,7 +34,7 @@ const AGENT = `${REVIEWER} (via her agent)`;
 
 function Bubble({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
-    <CascadeItem as="article" className="min-w-0 rounded-[16px] rounded-tl-[4px] border border-line bg-paper px-4 py-4">
+    <CascadeItem as="article" className="min-w-0 rounded-card rounded-tl-pill border border-line bg-paper px-4 py-4">
       {label && <p className="mb-2 text-caption font-medium text-ink">{label}</p>}
       {children}
     </CascadeItem>
@@ -49,7 +49,7 @@ function CaseMessages({ c, many }: { c: Case; many: boolean }) {
   return (
     <Cascade as="section" id={c.id} aria-label={c.title} className="flex scroll-mt-20 flex-col gap-3">
       {c.ask.text && (
-        <p className="ml-8 self-end rounded-[16px] rounded-tr-[4px] bg-paper/60 px-4 py-3 text-body-lg break-words text-ink">
+        <p className="ml-8 self-end rounded-card rounded-tr-pill bg-paper/60 px-4 py-3 text-body-lg break-words text-ink">
           <span className="sr-only">You asked: </span>{c.ask.text}
         </p>
       )}
@@ -187,7 +187,7 @@ export default function ClientView({ cases }: { cases: Case[] }) {
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
                   rows={3}
-                  className="mt-1 w-full rounded-[12px] border border-line bg-paper p-3 text-body-lg text-ink"
+                  className="mt-1 w-full rounded-card border border-line bg-paper p-3 text-body-lg text-ink"
                 />
                 <button
                   type="submit"

@@ -129,7 +129,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
         <span className="pill missing"><span className="sr-only">Status: </span>No receipt</span>
       )}
       <button aria-haspopup="dialog" aria-label={`${i.amount.display}: sources for ${i.supplier}`} onClick={() => open({ title: i.amount.label, sources: i.amount.sources, how: i.amount.how, display: i.amount.display })}
-        className="num w-28 rounded-[6px] px-2 py-1 text-right max-md:min-h-11 text-body-lg font-semibold hover:bg-ground">
+        className="num w-28 rounded-button px-2 py-1 text-right max-md:min-h-11 text-body-lg font-semibold hover:bg-ground">
         {i.amount.display}
       </button>
       <div className="min-w-0 flex-1 text-right text-caption sm:w-56 sm:flex-none">{action}</div>

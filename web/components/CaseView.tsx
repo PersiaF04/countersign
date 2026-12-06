@@ -88,7 +88,7 @@ function Tile({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
   return (
     <button aria-haspopup="dialog"
       onClick={() => open({ title: f.label, sources: f.sources, how: f.how, display: f.display })}
-      className="group relative flex min-w-0 flex-col justify-between gap-2 rounded-[5px] border border-line bg-ground p-3 text-left transition-colors duration-150 hover:border-[#555]"
+      className="group relative flex min-w-0 flex-col justify-between gap-2 rounded-card border border-line bg-ground p-3 text-left transition-colors duration-150 hover:border-[#555]"
     >
       <span className="break-words text-caption leading-snug text-muted"><Prose t={f.label} /></span>
       <span className={`num text-title tracking-[-0.5px] ${f.pence < 0 ? "text-alert" : "text-ink"}`}>{f.display}</span>
@@ -225,14 +225,14 @@ export default function CaseView({ c }: { c: Case }) {
       ) : (
         <div className="space-y-3">
           {draft.replayed && <p className="text-caption text-muted">Replayed draft: no model key configured.</p>}
-          <div className="rounded-[8px] border border-line bg-ground p-3 text-ink">
+          <div className="rounded-card border border-line bg-ground p-3 text-ink">
             <p className="mb-2 text-caption text-muted">Draft · editable</p>
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} aria-label={`Draft reply to ${first}`} readOnly={typing}
               className="block w-full resize-y bg-transparent text-body leading-relaxed text-ink outline-none max-md:text-body-lg" />
           </div>
-          {draft.status === "ok" && <p className="rounded-[3px] bg-green-soft px-3 py-2 text-caption text-green">Every £ and date checked against computed figures.</p>}
+          {draft.status === "ok" && <p className="rounded-pill bg-green-soft px-3 py-2 text-caption text-green">Every £ and date checked against computed figures.</p>}
           {draft.status === "rejected" && (
-            <div className="rounded-[3px] bg-alert-soft px-3 py-2 text-caption text-alert">
+            <div className="rounded-pill bg-alert-soft px-3 py-2 text-caption text-alert">
               <p>Not matching a computed figure:</p>
               <ul className="list-disc pl-5">{(draft.unmatched ?? []).map((u) => <li key={u.text} className="num">{u.text}</li>)}</ul>
             </div>
@@ -287,7 +287,7 @@ export default function CaseView({ c }: { c: Case }) {
       {tab === "receipts" ? <ReceiptsTab open={open} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_288px]">
         <div className="flex min-w-0 flex-col gap-3">
           {c.alerts.length > 0 && (
-            <div id="sec-A0" className="rise-in scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
+            <div id="sec-A0" className="rise-in scroll-mt-16 overflow-hidden rounded-card border border-alert bg-alert-soft">
               <div className="bg-alert-strong px-4 py-2 text-caption font-bold uppercase tracking-[0.08em] text-white">
                 {c.alerts.length > 1 ? `Stop: ${c.alerts.length} checks before replying` : c.alerts[0].payment_held ? "Stop: payment held" : "Stop: check before replying"}
               </div>
@@ -314,7 +314,7 @@ export default function CaseView({ c }: { c: Case }) {
 
           <Section title={`What ${first} asked`} code="R1">
             <div className="flex flex-wrap items-start gap-3">
-              <div className="max-w-md rounded-[12px] rounded-tl-[3px] bg-[#1d2a20] px-4 py-3">
+              <div className="max-w-md rounded-card rounded-tl-pill bg-[#1d2a20] px-4 py-3">
                 <div className="mb-1 text-caption font-medium text-green">
                   {c.client.contact}{" "}
                   {c.ask.source ? (
@@ -327,8 +327,8 @@ export default function CaseView({ c }: { c: Case }) {
               </div>
               {email && (
                 <a href={REPO + email.file} target="_blank" rel="noreferrer"
-                  className="flex min-w-0 max-w-full items-center gap-2 rounded-[3px] bg-ground px-2 py-2 max-md:min-h-11 font-mono text-caption text-muted hover:bg-paper hover:text-ink">
-                  <span className="rounded-[3px] bg-[#f1f1f1] px-2 py-px text-caption text-black">EML</span>
+                  className="flex min-w-0 max-w-full items-center gap-2 rounded-pill bg-ground px-2 py-2 max-md:min-h-11 font-mono text-caption text-muted hover:bg-paper hover:text-ink">
+                  <span className="rounded-pill bg-[#f1f1f1] px-2 py-px text-caption text-black">EML</span>
                   <span className="min-w-0 break-all">{email.file.split("/").pop()}</span>
                 </a>
               )}
@@ -412,7 +412,7 @@ export default function CaseView({ c }: { c: Case }) {
           )}
 
           <details id="evidence" className="group min-w-0">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-[5px] border border-line bg-ground px-4 text-caption font-medium text-ink transition-colors duration-150 hover:border-[#555] [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-button border border-line bg-ground px-4 text-caption font-medium text-ink transition-colors duration-150 hover:border-[#555] [&::-webkit-details-marker]:hidden">
               <span>Evidence: {deal ? "agent run, sources, assumptions, " : ""}what I can&apos;t tell</span>
               <span className="text-muted"><span className="group-open:hidden">Show</span><span className="hidden group-open:inline">Hide</span></span>
             </summary>
@@ -506,7 +506,7 @@ export default function CaseView({ c }: { c: Case }) {
       <Sheet.Root open={editing} onOpenChange={setEditing} repositionInputs={false} autoFocus>
         <Sheet.Portal>
           <Sheet.Overlay className="fixed inset-0 z-30 bg-black/45" />
-          <Sheet.Content aria-describedby={undefined} className="on-dark fixed inset-x-0 bottom-0 z-30 mx-auto flex max-h-[90dvh] max-w-[640px] flex-col rounded-t-[14px] border border-edge-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none">
+          <Sheet.Content aria-describedby={undefined} className="on-dark fixed inset-x-0 bottom-0 z-30 mx-auto flex max-h-[90dvh] max-w-[640px] flex-col rounded-t-card border border-edge-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none">
             <div aria-hidden="true" className="mx-auto my-3 h-1 w-10 shrink-0 rounded-full bg-edge-3" />
             <div className="mb-3 flex items-center justify-between gap-3">
               <Sheet.Title className="card-title">Edit reply to {first}</Sheet.Title>
@@ -529,13 +529,13 @@ export default function CaseView({ c }: { c: Case }) {
               </div>
               <button onClick={() => setDrawer(null)} className="btn-text">Close</button>
             </div>
-            {drawer.how && <p className="mt-4 rounded-[5px] border border-line bg-ground p-3 text-body text-muted max-md:text-body max-md:[overflow-wrap:anywhere]"><span className="font-medium text-ink">How: </span>{drawer.how}</p>}
+            {drawer.how && <p className="mt-4 rounded-card border border-line bg-ground p-3 text-body text-muted max-md:text-body max-md:[overflow-wrap:anywhere]"><span className="font-medium text-ink">How: </span>{drawer.how}</p>}
             <ul className="mt-4 space-y-4">
               {drawer.sources.map((s, i) => (
                 <li key={i} className="text-body">
-                  <a href={srcUrl(s)} target="_blank" rel="noreferrer" className="inline-block max-w-full break-all rounded-[3px] bg-[#242424] px-2 py-1 font-mono text-caption text-muted hover:bg-white hover:text-black">{s.file}</a>
+                  <a href={srcUrl(s)} target="_blank" rel="noreferrer" className="inline-block max-w-full break-all rounded-pill bg-[#242424] px-2 py-1 font-mono text-caption text-muted hover:bg-white hover:text-black">{s.file}</a>
                   <div className="mt-1 font-mono text-caption text-muted max-md:break-all">{where(s)}</div>
-                  {s.excerpt && <pre className="mt-2 whitespace-pre-wrap max-md:[overflow-wrap:anywhere] rounded-[5px] border border-line bg-ground p-3 font-mono text-caption leading-relaxed text-muted">{s.excerpt}</pre>}
+                  {s.excerpt && <pre className="mt-2 whitespace-pre-wrap max-md:[overflow-wrap:anywhere] rounded-card border border-line bg-ground p-3 font-mono text-caption leading-relaxed text-muted">{s.excerpt}</pre>}
                 </li>
               ))}
             </ul>

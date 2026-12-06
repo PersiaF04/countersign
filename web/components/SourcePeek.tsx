@@ -5,7 +5,7 @@ export default function SourcePeek({ sources }: { sources: Source[] }) {
   const s = sources.find((x) => x.excerpt) ?? sources[0];
   if (!s) return null;
   return (
-    <span aria-hidden="true" className="source-peek pointer-events-none absolute inset-x-0 top-full z-10 mt-1 rounded-[5px] border border-line bg-[#0a0c0f] px-2 py-1 text-left font-mono text-caption leading-snug text-muted shadow-lg">
+    <span aria-hidden="true" className="source-peek pointer-events-none absolute inset-x-0 top-full z-10 mt-1 rounded-card border border-line bg-[#0a0c0f] px-2 py-1 text-left font-mono text-caption leading-snug text-muted shadow-lg">
       <span className="block truncate text-muted">{s.file.split("/").pop()}{sources.length > 1 ? ` +${sources.length - 1}` : ""}</span>
       {s.excerpt && <span className="line-clamp-2 block text-ink">{s.excerpt}</span>}
     </span>

@@ -82,7 +82,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
     await step(0, {
       status: np.length ? "person" : "done", evidence: imp.length + np.length,
       result: <>Imported <b className="num">{imp.length}</b> files, <b className="num">{dup.length}</b> duplicates skipped, <b className="num">{np.length}</b> sent to &ldquo;needs a person&rdquo;</>,
-      detail: <MobileMore clamp="max-md:max-h-16"><span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num rounded-[3px] max-md:max-w-full max-md:truncate border px-1.5 text-caption ${imp.includes(f as never) ? "border-green text-green" : "border-amber-line text-amber"}`}>{f.file.split("/").pop()}</span>)}</span></MobileMore>,
+      detail: <MobileMore clamp="max-md:max-h-16"><span className="mt-1 flex flex-wrap gap-1">{[...imp, ...np].map((f) => <span key={f.file} className={`num rounded-pill max-md:max-w-full max-md:truncate border px-1.5 text-caption ${imp.includes(f as never) ? "border-green text-green" : "border-amber-line text-amber"}`}>{f.file.split("/").pop()}</span>)}</span></MobileMore>,
     });
 
     const checks = deal.offer.checks ?? [];
@@ -175,7 +175,7 @@ export default function AgentRun({ deal, onDecided }: { deal: Deal; onDecided?: 
           <li key={s.title} className={`border-b border-line py-2 text-body last:border-b-0 max-md:text-body ${s.status === "queued" ? "opacity-50" : ""} ${s.status === "blocked" && i === 2 ? "bg-alert-soft" : ""}`}>
             <button type="button" aria-expanded={expanded} aria-controls={`ar-step-${i}`} disabled={s.status === "queued"}
               onClick={() => setOpen((o) => ({ ...o, [i]: !expanded }))}
-              className="flex w-full items-start gap-2 rounded-[12px] text-left hover:bg-line disabled:hover:bg-transparent max-md:min-h-11 max-md:items-center">
+              className="flex w-full items-start gap-2 rounded-card text-left hover:bg-line disabled:hover:bg-transparent max-md:min-h-11 max-md:items-center">
               <span aria-hidden="true" className="flex h-5 w-5 flex-none items-center justify-center">{last && s.status === "person" ? ICON.running : ICON[s.status]}</span>
               <span className="sr-only">{STATUS_TEXT[s.status]}: </span>
               <span className="min-w-0 break-words"><span className={`font-medium ${last ? "text-green" : "text-ink"}`}>{s.title}</span>{s.result && <span className="text-muted"> · {s.result}</span>}</span>
