@@ -12,7 +12,15 @@
     { "kind": "document", "path": "pack/clients/larkhall/bills/e-invoices/BCI-5549.xml", "parser": "ubl_lines" },
     { "kind": "document", "path": "pack/clients/larkhall/sales-invoices/LCR-1240.pdf", "parser": "invoice_pdf" },
     { "kind": "message", "path": "pack/this-week/larkhall/email/2026-12-01_1830_fwd_steamline_supply.eml",
-      "parser": "message", "options": { "sender": "Steamline (forwarded by Maya)" } }
+      "parser": "message", "options": { "sender": "Steamline (forwarded by Maya)" } },
+    { "kind": "document", "path": "pack/clients/larkhall/bills/bluebell_coffee_imports_BCI-5478.pdf", "parser": "bill_pdf" },
+    { "kind": "document", "path": "pack/clients/larkhall/bills/bluebell_coffee_imports_BCI-5512.pdf", "parser": "bill_pdf" },
+    { "kind": "document", "path": "pack/clients/larkhall/bills/bluebell_coffee_imports_BCI-5549.pdf", "parser": "bill_pdf" },
+    { "kind": "message", "path": "pack/clients/larkhall/email/2026-09-07_1015_bluebell_bci5478.eml", "parser": "email" },
+    { "kind": "message", "path": "pack/clients/larkhall/email/2026-10-06_0942_bluebell_bci5512.eml", "parser": "email" },
+    { "kind": "message", "path": "pack/clients/larkhall/email/2026-11-09_1105_bluebell_bci5549.eml", "parser": "email" },
+    { "kind": "message", "path": "pack/clients/larkhall/email/2026-11-12_1420_bluebell_christmas_hours.eml", "parser": "email" },
+    { "kind": "message", "path": "pack/clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml", "parser": "email" }
   ],
   "checks": [
     {
@@ -26,6 +34,7 @@
         "pack_pence_per_kg": 26.6,
         "supplier_days": 30
       }
-    }
+    },
+    { "check": "bank_change" }
   ]
 }

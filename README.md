@@ -70,7 +70,7 @@ Each catch is a pure function over evidence rows. It returns an alert with a sev
 | `assistant_contradiction` | A client's AI assistant calls an amount income or the client's own money when the client said otherwise, or said nothing; the matching bank line is attached | HMRC BIM31015: business receipts |
 | `missing_receipts` | Outgoing bank lines with no receipt or invoice (same pence, within 3 days, similar supplier) | No rule link; cites each bank line |
 | `tax_pot` | How much of each payment in to set aside for income tax and Class 4 NI, including the allowance taper, 45% band and finance-cost credit | GOV.UK Income Tax rates 2026-27, via `reference/rates.md` |
-| `bank_change` | A "new bank details" message from an unusual domain or first-time sender, tied to the invoice it would divert | NCSC: business email compromise (phone a number already on file) |
+| `bank_change` | A "new bank details" message from an unusual domain or first-time sender, tied to the invoice it would divert. Manifests can list it: payees come from the client's `bill_pdf` rows, messages from `email` rows (Larkhall does) | NCSC: business email compromise (phone a number already on file) |
 | `rank` | Not a check: orders catches by severity, then days to deadline, then money at risk | - |
 
 A deposit protection catch and a generic CIS catch are in progress and not merged yet.

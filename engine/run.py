@@ -6,10 +6,12 @@ import json
 import os
 import tempfile
 from datetime import date
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from engine.bank_profiles import parse_bank_csv_any
 from engine.catches.assistant_contradiction import assistant_contradictions
+from engine.catches.bank_change import bank_change as bank_change_catch
 from engine.catches.cis_verification import cis_verification as cis_catch
 from engine.catches.deposit_protection import deposit_protection as deposit_catch
 from engine.catches.missing_receipts import missing_alert, missing_receipts
@@ -20,10 +22,33 @@ from engine.deal_params import derive, parse_invoice_pdf, parse_ubl_lines
 from engine.evidence import FileEvidenceStore, Row, parse_bank_csv, parse_bank_json, parse_message, parse_xlsx_rows
 from engine.forecast import simulate
 from engine.paths import evidence_path, pack_root, tag_sources
+from engine.sources import read_eml
+from engine.suppliers import known_payees, read_pdf_bill
 
 SCHEMA_VERSION = 1
+BILL = ("id", "supplier", "due", "payable_pence", "sort_code", "account", "domain", "phone")
+
+
+def parse_bill_pdf(path) -> list:
+    """A supplier bill: payable amount, due date and the payee details it names (locator: page of the total)."""
+    b = read_pdf_bill(Path(path).resolve().as_posix())  # an absolute path reads from where the manifest points
+    return [({k: b[k] for k in BILL}, b["source"]["page"], b["source"].get("excerpt", ""))]
+
+
+def parse_email(path) -> list:
+    """An .eml as its sender sent it: From header, ISO date, subject and plain body (locator: Message-ID)."""
+    m = read_eml(Path(path).resolve().as_posix())
+    try:
+        day = parsedate_to_datetime(m["date"]).date().isoformat()
+    except (TypeError, ValueError):  # missing or malformed Date: still check what the email asks
+        day = None
+    return [({"from": m["from"], "date": day, "text": m["subject"] + "\n" + m["text"]}, m["message_id"].strip("<>"),
+             m["text"].strip())]
+
+
 PARSERS = {"bank_csv": parse_bank_csv, "bank_json": parse_bank_json, "xlsx_rows": parse_xlsx_rows, "message": parse_message,
-           "ubl_lines": parse_ubl_lines, "invoice_pdf": parse_invoice_pdf, "bank_csv_any": parse_bank_csv_any}
+           "ubl_lines": parse_ubl_lines, "invoice_pdf": parse_invoice_pdf, "bank_csv_any": parse_bank_csv_any,
+           "bill_pdf": parse_bill_pdf, "email": parse_email}
 
 
 def _src(r: Row) -> dict:
@@ -55,10 +80,11 @@ def assistant_contradiction(rows: list[Row], params: dict) -> dict:
 
 
 def missing_receipts_check(rows: list[Row], params: dict) -> dict:
-    """Money out with no receipt: documents carrying a supplier are the receipts."""
+    """Money out with no receipt: documents carrying a supplier are the receipts (a bill_pdf row by its payable amount)."""
     out = [{**ln, "pence": -ln["pence"]} for ln in _ledger(rows) if ln["pence"] < 0]
-    docs = [{"date": r.fields.get("date"), "pence": r.fields["pence"], "supplier": r.fields["supplier"], "source": _src(r)}
-            for r in rows if r.kind == "document" and "supplier" in r.fields]
+    docs = [{"date": r.fields.get("date", r.fields.get("due")), "pence": r.fields.get("pence", r.fields.get("payable_pence")),
+             "supplier": r.fields["supplier"].replace("_", " "), "source": _src(r)} for r in rows if r.kind == "document"
+            and "supplier" in r.fields and r.fields.get("pence", r.fields.get("payable_pence")) is not None]
     p = dict(params)
     name = p.pop("name", "the client")
     missing = missing_receipts(out, docs, **p)
@@ -90,6 +116,18 @@ def cis_verification(rows: list[Row], params: dict) -> dict:
             pays.append({**inv, "net": ln["pence"], "sources": inv["sources"] + [ln["source"]]})
     p = {k: v for k, v in params.items() if k != "invoices"}
     return {"catches": cis_catch(pays, **p)}
+
+
+def bank_change(rows: list[Row], params: dict) -> dict:
+    """Messages asking to pay new bank details, against the payees the client's bills name (as suppliers.py builds them)."""
+    msgs = [{**r.fields, "source": _src(r)} for r in rows if r.kind == "message"]
+    bills = [{**r.fields, "sources": [_src(r)]} for r in rows if r.kind == "document" and "payable_pence" in r.fields]
+    catches = {}  # (id, invoice): a repeat about the same bill is the same catch, so keep the first
+    for c in bank_change_catch(msgs, known_payees(bills)):
+        if (c["id"], c["invoice"]) not in catches:  # another bill from the same payee gets its own id
+            ids = {x["id"] for x in catches.values()}
+            catches[c["id"], c["invoice"]] = {**c, "id": f"{c['id']}:{c['invoice']}"} if c["id"] in ids else c
+    return {"catches": list(catches.values())}
 
 
 def tax_pot(rows: list[Row], params: dict) -> dict:
@@ -124,7 +162,8 @@ def cash_forecast(rows: list[Row], params: dict) -> dict:
 
 CHECKS = {"cash_forecast": cash_forecast, "vat_threshold": vat_threshold, "assistant_contradiction": assistant_contradiction,
           "missing_receipts": missing_receipts_check, "tax_pot": tax_pot,
-          "deposit_protection": deposit_protection, "cis_verification": cis_verification}
+          "deposit_protection": deposit_protection, "cis_verification": cis_verification,
+          "bank_change": bank_change}
 DATED = {"deposit_protection"}  # checks given `as_of` = the run's `today` unless the manifest sets it
 
 

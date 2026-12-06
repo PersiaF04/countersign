@@ -100,17 +100,24 @@ def read_bills() -> list[dict]:
     return sorted(bills.values(), key=lambda b: b["id"])
 
 
-def payee_alerts(bills=None) -> list[dict]:
-    """Emails that claim to be a supplier but use an unknown domain or new bank details for an open bill."""
-    bills, payees = bills or read_bills(), {}
-    for b in bills:  # what the bills on file say about each supplier: domain, account, phone, open invoices
+def known_payees(bills: list[dict]) -> dict:
+    """What the bills on file say about each supplier (domains, accounts, phone, open invoices): bank_change's payees."""
+    payees = {}
+    for b in bills:
         k = payees.setdefault(b["supplier"].split("_")[0], {"name": b["supplier"].split("_")[0], "domains": [],
                                                             "accounts": [], "phone": None, "invoices": {}})
         k["domains"] = sorted(set(k["domains"]) | ({b["domain"]} - {None}))
         k["accounts"] = sorted(set(k["accounts"]) | ({f"{b['sort_code']} {b['account']}"} if b["account"] else set()))
         k["phone"] = k["phone"] or b.get("phone")
         k["invoices"][b["id"]] = {"pence": b["payable_pence"], "due": b["due"], "sources": b["sources"], "bill": b}
-    messages = [{**m, "text": m["subject"] + "\n" + m["text"]}
+    return payees
+
+
+def payee_alerts(bills=None) -> list[dict]:
+    """Emails that claim to be a supplier but use an unknown domain or new bank details for an open bill."""
+    bills = bills or read_bills()
+    payees = known_payees(bills)
+    messages =[{**m, "text": m["subject"] + "\n" + m["text"]}
                 for m in (read_eml(f"{EMAILS}/{p.name}") for p in sorted((PACK / EMAILS).glob("*.eml")))]
     alerts = []
     for c in bank_change(messages, payees):

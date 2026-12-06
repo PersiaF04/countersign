@@ -80,6 +80,12 @@ it("omits the tax pot section when no tax_pot data exists", () => {
   expect(screen.queryByRole("heading", { name: "Tax pot" })).toBeNull();
 });
 
+it("shows the engine's bank_change catch in place of the deal's phish alert for the same invoice", () => {
+  const held = clientCatches(larkhall).filter((x) => x.alert.invoice === "BCI-5549");
+  expect(held.map((x) => [x.alert.kind, x.alert.amount?.display, x.case.id])).toEqual([["bank_change", "£4,324.00", "larkhall-deal-check"]]);
+  expect(held[0].alert.sources?.length).toBeGreaterThan(0); // links from the deal's phish alert
+});
+
 it("lists the client's catches in engine rank, each figure with its source link", () => {
   const jordan = casesFor("jordan-lee");
   render(<ClientView cases={jordan} catches={clientCatches(jordan).sort(byRank)} />);
