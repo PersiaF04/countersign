@@ -7,7 +7,7 @@ import { NextResponse } from "next/server";
 import { CLIENT_LINK_MAX_MS, signClientLink } from "../../../lib/auth/clientLink";
 import { guard, recordAudit } from "../../../lib/auth/guard";
 import type { ClientLinkResponse } from "../../../lib/auth/types";
-import { bundledCase as caseById } from "../../../lib/engineOutput";
+import { loadedCase as caseById } from "../cases/caseJson";
 
 export const dynamic = "force-dynamic";
 
