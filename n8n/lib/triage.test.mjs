@@ -32,8 +32,11 @@ test('a dated invoice is not a sort code; dates and bare pairs read as the engin
   // mirrors test_sort_code_and_account_read_with_any_label_or_none in engine/tests/test_catch_bank_change.py
   for (const body of ['Delivered 20-03-26 12345678', 'Delivery date:\n20-03-26 12345678', '30-11-26 30-11-26'])
     assert.notEqual(classifyInbound({ subject: 'Delivery', body }).label, 'bank-details-change', body);
-  for (const body of ['Order shipped.\nPlease use 40-11-22 / 87654321', 'Invoice due\n40-11-22 / 87654321'])
+  for (const body of ['Order shipped.\nPlease use 40-11-22 / 87654321', 'Invoice due\n40-11-22 / 87654321',
+    'Please pay to 40 11 22 / 87654321.'])
     assert.equal(classifyInbound({ subject: 'Delivery', body }).label, 'bank-details-change', body);
+  const spaced = { from: 'accounts@newsupplier.test', subject: 'Invoice INV-2207', body: 'Please pay to 40 11 22 / 87654321.' };
+  assert.equal(bankChangeHold(spaced, KNOWN).status, 'HOLD');
 });
 
 test('IBAN stops at the checksum, not a following currency code', () => { // mirrors engine test_catch_bank_change
