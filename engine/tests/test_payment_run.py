@@ -102,3 +102,20 @@ def test_a_quoted_multiline_field_is_cited_at_its_first_line(tmp_path):  # #381 
     (tmp_path / "cr.csv").write_bytes(b'payee,amount\r"Acme\rLtd",10.00\rBeta,5.00\r')  # CR-only line endings
     a, b = read_run(tmp_path / "cr.csv")
     assert (a["payee"], a["source"]["row"], b["source"]["row"], b["source"]["excerpt"]) == ("Acme Ltd", 2, 4, "Beta,5.00")
+
+
+def test_two_suppliers_sharing_a_first_word_keep_their_own_history_and_holds():  # #513
+    from engine.payment_run import payee_keys
+    key = payee_keys(["oak_packaging", "oak_furniture", "bluebell_coffee"])
+    assert (key("OAK PACKAGING LTD"), key("Oak Furniture"), key("OAK LTD"), key("BLUEBELL COFFEE IMPORT")) == (
+        "oak_packaging", "oak_furniture", "oak_ltd", "bluebell")
+    src = {"file": "x", "row": 2}
+    hist = {"oak_packaging": {"accounts": {"11-22-33 12345678": [src]}, "paid": []},
+            "oak_furniture": {"accounts": {"44-55-66 87654321": [src]}, "paid": []}}
+    catch = {"id": "bank_change.oak", "supplier": "oak_packaging", "invoice": None, "title": "Oak Packaging asks",
+             "sources": [src]}
+    pack, furn = check_run([line("Oak Packaging Ltd", "11-22-33 12345678", 1000, "P-1"),
+                            line("Oak Furniture", "44-55-66 87654321", 2000, "F-1")], hist, [catch], TODAY)
+    assert [r["code"] for r in pack["reasons"]] == ["bank_change_request", "first_time_payee"]
+    assert "bank_change_request" not in [r["code"] for r in furn["reasons"]]  # Oak Packaging's catch, not Furniture's
+    assert "bank_details_differ" not in [r["code"] for r in furn["reasons"]]  # compared with its own details

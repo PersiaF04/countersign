@@ -84,3 +84,20 @@ def test_a_non_utf8_email_does_not_abort_the_build(tmp_path, monkeypatch):
     # #528 review: cite the line naming BCI-5549 itself, never the BCI-55490 line above it
     assert (named["message_id"], named["line"]) == ("<f1@x>", 6) and named["excerpt"].startswith("Is this about BCI-5549")
     assert "another message names BCI-5549" in a["detail"] and a["sources"][2:] == bill["sources"]
+
+
+def test_a_quoted_printable_body_is_cited_at_its_line_and_a_longer_invoice_is_not_a_match(tmp_path, monkeypatch):  # #513
+    import engine.sources
+    import engine.suppliers
+    monkeypatch.setattr(engine.sources, "PACK", tmp_path)
+    monkeypatch.setattr(engine.suppliers, "PACK", tmp_path)
+    (tmp_path / "m.eml").write_bytes(b"From: B <a@b.test>\nMessage-ID: <q1@x>\nContent-Transfer-Encoding: quoted-printable\n\n"
+                                     b"Paid BCI-55490 last week.\nPlease pay=20BCI-5549 now.\n")
+    src = engine.suppliers._cite_line({"file": "m.eml"}, "BCI-5549")
+    assert (src["line"], src["excerpt"]) == (6, "Please pay BCI-5549 now.")
+
+
+def test_an_email_naming_bill_1234_does_not_name_bill_123():  # #513
+    from engine.catches.bank_change import _names
+    assert not _names("123", "Please pay invoice 1234 to our new account")
+    assert not _names("INV-12", "INV-123 is due") and _names("INV-12", "Pay INV-12, thanks")

@@ -1,5 +1,6 @@
 """Supplier bills (PDF + UBL counted once), payee fingerprints and price-list checks."""
 import base64
+import quopri
 import re
 import zlib
 from datetime import date
@@ -124,10 +125,12 @@ def _cite_line(source: dict, text: str) -> dict:
     """An email source at the first raw line holding `text`; the message itself when none does (an encoded body)."""
     raw = (PACK / source["file"]).read_text("utf-8", errors="replace").splitlines()  # any charset
     whole = re.compile(rf"(?<![A-Za-z0-9]){re.escape(text)}(?![A-Za-z0-9])")  # BCI-5549, never inside BCI-55490
-    if (line := next((i for i, t in enumerate(raw, 1) if whole.search(t)), None)) is None:
-        return source
-    return {"file": source["file"], "message_id": read_eml(source["file"])["message_id"], "line": line,
-            "excerpt": raw[line - 1]}
+    qp = lambda t: quopri.decodestring(t.encode("utf-8")).decode("utf-8", errors="replace")  # noqa: E731
+    for read in (lambda t: t, qp):  # raw first; then quoted-printable decoded, so "=20BCI-5549" matches (#513)
+        if (line := next((i for i, t in enumerate(raw, 1) if whole.search(read(t))), None)) is not None:
+            return {"file": source["file"], "message_id": read_eml(source["file"])["message_id"], "line": line,
+                    "excerpt": read(raw[line - 1])}
+    return source
 
 
 def payee_alerts(bills: list[dict], emails) -> list[dict]:
