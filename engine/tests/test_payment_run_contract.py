@@ -43,3 +43,14 @@ def test_bank_json_history_and_held_csv_quotes_formulas(tmp_path):
     doc["lines"][0].update(status="hold", payee="=HYPERLINK(1)")
     row = list(csv.reader(write(doc, tmp_path)[1].open(encoding="utf-8")))[1]
     assert (row[0], row[1], row[4]) == ("3", "'=HYPERLINK(1)", "'-A1")  # line 3: after a blank line
+
+
+def test_another_firms_client_with_the_same_id_gets_no_sample_bills(tmp_path):
+    client = tmp_path / "other-firm" / "clients" / "larkhall"
+    client.mkdir(parents=True)
+    ev = {"kind": "transaction", "path": "clients/larkhall/bank.csv", "parser": "bank_csv"}
+    (client / "bank.csv").write_bytes((ROOT / "samples/keane-keith/pack/clients/larkhall/bank/2026-11.csv").read_bytes())
+    (client / "client.json").write_text(json.dumps({"schemaVersion": 1, "id": "larkhall", "firmId": "x", "name": "L",
+                                                    "evidence": [ev, ev], "checks": []}))
+    doc = report(client, RUN, date(2026, 12, 7))
+    assert doc["lines"][0]["status"] == "check"  # Bluebell: no bills here, so no hold from the sample firm's emails

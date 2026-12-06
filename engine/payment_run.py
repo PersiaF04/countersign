@@ -142,12 +142,16 @@ def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -
 def report(client_dir, run_file, today: date) -> dict:
     """payment_run.json (engine/CONTRACT.md) for one run file against a client manifest's bank evidence. Bills and
     bank_change catches come from engine/suppliers.py, which reads one client's folder; others get bank history only."""
-    from engine.paths import evidence_path
+    import hashlib
+    from engine.paths import PACK, evidence_path
     from engine.run import PARSERS, load_manifest
     from engine.suppliers import BILLS
     m, firm, path = load_manifest(client_dir), Path(client_dir).resolve().parents[1], Path(run_file).resolve()
-    paid = []  # money out on every transaction file in the manifest, read from this firm's folder
+    paid, seen = [], set()  # money out on every transaction file in the manifest, read from this firm's folder
     for ev in (e for e in m["evidence"] if e["kind"] == "transaction"):
+        if (h := hashlib.sha256(evidence_path(firm, ev["path"]).read_bytes()).digest()) in seen:
+            continue  # the same statement listed twice counts once, as in the evidence store
+        seen.add(h)
         where = {"file": ev["path"].removeprefix("pack/")} if ev["path"].startswith("pack/") else {"file": ev["path"], "root": "firm"}
         for f, loc, excerpt in PARSERS[ev["parser"]](evidence_path(firm, ev["path"]), **ev.get("options", {})):
             if (pence := f.get("pence", f.get("in", 0) - f.get("out", 0))) < 0:
@@ -157,7 +161,7 @@ def report(client_dir, run_file, today: date) -> dict:
     lines = read_run(path, rel)
     for ln in lines:
         ln["source"]["root"] = "firm"
-    out = check_run(lines, *pack_inputs([], bills=BILLS == f"clients/{m['id']}/bills", paid=paid), today)
+    out = check_run(lines, *pack_inputs([], bills=evidence_path(firm, f"pack/clients/{m['id']}/bills").resolve() == (PACK / BILLS).resolve(), paid=paid), today)
     total, held = sum(o["pence"] for o in out), sum(o["pence"] for o in out if o["status"] == "hold")
     return {"schemaVersion": 1, "client": m["id"], "name": m["name"], "date": today.isoformat(),
             "run": {"file": rel, "format": "csv" if rel.lower().endswith(".csv") else "bacs_std18", "lines": len(out),
