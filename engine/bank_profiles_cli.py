@@ -17,7 +17,7 @@ def inspect(file: Path, firm_dir: Path | None, name: str | None = None) -> dict:
     builtin = load_profiles()
     own = load_profiles(firm_dir) if firm_dir and firm_dir.is_dir() else []
     try:
-        profile = detect_file(file, builtin + own)
+        profile = detect_file(file, own + builtin)  # a firm's saved correction wins a tie with a built-in
     except UnknownLayout as e:
         return e.to_json()
     origin = "firm" if any(profile is p for p in own) else "builtin"

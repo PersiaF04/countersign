@@ -28,6 +28,7 @@ class UnknownLayout(ValueError):
 
 
 SAMPLE_ROWS = 5
+MAX_SKIP = 20
 PROFILE_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 _KEYS = {"id", "match", "date", "amount", "description", "type", "balance", "skip_rows", "encoding", "decimal", "footers"}
 
@@ -53,7 +54,7 @@ def validate_profile(p, builtin_ids=()) -> dict:
              **{f"amount.{k}": v for k, v in a.items()}, **{k: p[k] for k in ("type", "balance") if k in p}}
     for field, col in named.items():
         need(isinstance(col, str) and col in m, field, "must be one of the match columns")
-    need(p.get("skip_rows", 0) in range(21) and type(p.get("skip_rows", 0)) is int, "skip_rows", "0 to 20")
+    need(p.get("skip_rows", 0) in range(MAX_SKIP + 1) and type(p.get("skip_rows", 0)) is int, "skip_rows", "0 to 20")
     need(p.get("encoding", "utf-8") in ("utf-8", "cp1252"), "encoding", "utf-8 or cp1252")
     need(p.get("decimal", ".") in (".", ","), "decimal", ". or ,")
     f = p.get("footers", [])
@@ -80,11 +81,16 @@ def _text(path: Path, encoding: str, errors: str = "strict") -> str:
 def detect_file(path, profiles: list[dict] | None = None) -> dict:
     """Find the profile for a file by its header line, at the profile's skip_rows; raises UnknownLayout."""
     profiles = load_profiles() if profiles is None else profiles
-    lines = _text(path, "cp1252", "replace").splitlines()[:10]  # header only; parse decodes strictly
+    data = Path(path).read_bytes().removeprefix(b"\xef\xbb\xbf")
+    try:  # header only; parse decodes strictly with the profile's encoding
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        text = data.decode("cp1252", "replace")
+    lines = text.splitlines()[:MAX_SKIP + 1]  # through the deepest header a profile may name
     fits = [p for p in profiles if (n := p.get("skip_rows", 0)) < len(lines)
             and detect(next(csv.reader([lines[n]]), []), [p])]
     if fits:
-        return max(fits, key=lambda p: len(p["match"]))
+        return max(fits, key=lambda p: len(p["match"]))  # the first of equals wins, so callers list preferred first
     body = [ln for ln in lines if ln.strip()]
     cells = [[c.strip() for c in r] for r in csv.reader(body[:SAMPLE_ROWS + 1])]
     raise UnknownLayout(cells[0] if cells else [], cells[1:])

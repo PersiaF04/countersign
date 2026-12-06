@@ -54,3 +54,19 @@ def test_validate_names_the_bad_field(change, field):
 def test_every_builtin_profile_passes_the_schema():
     for p in load_profiles():
         assert validate_profile(p) is p
+
+
+def test_saved_mapping_wins_a_tie_reads_a_deep_preamble_and_utf8_headers(tmp_path, capsys):
+    """Devin Review on #468: a firm's correction beats an equally specific built-in; skip_rows up to 20; UTF-8 names."""
+    fix = {"id": "us-dates", "match": ["Date", "Description", "Amount", "Balance"], "date": {"column": "Date", "format": "%m/%d/%Y"},
+           "amount": {"column": "Amount"}, "description": "Description", "balance": "Balance"}
+    deep = {**MAPPING, "id": "deep", "skip_rows": 12}
+    utf8 = {**MAPPING, "id": "utf8", "match": ["Posted", "Libellé", "Value"], "description": "Libellé"}
+    for p in (fix, deep, utf8):
+        assert run(capsys, "save", "--firm-dir", tmp_path, f"--profile={json.dumps(p)}")[0] == 0
+    files = {"us.csv": b"Date,Description,Amount,Balance\n10/31/2026,CAFE,-4.10,10.00\n",
+             "deep.csv": b"x\n" * 12 + CSV, "utf8.csv": CSV.replace(b"Memo", "Libellé".encode())}
+    for name, data in files.items():
+        (tmp_path / name).write_bytes(data)
+    found = [run(capsys, "inspect", "--file", tmp_path / n, "--firm-dir", tmp_path)[1] for n in files]
+    assert [(f["profile"]["id"], f["rows"]) for f in found] == [("us-dates", 1), ("deep", 2), ("utf8", 2)]
