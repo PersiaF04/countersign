@@ -13,7 +13,7 @@ import ReceiptsTab from "./ReceiptsTab";
 import AgentRun from "./AgentRun";
 import MobileMore from "./MobileMore";
 import SourceDrawer from "./SourceDrawer";
-import { Reveal } from "../lib/motion";
+import { Cascade, CascadeItem, Reveal, Tally } from "../lib/motion";
 import ExportNote from "./ExportNote";
 import SourcePeek from "./SourcePeek";
 import UndoToast from "./UndoToast";
@@ -58,12 +58,12 @@ const Prose = ({ t }: { t: string }) => (
 // A black card (Karthik's design): Arimo title left. The code only names the anchor target now.
 function Section({ title, code, children }: { title: string; code?: string; children: React.ReactNode }) {
   return (
-    <Reveal as="section" id={code && `sec-${code}`} className="on-dark card min-w-0 scroll-mt-16">
+    <CascadeItem as="section" id={code && `sec-${code}`} className="on-dark card min-w-0 scroll-mt-16">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="card-title">{title}</h2>
       </div>
       {children}
-    </Reveal>
+    </CascadeItem>
   );
 }
 
@@ -294,7 +294,7 @@ export default function CaseView({ c }: { c: Case }) {
                 {pill && <span className={`pill ${pill[0]}`} style={{ viewTransitionName: morphName(c.id, "pill") }}><span className="sr-only">Status: </span>{pill[1]}</span>}
                 {c.atRisk > 0 && (
                   <button aria-haspopup="dialog" onClick={() => open({ title: "Money at risk", display: money(c.atRisk), sources: c.alerts.flatMap((a) => a.amount?.sources ?? []), how: c.alerts.filter((a) => a.amount).map((a) => `${a.title}: ${a.amount!.display}`).join(" + ") })}
-                    className="min-h-11 text-left underline decoration-dotted underline-offset-2 md:min-h-0"><span className="num text-alert">{money(c.atRisk)}</span> <span className="text-muted">at risk</span></button>
+                    className="min-h-11 text-left underline decoration-dotted underline-offset-2 md:min-h-0"><Tally pence={c.atRisk} className="text-alert" /> <span className="text-muted">at risk</span></button>
                 )}
               </p>
             )}
@@ -320,7 +320,7 @@ export default function CaseView({ c }: { c: Case }) {
         </nav>}
       </header>
 
-      {tab === "receipts" ? <ReceiptsTab open={open} /> : <main className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_288px]">
+      {tab === "receipts" ? <ReceiptsTab open={open} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_288px]">
         <div className="flex min-w-0 flex-col gap-3">
           {c.alerts.length > 0 && (
             <div id="sec-A0" className="rise-in scroll-mt-16 overflow-hidden rounded-[5px] border border-alert bg-alert-soft">
@@ -535,7 +535,7 @@ export default function CaseView({ c }: { c: Case }) {
             </Section>}</div>
           </div>
         </aside>
-      </main>}
+      </Cascade>}
 
       {tab === "deal" && (
         <div className="on-dark fixed inset-x-0 bottom-0 z-[5] flex gap-2 border-t border-line px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">

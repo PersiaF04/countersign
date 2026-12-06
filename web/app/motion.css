@@ -19,6 +19,7 @@
 
 @media print, (prefers-reduced-motion: reduce) {
   .m-reveal, .m-stagger-item, .draw-in, .pulse-once { opacity: 1 !important; animation: none !important; }
+  .m-cascade { opacity: 1 !important; transform: none !important; }
   .draw-in { stroke-dashoffset: 0; }
 }
 
@@ -31,3 +32,6 @@
 @media print, (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
 }
+
+/* Cascade items start hidden inline (motion); without JavaScript a <noscript> rule in
+   app/layout.tsx shows them (Safari has no `scripting` media query). */

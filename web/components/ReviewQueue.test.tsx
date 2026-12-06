@@ -1,6 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { CASES, morphName, type Case } from "../lib/cases";
+import { gbp } from "../lib/scenario";
 import ReviewQueue, { sortQueue } from "./ReviewQueue";
 
 afterEach(cleanup);
@@ -71,4 +72,11 @@ it("names each row's title and pill like its case header, so the route change mo
   const row = screen.getByRole("link", { name: new RegExp(`^Open ${held.client.name}: ${held.title.replace(/[?()]/g, ".")}`) }).closest("li")!;
   expect(within(row).getByRole("heading").style.getPropertyValue("view-transition-name")).toBe(morphName(held.id, "title"));
   expect(within(row).getByText("On hold").style.getPropertyValue("view-transition-name")).toBe(morphName(held.id, "pill"));
+});
+
+it("the header's £ at risk eases up but always reads the final total", () => {
+  render(<ReviewQueue />);
+  const total = CASES.filter((c) => c.status !== "decided").reduce((n, c) => n + c.atRisk, 0);
+  expect(screen.getAllByText(gbp(total)).some((el) => el.className === "sr-only")).toBe(true);
+  expect(document.querySelectorAll("li.m-cascade").length).toBe(CASES.length);
 });
