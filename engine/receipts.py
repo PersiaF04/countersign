@@ -157,6 +157,7 @@ def build() -> dict:
            "contact": CHAT.split("WhatsApp Chat - ")[1].split("/")[0],
            "trigger": {"chat_line": mail["subject"], "source": mail["source"],
                        "when": parsedate_to_datetime(mail["date"]).strftime("%Y-%m-%dT%H:%M:%S")}}
+    who["intake"] = f"intake-{who['client']}.json"
     return {**who, "items": items, "missing": [i["amount"]["display"] for i in items if i["status"] == "missing"],
             "checks": {"receipt_attached": [attached, total], "amount_match": [amt_ok, total], "date_match": [date_ok, total]}}
 

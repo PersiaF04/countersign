@@ -1,7 +1,10 @@
+import json
+
 import pytest
 
 from engine.evidence import FileEvidenceStore
 from engine.intake import approve, intake, match_pending
+from engine.intake_replay import OUT as REPLAY, build as build_replay
 from test_catch_missing_receipts import larkhall
 
 GOOD = {"ok": True, "replayed": False, "supplier": "London Direct", "pence": 8400, "date": "2026-10-03"}
@@ -120,3 +123,11 @@ def test_failed_then_replayed_stays_unread(tmp_path):
     assert put(s, dict(GOOD, replayed=True))["status"] == "unread"
     assert s.rows("firm", "larkhall", "document") == []
     assert match_pending(s, "firm", "larkhall", [LD])["missing"] == [LD]
+
+
+
+def test_recorded_replay_is_current_and_proposes_the_two_whatsapp_receipts():
+    data = build_replay()
+    assert json.loads(REPLAY.read_text("utf-8")) == data and 8400 in [m["pence"] for m in data["missing"]]
+    assert [(p["line"]["pence"], p["document"]["file"][-23:], p["confidence"]) for p in data["proposals"]] == [
+        (6840, "2026-12-02-07-42-10.jpg", "medium"), (12600, "2026-12-02-07-42-35.jpg", "medium")]

@@ -5,7 +5,7 @@ import { kvConfigured, list, record, type Decision } from "../../../lib/decision
 import { REVIEWER } from "../../../lib/firm";
 
 const ITEM = /^(deal|question_for_maya|question:[\w.-]+|receipt:[\w.-]+|alert:[\w.-]+|case:[\w.-]+)$/;
-const ACTIONS = ["approve", "edit", "hold"];
+const ACTIONS = ["approve", "edit", "hold", "reject"];
 
 type Out = { persisted: boolean; via?: string; id?: string | number | null; mode?: string; reason?: string; error?: string };
 
