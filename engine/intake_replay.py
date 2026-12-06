@@ -1,5 +1,5 @@
 """Recorded intake run for the web (no live store there yet): Larkhall's WhatsApp photos -> intake -> match_pending.
-Each proposal keeps the engine's match_id and gains the original file's data/pack path and the matcher's reason."""
+Each proposal keeps the engine's match_id and gains the original file's pack path (samples/keane-keith/pack) and the matcher's reason."""
 import json
 import tempfile
 from pathlib import Path
