@@ -38,7 +38,7 @@ def parse_bill_pdf(path) -> list:
 def parse_email(path) -> list:
     """An .eml as its sender sent it: From header, ISO date, subject and plain body (locator: Message-ID)."""
     m = read_eml(Path(path).resolve().as_posix())
-    day = parsedate_to_datetime(m["date"]).date().isoformat()
+    day = parsedate_to_datetime(m["date"]).date().isoformat() if m["date"] else None
     return [({"from": m["from"], "date": day, "text": m["subject"] + "\n" + m["text"]}, m["message_id"].strip("<>"),
              m["text"].strip())]
 
