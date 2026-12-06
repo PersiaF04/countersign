@@ -421,14 +421,18 @@ def parse_xlsx_rows(path, sheet: str, first_row: int, date_col: str, amounts: li
 
 
 def parse_bank_json(path) -> list[Parsed]:
-    """Open Banking transactions: credits positive pence, debits negative; locator is the TransactionId line."""
+    """Open Banking transactions: credits positive pence, debits negative; `reference` is TransactionReference when
+    given. Locator: the TransactionId's line, pretty-printed or minified (#381); without an id, the transaction's
+    index in the file (1-based)."""
     text = Path(path).read_text(encoding="utf-8")
-    at = {m: i for i, ln in enumerate(text.splitlines(), 1) for m in re.findall(r'"TransactionId": "([^"]+)"', ln)}
+    at = {m: i for i, ln in enumerate(text.splitlines(), 1) for m in re.findall(r'"TransactionId"\s*:\s*"([^"]+)"', ln)}
     out = []
-    for t in json.loads(text)["Data"]["Transaction"]:
+    for n, t in enumerate(json.loads(text)["Data"]["Transaction"], start=1):
         p = pence(t["Amount"]["Amount"]) * (1 if t["CreditDebitIndicator"] == "Credit" else -1)
         f = {"date": t["BookingDateTime"][:10], "pence": p, "payee": t["TransactionInformation"]}
-        out.append((f, at[t["TransactionId"]], f"{f['date']} {f['payee']} {p / 100:.2f}"))
+        if ref := (t.get("TransactionReference") or "").strip():
+            f["reference"] = ref
+        out.append((f, at.get(t.get("TransactionId"), n), f"{f['date']} {f['payee']} {p / 100:.2f}"))
     return out
 
 

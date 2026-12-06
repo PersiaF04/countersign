@@ -1,8 +1,10 @@
 """Payment-run check (#341): known answer on a run built from the Larkhall evidence, and a clean run."""
+import json
 from datetime import date
 
 import pytest
 
+from engine.evidence import parse_bank_json
 from engine.paths import PACK, sample_firm_root
 from engine.payment_run import check_run, manifest_inputs, pack_inputs, read_run
 from engine.suppliers import read_bills
@@ -72,3 +74,23 @@ def test_catch_without_invoice_holds_same_day_payment_repeats_later_ones_ignored
                      ("wide.csv", "wide.csv: row 3 has more fields")):  # blank amount; unreadable BACS record
         with pytest.raises(ValueError, match=where):
             read_run(tmp_path / f)
+
+
+def test_minified_open_banking_json_keeps_its_reference_and_a_repeat_by_it_is_a_duplicate(tmp_path):  # #381
+    t = {"TransactionId": "t1", "TransactionReference": "INV-7", "CreditDebitIndicator": "Debit",
+         "BookingDateTime": "2026-12-01T09:00:00", "Amount": {"Amount": "10.00"}, "TransactionInformation": "ACME LTD"}
+    (tmp_path / "tx.json").write_text(json.dumps({"Data": {"Transaction": [t, {**t, "TransactionId": None}]}}))
+    (f, loc, _), (_, n, _) = parse_bank_json(tmp_path / "tx.json")
+    assert (f["reference"], f["pence"], loc, n) == ("INV-7", -1000, 1, 2)  # no id: its index
+    src = {"file": "x", "row": 2}
+    paid = [{"date": "2026-12-01", "pence": -1000, "payee": "ACME LTD", "reference": "INV-7", "source": src}]
+    hist = {"acme": {"accounts": {"11-22-33 12345678": [src]}, "paid": paid}}
+    out = check_run([line("Acme Ltd", "11-22-33 12345678", 1000, "INV-7")], hist, [], TODAY)
+    assert "duplicate" in [r["code"] for r in out[0]["reasons"]]
+
+
+def test_a_quoted_multiline_field_is_cited_at_its_first_line(tmp_path):  # #381 (from #383)
+    (tmp_path / "run.csv").write_bytes(b'payee,amount,reference\r\n\r\n"Acme\r\nLtd",10.00,A-1\r\nBeta,5.00,B-2\r\n')
+    a, b = read_run(tmp_path / "run.csv")
+    assert (a["payee"], a["source"]["row"], a["source"]["excerpt"]) == ("Acme\r\nLtd", 3, '"Acme\nLtd",10.00,A-1')
+    assert (b["source"]["row"], b["source"]["excerpt"]) == (5, "Beta,5.00,B-2")
