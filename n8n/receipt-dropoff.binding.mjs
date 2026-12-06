@@ -10,7 +10,7 @@ const FALLBACK = [
 ];
 const body = $input.first().json;
 const missing = Array.isArray(body.items) ? body.items.filter((i) => i.status === 'missing') : FALLBACK;
-const read = $('Model read (narrow, checked — needs key)').first().json;
+const read = $('Model read (narrow, checked)').first().json;
 const raw = read.content && read.content[0] ? read.content[0].text : read;
 const parsed = parseReceiptFields(raw);
 const hit = parsed ? matchReceipt(parsed, missing) : null;

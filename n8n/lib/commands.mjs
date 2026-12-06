@@ -14,11 +14,19 @@ export function parseCommand(text) {
   return VALID_CMDS.has(cmd) ? { cmd, arg: (m[2] ?? "").trim() } : null;
 }
 
+// `allowed` is the ALLOWED_CHAT_IDS allow-list (#280): comma-separated chat ids, or an array of them.
 export function isAllowed(chatId, allowed = ALLOWED_CHAT_ID) {
   if (chatId == null || allowed == null) return false;
   const id = String(chatId).trim();
-  return id !== "" && id === String(allowed).trim();
+  const list = (Array.isArray(allowed) ? allowed : String(allowed).split(",")).map((a) => String(a).trim());
+  return id !== "" && list.includes(id);
 }
+
+// Telegram router gate: an allowed chat's message passes through; any other chat gets one fixed line, nothing else.
+export const NOT_A_REVIEWER = "This bot only answers its firm's reviewers.";
+export const gateChat = (msg = {}, allowed = ALLOWED_CHAT_ID) => isAllowed(msg.chatId, allowed)
+  ? { ...msg, allowed: true }
+  : { chatId: msg.chatId ?? null, allowed: false, text: NOT_A_REVIEWER };
 
 const isHeld = (c) => c.status === "on-hold" || (Array.isArray(c.alerts) && c.alerts.length > 0);
 const fmtAlert = (a) => (a.amount_pence != null ? `${a.title} (${gbp(a.amount_pence)})` : a.title);

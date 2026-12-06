@@ -31,6 +31,14 @@ Fifteen workflows run beside the app on n8n Cloud. They read the same JSON the l
 4. **Execute workflow** once with test data, then switch it to **Active** (top right). Every file imports inactive.
 5. For webhook workflows, copy the **Production URL** from the trigger node; the test URL only works while the editor is open.
 
+### Telegram agent: sub-workflow ids and allow-list
+
+The Telegram router starts *Run receipt drop-off* and *Run bot command* by workflow **id**, not by name (n8n reads the value as an id either way). The committed export carries placeholders from `n8n/ids.json` (`RECEIPT_DROPOFF_WORKFLOW_ID`, `FIONA_COMMANDS_WORKFLOW_ID`).
+
+1. Import `n8n/receipt-dropoff.json` and `n8n/fiona-commands.json` first. Each workflow's id is the last part of its editor URL (`…/workflow/<id>`).
+2. Copy `n8n/ids.json` to a file outside the repo, put the two ids in it, and build the router with them: `COUNTERSIGN_N8N_IDS=<that file> node n8n/build.mjs --out <dir>`. Import `<dir>/telegram-agent.json`. (Or import the committed export and pick the two workflows by id in those nodes.) Real ids only build with `--out`, so they never land in `n8n/`.
+3. **Allow-list.** Set `ALLOWED_CHAT_IDS` to the team's comma-separated chat ids, as an n8n variable (*Overview → Variables*) or, where variables aren't available, an environment variable. It falls back to the `TEST_CHAT_ID` placeholder. Any other chat gets one line, "This bot only answers its firm's reviewers.", and nothing else: no deal replies, voice answers, receipts or `/queue`, `/case`, `/held`. Never commit a real chat id.
+
 The workflows call the live app at `https://larkhall-deal-check.vercel.app` (`/data/deal.json`, `/api/voice`). The WhatsApp agent sends voice notes to `/api/transcribe` on the mirror (`https://harmony.tailb80b97.ts.net:10000`). If you deploy your own copy, change those URLs in the HTTP Request nodes.
 
 ## Bank-change hold and decision log (Flow State side challenge)
@@ -99,7 +107,7 @@ Every reply says it's a draft and that Fiona confirms before anything goes to St
 1. **Create the bot.** In Telegram, open a chat with [@BotFather](https://t.me/BotFather), send `/newbot`, give it a display name, then a username ending in `bot`. BotFather replies with the bot's **token**, which looks like `123456789:AA…`. Treat it as a password: don't paste it into the repo, an issue or a recording.
 2. **Optional:** in BotFather, `/setdescription` and `/setuserpic` so Maya knows who she is talking to.
 3. **Add the credential in n8n.** **Credentials → Add credential → Telegram API**, paste the token as the *Access Token*, and save it (name it `Telegram bot` to match the export).
-4. **Import** `n8n/telegram-agent.json` as above and pick that credential on the five Telegram nodes: *Telegram in*, *Download voice note*, *Send voice transcript + answer*, *Send spoken answer* and *Reply on Telegram*.
+4. **Import** `n8n/telegram-agent.json` as above and pick that credential on the Telegram nodes: *Telegram in*, *Download voice note*, *Send voice transcript + answer*, *Send spoken answer*, *Reply on Telegram*, *Send command reply* and *Not a reviewer*. Set the sub-workflow ids and `ALLOWED_CHAT_IDS` as in [Telegram agent: sub-workflow ids and allow-list](#telegram-agent-sub-workflow-ids-and-allow-list).
 5. **Activate** the workflow. The Telegram trigger registers its webhook with Telegram when the workflow goes active, so there is nothing to paste into BotFather. A bot can only have one webhook, so activate it in one n8n instance only.
 6. **Test:** open the bot and send `/start` or "can I take it?". You should get the verdict and the £4,324.00 Bluebell hold. Send a voice note asking "what if 30 days" to check ElevenLabs.
 

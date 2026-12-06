@@ -83,7 +83,7 @@ Each kind of check maps onto one `Case` shape, so a new client or check needs a 
 - **WhatsApp agent via Twilio Sandbox** (`/api/whatsapp`): team numbers only; answers Maya's questions (text or voice note) from `deal.json`, and every reply passes the figure check or falls back to "I'll check with Fiona".
 - **Voice what-if** (`VoiceAsk`): ask a scenario by voice (ElevenLabs speech-to-text) or by typing.
 
-Setup for every workflow: [`docs/n8n.md`](docs/n8n.md). Where it goes next: [`ROADMAP.md`](ROADMAP.md).
+Setup for every workflow: [`docs/n8n.md`](docs/n8n.md). The Telegram agent needs two import steps there: the receipt drop-off and bot-command sub-workflow ids (placeholders in `n8n/ids.json`) and the `ALLOWED_CHAT_IDS` allow-list. Where it goes next: [`ROADMAP.md`](ROADMAP.md).
 
 ## Channels
 Maya doesn't have to open a web page. The same checked figures answer her wherever she asks.
