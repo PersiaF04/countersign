@@ -56,3 +56,22 @@ def test_cli_prints_the_response_and_exits_2_on_a_bad_request(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["proposal"] == {"client": INBOX, "kind": "file"}
     assert main([*args, "--client", "nobody"]) == 2
     assert "unknown client" in json.loads(capsys.readouterr().out)["error"]
+
+
+def test_bytes_a_manifest_imported_first_keep_their_rows(make, tmp_path):
+    s, bill = make(tmp_path / "store"), tmp_path / "bill.pdf"
+    bill.write_bytes(b"%PDF-bill")
+    s.put_file("sample", "larkhall", bill, "document", lambda _p: [({"supplier": "Bluebell", "payable_pence": 432400}, 1, "x")])
+    out = submit(s, "sample", CLIENTS, channel="upload", data=b"%PDF-bill", filename="b.pdf", client="larkhall", read=READ)
+    assert (out["duplicate"], out["proposal"]) == (True, {"client": "larkhall", "kind": "document"})
+    assert [r.fields for r in s.rows("sample", "larkhall")] == [{"supplier": "Bluebell", "payable_pence": 432400}]
+
+
+def test_run_checks_read_an_intake_store(make, tmp_path):
+    from engine.run import bank_change, vat_threshold
+    s = make(tmp_path)
+    submit(s, "sample", CLIENTS, channel="email", data=(FIX / "plain_pdf.eml").read_bytes(), filename="m.eml")
+    submit(s, "sample", CLIENTS, channel="upload", data=b"%PDF-r", filename="r.pdf", client="larkhall", read=READ)
+    rows = s.rows("sample", "larkhall")
+    assert bank_change(rows, {}) == {"catches": []}  # the email row carries its text
+    assert vat_threshold(rows, {"registered": False, "as_of": "2026-11", "name": "X"}) == {"catches": []}  # a receipt is no sale

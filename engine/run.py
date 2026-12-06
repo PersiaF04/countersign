@@ -69,7 +69,8 @@ def _ledger(rows: list[Row]) -> list[dict]:
 def vat_threshold(rows: list[Row], params: dict) -> dict:
     """Invoices (document rows with pence) against the VAT threshold; work for customers outside the UK is not counted."""
     inv = [{"date": r.fields["date"], "pence": r.fields["pence"], "taxable_uk": r.fields.get("country", "UK") == "UK",
-            "source": _src(r)} for r in rows if r.kind == "document" and "pence" in r.fields]
+            "source": _src(r)} for r in rows if r.kind == "document" and "pence" in r.fields
+           and "channel" not in r.fields]  # intake's receipts (#330) are purchases, not sales
     c = vat_catch(inv, **params)
     return {"catches": [c] if c else []}
 

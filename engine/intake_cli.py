@@ -54,7 +54,9 @@ def submit(store, firm_id, clients, *, channel, data, filename, client=None, rea
         file_id, kind = ingest(store, firm_id, clients, data, lambda _n, _d: {"ok": False})["file_id"], "message"
     else:
         got = intake(store, firm_id, cid, channel=channel, file_bytes=data, filename=filename, read=_read(read), meta=meta)
-        file_id, kind = got["file_id"], "document" if got["status"] == "read" else "file"
+        file_id = got["file_id"]
+        kind = {"read": "document", "unread": "file"}.get(got["status"]) or next(  # bytes a manifest imported keep their kind
+            (r.kind for r in store.rows(firm_id, cid) if r.file_id == file_id), "file")
     match = _match(store, firm_id, cid, file_id) if kind == "document" and cid != INBOX else None
     ext = Path(filename).suffix.lower()
     return {"id": file_id, "stored": {"hash": digest, "path": f"{firm_id}/{cid}/{digest}{ext if ext in EXTS else '.bin'}"},
