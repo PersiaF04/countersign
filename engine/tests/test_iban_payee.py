@@ -1,7 +1,7 @@
 """IBANs as payee details (#429): normalised, mod-97 checked, a GB IBAN compared by its sort code and account."""
 from datetime import date
 
-from engine.catches.bank_change import account_key, bank_change, normal_iban, same_account
+from engine.catches.bank_change import account_key, accounts_in, bank_change, normal_iban, same_account
 from engine.connectors.xero_map import for_checks
 from engine.evidence import Row
 from engine.payment_run import _line, check_run
@@ -38,6 +38,9 @@ def test_bank_change_compares_a_gb_iban_with_uk_details():
     assert c["new_account"] == "40-11-22 87654321" and c["invoice"] == "ATS-1"
     [c] = bank_change(_ask("de89 3704 0044 0532 0130 00, not 12-34-56 98765432"), _payee([GB]))  # lowercase IBAN
     assert c["new_account"] == DE
+    [c] = bank_change(_ask("be68 5390 0754 7034\nDE89 3704 0044 0532 0130 00"), _payee(["BE68539007547034"]))
+    assert c["new_account"] == DE  # the first candidate's greedy match does not swallow the next IBAN's start
+    assert accounts_in("GB82 WEST 1234 5698 7654 3İ") == []  # a lookalike letter is rejected, not an error
 
 
 def test_the_payment_run_holds_only_a_different_account():
