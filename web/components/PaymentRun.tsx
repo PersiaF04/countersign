@@ -30,7 +30,7 @@ export const fileCount = (r: Run) => new Set(r.lines.flatMap((l) => [l.source, .
 function Check({ client, has }: { client: string; has: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState("");
-  const cmd = `python -m engine payments --client ${FIRM_PATH}/clients/${client} --run ${picked || "<file>"} --out web/public/data`;
+  const cmd = `python -m engine payments --client ${FIRM_PATH}/clients/${client} --run <file> --out web/public/data`;
   return (
     <section aria-labelledby="check-run" className="on-dark card flex flex-col gap-2 border-dashed"
       onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); setPicked(e.dataTransfer.files[0]?.name ?? ""); }}>
