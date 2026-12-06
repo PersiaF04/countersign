@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { POST } from "./route";
+import { caseById } from "../../../lib/cases";
+import { signedOn } from "../../../lib/signedOn";
+import { GET, POST } from "./route";
 
 const req = (body: object) =>
   new Request("http://localhost/api/decisions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -37,5 +39,22 @@ describe("POST /api/decisions webhook payload", () => {
     const p = await sent({ item: "question:nope", action: "hold" });
     expect(p.case_id).toBe("nope");
     expect(p).not.toHaveProperty("client_id");
+  });
+
+  it("stores the figures and sources the case was signed on, and an old entry without them still reads", async () => {
+    const ring = (globalThis as { __decisionRing?: object[] }).__decisionRing!;
+    ring.push({ item: "deal", action: "approve", by: "Fiona", note: "", at: "2026-12-01T09:00:00.000Z", persisted: true, via: "n8n", id: 1 });
+    const p = await sent({ item: "case:hughes-cis-check", action: "approve" });
+    const want = signedOn(caseById("hughes-cis-check")!);
+    expect(p.signed_on).toEqual(want);
+    const { decisions } = await (await GET()).json();
+    expect(decisions[0].signed_on).toEqual(want);
+    const old = decisions.find((d: { at: string }) => d.at === "2026-12-01T09:00:00.000Z");
+    expect(old).toMatchObject({ item: "deal", action: "approve" });
+    expect(old).not.toHaveProperty("signed_on");
+  });
+
+  it("stores no snapshot when the case is unknown", async () => {
+    expect(await sent({ item: "question:nope", action: "hold" })).not.toHaveProperty("signed_on");
   });
 });

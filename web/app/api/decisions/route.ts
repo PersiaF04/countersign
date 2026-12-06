@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { caseById } from "../../../lib/cases";
 import { kvConfigured, list, record, type Decision } from "../../../lib/decisionLog";
 import { REVIEWER } from "../../../lib/firm";
+import { signedOn } from "../../../lib/signedOn";
 
 const ITEM = /^(deal|question_for_maya|question:[\w.-]+|receipt:[\w.-]+|alert:[\w.-]+|case:[\w.-]+)$/;
 const ACTIONS = ["approve", "edit", "hold"];
@@ -41,12 +42,15 @@ export async function POST(req: Request) {
   if (!body || !ITEM.test(String(body.item)) || !ACTIONS.includes(body.action)) {
     return NextResponse.json({ error: "item and action required" }, { status: 400 });
   }
+  const ctx = context(body, String(body.item));
+  const signed = ctx.case_id ? caseById(ctx.case_id) : undefined;
   const decision: Decision = {
     item: String(body.item),
     action: String(body.action),
     by: String(body.by ?? REVIEWER),
     note: String(body.note ?? ""),
     at: new Date().toISOString(),
+    ...(signed && { signed_on: signedOn(signed) }),
   };
   const hook = process.env.N8N_DECISION_WEBHOOK;
   if (!hook) return reply({ persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" }, decision, kvConfigured());
@@ -54,7 +58,7 @@ export async function POST(req: Request) {
     const res = await fetch(hook, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...decision, ...context(body, decision.item) }),
+      body: JSON.stringify({ ...decision, ...ctx }),
       signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) return reply({ persisted: false, error: `webhook ${res.status}` }, decision);
