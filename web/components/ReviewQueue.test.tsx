@@ -2,13 +2,14 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { CASES, morphName, type Case } from "../lib/cases";
 import { gbp } from "../lib/scenario";
+import { catchRank } from "../lib/catches";
 import ReviewQueue, { rowStatus, sortQueue } from "./ReviewQueue";
 
 afterEach(cleanup);
 
 it("makes each row one link to its case page, named by client and question", () => {
   render(<ReviewQueue />);
-  const rows = screen.getAllByRole("listitem");
+  const rows = within(screen.getByRole("list", { name: "Cases" })).getAllByRole("listitem");
   expect(rows).toHaveLength(CASES.length);
   for (const c of CASES) {
     const row = rows.find((r) => within(r).queryByRole("link")?.getAttribute("href") === `/cases/${c.id}`)!;
@@ -96,4 +97,31 @@ it("the header's £ at risk eases up but always reads the final total", () => {
   const total = CASES.filter((c) => c.status !== "decided").reduce((n, c) => n + c.atRisk, 0);
   expect(screen.getAllByText(gbp(total)).some((el) => el.className === "sr-only")).toBe(true);
   expect(document.querySelectorAll("li.m-cascade").length).toBe(CASES.length);
+});
+
+it("leads with what the client didn't ask about: Jordan's VAT threshold, not the answer he got", () => {
+  render(<ReviewQueue />);
+  const group = screen.getByRole("region", { name: "Spotted, not asked" });
+  expect(group.compareDocumentPosition(screen.getByRole("list", { name: "Cases" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const titles = within(group).getAllByRole("link").map((l) => l.textContent ?? "");
+  expect(titles.map((t) => /Bluebell|deposit|£90,000 VAT/.exec(t)?.[0])).toEqual(["Bluebell", "deposit", "£90,000 VAT"]);
+  const vat = within(group).getByRole("link", { name: /£90,000 VAT threshold/ });
+  expect(vat.getAttribute("href")).toBe("/cases/jordan-lee-tax-bill-check#sec-A0");
+  expect(vat.className).toContain("held");
+  expect(within(vat).getByText("GOV.UK: Register for VAT")).toBeTruthy();
+  expect(within(vat).getByText("Not computed")).toBeTruthy();
+  expect(within(group).queryByText(/assistant called|wrong verification/)).toBeNull();
+  expect(within(group).getByText("£4,324.00")).toBeTruthy();
+  expect(within(group).getByText("9 Dec 2026")).toBeTruthy();
+});
+
+it("shows no Spotted group when every alert is what the client asked about", () => {
+  render(<ReviewQueue cases={CASES.filter((c) => c.kind === "cis-check")} />);
+  expect(screen.queryByText("Spotted, not asked")).toBeNull();
+});
+
+it("ranks held payments first, then red before amber", () => {
+  const c = CASES[0];
+  const mk = (id: string, severity: string, payment_held = false) => ({ alert: { id, severity, title: id, detail: "", payment_held }, case: c });
+  expect([mk("a", "amber"), mk("r", "red"), mk("h", "amber", true)].sort((x, y) => catchRank(x) - catchRank(y)).map((x) => x.alert.id)).toEqual(["h", "r", "a"]);
 });
