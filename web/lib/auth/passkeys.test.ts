@@ -30,6 +30,7 @@ describe("passkey registration from an invite", () => {
     const first = await registrationOptions(store, req, "tok", "Ann", now);
     const second = await registrationOptions(store, req, "tok", "Eve", now);
     expect(first.rp.id).toBe("cs.test");
+    expect(first.authenticatorSelection?.userVerification).toBe("required");
     const user = await verifyRegistration(store, req, "tok", signed(first.challenge), now);
     expect(user).toMatchObject({ firmId: "acme", role: "owner", name: "Ann" });
     expect(store.getCredential("cred-1")?.userId).toBe(user.id);

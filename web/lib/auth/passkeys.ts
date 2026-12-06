@@ -44,7 +44,7 @@ export async function registrationOptions(store: AuthStore, req: Request, token:
   const userId = randomUUID();
   const options = await generateRegistrationOptions({
     rpName: "Countersign", rpID: relyingParty(req).rpID, userName: name, userID: new TextEncoder().encode(userId),
-    attestationType: "none", authenticatorSelection: { residentKey: "required", userVerification: "preferred" },
+    attestationType: "none", authenticatorSelection: { residentKey: "required", userVerification: "required" },
   });
   store.putChallenge({ challenge: options.challenge, kind: "register", inviteHash, userId, name, expiresAt: expires(now) });
   return options;
@@ -66,7 +66,7 @@ export async function verifyRegistration(store: AuthStore, req: Request, token: 
 }
 
 export async function authenticationOptions(store: AuthStore, req: Request, now = new Date()) {
-  const options = await generateAuthenticationOptions({ rpID: relyingParty(req).rpID, userVerification: "preferred" });
+  const options = await generateAuthenticationOptions({ rpID: relyingParty(req).rpID, userVerification: "required" });
   store.putChallenge({ challenge: options.challenge, kind: "login", expiresAt: expires(now) });
   return options;
 }
