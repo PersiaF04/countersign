@@ -96,5 +96,7 @@ def test_cli_over_sample_clients(tmp_path, capsys):
     clients = Path(__file__).resolve().parents[2] / "samples" / "keane-keith" / "clients"
     main(["watch", "--clients", str(clients), "--state", str(tmp_path / "s.json"), "--out", str(tmp_path), "--today", "2026-12-06"])
     got = json.loads((tmp_path / "new_catches.json").read_text("utf-8"))
-    assert got[0]["id"] == "vat.threshold" and got[0]["client"] == "jordan-lee" and got[0]["gbp"] == "£91,300.00"
+    assert got[0]["kind"] == "deposit.unprotected" and got[0]["client"] == "carter"  # overdue since 31 Oct, so first
+    vat = next(c for c in got if c["id"] == "vat.threshold")
+    assert vat["client"] == "jordan-lee" and vat["gbp"] == "£91,300.00"
     assert "new:" in capsys.readouterr().out

@@ -33,6 +33,20 @@
           { "date": "2027-03-01", "pence": 210000, "payer": "Hollybush (projected)", "source": { "file": "clients/carter/spreadsheet/Flats 2026-27.xlsx", "cell": "Rent!E5:E11", "excerpt": "Flat 3 rent 2,100 a month, projected" } }
         ]
       }
+    },
+    {
+      "check": "deposit_protection",
+      "params": {
+        "name": "Helen", "landlord": true, "protections": [],
+        "deposits": [
+          { "date": "2026-10-01", "pence": 248077, "property": "Flat 2", "sources": [
+            { "file": "clients/carter/tenancy/Flat2_Tenancy_Summary_2026-10-03.pdf", "page": 1, "excerpt": "Security Deposit £2,480.77 · received by agent 01/10/2026 · Deposit Held By: Landlord" },
+            { "file": "clients/carter/agent-statements/Hollybush_Statement_2026-10.pdf", "page": 1, "excerpt": "01/10/2026 Tenant funds released 2480.77" },
+            { "file": "this-week/carter/transcripts/00000001-AUDIO-2026-12-03-19-12-00.txt", "line": 1, "excerpt": "Hi Fiona, it's Helen. Sorry, I meant to reply by email. The extra money from the agent in October, the two thousand four hundred and eighty pounds or so, that was the new tenant's deposit for Flat 2. They sent it straight to me, so I've put it in my savings account. I hope that's all right. Thanks, bye." },
+            { "file": "clients/carter/bank/2026-10.pdf", "page": 1, "excerpt": "28/10/2026 TFR TO HARTWELL SAVINGS 56781299 2,500.00" }
+          ] }
+        ]
+      }
     }
   ]
 }

@@ -1,0 +1,55 @@
+from datetime import date
+
+from engine.catches.deposit_protection import RULE, deposit_protection
+from engine.clients.carter import build
+from engine.paths import sample_firm_root
+from engine.run import run
+
+SRC = [{"file": "t.pdf", "page": 1, "excerpt": "Deposit 1,000.00"}]
+
+
+def dep(d="2026-10-01", pence=100_000, prop="Flat 1"):
+    return {"date": d, "pence": pence, "property": prop, "sources": SRC}
+
+
+def test_helen_flat2_matches_carter_case_alert(tmp_path):
+    """`python -m engine run --client carter` gives carter.py's deposit alert: same pence, severity, rule and sources."""
+    case = build()["alerts"][0]
+    [c] = run(sample_firm_root() / "clients" / "carter", tmp_path / "out", tmp_path / "s",
+              today=date(2026, 12, 6))["deposit_protection"]["catches"]
+    assert c["kind"] == case["id"] == "deposit.unprotected"
+    assert (c["severity"], c["pence"], c["rule"]) == (case["severity"], case["amount"]["pence"], case["rule"])
+    assert c["pence"] == 248_077 and c["deadline"] == "2026-10-31" and c["sources"] == case["sources"]
+    assert "£2,480.77 to £7,442.31" in c["detail"]
+
+
+def test_protected_within_30_days_is_not_a_catch():
+    assert deposit_protection([dep()], [dep("2026-10-31")], as_of="2026-12-06", name="A") == []
+    assert deposit_protection([dep()], [{**dep("2026-10-20", prop=None)}], as_of="2026-12-06", name="A") == []  # by amount
+
+
+def test_late_or_other_flat_protection_is_still_red():
+    for p in (dep("2026-11-01"), dep("2026-10-05", prop="Flat 3"), dep("2026-09-30")):
+        [c] = deposit_protection([dep()], [p], as_of="2026-12-06", name="A")
+        assert c["severity"] == "red" and c["rule"] == RULE
+
+
+def test_one_protection_covers_one_whole_deposit():
+    two = [dep(prop=None), dep("2026-10-02", prop=None)]
+    [c] = deposit_protection(two, [dep("2026-10-10", prop=None)], as_of="2026-12-06", name="A")
+    assert c["deadline"] == "2026-11-01"
+    assert len(deposit_protection([dep()], [dep("2026-10-10", 50_000)], as_of="2026-12-06", name="A")) == 1  # part only
+    small, big = dep(pence=50_000, prop=None), dep("2026-10-02", prop=None)
+    [c] = deposit_protection([small, big], [dep("2026-10-10", prop=None)], as_of="2026-12-06", name="A")
+    assert c["pence"] == 50_000  # an unnamed payment of £1,000 covers the £1,000 deposit, not the £500 one
+
+
+def test_run_judges_on_the_run_day(tmp_path):
+    res = run(sample_firm_root() / "clients" / "carter", None, tmp_path / "s", today=date(2026, 10, 20))
+    assert res["deposit_protection"]["catches"][0]["severity"] == "amber"
+
+
+def test_inside_the_window_is_amber_and_non_landlords_are_skipped():
+    [c] = deposit_protection([dep()], [], as_of="2026-10-15", name="A")
+    assert c["severity"] == "amber" and c["deadline"] == "2026-10-31"
+    assert deposit_protection([dep()], [], as_of="2026-12-06", name="A", landlord=False) == []

@@ -18,7 +18,9 @@ export interface Catch { alert: Alert; case: Case }
 /** One line of `<client>/catches.json` (engine/CONTRACT.md), already in engine rank order. */
 export interface EngineCatch {
   id: string; kind?: string; severity: string; title: string; detail: string; action?: string;
-  pence?: number; deadline?: string | null; rule?: Alert["rule"]; sources?: { file_id: string; row?: string | number; excerpt?: string }[];
+  pence?: number; deadline?: string | null; rule?: Alert["rule"];
+  sources?: ({ file_id: string; row?: string | number; excerpt?: string } | Source)[]; // Source: given in manifest params
+
 }
 // Clients the engine has run; any other client's catches come from its case alerts.
 export const ENGINE_CATCHES: Record<string, EngineCatch[]> = { carter, "jordan-lee": jordanLee, larkhall } as Record<string, EngineCatch[]>;
