@@ -18,6 +18,7 @@ from engine.catches.missing_receipts import missing_alert, missing_receipts
 from engine.catches.rank import rank
 from engine.catches.tax_pot import RATES_2026_27, tax_pot as pot_rows
 from engine.catches.vat_threshold import vat_threshold as vat_catch
+from engine.cis_history import parse_cis_verifications
 from engine.connectors.xero_map import XERO_ROOT, for_checks
 from engine.deal_params import derive, parse_invoice_pdf, parse_ubl_lines
 from engine.evidence import FileEvidenceStore, Row, parse_bank_csv, parse_bank_json, parse_message, parse_xlsx_rows
@@ -49,7 +50,7 @@ def parse_email(path) -> list:
 
 PARSERS = {"bank_csv": parse_bank_csv, "bank_json": parse_bank_json, "xlsx_rows": parse_xlsx_rows, "message": parse_message,
            "ubl_lines": parse_ubl_lines, "invoice_pdf": parse_invoice_pdf, "bank_csv_any": parse_bank_csv_any,
-           "bill_pdf": parse_bill_pdf, "email": parse_email}
+           "bill_pdf": parse_bill_pdf, "email": parse_email, "cis_verifications": parse_cis_verifications}
 
 
 def _src(r: Row) -> dict:
@@ -119,6 +120,9 @@ def cis_verification(rows: list[Row], params: dict) -> dict:
             # dated by the bank credit, so dated `verifications` judge it at the status when it was paid (#372)
             pays.append({**inv, "date": ln["date"], "net": ln["pence"], "sources": inv["sources"] + [ln["source"]]})
     p = {k: v for k, v in params.items() if k != "invoices"}
+    if hist := [r for r in rows if r.kind == "verification"]:  # the client's dated HMRC records (#437)
+        p.setdefault("verifications", [r.fields for r in hist])
+        p["verification_sources"] = p.get("verification_sources", []) + [_src(r) for r in hist]
     return {"catches": cis_catch(pays, **p)}
 
 

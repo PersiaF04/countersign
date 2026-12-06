@@ -23,7 +23,8 @@ if os.name == "nt":
 else:
     import fcntl
 
-KINDS = ("transaction", "document", "message", "file", "decision")  # file: stored but unread; decision: reviewer
+KINDS = ("transaction", "document", "message", "file", "decision", "verification")  # file: stored but unread;
+# verification: an HMRC CIS record (engine/cis_history.py); decision: reviewer
 Locator = Union[int, str]  # CSV line number or page
 Parsed = tuple[dict, Locator, str]  # (fields, locator, raw excerpt)
 Parser = Callable[[Path], Iterable[Parsed]]
