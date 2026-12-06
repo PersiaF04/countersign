@@ -71,10 +71,11 @@ def read_run(path, rel: str | None = None) -> list[dict]:
     return read_csv(path, rel) if str(path).lower().endswith(".csv") else read_bacs(path, rel)
 
 
-def pack_inputs(bank_files: list[str], bills: bool = True) -> tuple[dict, list[dict]]:
+def pack_inputs(bank_files: list[str], bills: bool = True, paid=()) -> tuple[dict, list[dict]]:
     """Payee history {key: {"accounts": {account: [sources]}, "paid": [bank lines out]}} from the bills and the bank
     CSVs given, and every bank_change catch on the emails (as engine/suppliers.py reads them), invoice or not.
-    `bills` False: bank history only (engine/suppliers.py reads one client's bills and emails)."""
+    `bills` False: bank history only (engine/suppliers.py reads one client's bills and emails). `paid`: more bank
+    lines out, {date, pence (negative), payee, source}, e.g. from a manifest's evidence."""
     from engine.catches.bank_change import bank_change
     from engine.sources import read_eml
     from engine.suppliers import EMAILS, read_bills
@@ -91,6 +92,8 @@ def pack_inputs(bank_files: list[str], bills: bool = True) -> tuple[dict, list[d
     for r in (r for f in bank_files for r in read_bank(f) if r["out"]):
         hist.setdefault(payee_key(r["description"]), {"accounts": {}, "paid": []})["paid"].append(
             {"date": r["date"], "pence": -r["out"], "payee": r["description"], "source": {**r["source"], "excerpt": r["description"]}})
+    for x in paid:
+        hist.setdefault(payee_key(x["payee"]), {"accounts": {}, "paid": []})["paid"].append(x)
     return hist, catches
 
 
@@ -138,15 +141,22 @@ def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -
 def report(client_dir, run_file, today: date) -> dict:
     """payment_run.json (engine/CONTRACT.md) for one run file against a client manifest's bank evidence. Bills and
     bank_change catches come from engine/suppliers.py, which reads one client's folder; others get bank history only."""
-    from engine.run import load_manifest
+    from engine.paths import evidence_path
+    from engine.run import PARSERS, load_manifest
     from engine.suppliers import BILLS
     m, firm, path = load_manifest(client_dir), Path(client_dir).resolve().parents[1], Path(run_file).resolve()
-    bank = [ev["path"].removeprefix("pack/") for ev in m["evidence"] if ev["parser"] == "bank_csv"]
+    paid = []  # money out on every transaction file in the manifest, read from this firm's folder
+    for ev in (e for e in m["evidence"] if e["kind"] == "transaction"):
+        where = {"file": ev["path"].removeprefix("pack/")} if ev["path"].startswith("pack/") else {"file": ev["path"], "root": "firm"}
+        for f, loc, excerpt in PARSERS[ev["parser"]](evidence_path(firm, ev["path"]), **ev.get("options", {})):
+            if (pence := f.get("pence", f.get("in", 0) - f.get("out", 0))) < 0:
+                paid.append({"date": f["date"], "pence": pence, "payee": re.sub(r"^(CARD \d+|DD|SO|FPO|BP|BGC)\s+", "", f.get("payee") or f.get("description", "")),
+                             "source": {**where, "row": loc, "excerpt": excerpt}})
     rel = path.relative_to(firm).as_posix() if path.is_relative_to(firm) else path.name
     lines = read_run(path, rel)
     for ln in lines:
         ln["source"]["root"] = "firm"
-    out = check_run(lines, *pack_inputs(bank, bills=BILLS == f"clients/{m['id']}/bills"), today)
+    out = check_run(lines, *pack_inputs([], bills=BILLS == f"clients/{m['id']}/bills", paid=paid), today)
     total, held = sum(o["pence"] for o in out), sum(o["pence"] for o in out if o["status"] == "hold")
     return {"schemaVersion": 1, "client": m["id"], "name": m["name"], "date": today.isoformat(),
             "run": {"file": rel, "format": "csv" if rel.lower().endswith(".csv") else "bacs_std18", "lines": len(out),
@@ -157,17 +167,19 @@ def report(client_dir, run_file, today: date) -> dict:
 
 
 def write(doc: dict, out_dir) -> tuple[Path, Path]:
-    """<out>/<client>/payment_run.json, and payment_run_held.csv: the held lines, to take out of the bank upload."""
+    """<out>/<client>/payment_run.json, and payment_run_held.csv: the held lines, to take out of the bank upload
+    (`line` is the row or line in the run file; text cells starting = + - @ are quoted so a spreadsheet shows them)."""
     d = Path(out_dir) / doc["client"]
     d.mkdir(parents=True, exist_ok=True)
     js, held = d / "payment_run.json", d / "payment_run_held.csv"
     js.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", "utf-8", newline="\n")
+    cell = lambda v: "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v  # noqa: E731
     with held.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow(["line", "payee", "account", "amount", "reference", "invoice", "reasons"])
         for o in (o for o in doc["lines"] if o["status"] == "hold"):
-            w.writerow([o["n"], o["payee"], o["account"], f"{o['pence'] / 100:.2f}", o["reference"], o["invoice"] or "",
-                        " | ".join(r["text"] for r in o["reasons"])])
+            w.writerow([cell(v) for v in (o["source"].get("row") or o["source"].get("line"), o["payee"], o["account"],
+                        f"{o['pence'] / 100:.2f}", o["reference"], o["invoice"] or "", " | ".join(r["text"] for r in o["reasons"]))])
     return js, held
 
 
