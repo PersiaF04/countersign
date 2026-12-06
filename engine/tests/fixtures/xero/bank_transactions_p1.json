@@ -1,0 +1,39 @@
+{
+  "Id": "5b1c0f2e-0000-4000-8000-000000000001",
+  "Status": "OK",
+  "ProviderName": "Countersign fixtures (synthetic)",
+  "DateTimeUTC": "/Date(1796198505000)/",
+  "pagination": {"page": 1, "pageSize": 2, "pageCount": 2, "itemCount": 4},
+  "BankTransactions": [
+    {
+      "BankTransactionID": "0b6e1d1a-1111-4a11-8111-000000000001",
+      "Type": "RECEIVE",
+      "Contact": {"ContactID": "c0000000-aaaa-4aaa-8aaa-000000000001", "Name": "Holloway Bakehouse Ltd"},
+      "BankAccount": {"AccountID": "a0000000-bbbb-4bbb-8bbb-000000000001", "Code": "090", "Name": "Business Current"},
+      "DateString": "2026-11-03T00:00:00",
+      "Date": "/Date(1793664000000+0000)/",
+      "Status": "AUTHORISED",
+      "LineAmountTypes": "Inclusive",
+      "Reference": "INV-0412",
+      "IsReconciled": true,
+      "SubTotal": 1847.67,
+      "TotalTax": 369.53,
+      "Total": 2217.2,
+      "UpdatedDateUTC": "/Date(1795857302000+0000)/",
+      "CurrencyCode": "GBP"
+    },
+    {
+      "BankTransactionID": "0b6e1d1a-1111-4a11-8111-000000000002",
+      "Type": "SPEND",
+      "Contact": {"ContactID": "c0000000-aaaa-4aaa-8aaa-000000000002", "Name": "Ardmore Timber Supplies"},
+      "BankAccount": {"AccountID": "a0000000-bbbb-4bbb-8bbb-000000000001", "Code": "090", "Name": "Business Current"},
+      "Date": "/Date(1793836800000+0000)/",
+      "Status": "AUTHORISED",
+      "Reference": "ATS-7781",
+      "IsReconciled": false,
+      "Total": 412.05,
+      "UpdatedDateUTC": "/Date(1795857302000+0000)/",
+      "CurrencyCode": "GBP"
+    }
+  ]
+}

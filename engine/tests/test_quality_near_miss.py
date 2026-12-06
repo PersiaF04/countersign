@@ -20,7 +20,6 @@ def _src(file, row=0):
     return {"file": file, "row": row}
 
 
-@GAP(369)
 def test_two_equal_payments_to_one_supplier_days_apart_each_with_a_receipt():
     c = _c()
     c["bank"] += [{"date": d, "pence": 41_234, "payee": "CARD CALDER FIXINGS", "source": _src("bank.csv", 90 + n)}

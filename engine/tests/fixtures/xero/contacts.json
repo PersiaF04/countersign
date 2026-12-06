@@ -1,0 +1,25 @@
+{
+  "Status": "OK",
+  "pagination": {"page": 1, "pageSize": 100, "pageCount": 1, "itemCount": 2},
+  "Contacts": [
+    {
+      "ContactID": "c0000000-aaaa-4aaa-8aaa-000000000001",
+      "ContactStatus": "ACTIVE",
+      "Name": "Holloway Bakehouse Ltd",
+      "BankAccountDetails": "",
+      "IsSupplier": false,
+      "IsCustomer": true,
+      "UpdatedDateUTC": "/Date(1793786400000+0000)/"
+    },
+    {
+      "ContactID": "c0000000-aaaa-4aaa-8aaa-000000000002",
+      "ContactStatus": "ACTIVE",
+      "Name": "Ardmore Timber Supplies",
+      "BankAccountDetails": "20-41-07 63019284",
+      "BatchPayments": {"BankAccountNumber": "20410763019284", "BankAccountName": "Ardmore Timber Supplies", "Details": "ATS"},
+      "IsSupplier": true,
+      "IsCustomer": false,
+      "UpdatedDateUTC": "/Date(1793786400000+0000)/"
+    }
+  ]
+}
