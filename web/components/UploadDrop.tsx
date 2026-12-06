@@ -26,12 +26,13 @@ const SKIP: [RegExp, string][] = [
   [/\.(jpe?g|png|heic)$/i, "photo: no receipt reader yet"],
 ];
 
-const textOf = (f: File) => new Promise<string>((ok, fail) => {
+// UTF-8 first, then Windows-1252 like the engine's header read, so a bank's own column names survive.
+const textOf = (f: File) => new Promise<ArrayBuffer>((ok, fail) => {
   const r = new FileReader();
-  r.onload = () => ok(String(r.result));
+  r.onload = () => ok(r.result as ArrayBuffer);
   r.onerror = () => fail(r.error ?? new Error("read failed"));
-  r.readAsText(f);
-});
+  r.readAsArrayBuffer(f);
+}).then((buf) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { return new TextDecoder("windows-1252").decode(buf); } });
 
 export async function readFile(f: File, profiles: Profile[]): Promise<Picked> {
   if (!/\.csv$/i.test(f.name)) return { name: f.name, reason: SKIP.find(([re]) => re.test(f.name))?.[1] ?? `no reader for this file type yet` };

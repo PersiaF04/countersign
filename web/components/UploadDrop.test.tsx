@@ -12,6 +12,7 @@ it("reads a known layout and explains files it can't read", async () => {
     .toEqual({ name: "a.csv", profile: "signed-amount", rows: 1 });
   expect((await readFile(csv("s.pdf", "%PDF"), profiles)).reason).toMatch(/^PDF statement/);
   expect((await readFile(csv("q.csv", 'Date,"Payee ""name""",Value\n'), profiles)).headers).toEqual(["Date", 'Payee "name"', "Value"]);
+  expect((await readFile(new File([new Uint8Array([0x44, 0x61, 0x74, 0x65, 0x2c, 0xa3, 0x20, 0x4f, 0x75, 0x74, 0x0a])], "w.csv"), profiles)).headers).toEqual(["Date", "£ Out"]);
   expect((await readFile(csv("e.csv", "\n"), profiles)).reason).toBe("the file is empty");
 });
 
