@@ -33,5 +33,6 @@ it("asks for a name, then shows the used-or-expired state on 410", async () => {
   expect(screen.getByRole("alert").textContent).toMatch(/Enter your name/);
   fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Sam Reid" } });
   fireEvent.click(screen.getByRole("button", { name: "Create passkey and join" }));
-  expect(await screen.findByRole("heading", { name: "This invite link was used or has expired" })).toBeTruthy();
+  const heading = await screen.findByRole("heading", { name: "This invite link was used or has expired" });
+  expect(heading.closest("[role=alert]")?.textContent).toMatch(/Ask the owner at Keane & Keith/);
 });
