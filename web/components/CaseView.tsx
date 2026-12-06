@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { Drawer as Sheet } from "vaul";
 
-import { STATUS_PILL, morphName, type Case } from "../lib/cases";
+import { STATUS_PILL, morphName, receiptsUrl, type Case } from "../lib/cases";
 import { gbp as money } from "../lib/scenario";
 import type { Alert, Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "./VoiceAsk";
@@ -102,6 +102,7 @@ function Tile({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
 
 export default function CaseView({ c }: { c: Case }) {
   const deal = c.kind === "deal-check" ? (c.raw as Deal) : null;
+  const receipts = receiptsUrl(c.client.id);
   const cis = c.modules.cis ? ((c.raw as { cis?: CisRow[] }).cis ?? []) : [];
   const item = deal ? "deal" : `case:${c.id}`;
   const first = c.client.contact.split(" ")[0];
@@ -125,7 +126,7 @@ export default function CaseView({ c }: { c: Case }) {
   useEffect(() => {
     const sync = () => {
       const h = window.location.hash;
-      if (h === "#receipts") setTab("receipts");
+      if (h === "#receipts" && receipts) setTab("receipts");
       else if (h.startsWith("#sec-")) {
         setTab("deal");
         setTimeout(() => scrollTo(h.slice(1)), 0);
@@ -290,8 +291,8 @@ export default function CaseView({ c }: { c: Case }) {
           {deal && tab === "deal" && <ExportNote deal={deal} decided={decided} />}
           </div>
         </div>
-        {deal && <nav aria-label="Case views" className="mt-3 flex gap-6 border-b border-line">
-          {(["deal", "receipts"] as const).map((t) => (
+        {(deal || receipts) && <nav aria-label="Case views" className="mt-3 flex gap-6 border-b border-line">
+          {(receipts ? ["deal", "receipts"] as const : ["deal"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
               className={`-mb-px border-b-2 py-2 text-body font-medium max-md:min-h-11 max-md:text-body transition-colors duration-150 ${tab === t ? "border-amber text-ink" : "border-transparent text-muted hover:text-ink"}`}>
               {t === "deal" ? kind : "Receipts"}
@@ -301,7 +302,7 @@ export default function CaseView({ c }: { c: Case }) {
         </nav>}
       </header>
 
-      {tab === "receipts" ? <ReceiptsTab open={open} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_288px]">
+      {tab === "receipts" && receipts ? <ReceiptsTab open={open} url={receipts} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_288px]">
         <div className="flex min-w-0 flex-col gap-3">
           {[
             { items: spotted, isSpotted: true, label: "Spotted for you", sub: spotted.some((a) => a.payment_held) ? "Stop: payment held" : `${spotted.length} unasked ${spotted.length === 1 ? "catch" : "catches"}` },

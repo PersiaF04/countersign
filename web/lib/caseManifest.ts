@@ -5,8 +5,9 @@ import f0 from "../public/data/deal.json";
 import f1 from "../public/data/hughes.json";
 import f2 from "../public/data/receipts.json";
 import f3 from "../public/data/jordan-lee.json";
-import f4 from "../public/data/carter.json";
-import f5 from "../public/data/marram-moth.json";
+import f4 from "../public/data/receipts-jordan-lee.json";
+import f5 from "../public/data/carter.json";
+import f6 from "../public/data/marram-moth.json";
 
 export const MANIFEST = index as CaseManifest;
 export const CASE_FILES: Record<string, unknown> = {
@@ -14,6 +15,7 @@ export const CASE_FILES: Record<string, unknown> = {
   "../hughes.json": f1,
   "../receipts.json": f2,
   "../jordan-lee.json": f3,
-  "../carter.json": f4,
-  "../marram-moth.json": f5,
+  "../receipts-jordan-lee.json": f4,
+  "../carter.json": f5,
+  "../marram-moth.json": f6,
 };

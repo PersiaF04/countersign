@@ -5,6 +5,7 @@
     { "id": "hughes-cis-check", "firmId": "sample", "file": "../hughes.json", "kind": "cis-check" },
     { "id": "larkhall-receipts-chase", "firmId": "sample", "file": "../receipts.json", "kind": "receipts-chase" },
     { "id": "jordan-lee-tax-bill-check", "firmId": "sample", "file": "../jordan-lee.json", "kind": "tax-bill-check" },
+    { "id": "jordan-lee-receipts-chase", "firmId": "sample", "file": "../receipts-jordan-lee.json", "kind": "receipts-chase" },
     { "id": "carter-tax-check", "firmId": "sample", "file": "../carter.json", "kind": "tax-check" },
     { "id": "marram-moth-channel-check", "firmId": "sample", "file": "../marram-moth.json", "kind": "channel-check" }
   ]

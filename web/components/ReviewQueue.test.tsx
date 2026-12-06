@@ -67,7 +67,7 @@ it("says so honestly when there are no cases", () => {
 it("marks a case this tab decided, so the queue empties as you work", async () => {
   sessionStorage.setItem("larkhall.notifications.events", JSON.stringify([{ kind: "decision", item: `case:${CASES[1].id}`, action: "approve", saved: "sent", at: "", key: "k" }]));
   render(<ReviewQueue />);
-  const link = await screen.findByRole("link", { name: new RegExp(`^${CASES[1].client.name} `) });
+  const link = await screen.findByRole("link", { name: new RegExp(`^${CASES[1].client.name} ${CASES[1].title.slice(0, 12).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) });
   expect(within(link.closest("li")!).getByText("Decided")).toBeTruthy();
   expect(screen.getByText(String(CASES.length - 1))).toBeTruthy();
   sessionStorage.clear();

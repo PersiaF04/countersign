@@ -12,8 +12,8 @@ const read = (file: string) => JSON.parse(readFileSync(new URL(file, casesDir), 
 const manifest = read("index.json");
 const store = fileCaseStore(manifest, read);
 
-test("lists the six sample cases and nothing for another firm", () => {
-  assert.equal(store.list("sample").length, 6);
+test("lists the seven sample cases and nothing for another firm", () => {
+  assert.equal(store.list("sample").length, 7);
   assert.deepEqual(store.list("other-firm"), []);
 });
 

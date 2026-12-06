@@ -43,7 +43,7 @@ async function approve(id: string): Promise<Saved> {
   }
 }
 
-export default function ReceiptsTab({ open }: { open: Open }) {
+export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { open: Open; url?: string }) {
   const [data, setData] = useState<Receipts | null>(null);
   const [state, setState] = useState<"loading" | "absent" | "ok">("loading");
   const [saved, setSaved] = useState<Record<string, Saved>>({});
@@ -55,11 +55,11 @@ export default function ReceiptsTab({ open }: { open: Open }) {
   useEffect(() => () => pending.current?.(), []);
 
   useEffect(() => {
-    fetch("/data/receipts.json", { cache: "no-store" })
+    fetch(url, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((j: Receipts) => { setData(j); setState("ok"); })
       .catch(() => setState("absent"));
-  }, []);
+  }, [url]);
 
   async function run(ids: string[]) {
     setBusy(true);
@@ -100,8 +100,8 @@ export default function ReceiptsTab({ open }: { open: Open }) {
       <Crossfade k="absent"><main className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
         <section className="on-dark card">
           <h2 className="card-title">No receipts data — run the engine</h2>
-          <p className="mt-1 text-body text-muted"><span className="font-mono">receipts.json</span> has not been built yet. No sample data is shown.</p>
-          <code className="mt-3 block rounded-pill border border-line px-3 py-2 font-mono text-caption">python -m engine.receipts</code>
+          <p className="mt-1 text-body text-muted"><span className="font-mono">{url.split("/").pop()}</span> has not been built yet. No sample data is shown.</p>
+          <code className="mt-3 block rounded-md border border-line px-3 py-2 font-mono text-caption">{url.endsWith("/receipts.json") ? "python -m engine.receipts" : "python -m engine.build"}</code>
         </section>
       </main></Crossfade>
     );
@@ -162,7 +162,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
       {group("Missing a receipt", missing, (i) => row(i, <span className="pill missing"><span className="sr-only">Status: </span>Still needed</span>))}
       {explained.length > 0 && group("Explained, no receipt needed", explained, (i) => row(i, <span className="pill info"><span className="sr-only">Status: </span>Explained</span>))}
       {group("Just approved", approved, (i) =>
-        row(i, saved[i.id] ? <span className={`pill ${saved[i.id].ok ? "ok" : "missing"} whitespace-normal`}><span className="sr-only">Status: </span>{saved[i.id].text}</span> : <span className="pill ok"><span className="sr-only">Status: </span>Approved in receipts.json</span>))}
+        row(i, saved[i.id] ? <span className={`pill ${saved[i.id].ok ? "ok" : "missing"} whitespace-normal`}><span className="sr-only">Status: </span>{saved[i.id].text}</span> : <span className="pill ok"><span className="sr-only">Status: </span>Approved by the engine</span>))}
     </main></Crossfade>
   );
 }
