@@ -10,13 +10,12 @@ from engine.firm import SAMPLE, load_firm
 
 ROOT = Path(__file__).resolve().parents[2]
 SCOPE = ("web/app/", "web/components/", "web/lib/", "engine/")
-SKIP = ("data/", "samples/", "engine/clients/", "/tests/", "/test/", "/e2e/")
+SKIP = ("data/", "samples/", "/tests/", "/test/", "/e2e/")
 
 # Ratchet: files that still hard-code a sample firm or reviewer name. It only goes down; lower it as you fix them.
 # Started at 5 (engine/CONTRACT.md, engine/receipts.py, web/app/api/draft/route.ts, web/lib/cases.ts,
-# web/lib/firm.ts); this PR fixed all but:
-#   engine/CONTRACT.md
-RATCHET = 1
+# web/lib/firm.ts); now 0, with engine/clients/ in scope too.
+RATCHET = 0
 
 
 def names() -> list[str]:

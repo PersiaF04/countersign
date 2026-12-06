@@ -11,7 +11,7 @@ Every figure is a `Figure`:
 `sources[].file` is relative to `data/pack/`; use `row` (CSV, header = row 1), `page`+`line` (PDF), `message_id`/`line` (email/chat), `cell` (xlsx, e.g. `Sales!H28`).
 
 ## `samples/<firm>/firm.json` (firm config)
-`{"schemaVersion": 1, "id", "name", "reviewers": [{"id", "name", "role": "reviewer|preparer"}], "signOff", "timezone", "channels": ["whatsapp"|"telegram"|"email"], "sample"?, "email"?}`, read by `engine/firm.py` and `web/lib/firm.ts`. A new firm may leave `reviewers`, `channels` and `signOff` out; the web shows empty states.
+`{"schemaVersion": 1, "id", "name", "reviewers": [{"id", "name", "role": "reviewer|preparer"}], "signOff", "timezone", "channels": ["whatsapp"|"telegram"|"email"], "telegramBot"?, "sample"?, "email"?}`, read by `engine/firm.py` and `web/lib/firm.ts`. A new firm may leave `reviewers`, `channels` and `signOff` out; the web shows empty states.
 Optional `"email": {"inbound": {"address", "status": "connected|failing", "provider"?, "checkedAt"? (ISO), "error"?} | null, "sending": {...same} | null}` is null on both sides until inbound (#227) and sending (#228) exist; settings shows "Not connected".
 
 ## `cases/index.json` (case manifest)
@@ -45,11 +45,11 @@ Optional `"email": {"inbound": {"address", "status": "connected|failing", "provi
 {"client": "larkhall", "name": "Larkhall Coffee Roasters", "contact": "Maya Fernandes",
  "trigger": {"chat_line": "<query email subject>", "when": "2026-11-27T14:15:00", "source": {"file": "...", "message_id": "..."}},
  "items": [{"id": "q2", "supplier": "LONDON DIRECT ONLINE", "date": "2026-10-03", "channel": "bank|card", "amount": Figure,
-  "status": "ready|missing|explained|approved", "receipt": {"file": "...", "read": {...}} , "asked": {"who": "Tom", "when": "2026-11-27", "channel": "email"}}],
+  "status": "ready|missing|explained|approved", "receipt": {"file": "...", "read": {...}} , "asked": {"who": "<preparer name, firm.json>", "when": "2026-11-27", "channel": "email"}}],
  "checks": {"receipt_attached": [x, y], "amount_match": [x, y], "date_match": [x, y]}}
 ```
 Each item also carries `intake`, where it is in the chase: `{"asked": {"who", "when", "channel", "source"}, "received": {"via": "whatsapp|email|folder", "when": "YYYY-MM-DD"|null, "source": {...}}|null, "matched": bool, "approved": bool}`. `received.when` is the arrival date, null when unknown (a PDF found in the folder). `matched` means the receipt's amount equals the statement line to the penny; `approved` is the engine's view only (reviewer approvals go through `/api/decisions`).
 
 `receipts-<client>.json` is the same shape for any other client with a receipts chase (first: `receipts-jordan-lee.json`, from the reviewer's query email and the attachments that came back). Extra fields there: `items[].foreign` `{"currency": "USD", "amount": <cents>, "display": "$32.00"}` when the statement line is not in pounds (then `amount` is converted at HMRC's monthly rate, rate row in its sources), `items[].receipt.read.currency` (`USD|GBP`; `read.pence` is in that currency's minor unit), `items[].receipt.read.source.attachment` (file name inside the email); only payments on or before the ask are items, and `received_unmatched: [{"name", "source", "why": "already on file|no payment in scope"}]` for receipts that came back but match no queried payment.
 ## Decisions (`POST /api/decisions`)
-`{"item": "deal|receipt:<id>|alert:<id>", "action": "approve|edit|hold", "by": "Fiona", "note": "...", "at": ISO}`. Saved server-side (n8n webhook when `N8N_DECISION_WEBHOOK` is set, else Vercel KV/Blob if configured, else the response says `persisted:false` and the UI says so; never pretend).
+`{"item": "deal|receipt:<id>|alert:<id>", "action": "approve|edit|hold", "by": "<reviewer name, firm.json>", "note": "...", "at": ISO}`. Saved server-side (n8n webhook when `N8N_DECISION_WEBHOOK` is set, else Vercel KV/Blob if configured, else the response says `persisted:false` and the UI says so; never pretend).

@@ -3,6 +3,7 @@ import { BOT_URL } from "./telegramReply";
 
 // Server component: the QR code is drawn once at build time as inline SVG, no remote service.
 export default async function TelegramCard({ children }: { children?: React.ReactNode }) {
+  if (!BOT_URL) return null;
   const qr = await QRCode.toString(BOT_URL, { type: "svg", margin: 1, color: { dark: "#0c0f12", light: "#ffffff" } });
   return (
     <section className="on-dark card min-w-0" aria-labelledby="ch-telegram">
