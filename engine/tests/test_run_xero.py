@@ -97,3 +97,5 @@ def test_cash_forecast_without_an_opening_balance_says_what_to_set(tmp_path):
     d = xero_client(tmp_path, lark["checks"][:1], [e for e in lark["evidence"] if e["kind"] != "transaction"], None)
     with pytest.raises(ValueError, match="openingBalancePence"):
         run(d, store_dir=tmp_path / "store", root=sample_firm_root())
+    with pytest.raises(ValueError, match="no synced rows"):  # e.g. the nightly watch's fresh store
+        run(d, store_dir=tmp_path / "empty", root=sample_firm_root())

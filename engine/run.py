@@ -186,6 +186,8 @@ def xero_rows(store_dir, m: dict) -> list[Row]:
     if not store_dir:
         raise ValueError(f"{m['id']} has source xero: pass the --store the Xero sync wrote to")
     synced = FileEvidenceStore(Path(store_dir) / XERO_ROOT).rows(m["firmId"], m["id"])
+    if not synced:  # an empty store must not read as a client with nothing to catch (the nightly watch's temp store)
+        raise ValueError(f"{m['id']} has source xero but {store_dir} holds no synced rows: run python -m engine xero sync")
     return for_checks(synced, (m.get("xero") or {}).get("openingBalancePence"))
 
 
