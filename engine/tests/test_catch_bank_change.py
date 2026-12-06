@@ -55,6 +55,12 @@ def test_an_earlier_invoice_redirected_while_a_later_one_is_cited_holds_the_earl
     assert (a["invoice"], a["deadline"]) == ("BCI-5512", "2026-11-09")
 
 
+def test_distance_runs_to_the_account_number_not_just_the_sort_code():
+    text = "BCI-5512 queried.\n\nSort Code: 11-22-33 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx Account Number: 12345678 for BCI-5549"
+    (a,) = bank_change([msg(text, "x@bluebel1.test")], TWO)
+    assert a["invoice"] == "BCI-5549"
+
+
 def test_wording_only_holds_the_invoice_nearest_the_change_wording():
     (a,) = bank_change([msg("Re: BCI-5512 paid, thanks.\n\nOur bank details have changed for BCI-5549.")], TWO)
     assert a["invoice"] == "BCI-5549"
@@ -63,4 +69,5 @@ def test_wording_only_holds_the_invoice_nearest_the_change_wording():
 def test_iban_stops_at_the_checksum_not_a_following_currency_code():  # mirrors n8n/lib/triage.test.mjs
     assert accounts_in("Pay BE68 5390 0754 7034 EUR today") == ["BE68539007547034"]
     assert accounts_in("IBAN: DE89370400440532013000 EUR 1,200") == ["DE89370400440532013000"]
+    assert accounts_in("Pay GB33 BUKB 2020\n1555 5555 55") == ["GB33BUKB20201555555555"]  # wrapped
     assert iban("GB33BUKB20201555555556") is None and accounts_in("Ref AB12 CDEF GHIJ KLMN") == []

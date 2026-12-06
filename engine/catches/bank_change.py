@@ -22,7 +22,7 @@ RULE = {"name": "Verify by phoning a number already on file, never one in the em
 
 def iban(candidate: str) -> str | None:
     """The country's IBAN length, if it passes mod-97, so a trailing "EUR" is not read as the last group."""
-    s = candidate.replace(" ", "")
+    s = re.sub(r"\s", "", candidate)
     n = IBAN_LEN.get(s[:2], 99)
     ok = len(s) >= n and int("".join(str(int(c, 36)) for c in s[4:n] + s[:4])) % 97 == 1
     return s[:n] if ok else None
@@ -31,8 +31,9 @@ def iban(candidate: str) -> str | None:
 def _accounts(text: str) -> list[tuple[str, tuple[int, int]]]:
     """(account, span in text): a sort code + account pair, then each valid IBAN."""
     sc, ac = SORT.search(text), ACCOUNT.search(text)
-    pair = [(f"{sc.group(1)} {ac.group(1)}", sc.span())] if sc and ac else []
-    return pair + [(i, m.span()) for m in IBAN.finditer(text) if (i := iban(m.group(0)))]
+    pair = [(f"{sc.group(1)} {ac.group(1)}", (min(sc.start(), ac.start()), max(sc.end(), ac.end())))] if sc and ac else []
+    return pair + [(i, (m.start(), m.start() + len(re.match(r"(?:\s*\S){%d}" % len(i), m.group(0)).group(0))))
+                   for m in IBAN.finditer(text) if (i := iban(m.group(0)))]
 
 
 def accounts_in(text: str) -> list[str]:
