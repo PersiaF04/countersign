@@ -65,3 +65,13 @@ def test_an_email_with_a_bad_date_still_parses(tmp_path):
     (tmp_path / "a.eml").write_text("From: a@b.test\nDate: not a date\nSubject: s\nMessage-ID: <m@b>\n\nhi\n", "utf-8")
     ((fields, loc, _),) = parse_email(tmp_path / "a.eml")
     assert (fields["date"], fields["from"], loc) == (None, "a@b.test", "m@b")
+
+
+def test_the_clients_accounts_come_from_the_manifest_or_its_statements():  # #470
+    bill = row("document", {**BILL, "id": "BCI-5549", "payable_pence": 432_400}, "BCI-5549")
+    thanks = "Thanks, received payment from Sort Code: 20-00-00 Account Number: 12345678 for BCI-5549."
+    rows = [bill, row("message", {"from": "accounts@bluebellcoffee.test", "date": None, "text": thanks}, "m")]
+    assert bank_change(rows, {})["catches"]  # nothing says whose account it is: held
+    assert bank_change(rows, {"own_accounts": ["20-00-00 12345678"]})["catches"] == []
+    line = row("transaction", {"date": "2026-11-20", "pence": -100, "payee": "x", "account": "200000 12345678"}, 1)
+    assert bank_change(rows + [line], {})["catches"] == []

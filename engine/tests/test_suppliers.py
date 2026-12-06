@@ -3,6 +3,9 @@ from engine.suppliers import payee_alerts, pdf_lines, price_checks, read_bills, 
 
 BB = "clients/larkhall/bills/bluebell_coffee_imports_BCI-5549.pdf"
 PHISH = "clients/larkhall/email/2026-11-20_1018_bluebell_bank_update.eml"
+ALL = [p.relative_to(PACK).as_posix() for p in (PACK / "clients/larkhall/bills").rglob("*") if p.suffix in (".pdf", ".xml")]
+EMAILS = [p.relative_to(PACK).as_posix() for p in (PACK / "clients/larkhall/email").glob("*.eml")]
+PRICES = [p.relative_to(PACK).as_posix() for p in (PACK / "clients/larkhall/price-lists").glob("*.pdf")]
 
 
 def test_pdf_text_decodes_pound_sign():
@@ -16,7 +19,7 @@ def test_pdf_bill_matches_xml():
 
 
 def test_bills_counted_once():
-    bills = read_bills()
+    bills = read_bills(ALL)
     ids = [b["id"] for b in bills]
     assert len(ids) == len(set(ids)) == len(list((PACK / "clients/larkhall/bills").glob("*.pdf")))
     bci = {b["id"]: b for b in bills}["BCI-5549"]
@@ -27,7 +30,7 @@ def test_bills_counted_once():
 
 
 def test_bluebell_phish_alert():
-    (a,) = payee_alerts()
+    (a,) = payee_alerts(read_bills(ALL), EMAILS)
     assert a["id"] == "phish.bluebell" and a["severity"] == "red" and a["payment_held"]
     assert a["invoice"] == "BCI-5549" and a["amount"]["pence"] == 432_400 and a["amount"]["display"] == "£4,324.00"
     assert a["sender_domain"] == "bluebell-coffee.test" and a["known_domains"] == ["bluebellcoffee.test"]
@@ -38,7 +41,7 @@ def test_bluebell_phish_alert():
 
 
 def test_price_list_expiry_and_prices():
-    r = price_checks()
+    r = price_checks(read_bills(ALL), PRICES)
     (flag,) = [f for f in r["flags"] if f["id"] == "price.expiry.bluebell"]
     assert flag["ends"] == "2026-12-31" and flag["sources"][0]["page"] == 1
     guji = next(c for c in r["checks"] if c["invoice"] == "BCI-5549")
@@ -46,8 +49,8 @@ def test_price_list_expiry_and_prices():
 
 
 def test_every_source_exists():
-    r = price_checks()
-    for s in [s for a in payee_alerts() for s in a["sources"]] + [s for c in r["checks"] for s in c["sources"]]:
+    r = price_checks(read_bills(ALL), PRICES)
+    for s in [s for a in payee_alerts(read_bills(ALL), EMAILS) for s in a["sources"]] + [s for c in r["checks"] for s in c["sources"]]:
         assert (PACK / s["file"]).exists() and ("line" in s or "row" in s or "page" in s)
 
 
@@ -64,5 +67,5 @@ def test_a_non_utf8_email_does_not_abort_the_build(tmp_path, monkeypatch):
     bill = {"id": "BCI-5549", "supplier": "bluebell_coffee", "domain": "bluebellcoffee.test", "sort_code": "12-35-10",
             "account": "81002345", "phone": None, "payable_pence": 432_400, "due": "2026-12-09",
             "sources": [{"file": BB, "page": 1}]}
-    (a,) = payee_alerts([bill])
+    (a,) = payee_alerts([bill], ["clients/larkhall/email/latin1.eml"])
     assert a["new_account"] == "12-39-99 99887766" and a["sources"][0]["line"] == 8

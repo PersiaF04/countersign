@@ -3,8 +3,9 @@ from datetime import date
 
 import pytest
 
-from engine.paths import sample_firm_root
-from engine.payment_run import check_run, pack_inputs, read_run
+from engine.paths import PACK, sample_firm_root
+from engine.payment_run import check_run, manifest_inputs, pack_inputs, read_run
+from engine.suppliers import read_bills
 
 RUNS = sample_firm_root() / "clients" / "larkhall" / "payment-runs"
 BANK = [f"clients/larkhall/bank/2026-{m}.csv" for m in ("09", "10", "11")]
@@ -13,7 +14,8 @@ TODAY = date(2026, 12, 7)
 
 @pytest.fixture(scope="module")
 def checked():
-    hist, catches = pack_inputs(BANK)
+    bills = read_bills([p.relative_to(PACK).as_posix() for p in (PACK / "clients/larkhall/bills").glob("*.pdf")])
+    hist, catches = pack_inputs(BANK, bills=bills, catches=manifest_inputs(RUNS.parent)[1])
     return lambda lines: check_run(lines, hist, catches, TODAY)
 
 
