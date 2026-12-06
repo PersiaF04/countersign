@@ -38,7 +38,7 @@ function DeskRowItem({ c }: { c: Row }) {
             {figure && <div><dt className="sr-only">Figure</dt><dd className={`num ${isHeld(c) ? "text-alert" : ""}`}>{figure.text}</dd></div>}
             {c.due && <div className="flex items-baseline gap-1"><dt className="text-muted">Due</dt><dd className="num">{fmtDate(c.due)}</dd></div>}
           </dl>
-          <span className="ml-auto inline-flex items-center gap-1 text-caption font-medium sm:ml-0">
+          <span className="inline-flex w-full items-center gap-1 text-caption font-medium sm:w-auto">
             {c.status === "decided" ? "Decided" : nextStep(c)}
             <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0 text-muted"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
           </span>

@@ -311,7 +311,7 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
   const signOff = (bar = false) => actions.map((a) => (
     <Button key={a} kind={a === "approve" && !gate ? "primary" : "tertiary"} busy={acting === `${item}:${a}`} reason={wait ?? (a === "approve" ? gate : undefined)}
       onClick={() => (a === "edit" && deal ? edit() : queue(a))} aria-haspopup={a === "edit" && deal ? "dialog" : undefined} aria-label={`${LABEL[a]}: ${kind.toLowerCase()} for ${c.client.name}`}
-      className={`${a === "approve" && !gate && !wait ? "primary-action" : ""} ${bar ? `${a === "approve" ? "flex-1" : "px-3!"} max-[379px]:px-2! max-[379px]:text-caption!` : ""}`}>{bar && a === "approve" ? LABEL[a].replace(/ to \S+$/, "") : LABEL[a]}</Button>
+      className={`${a === "approve" && !gate && !wait ? "primary-action" : ""} ${bar ? "flex-1 basis-0 max-[379px]:px-2! max-[379px]:text-caption!" : ""}`}>{bar && a === "approve" ? LABEL[a].replace(/ to \S+$/, "") : LABEL[a]}</Button>
   ));
 
   const editor = (

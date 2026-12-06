@@ -37,7 +37,7 @@ export default function PaymentsPage() {
   const client = clientWithRun(clients);
   return (
     <Workspace>
-      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-3 sm:p-4">
+      <main className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-3 p-4">
         <h1 className="display-title text-display">Payment run</h1>
         <PaymentRun client={client ?? "<client>"} clients={clients} url={client ? clientDataUrl(client, "payment-run") : undefined} />
       </main>
