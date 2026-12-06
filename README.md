@@ -153,7 +153,7 @@ Screens from the live site (https://larkhall-deal-check.vercel.app), taken with 
   - **Bank-change hold:** `/api/hold` posts to the live n8n bank-change webhook (default URL built in), so holds are logged for real; on failure it returns `logged: false, mode: "offline"`.
   - **WhatsApp off:** without Twilio env, `/api/whatsapp` and `/api/whatsapp/send` return `status: "whatsapp off"` and send nothing.
   - **Voice off:** without an ElevenLabs key the UI shows "Voice off: no ElevenLabs key" and falls back to typed input.
-  - **Pocket FD:** `/api/voice-reply` speaks a countersigned reply only with `ELEVENLABS_API_KEY`; otherwise it returns `spoken: false` with a `fallback_reason` and `/channels` shows "voice not connected". The phone on `/channels` is a sample replay.
+  - **Pocket FD:** `/api/voice-reply` speaks a countersigned reply only with `ELEVENLABS_API_KEY` and `VOICE_REPLY_SECRET` (sent by n8n as `x-voice-reply-secret`); otherwise it returns `spoken: false` with a `fallback_reason` and `/channels` shows "voice not connected". The phone on `/channels` is a sample replay.
   - Packaging cost per kg assumes 10 kg per carton.
   - The Steamline delivery plan (weekly deliveries from 11 Jan, invoiced on delivery) is an assumption.
 
