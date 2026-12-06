@@ -31,6 +31,7 @@ export interface TaxPotData {
   check: "tax_pot";
   rows: TaxPotRow[];
   pot_pence: number;
+  not_income?: { date: string; pence: number; payee: string; source: TaxPotSource }[];
 }
 
 const fmtDate = (d: string) =>
@@ -102,6 +103,11 @@ export default function TaxPot({ pot }: { pot: TaxPotData }) {
           );
         })}
       </ul>
+      {pot.not_income && pot.not_income.length > 0 && (
+        <p className="mt-3 border-t border-line pt-2 text-caption text-muted">
+          Not counted as income: {pot.not_income.map((n) => `${n.payee} ${gbp(n.pence)} (${fmtDate(n.date)})`).join(" · ")}.
+        </p>
+      )}
     </section>
   );
 }

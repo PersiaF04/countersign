@@ -38,6 +38,17 @@ Optional `"files": {"<role>": "<path>" | ["<path>", ...]}` names inputs no evide
 ```
 `status`: `hold` (`bank_details_differ`: the account is not one on the payee's bills; `bank_change_request`: a bank_change catch names the payee or invoice) beats `check` (`first_time_payee`, `no_details_on_file`, `amount_unusual`: over 3x the median past payment, `duplicate`: same payee, amount and reference earlier in the run or paid in the 30 days to `date`) beats `pass` (one `matches_history` reason citing the bill and the last payment). Every line has at least one reason and every reason at least one source. Sources with `"root": "firm"` (the run file) are relative to the firm folder (`samples/keane-keith/`), not the pack; all others are pack-relative as above.
 
+## `<client>/tax_pot.json` (tax_pot check, #217)
+Written by `engine run` like `catches.json` when the client's `checks` include `{"check": "tax_pot", "params"}`: tax as you go — for each payment in, the income tax + Class 4 NI to put aside from the client's year-to-date position and the year's bands (`engine/catches/tax_pot.py`, rates cited from `reference/rates.md`). Params: `tax_year_start` (YYYY-MM-DD), `expenses_pence` (the year's allowable expenses, taken from the first pound in), `finance_costs_pence` (residential mortgage interest, for the 20% credit), `rates` (overrides, incl. `other_income` for income outside the business, which uses the personal allowance first), `payments` (payments not in the evidence, each `{date, pence, payer, source}`) and `not_income` (payee substrings dropping ledger credits that are not business income, e.g. the client's own transfer — each is reported in `not_income`, never silently dropped).
+```json
+{"client": "<id>", "check": "tax_pot", "pot_pence": 63180,
+ "rows": [{"date", "pence", "payer": "..."|null, "set_aside_pence", "rate": 0.126, "pot_pence",
+           "working": "Profit to date £... to £...: all in the basic rate; tax due £... to £..., so put aside £...",
+           "sources": [{"file_id", "row", "excerpt"} | {"file", "row"|"line"|"cell"|"page", "excerpt"}]}],
+ "not_income": [{"date", "pence", "payee", "source"}]}
+```
+`set_aside_pence` is the tax due on profit to date after the payment less that before it, so the rows add up exactly to the year's tax on the same income; `rate` is the fraction of the payment to put aside (0.126 = 12.6%); `pot_pence` is the running total. `not_income` is present only when something was excluded.
+
 ## `deal.json` (Tab 1)
 ```json
 {

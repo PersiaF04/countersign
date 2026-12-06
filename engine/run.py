@@ -256,13 +256,22 @@ def releases(firm: Path) -> list[dict]:
 
 
 def tax_pot(rows: list[Row], params: dict) -> dict:
-    """Set-aside per payment in: money in from the evidence in the tax year, plus `payments` given with their sources."""
+    """Set-aside per payment in: money in from the evidence in the tax year, plus `payments` given with their
+    sources. `not_income` payee substrings drop ledger lines that are not business income (a client's own
+    transfer, #217): each is reported in `not_income` with its source, so nothing counted out is hidden."""
     start = params["tax_year_start"]
     end = f"{int(start[:4]) + 1}{start[4:]}"
-    pays = [ln for ln in _ledger(rows) if ln["pence"] > 0 and start <= ln["date"] < end] + params.get("payments", [])
-    out = pot_rows(pays, expenses_pence=params.get("expenses_pence", 0), rates={**RATES_2026_27, **params.get("rates", {})},
-                   tax_year_start=start)
-    return {"rows": out, "pot_pence": out[-1]["pot_pence"] if out else 0, "catches": []}
+    skip = [_norm(p) for p in params.get("not_income", [])]
+    pays, excluded = [], []
+    for ln in _ledger(rows):
+        if ln["pence"] > 0 and start <= ln["date"] < end:
+            (excluded if any(s in _norm(ln["payee"]) for s in skip) else pays).append(ln)
+    out = pot_rows(pays + params.get("payments", []), expenses_pence=params.get("expenses_pence", 0),
+                   rates={**RATES_2026_27, **params.get("rates", {})}, tax_year_start=start)
+    result = {"rows": out, "pot_pence": out[-1]["pot_pence"] if out else 0, "catches": []}
+    if excluded:
+        result["not_income"] = excluded
+    return result
 
 
 def cash_forecast(rows: list[Row], params: dict) -> dict:
