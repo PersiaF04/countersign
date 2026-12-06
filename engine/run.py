@@ -184,6 +184,7 @@ def bank_change(rows: list[Row], params: dict) -> dict:
                                                   and account_key(r.fields.get("account"))]
     catches = {}  # (id, invoice): a repeat about the same bill is the same catch, so keep the first
     for c in bank_change_catch(msgs, known_payees(bills), own):
+        c = {k: v for k, v in c.items() if k not in ("sender_source", "invoice_source")}  # suppliers.py's, not output
         if (c["id"], c["invoice"]) not in catches:  # another bill from the same payee gets its own id
             ids = {x["id"] for x in catches.values()}
             catches[c["id"], c["invoice"]] = {**c, "id": f"{c['id']}:{c['invoice']}"} if c["id"] in ids else c

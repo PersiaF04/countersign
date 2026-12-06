@@ -193,6 +193,8 @@ def bank_change(messages: list[dict], known_payees: dict, own: list[str] = ()) -
             "deadline": bill.get("due"), "rule": RULE, "sources": [msg["source"]] + bill.get("sources", []),
             "supplier": key, "invoice": inv, "sender": sender, "new_account": new[0] if new else None,
             "known_phone": (p or {}).get("phone"),
+            # who asks, and the email that names the bill (#431): a forward's note may name it when the ask doesn't
+            "sender_source": msg["source"], "invoice_source": msg["source"] if inv else None,
         })
         if fwd:
             forwards.add(len(alerts) - 1)
@@ -222,7 +224,7 @@ def _fold_notes(alerts: list[dict], by_note: set[int]) -> list[int]:
         if d is None:
             keep.append(n)
         elif f["invoice"] and not d["invoice"]:
-            d.update(invoice=f["invoice"], pence=f["pence"], deadline=f["deadline"],
+            d.update(invoice=f["invoice"], pence=f["pence"], deadline=f["deadline"], invoice_source=f["invoice_source"],
                      detail=d["detail"] + f["detail"][f["detail"].index(" Hold "):])
             d["sources"] += f["sources"][1:]  # the bill's sources; the note itself shows as evidence
     return keep
@@ -251,9 +253,9 @@ def _fold_forwards(alerts: list[dict], forwards: set[int]) -> list[dict]:
         if d is None:
             kept.append(f)
         elif f["invoice"] and not d["invoice"]:  # only the client's note named the bill: hold it on the one catch
-            d.update(invoice=f["invoice"], pence=f["pence"], deadline=f["deadline"],
+            d.update(invoice=f["invoice"], pence=f["pence"], deadline=f["deadline"], invoice_source=f["invoice_source"],
                      detail=d["detail"] + f["detail"][f["detail"].index(" Hold "):])
-            d["sources"] += f["sources"]  # the supplier's own email stays first: alerts read its sender from it
+            d["sources"] += f["sources"]  # the supplier's own email stays first, and stays its sender_source
         else:
             d["sources"].append(f["sources"][0])
     return direct + kept

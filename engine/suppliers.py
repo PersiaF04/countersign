@@ -117,6 +117,15 @@ def known_payees(bills: list[dict]) -> dict:
     return payees
 
 
+def _cite_line(source: dict, text: str) -> dict:
+    """An email source at the first raw line holding `text`; the message itself when none does (an encoded body)."""
+    raw = (PACK / source["file"]).read_text("utf-8", errors="replace").splitlines()  # any charset
+    if (line := next((i for i, t in enumerate(raw, 1) if text in t), None)) is None:
+        return source
+    return {"file": source["file"], "message_id": read_eml(source["file"])["message_id"], "line": line,
+            "excerpt": raw[line - 1]}
+
+
 def payee_alerts(bills: list[dict], emails) -> list[dict]:
     """Emails (paths) that claim to be a supplier but use an unknown domain or new bank details for an open bill."""
     payees = known_payees(bills)
@@ -126,19 +135,20 @@ def payee_alerts(bills: list[dict], emails) -> list[dict]:
     for c in bank_change(messages, payees):
         if not (c["invoice"] and c["new_account"]) or any(a["invoice"] == c["invoice"] for a in alerts):
             continue  # the deal check holds a named invoice that the email asks to pay to new details
-        word, b, rel = c["supplier"], payees[c["supplier"]]["invoices"][c["invoice"]]["bill"], c["sources"][0]["file"]
-        known, new, m = payees[word], c["new_account"].split(" "), read_eml(rel)
-        raw = (PACK / rel).read_text("utf-8", errors="replace").splitlines()  # any charset
-        line = next((i for i, t in enumerate(raw, 1) if new[0] in t), None)  # None: encoded body, cite the message
-        esrc = ({"file": rel, "message_id": m["message_id"], "line": line, "excerpt": raw[line - 1]}
-                if line else c["sources"][0])
+        word, b = c["supplier"], payees[c["supplier"]]["invoices"][c["invoice"]]["bill"]
+        sent, named = c.get("sender_source") or c["sources"][0], c.get("invoice_source") or c["sources"][0]
+        known, new, m = payees[word], c["new_account"].split(" "), read_eml(sent["file"])
+        esrc = _cite_line(sent, new[0])  # the sender's email, at the new details
+        nsrc = [] if named["file"] == sent["file"] else [_cite_line(named, b["id"])]  # #431: a forward's note names it
         to = f"sort code {new[0]} account {new[1]}" if len(new) == 2 else f"IBAN {new[0]}"
-        who, srcs = word.title(), [esrc] + b["sources"]
+        who, srcs = word.title(), [esrc] + nsrc + b["sources"]
+        asks = (f"It asks to be paid to {to}; a forwarded copy names {b['id']} ({b['due']}) as the bill" if nsrc
+                else f"It asks for {b['id']} ({b['due']}) to be paid to {to}")
         alerts.append({
             "id": f"phish.{word}", "severity": c["severity"],
             "title": f"Possible fake supplier email: {who} bank details 'changed'",
             "detail": (f"Sent from {m['domain']}, but {who}'s bills name {', '.join(sorted(known['domains']))}. "
-                       f"It asks for {b['id']} ({b['due']}) to be paid to {to}; "
+                       f"{asks}; "
                        f"{who}'s invoices name sort code {b['sort_code']} account {b['account']}."),
             "invoice": b["id"], "due": b["due"], "payable_pence": b["payable_pence"],
             "amount": figure(f"alert.{b['id'].lower()}", f"{b['id']} due {b['due']}", b["payable_pence"], srcs,
