@@ -179,6 +179,10 @@ def test_the_clients_own_account_is_dropped_whatever_the_wording():  # #470
             "Sort Code: 40-11-22 Account Number: 87654321.")
     (a,) = bank_change([msg(both)], PAYEES, own)  # the supplier's new details are still caught
     assert (a["invoice"], a["new_account"]) == ("BCI-5549", "40-11-22 87654321")
+    cover = "Our bank details have changed: Sort Code: 40-11-22 Account Number: 87654321 for BCI-5549."
+    receipt = quote("Thanks, received payment from Sort Code: 20-00-00 Account Number: 12345678.", cover)
+    (a,) = bank_change([msg(receipt, "Bluebell <accounts@bluebell-pay.test>")], PAYEES, own)  # #470 review
+    assert (a["new_account"], a["severity"]) == ("40-11-22 87654321", "red")  # the cover note asks, not the quote
 
 
 CHANGE = msg("Our bank details have changed: Sort Code: 40-11-22 Account Number: 87654321 for BCI-5549")

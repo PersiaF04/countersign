@@ -153,7 +153,9 @@ def bank_change(messages: list[dict], known_payees: dict, own: list[str] = ()) -
     for msg in messages:
         fwd = FORWARDED.search(msg["text"])
         quoted = msg["text"][fwd.end():] if fwd else ""
-        fwd = fwd if fwd and parseaddr(fwd.group(1))[1] and (asks_change(quoted) or accounts_in(quoted)) else None
+        # the client's own account in a quoted receipt is no request: the cover note is then judged (#470)
+        fwd = fwd if fwd and parseaddr(fwd.group(1))[1] and (asks_change(quoted) or any(
+            not same_account(a, own) for a in accounts_in(quoted))) else None
         cover = msg["text"][:fwd.start()] if fwd else ""
         if fwd:  # the quoted email makes the request: judge it and its sender, not the client's cover note
             msg = {**msg, "from": fwd.group(1), "text": quoted}
