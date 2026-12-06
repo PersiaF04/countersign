@@ -4,6 +4,7 @@ import re
 import zlib
 from datetime import date
 
+from engine.catches.bank_change import bank_change
 from engine.paths import PACK
 from engine.sources import money_pence, read_eml, read_ubl
 
@@ -101,48 +102,42 @@ def read_bills() -> list[dict]:
 
 def payee_alerts(bills=None) -> list[dict]:
     """Emails that claim to be a supplier but use an unknown domain or new bank details for an open bill."""
-    bills = bills or read_bills()
-    by_supplier = {}
-    for b in bills:
-        k = by_supplier.setdefault(b["supplier"], {"domains": set(), "accounts": set(), "phone": None})
-        k["domains"] |= {b["domain"]} - {None}
-        k["accounts"] |= {(b["sort_code"], b["account"])} if b["account"] else set()
+    bills, payees = bills or read_bills(), {}
+    for b in bills:  # what the bills on file say about each supplier: domain, account, phone, open invoices
+        k = payees.setdefault(b["supplier"].split("_")[0], {"name": b["supplier"].split("_")[0], "domains": [],
+                                                            "accounts": [], "phone": None, "invoices": {}})
+        k["domains"] = sorted(set(k["domains"]) | ({b["domain"]} - {None}))
+        k["accounts"] = sorted(set(k["accounts"]) | ({f"{b['sort_code']} {b['account']}"} if b["account"] else set()))
         k["phone"] = k["phone"] or b.get("phone")
-    alerts, seen = [], set()
-    for p in sorted((PACK / EMAILS).glob("*.eml")):
-        rel = f"{EMAILS}/{p.name}"
-        m = read_eml(rel)
-        sc = re.search(r"Sort Code:?\s*(\d\d-\d\d-\d\d)", m["text"])
-        ac = re.search(r"Account(?: Number)?:?\s*(\d{8})", m["text"])
-        name = m["from"].split("<")[0].lower()
-        for b in bills:
-            known, word = by_supplier[b["supplier"]], b["supplier"].split("_")[0]
-            if not (sc and ac) or word not in name or b["id"] not in m["text"] or b["id"] in seen:
-                continue
-            new = (sc.group(1), ac.group(1))
-            if new in known["accounts"] and m["domain"] in known["domains"]:
-                continue
-            seen.add(b["id"])
-            raw = (PACK / rel).read_text("utf-8").splitlines()
-            line = next(i for i, t in enumerate(raw, 1) if sc.group(1) in t)
-            esrc = {"file": rel, "message_id": m["message_id"], "line": line, "excerpt": raw[line - 1]}
-            who, srcs = word.title(), [esrc] + b["sources"]
-            alerts.append({
-                "id": f"phish.{word}", "severity": "red",
-                "title": f"Possible fake supplier email: {who} bank details 'changed'",
-                "detail": (f"Sent from {m['domain']}, but {who}'s bills name {', '.join(sorted(known['domains']))}. "
-                           f"It asks for {b['id']} ({b['due']}) to be paid to sort code {new[0]} account {new[1]}; "
-                           f"{who}'s invoices name sort code {b['sort_code']} account {b['account']}."),
-                "invoice": b["id"], "due": b["due"], "payable_pence": b["payable_pence"],
-                "amount": figure(f"alert.{b['id'].lower()}", f"{b['id']} due {b['due']}", b["payable_pence"], srcs,
-                                 "Payable amount on the bill (e-invoice, PDF copy agrees)"),
-                "sender_domain": m["domain"], "known_domains": sorted(known["domains"]),
-                "new_account": f"{new[0]} {new[1]}", "known_accounts": sorted(f"{s} {a}" for s, a in known["accounts"]),
-                "action": f"Phone {who} on their known number", "known_phone": known["phone"], "payment_held": True,
-                "rule": {"name": "NCSC: business email compromise / payment diversion",
-                         "url": "https://www.ncsc.gov.uk/guidance/business-email-compromise"},
-                "sources": srcs,
-            })
+        k["invoices"][b["id"]] = {"pence": b["payable_pence"], "due": b["due"], "sources": b["sources"], "bill": b}
+    messages = [{**m, "text": m["subject"] + "\n" + m["text"]}
+                for m in (read_eml(f"{EMAILS}/{p.name}") for p in sorted((PACK / EMAILS).glob("*.eml")))]
+    alerts = []
+    for c in bank_change(messages, payees):
+        if not (c["invoice"] and " " in (c["new_account"] or "")) or any(a["invoice"] == c["invoice"] for a in alerts):
+            continue  # the deal check holds a named invoice that the email asks to pay to new details
+        word, b, rel = c["supplier"], payees[c["supplier"]]["invoices"][c["invoice"]]["bill"], c["sources"][0]["file"]
+        known, new, m = payees[word], c["new_account"].split(" "), read_eml(rel)
+        raw = (PACK / rel).read_text("utf-8").splitlines()
+        line = next(i for i, t in enumerate(raw, 1) if new[0] in t)
+        esrc = {"file": rel, "message_id": m["message_id"], "line": line, "excerpt": raw[line - 1]}
+        who, srcs = word.title(), [esrc] + b["sources"]
+        alerts.append({
+            "id": f"phish.{word}", "severity": c["severity"],
+            "title": f"Possible fake supplier email: {who} bank details 'changed'",
+            "detail": (f"Sent from {m['domain']}, but {who}'s bills name {', '.join(sorted(known['domains']))}. "
+                       f"It asks for {b['id']} ({b['due']}) to be paid to sort code {new[0]} account {new[1]}; "
+                       f"{who}'s invoices name sort code {b['sort_code']} account {b['account']}."),
+            "invoice": b["id"], "due": b["due"], "payable_pence": b["payable_pence"],
+            "amount": figure(f"alert.{b['id'].lower()}", f"{b['id']} due {b['due']}", b["payable_pence"], srcs,
+                             "Payable amount on the bill (e-invoice, PDF copy agrees)"),
+            "sender_domain": m["domain"], "known_domains": known["domains"],
+            "new_account": f"{new[0]} {new[1]}", "known_accounts": known["accounts"],
+            "action": f"Phone {who} on their known number", "known_phone": known["phone"], "payment_held": True,
+            "rule": {"name": "NCSC: business email compromise / payment diversion",
+                     "url": "https://www.ncsc.gov.uk/guidance/business-email-compromise"},
+            "sources": srcs,
+        })
     return alerts
 
 
