@@ -6,9 +6,9 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { firm } from "../firm";
-import { current } from "./session";
+import { audit, current } from "./session";
 import { authStore } from "./store";
-import { authEnabled, can, type Permission, type User } from "./types";
+import { authEnabled, can, type AuditAction, type Permission, type User } from "./types";
 
 export type Caller = { open: true } | { open: false; user: User; firmId: string };
 
@@ -33,3 +33,8 @@ export function guard(req: Request, need?: Permission, firmData = false): Caller
 
 /** Whether the caller may see records of `firmId`. */
 export const sees = (who: Caller, firmId: string) => who.open || who.firmId === firmId;
+
+/** Appends an audit row for a signed-in caller; nothing while auth is off. */
+export function recordAudit(who: Caller, action: AuditAction, target: string, detail?: string) {
+  if (!who.open) audit(authStore(), { firmId: who.firmId, userId: who.user.id, action, target, ...(detail && { detail }) });
+}
