@@ -45,6 +45,14 @@ def test_changed_file_gets_new_id(tmp_path, csv_copy):
     assert {r.file_id for r in store.rows("kk", "larkhall")} == {a, b}
 
 
+def test_entry_stored_before_297_is_superseded_by_its_revision(tmp_path, csv_copy):
+    store = FileEvidenceStore(tmp_path / "ev")
+    a = put(store, csv_copy)  # no manifest path, as every entry was before #297
+    csv_copy.write_bytes(csv_copy.read_bytes() + b"\r\n")
+    b = store.put_file("kk", "larkhall", csv_copy, "transaction", parse_bank_csv, logical_path="pack/in/bank.csv")
+    assert a != b and {r.file_id for r in store.rows("kk", "larkhall")} == {b}
+
+
 def test_firms_never_see_each_others_rows(tmp_path, csv_copy):
     store = FileEvidenceStore(tmp_path / "ev")
     put(store, csv_copy, firm="firm-a")

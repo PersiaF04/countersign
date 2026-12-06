@@ -2,7 +2,6 @@
 // Skip and step actions need sign-in, a firm store and an events store, so none are buttons yet.
 import type { Source } from "../lib/deal";
 import type { Step } from "../lib/onboarding";
-
 import { sourceUrl } from "../lib/sourceLink";
 
 const srcUrl = (s: Source) => sourceUrl(s) ?? undefined; // no href (plain text) for a source from another pack

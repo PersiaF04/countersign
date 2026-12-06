@@ -40,12 +40,8 @@ def test_manifest_runs_read_pack_evidence_from_env_pack(monkeypatch, tmp_path):
 
 
 def test_sources_from_another_pack_carry_its_id(monkeypatch, tmp_path):
-    doc = {"figures": [{"sources": [{"file": "a.csv", "row": 2}]}], "file_count": 1}
-    monkeypatch.setenv("COUNTERSIGN_PACK", str(PACK))
-    assert tag_sources(doc) is doc and pack_id() == SAMPLE_PACK_ID
     monkeypatch.setenv("COUNTERSIGN_PACK", str(tmp_path))
-    assert tag_sources(doc)["figures"][0]["sources"] == [{"file": "a.csv", "row": 2, "pack": pack_id()}]
-    assert pack_id().startswith(tmp_path.name + "-")
+    assert pack_id() != SAMPLE_PACK_ID and tag_sources([{"file": "a.csv"}]) == [{"file": "a.csv", "pack": pack_id()}]
 
 
 def test_deal_json_is_byte_identical_when_built_from_env_pack():

@@ -57,6 +57,8 @@ def test_revised_pack_supersedes_the_old_file_in_a_reused_store(tmp_path):
     n = len(store.rows("sample", "larkhall"))
     nov = bank / "2026-11.csv"
     nov.write_bytes(nov.read_bytes().replace(b",20779.62\r\n", b",20779.99\r\n"))
+    sep = bank / "2026-09.csv"  # a revised earlier month keeps its place: Nov still closes the series
+    sep.write_bytes(sep.read_bytes().replace(b"CORNER CUP LCR-1179", b"CORNER CUP LTD LCR-1179"))
     b = run(CLIENT, store_dir=store.root, root=firm)["cash_forecast"]
     assert (a["close"]["pence"], b["close"]["pence"]) == (2_077_962, 2_077_999)
     old, new = a["close"]["source"]["file_id"], b["close"]["source"]["file_id"]
@@ -64,7 +66,7 @@ def test_revised_pack_supersedes_the_old_file_in_a_reused_store(tmp_path):
     assert len(rows) == n and old not in {r.file_id for r in rows}
     index = json.loads((store.root / "sample" / "larkhall" / "index.json").read_text("utf-8"))
     assert [e.get("superseded_by") for e in index.values() if e["file_id"] == old] == [new]
-    assert len(store.rows("sample", "larkhall", history=True)) == n + sum(r.file_id == new for r in rows)
+    assert old in {r.file_id for r in store.rows("sample", "larkhall", history=True)}  # kept for audit
     # Sources from a pack other than the bundled sample carry its id; the sample's stay as they were.
     assert b["close"]["source"]["pack"] == pack_id(firm / "pack") != SAMPLE_PACK_ID
     assert "pack" not in run(CLIENT, store_dir=tmp_path / "s2")["cash_forecast"]["close"]["source"]

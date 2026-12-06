@@ -164,8 +164,7 @@ class FileEvidenceStore:
         return self.root / _safe(firm_id) / _safe(client_id)
 
     def put_file(self, firm_id, client_id, path, kind, parse, logical_path=None) -> str:
-        """Store a file and its rows. With `logical_path` (a manifest evidence path) a file with other bytes stored
-        earlier under the same kind and path is superseded: rows() leaves its rows out unless history=True (#297)."""
+        """Store a file and its rows; with `logical_path` (manifest path) it supersedes files stored there before (#297)."""
         if kind not in KINDS:
             raise ValueError(f"bad kind: {kind!r}")
         path = Path(path)
@@ -178,9 +177,11 @@ class FileEvidenceStore:
     def _supersede(self, d: Path, file_id: str, kind: str, logical_path: str) -> None:
         """Make `file_id` the current file for (kind, logical_path); every other file stored there is superseded."""
         index, changed = self._index(d), False
-        for e in index.values():
-            if e.get("kind") != kind:
-                continue
+        legacy = [e for e in index.values() if "path" not in e and e.get("kind") == kind and e["file_id"] != file_id
+                  and e.get("name") == logical_path.rsplit("/", 1)[-1]]
+        if len(legacy) == 1:  # a pre-#297 entry has no path: adopt this one only when its file name is unambiguous
+            legacy[0]["path"] = logical_path
+        for e in (e for e in index.values() if e.get("kind") == kind):
             if e["file_id"] == file_id:
                 changed |= e.get("path") != logical_path or "superseded_by" in e
                 e["path"] = logical_path
@@ -291,12 +292,10 @@ class FileEvidenceStore:
             _atomic_write(f, "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in old + new))
 
     def rows(self, firm_id, client_id, kind=None, history=False) -> list[Row]:
-        """This client's rows; rows of superseded files only with history=True."""
-        d = self._dir(firm_id, client_id)
-        f = d / "rows.jsonl"
+        f = self._dir(firm_id, client_id) / "rows.jsonl"
         if not f.exists():
             return []
-        gone = set() if history else {e["file_id"] for e in self._index(d).values() if e.get("superseded_by")}
+        gone = set() if history else {e["file_id"] for e in self._index(f.parent).values() if e.get("superseded_by")}
         out = [Row(**json.loads(line)) for line in _whole_lines(f)]
         return [r for r in out if r.firm_id == firm_id and r.client_id == client_id
                 and (kind is None or r.kind == kind) and r.file_id not in gone]

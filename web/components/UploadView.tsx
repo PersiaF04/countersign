@@ -20,7 +20,7 @@ function Client({ c }: { c: ClientFiles }) {
         <ul className="flex flex-col">
           {c.read.map((f) => (
             <li key={f.file} className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line py-2 last:border-b-0">
-              <a className={`min-w-0 break-all text-body text-ink ${link}`} href={sourceUrl({ file: f.file, pack: c.pack }) ?? undefined}>{base(f.file)}</a>
+              <a className={`min-w-0 break-all text-body text-ink ${link}`} href={c.foreign?.includes(f.file) ? undefined : sourceUrl(f) ?? undefined}>{base(f.file)}</a>
               <span className="pill ok">{f.records ? `${f.records} read` : "Read"}</span>
             </li>
           ))}

@@ -36,8 +36,6 @@ export interface TaxPotData {
 const fmtDate = (d: string) =>
   new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-const srcUrl = sourceUrl;
-
 const srcLabel = (s: TaxPotSource) => {
   const name = s.file ? s.file.split("/").pop() : s.file_id ?? "Source";
   const loc = s.cell ? ` ${s.cell}` : s.line ? `:${s.line}` : s.page ? ` p.${s.page}` : s.row ? ` ${s.row}` : "";
@@ -87,7 +85,7 @@ export default function TaxPot({ pot }: { pot: TaxPotData }) {
                   )}
                   <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-2 text-muted">
                     {r.sources.map((s, j) => {
-                      const href = srcUrl(s);
+                      const href = sourceUrl(s);
                       const label = srcLabel(s);
                       return href ? (
                         <a key={j} href={href} target="_blank" rel="noreferrer" className="break-all underline decoration-line underline-offset-4 hover:text-ink">
