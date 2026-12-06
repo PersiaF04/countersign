@@ -55,6 +55,23 @@ it("posts the client's written reply to /api/decisions and reports honestly when
   expect(await screen.findByText(`Saved for ${REVIEWER}'s team.`)).toBeTruthy();
 });
 
+it("a signed client link answers through /api/client-reply with its bearer token (#400)", async () => {
+  window.history.pushState({}, "", "/client/larkhall?token=tok.abc123");
+  try {
+    render(<ClientView cases={larkhall} />);
+    fireEvent.click(screen.getByText("Reply in writing instead"));
+    fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "From January" } });
+    fireEvent.click(screen.getByRole("button", { name: `Send to ${REVIEWER}` }));
+    await screen.findByRole("status");
+    const [url, init] = fetchMock.mock.calls.find(([u]) => u === "/api/client-reply")!;
+    expect((init?.headers as Record<string, string>).authorization).toBe("Bearer tok.abc123");
+    expect(JSON.parse(String(init?.body))).toEqual({ item: "question:larkhall-deal-check", note: "From January" });
+    expect(fetchMock.mock.calls.find(([u]) => u === "/api/decisions")).toBeUndefined();
+  } finally {
+    window.history.pushState({}, "", "/client/larkhall");
+  }
+});
+
 it("renders Carter's tax pot rows with static figures and expandable working + source links", () => {
   const carter = casesFor("carter");
   const pot = JSON.parse(readFileSync("public/data/carter/tax_pot.json", "utf8")) as TaxPotData;

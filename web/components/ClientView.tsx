@@ -125,11 +125,20 @@ export default function ClientView({ cases, taxPot, catches = [] }: { cases: Cas
     setBusy(true);
     let s: Saved = { ok: false, text: `Not saved: we couldn't reach ${FIRM}. Please try again.` };
     try {
-      const r = await fetch("/api/decisions", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ item: `question:${asked.id}`, action: "edit", by: client.contact.split(" ")[0], note: reply.trim() }),
-      });
+      // A signed client link (#400) carries ?token=; it answers through /api/client-reply, which works with
+      // auth on or off. Without one the answer goes through /api/decisions as before (open while auth is off).
+      const token = new URLSearchParams(window.location.search).get("token");
+      const r = token
+        ? await fetch("/api/client-reply", {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+            body: JSON.stringify({ item: `question:${asked.id}`, note: reply.trim() }),
+          })
+        : await fetch("/api/decisions", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ item: `question:${asked.id}`, action: "edit", by: client.contact.split(" ")[0], note: reply.trim() }),
+          });
       const j = await r.json();
       if (j.persisted) s = { ok: true, text: `Saved for ${REVIEWER}'s team.` };
       else if (/did not confirm/.test(j.error ?? "")) s = { ok: false, text: `We couldn't confirm it arrived. Please check with ${REVIEWER} before sending again.`, reason: j.error };
