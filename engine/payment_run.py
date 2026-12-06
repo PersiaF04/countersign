@@ -83,9 +83,8 @@ def pack_inputs(bank_files: list[str]) -> tuple[dict, list[dict]]:
         if b.get("account"):
             k["accounts"].setdefault(account(b["sort_code"], b["account"]), b["sources"][:1])
         k["invoices"][b["id"]] = {"pence": b["payable_pence"], "due": b["due"], "sources": b["sources"]}
-    msgs = [{**m, "text": m["subject"] + "\n" + m["text"]}
-            for m in (read_eml(f"{EMAILS}/{f.name}") for f in sorted((PACK / EMAILS).glob("*.eml")))]
-    catches = bank_change(msgs, hist)
+    catches = bank_change([{**m, "text": m["subject"] + "\n" + m["text"]}
+                           for m in (read_eml(f"{EMAILS}/{f.name}") for f in sorted((PACK / EMAILS).glob("*.eml")))], hist)
     for r in (r for f in bank_files for r in read_bank(f) if r["out"]):
         hist.setdefault(payee_key(r["description"]), {"accounts": {}, "paid": []})["paid"].append(
             {"date": r["date"], "pence": -r["out"], "payee": r["description"], "source": {**r["source"], "excerpt": r["description"]}})
@@ -101,8 +100,7 @@ def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -
     for ln in lines:
         p, who = hist.get(ln["key"], {"accounts": {}, "paid": []}), ln["payee"]
         p = {**p, "paid": [x for x in p["paid"] if x["date"] < today.isoformat()]}  # history as of the run date
-        on_file = [s for v in p["accounts"].values() for s in v]
-        hold, check = [], []
+        on_file, hold, check = [s for v in p["accounts"].values() for s in v], [], []
         if p["accounts"] and ln["account"] not in p["accounts"]:
             hold.append({"code": "bank_details_differ", "sources": [ln["source"]] + on_file,
                          "text": f"Pays {ln['account']}; the bills on file for {who} name {', '.join(p['accounts'])}."})
