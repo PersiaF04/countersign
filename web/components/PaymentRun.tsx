@@ -75,16 +75,19 @@ function Check({ client, clients, checked }: { client: string; clients: { id: st
   );
 }
 
-export default function PaymentRun({ client, clients = [], url, heldCsv }: { client: string; clients?: { id: string; name: string }[]; url?: string; heldCsv?: string }) {
+export default function PaymentRun({ client, clients = [], url }: { client: string; clients?: { id: string; name: string }[]; url?: string }) {
   const [run, setRun] = useState<Run | null>(null);
-  const [held, setHeld] = useState(heldCsv);
+  const [held, setHeld] = useState<string>();
   const [state, setState] = useState<"loading" | "absent" | "error" | "ok">(url ? "loading" : "absent");
   const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!url) return;
     fetch(url, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((j: Run) => { setRun(j); setState("ok"); })
+      .then(async (r) => {
+        if (!r.ok) { await r.body?.cancel(); return Promise.reject(r.status); }
+        return r.json();
+      })
+      .then((j: Run & { heldCsv?: string }) => { const { heldCsv, ...run } = j; setRun(run); setState("ok"); if (heldCsv) setHeld(`data:text/csv;charset=utf-8,${encodeURIComponent(heldCsv)}`); })
       .catch((e) => setState(e === 404 ? "absent" : "error"));
   }, [url, tries]);
 

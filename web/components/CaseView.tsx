@@ -7,7 +7,8 @@ import { Drawer as Sheet } from "vaul";
 
 import { morphName, receiptsUrl, type Case } from "../lib/cases";
 import { catchesOf, isHeld, needsYou, nextStep } from "../lib/desk";
-import { clientCatches } from "../lib/catches";
+import { clientCatches, type EngineCatch } from "../lib/catches";
+import { fetchEngineCatches } from "../lib/clientData";
 import type { Alert, Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "./VoiceAsk";
 import ReceiptsTab, { type Receipts } from "./ReceiptsTab";
@@ -156,8 +157,16 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
     return () => { on = false; };
   }, [c.client.id]);
 
+  // Engine catches come from the signed-in route when it answers (#496); until then the bundled copy stands in.
+  const [engine, setEngine] = useState<Record<string, EngineCatch[]>>();
+  useEffect(() => {
+    let on = true;
+    fetchEngineCatches([c.client.id]).then((e) => { if (on) setEngine(Object.fromEntries(Object.entries(e).filter(([, v]) => Array.isArray(v)))); }).catch(() => {});
+    return () => { on = false; };
+  }, [c.client.id]);
+
   // The engine catch (kind/known_phone) a case alert stands for; bank_change is matched by invoice (#479).
-  const bankCatchOf = (a: Alert) => clientCatches([c]).map((x) => x.alert).find((e) =>
+  const bankCatchOf = (a: Alert) => clientCatches([c], engine).map((x) => x.alert).find((e) =>
     e.kind === "bank_change" && (e.id === a.id || (!!e.invoice && e.invoice === a.invoice)));
 
   // Catches already dealt with in the decision log stay dealt with on revisit; released bank_change holds too.
@@ -168,7 +177,7 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
       const releaseIds = new Set((j.decisions ?? []).filter((d) => d.persisted && d.kind === "bank_change.released").map((d) => d.item.slice(6)));
       if (releaseIds.size) setReleased((r) => [...new Set([...r, ...c.alerts.filter((a) => { const e = bankCatchOf(a); return !!e && releaseIds.has(e.id); }).map((a) => a.id)])]);
     }).catch(() => {});
-  }, [c]);
+  }, [c, engine]);
 
   // Workspace sidebar links: "#receipts" opens the Receipts tab, "#sec-XX" returns to the case.
   useEffect(() => {

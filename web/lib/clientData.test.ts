@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { fetchEngineCatches } from "./clientData";
 
@@ -23,6 +23,13 @@ describe("fetchEngineCatches (#496)", () => {
   it("throws on any other failure rather than showing no catches", async () => {
     await expect(fetchEngineCatches(["larkhall"], async () => reply(401, { error: "sign in" }))).rejects.toThrow("401");
     await expect(fetchEngineCatches(["larkhall"], async () => reply(503, { error: "x" }))).rejects.toThrow("503");
+  });
+
+  it("cancels the unread body on non-200 so the request can settle in the browser", async () => {
+    const cancel = vi.fn(async () => undefined);
+    await fetchEngineCatches(["new-client"], async () => ({ status: 404, ok: false, body: { cancel } }) as unknown as Response);
+    await fetchEngineCatches(["larkhall"], async () => ({ status: 503, ok: false, body: { cancel } }) as unknown as Response).catch(() => {});
+    expect(cancel).toHaveBeenCalledTimes(2);
   });
 
   it("never fetches an id the route would refuse", async () => {

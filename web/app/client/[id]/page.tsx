@@ -1,19 +1,34 @@
-import fs from "node:fs";
-import path from "node:path";
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import ClientView from "../../../components/ClientView";
 import type { TaxPotData } from "../../../components/TaxPot";
+import { guard, sees } from "../../../lib/auth/guard";
 import { CASES, casesFor } from "../../../lib/cases";
-import { byRank, clientCatches } from "../../../lib/catches";
+import { byRank, clientCatches, type EngineCatch } from "../../../lib/catches";
+import { loadedFirm, outputDir, readClientFile } from "../../../lib/engineOutput";
 import { FIRM, REVIEWER } from "../../../lib/firm";
 
 type Props = { params: Promise<{ id: string }> };
 
-function loadTaxPot(id: string): TaxPotData | null {
-  const file = path.join(process.cwd(), "public", "data", id, "tax_pot.json");
-  if (!fs.existsSync(file)) return null;
-  return JSON.parse(fs.readFileSync(file, "utf8")) as TaxPotData;
+// Engine output is read per request the way the /api/clients route serves it (#496): the session scopes the
+// firm, a misconfigured output dir throws, and an anonymous caller or another firm's session gets no engine
+// data — a client opening their signed link sees the case's own alerts, never a hold. A bundled public/data
+// directory holds only the sample firm's output, which can never mask a real firm's (loadedFirm/outputDir).
+async function engineReads(id: string): Promise<{ engine: Record<string, EngineCatch[]>; taxPot: TaxPotData | null }> {
+  const h = await headers();
+  const who = guard(new Request("http://internal", { headers: { cookie: h.get("cookie") ?? "" } }));
+  if (who instanceof Response) return { engine: {}, taxPot: null };
+  const f = loadedFirm(who.open);
+  if (!sees(who, f.firmId)) return { engine: {}, taxPot: null };
+  const out = outputDir(who.open, f);
+  if (typeof out !== "string") throw new Error(out.error);
+  const catches = readClientFile(f, out, id, "catches");
+  const taxPot = readClientFile(f, out, id, "tax-pot");
+  return {
+    engine: Array.isArray(catches) ? { [id]: catches as EngineCatch[] } : {},
+    taxPot: (taxPot ?? null) as TaxPotData | null,
+  };
 }
 
 export const dynamicParams = false;
@@ -30,5 +45,6 @@ export default async function ClientPage({ params }: Props) {
   const { id } = await params;
   const cases = casesFor(id);
   if (!cases.length) notFound();
-  return <ClientView cases={cases} taxPot={loadTaxPot(id)} catches={clientCatches(cases).sort(byRank)} />;
+  const { engine, taxPot } = await engineReads(id);
+  return <ClientView cases={cases} taxPot={taxPot} catches={clientCatches(cases, engine).sort(byRank)} />;
 }
