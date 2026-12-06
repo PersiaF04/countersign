@@ -54,12 +54,11 @@ _held = threading.local()  # lock paths this thread holds, so nested store.lock(
 
 
 def _os_lock(fd: int) -> None:
-    """Block until this process holds byte 0 of the lock file."""
+    """Block until this process holds byte 0 of the lock file (msvcrt's blocking mode gives up after 10 s)."""
     if os.name != "nt":
-        fcntl.flock(fd, fcntl.LOCK_EX)
-        return
+        return fcntl.flock(fd, fcntl.LOCK_EX)
     delay = 0.005
-    while True:  # msvcrt's blocking mode gives up after 10 s, so poll the non-blocking one
+    while True:
         try:
             os.lseek(fd, 0, os.SEEK_SET)
             msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
@@ -152,10 +151,9 @@ class FileEvidenceStore:
         # Heal a missing (pre-#267 entry) or truncated original; write to a temp name, then rename.
         if not blob.exists() or hashlib.sha256(blob.read_bytes()).hexdigest() != digest:
             blob.parent.mkdir(parents=True, exist_ok=True)
-            fd, part = tempfile.mkstemp(dir=blob.parent, prefix=blob.name + ".", suffix=".part")
-            with os.fdopen(fd, "wb") as fh:
-                fh.write(data)
-            os.replace(part, blob)
+            part = blob.with_name(blob.name + ".part")  # fixed name is safe: written under the client lock
+            part.write_bytes(data)
+            part.replace(blob)
         if entry:
             if entry.get("blob") != blob.name:
                 entry["blob"] = blob.name
