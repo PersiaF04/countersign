@@ -9,7 +9,7 @@ import { INVITE_TTL_MS, ROLES, type CreateInviteResponse, type Role } from "../.
 export const dynamic = "force-dynamic";
 
 // An owner invites someone to their own firm; the token is in the link once and stored only as a hash.
-export const POST = (req: Request) => authRoute(async () => {
+export const POST = (req: Request) => authRoute(req, async () => {
   const who = guard(req, "invite");
   if (who instanceof Response) return who;
   if (who.open) throw new AuthError(404, "sign-in is off");

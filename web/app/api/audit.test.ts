@@ -61,6 +61,14 @@ describe("audit log, invites and team with COUNTERSIGN_AUTH=1", () => {
     expect(store.listAudit(firm.id)[0]).toMatchObject({ action: "invite", target: "reviewer" });
   });
 
+  it("pages the log so the oldest row stays reachable", async () => {
+    for (let i = 0; i < 501; i++) store.appendAudit({ id: `r${i}`, at: "", firmId: firm.id, userId: "own", action: "sign_in", target: "own" });
+    const first = await (await auditLog(as("own"))).json();
+    expect([first.rows.length, first.next]).toEqual([500, 500]);
+    const last = await (await auditLog(new Request("https://cs.test/api/audit?offset=500", { headers: { cookie: "__Host-cs_session=own" } }))).json();
+    expect(last).toEqual({ rows: [expect.objectContaining({ id: "r0" })] });
+  });
+
   it("lists only the caller's firm as the team", async () => {
     const { members } = await (await team(as("rev"))).json();
     expect(members.map((m: { id: string }) => m.id).sort()).toEqual(["own", "prep", "rev"]);

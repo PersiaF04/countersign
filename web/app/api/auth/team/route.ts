@@ -8,7 +8,7 @@ import type { TeamResponse } from "../../../../lib/auth/types";
 
 export const dynamic = "force-dynamic";
 
-export const GET = (req: Request) => authRoute(async () => {
+export const GET = (req: Request) => authRoute(req, async () => {
   const who = guard(req, "readTeam");
   if (who instanceof Response) return who;
   if (who.open) throw new AuthError(404, "sign-in is off");

@@ -51,7 +51,7 @@ All bodies are JSON. Errors are `{ "error": string }` with 400 (bad body), 401 (
 | `POST /api/auth/logout` | anyone | | `{ ok: true }`, clears the cookie |
 | `POST /api/auth/invites` | owner | `{ role }` | `{ link, role, expiresAt }` |
 | `GET /api/auth/team` | owner, reviewer | | `{ members: [{ id, name, role, createdAt }] }` |
-| `GET /api/audit` | owner | | `{ rows: AuditRow[] }`, newest first |
+| `GET /api/audit?offset=N` | owner | | `{ rows: AuditRow[], next? }`, newest first, 500 a page |
 
 Page flow for #345:
 
