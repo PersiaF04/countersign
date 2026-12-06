@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "hughes",
+  "firmId": "sample",
+  "name": "Sam Hughes",
+  "evidence": [
+    { "kind": "transaction", "path": "pack/this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv", "parser": "bank_csv" }
+  ],
+  "checks": [
+    {
+      "check": "cis_verification",
+      "params": {
+        "name": "Sam", "contractor": "Brixmoor", "status": "registered",
+        "verification_sources": [
+          { "file": "this-week/hughes/whatsapp/WhatsApp Chat - Sam Hughes/00000025-PHOTO-2026-11-14-20-18-33.jpg", "page": 1, "excerpt": "Verification Number: V9012345099 (Higher Rate 30%) · Total CIS Tax Deducted (30%): £876.00" },
+          { "file": "clients/hughes/contracts/Brixmoor_Subcontract_Agreement_2024.pdf", "page": 1, "excerpt": "verified with HMRC under standard 20% CIS status (Verification Ref: V9012345001)" },
+          { "file": "clients/hughes/cis/Brixmoor_CIS_2026-10-05.pdf", "page": 1, "excerpt": "Verification Number V9012345001, HB-0420 at 20%" },
+          { "file": "clients/hughes/hmrc/HMRC_CIS_Registration_2022-03-14.pdf", "page": 1, "excerpt": "registered as a subcontractor ... at the standard rate of 20%" }
+        ],
+        "invoices": [
+          { "invoice": "HB-0425", "gross": 160000, "labour": 150000, "sources": [{ "file": "clients/hughes/sales-invoices/HB-0425.pdf", "page": 1, "excerpt": "HB-0425: total £1,600.00, CIS applies to labour £1,500.00 only" }] },
+          { "invoice": "HB-0430", "gross": 142000, "labour": 142000, "sources": [{ "file": "clients/hughes/sales-invoices/HB-0430.pdf", "page": 1, "excerpt": "HB-0430: total £1,420.00, CIS applies to labour £1,420.00 only" }] },
+          { "invoice": "HB-0435", "gross": 156000, "labour": 148000, "sources": [{ "file": "clients/hughes/sales-invoices/HB-0435.pdf", "page": 1, "excerpt": "HB-0435: total £1,560.00, CIS applies to labour £1,480.00 only" }] },
+          { "invoice": "HB-0440", "gross": 138000, "labour": 138000, "sources": [{ "file": "clients/hughes/sales-invoices/HB-0440.pdf", "page": 1, "excerpt": "HB-0440: total £1,380.00, CIS applies to labour £1,380.00 only" }] }
+        ]
+      }
+    }
+  ]
+}

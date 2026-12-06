@@ -1,0 +1,46 @@
+"""CIS deducted at a rate that does not match the subcontractor's HMRC verification (GOV.UK: CIS deductions, #213).
+
+A contractor must verify each subcontractor with HMRC and deduct from the labour part of every payment at
+the rate HMRC gives: 0% for gross payment status, 20% registered, 30% unmatched. Materials are not liable.
+Payments: {"invoice", "gross", "labour", "net", "sources"} in pence, net being what reached the
+subcontractor; deducted = gross - net. One red alert per contractor whose deductions differ.
+"""
+RATES = {"gross": 0, "registered": 20, "unmatched": 30}
+RULE = {"name": "GOV.UK: CIS deductions and paying subcontractors",
+        "url": "https://www.gov.uk/what-you-must-do-as-a-cis-contractor/make-deductions-and-pay-subcontractors"}
+
+
+def _gbp(p: int) -> str:
+    return f"£{p / 100:,.2f}"
+
+
+def cis_verification(payments: list[dict], *, status: str, name: str, contractor: str,
+                     verification_sources: list[dict]) -> list[dict]:
+    """The alert when any payment's deduction is off the verified rate by more than a penny.
+    pence = over-deducted + under-deducted: each is its own correction, so they never cancel."""
+    rate = RATES[status]
+    wrong = []
+    for p in payments:
+        due, taken = round(p["labour"] * rate / 100), p["gross"] - p["net"]
+        if abs(taken - due) > 1:
+            pct = round(100 * taken / p["labour"], 1) if p["labour"] else None  # None: deducted from materials only
+            wrong.append({**p, "due": due, "taken": taken, "rate_taken": pct})
+    if not wrong:
+        return []
+    over = sum(w["taken"] - w["due"] for w in wrong if w["taken"] > w["due"])
+    under = sum(w["due"] - w["taken"] for w in wrong if w["taken"] < w["due"])
+    seen = "/".join(sorted({f"{w['rate_taken']:g}%" if w["rate_taken"] is not None else "on materials" for w in wrong}))
+    fixes = ([f"ask {contractor} to refund {_gbp(over)} over-deducted and re-verify {name} with HMRC"] if over else []) + \
+            ([f"tell {contractor} it under-deducted {_gbp(under)}, which it owes HMRC"] if under else [])
+    return [{
+        # the direction is in the id, so the watch re-raises a refund that turns into a liability of the same size
+        "id": f"cis.wrong_rate:{contractor}:{'over' if over else ''}{'+' if over and under else ''}{'under' if under else ''}",
+        "kind": "cis.wrong_verification", "severity": "red",
+        "title": f"{contractor} is deducting CIS at {seen} from {name}, verified at {rate}%",
+        "detail": f"On {', '.join(w['invoice'] for w in wrong)} {contractor} took {_gbp(sum(w['taken'] for w in wrong))} "
+                  f"where {rate}% of labour is {_gbp(sum(w['due'] for w in wrong))}. {name}'s HMRC status is {status} ({rate}%).",
+        "action": (a := "; ".join(fixes))[0].upper() + a[1:],
+        "pence": over + under, "deadline": None, "rule": RULE, "sources": verification_sources,
+        "payments": [{k: w[k] for k in ("invoice", "labour", "taken", "due", "rate_taken")} | {"sources": w["sources"]}
+                     for w in wrong],
+    }]

@@ -14,7 +14,7 @@ from engine.catches.rank import rank
 from engine.run import load_manifest, run
 
 SCHEMA_VERSION = 2
-CASE_URL = "https://TEST_HOST/cases/{client}"  # placeholder base; set the deployed Countersign URL at import
+CASE_URL = "https://TEST_HOST/client/{client}"  # the client page (cases are per check); set the deployed base at import
 
 
 def _pence(c: dict):

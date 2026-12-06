@@ -9,6 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from engine.catches.assistant_contradiction import assistant_contradictions
+from engine.catches.cis_verification import cis_verification as cis_catch
 from engine.catches.deposit_protection import deposit_protection as deposit_catch
 from engine.catches.missing_receipts import missing_alert, missing_receipts
 from engine.catches.rank import rank
@@ -27,9 +28,14 @@ def _src(r: Row) -> dict:
 
 
 def _ledger(rows: list[Row]) -> list[dict]:
-    """Bank lines as the catches take them: {date, pence (signed, in is positive), payee, source}."""
-    return [{"date": r.fields["date"], "pence": r.fields["pence"], "payee": r.fields.get("payee", ""), "source": _src(r)}
-            for r in rows if r.kind == "transaction"]
+    """Bank lines as the catches take them: {date, pence (signed, in is positive), payee, source}.
+    A bank CSV line has in/out and a description instead of pence and a payee."""
+    out = []
+    for r in (r for r in rows if r.kind == "transaction"):
+        f = r.fields
+        out.append({"date": f["date"], "pence": f.get("pence", f.get("in", 0) - f.get("out", 0)),
+                    "payee": f.get("payee") or f.get("description", ""), "source": _src(r)})
+    return out
 
 
 def vat_threshold(rows: list[Row], params: dict) -> dict:
@@ -71,6 +77,18 @@ def deposit_protection(rows: list[Row], params: dict) -> dict:
     return {"catches": deposit_catch(dep + params.get("deposits", []), prot + params.get("protections", []), **p)}
 
 
+def cis_verification(rows: list[Row], params: dict) -> dict:
+    """`invoices` ({invoice, gross, labour, sources}, from the invoice PDFs) against the bank credit naming each one."""
+    led = [ln for ln in _ledger(rows) if ln["pence"] > 0]
+    pays = []
+    for inv in params["invoices"]:
+        ln = next((ln for ln in led if inv["invoice"] in ln["payee"].split()), None)
+        if ln:
+            pays.append({**inv, "net": ln["pence"], "sources": inv["sources"] + [ln["source"]]})
+    p = {k: v for k, v in params.items() if k != "invoices"}
+    return {"catches": cis_catch(pays, **p)}
+
+
 def tax_pot(rows: list[Row], params: dict) -> dict:
     """Set-aside per payment in: money in from the evidence in the tax year, plus `payments` given with their sources."""
     start = params["tax_year_start"]
@@ -101,7 +119,7 @@ def cash_forecast(rows: list[Row], params: dict) -> dict:
 
 CHECKS = {"cash_forecast": cash_forecast, "vat_threshold": vat_threshold, "assistant_contradiction": assistant_contradiction,
           "missing_receipts": missing_receipts_check, "tax_pot": tax_pot,
-          "deposit_protection": deposit_protection}
+          "deposit_protection": deposit_protection, "cis_verification": cis_verification}
 DATED = {"deposit_protection"}  # checks given `as_of` = the run's `today` unless the manifest sets it
 
 
