@@ -242,3 +242,11 @@ def test_a_release_decision_marks_the_hold_released_and_keeps_it():  # #479
     assert "released" not in a  # another kind, catch, bill or details is not this hold
     (a,) = mark_released(alerts, [rel])
     assert a["released"] == {k: rel[k] for k in ("by", "at", "phone_called", "note")} and a["evidence"] == EVIDENCE
+
+
+def test_a_shared_billing_domain_goes_to_the_supplier_whose_invoice_it_names():  # Devin on #542
+    from engine.catches.bank_change import _payee
+    pay = lambda n, inv: {"name": n, "domains": ["billing.test"], "accounts": [], "phone": None, "invoices": {inv: {}}}  # noqa: E731
+    payees = {"ash": pay("ash", "ASH-7"), "birch": pay("birch", "BIR-9")}
+    msg = {"from": "Accounts <ar@billing.test>", "text": "Re invoice BIR-9: please pay our new account."}
+    assert _payee(msg, "ar@billing.test", payees)[0] == "birch"
