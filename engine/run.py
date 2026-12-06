@@ -16,7 +16,7 @@ from engine.catches.assistant_contradiction import assistant_contradictions
 from engine.catches.bank_change import bank_change as bank_change_catch, mark_released
 from engine.catches.cis_verification import cis_verification as cis_catch
 from engine.catches.deposit_protection import deposit_protection as deposit_catch
-from engine.catches.missing_receipts import missing_alert, missing_receipts, similar
+from engine.catches.missing_receipts import _tokens, missing_alert, missing_receipts
 from engine.catches.rank import rank
 from engine.catches.tax_pot import RATES_2026_27, tax_pot as pot_rows
 from engine.catches.vat_threshold import vat_threshold as vat_catch
@@ -61,39 +61,51 @@ def _src(r: Row) -> dict:
     return {"file_id": r.file_id, "row": r.locator, "excerpt": r.excerpt}
 
 
-def _same_payment(ln: dict, f: dict, synced: dict, s: dict) -> bool:
-    """A manifest bank line `ln` (fields `f`) and a Xero-synced line `synced` (fields `s`) for one payment: same date
-    and pence, and the same payee or the synced reference in the line's text; references, when both have one, agree."""
-    if (ln["date"], ln["pence"]) != (synced["date"], synced["pence"]):
-        return False
-    ref, text = _norm(s.get("reference")), _norm(f"{ln['payee']} {f.get('reference', '')}")
-    if f.get("reference") and ref and _norm(f["reference"]) != ref:
-        return False
-    return similar(ln["payee"], synced["payee"] or s.get("type", "")) or bool(ref and f" {ref} " in f" {text} ")
+def _named_alike(a: str, b: str) -> bool:
+    """Every word of one name is in the other: a partial overlap (Cleaning vs Catering) is not the same payee."""
+    x, y = _tokens(a), _tokens(b)
+    return bool(x and y) and (x <= y or y <= x)
 
 
 def _norm(s) -> str:
     return " ".join(re.sub(r"[^\w]", " ", str(s or "").casefold()).split())
 
 
+def _same_payment(a: tuple, b: tuple) -> int:
+    """How surely manifest line `a` and Xero-synced line `b`, each (line, fields), are one payment (#473): 0 not,
+    1 by payee name, 2 by the synced reference in the line's text. Date and pence must agree, and the references
+    too when both carry one."""
+    (ln, f), (sy, s) = a, b
+    ref = _norm(s.get("reference"))
+    if (ln["date"], ln["pence"]) != (sy["date"], sy["pence"]):
+        return 0
+    if f.get("reference") and ref and _norm(f["reference"]) != ref:
+        return 0
+    if ref and f" {ref} " in f" {_norm(ln['payee'] + ' ' + str(f.get('reference') or ''))} ":
+        return 2
+    return int(_named_alike(ln["payee"], sy["payee"]))
+
+
 def _ledger(rows: list[Row]) -> list[dict]:
     """Bank lines as the catches take them: {date, pence (signed, in is positive), payee, source}.
     A bank CSV line has in/out and a description instead of pence and a payee. A payment both in the manifest's bank
-    files and in the Xero sync (#473) is one line: the manifest's, citing both rows in `sources`."""
+    files and in the Xero sync (#473) is one line: the manifest's, citing both rows in `sources`. Reference matches
+    pair first, then name matches; lines of one source are never merged with each other."""
     own, synced = [], []
     for r in (r for r in rows if r.kind == "transaction"):
         f = r.fields
         ln = {"date": f["date"], "pence": f.get("pence", f.get("in", 0) - f.get("out", 0)),
               "payee": f.get("payee") or f.get("description", ""), "source": _src(r)}
         (synced if (f.get("source") or {}).get("system") == "xero" else own).append((ln, f))
-    out = [ln for ln, _ in own]
-    for ln, s in synced:
-        twin = next(((o, f) for o, f in own if "sources" not in o and _same_payment(o, f, ln, s)), None)
-        if twin:
-            twin[0]["sources"] = [twin[0]["source"], ln["source"]]
-        else:
-            out.append(ln)
-    return out
+    left = list(synced)
+    for need in (2, 1):
+        for b in list(left):
+            if a := next((a for a in own if "sources" not in a[0] and _same_payment(a, b) == need), None):
+                a[0]["sources"] = [a[0]["source"], b[0]["source"]]
+                if b[1].get("payee") and not _named_alike(a[0]["payee"], b[1]["payee"]):  # keep Xero's supplier name
+                    a[0]["payee"] = f"{a[0]['payee']} / {b[1]['payee']}"  # for receipt matching
+                left.remove(b)
+    return [ln for ln, _ in own] + [ln for ln, _ in left]
 
 
 def vat_threshold(rows: list[Row], params: dict) -> dict:
@@ -131,8 +143,9 @@ def deposit_protection(rows: list[Row], params: dict) -> dict:
     """Deposits in (bank lines naming a deposit, plus `deposits` given with their sources, e.g. from a tenancy
     agreement) against scheme payments out (bank lines naming a scheme, plus `protections`, e.g. certificates)."""
     led = _ledger(rows)
-    dep = [{**ln, "sources": [ln["source"]]} for ln in led if ln["pence"] > 0 and "deposit" in ln["payee"].lower()]
-    prot = [{**ln, "pence": -ln["pence"], "sources": [ln["source"]]} for ln in led
+    dep = [{**ln, "sources": ln.get("sources", [ln["source"]])} for ln in led
+           if ln["pence"] > 0 and "deposit" in ln["payee"].lower()]
+    prot = [{**ln, "pence": -ln["pence"], "sources": ln.get("sources", [ln["source"]])} for ln in led
             if ln["pence"] < 0 and any(f" {s} " in f" {ln['payee'].lower()} " for s in SCHEMES)]
     p = {k: v for k, v in params.items() if k not in ("deposits", "protections")}
     return {"catches": deposit_catch(dep + params.get("deposits", []), prot + params.get("protections", []), **p)}

@@ -152,3 +152,23 @@ def test_a_payment_in_a_bank_csv_and_the_xero_sync_is_one_line(tmp_path):  # #47
     synced = only["missing_receipts"]["missing"][0]["source"]
     assert [s["file_id"] for s in moved["sources"]] == [moved["source"]["file_id"], synced["file_id"]]
     assert both["catches"][0]["sources"] == moved["sources"]
+
+
+def _rows(fields: list[dict], xero: bool) -> list:
+    from engine.evidence import Row
+    tag = {"source": {"system": "xero"}} if xero else {}
+    return [Row("f1", "x", "transaction", {"date": "2026-11-05", "pence": -10_000, **f, **tag}, "f-x" if xero else "f-c",
+                "h", i, "") for i, f in enumerate(fields)]
+
+
+@pytest.mark.parametrize("flip", [False, True])
+def test_only_a_sure_twin_is_merged(flip):  # #473 review: no partial names; references pair first; one source stays
+    csv = [{"payee": "London Direct Cleaning"}, {"payee": "Acme Supplies INV-100"}, {"payee": "INV-200"},
+           {"payee": "CARD PAYMENT 12345"}, {"payee": "Tesco"}, {"payee": "Tesco"}]
+    synced = [{"payee": "London Direct Catering"}, {"payee": "Acme Supplies", "reference": "INV-200"},
+              {"payee": "Acme Supplies", "reference": "INV-100"}, {"payee": "Ardmore Timber", "reference": "12345"}]
+    led = run_mod._ledger(_rows(csv, False) + _rows(synced[::-1] if flip else synced, True))
+    assert sorted(ln["payee"] for ln in led) == sorted(["London Direct Cleaning", "London Direct Catering", "Tesco", "Tesco",
+                                                        "Acme Supplies INV-100", "INV-200 / Acme Supplies",
+                                                        "CARD PAYMENT 12345 / Ardmore Timber"])
+    assert [len(ln.get("sources", [])) for ln in led[1:4]] == [2, 2, 2]
