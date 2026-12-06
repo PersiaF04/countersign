@@ -14,7 +14,13 @@ function allowedPence(deal: Deal): number[] {
   const out: number[] = [];
   for (const f of deal.figures ?? []) out.push(f.pence);
   for (const f of deal.verdict?.figures ?? []) out.push(f.pence);
-  for (const a of deal.alerts ?? []) if (a.amount) out.push(a.amount.pence);
+  for (const a of deal.alerts ?? []) {
+    if (a.amount) out.push(a.amount.pence);
+    for (const m of (a.title ?? "").matchAll(MONEY_RE)) {
+      const n = Number(m[1].replace(/,/g, "") + (m[2] ?? ""));
+      out.push(Math.round(n * (m[3] ? 100_000 : 100)));
+    }
+  }
   if (deal.series?.low_point) out.push(deal.series.low_point.pence);
   for (const sc of (deal as { scenarios?: { low_pence: number; extra_cash_pence: number }[] }).scenarios ?? [])
     out.push(sc.low_pence, sc.extra_cash_pence);

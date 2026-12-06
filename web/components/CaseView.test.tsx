@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { caseById, morphName } from "../lib/cases";
+import { flushPending } from "../lib/toast";
+import { POST as draftPost } from "../app/api/draft/route";
 import CaseView from "./CaseView";
 
 beforeEach(() => {
@@ -81,4 +83,48 @@ it("case header carries the queue row's title and pill morph, and at risk opens 
   expect(head.getByText("On hold").style.getPropertyValue("view-transition-name")).toBe(morphName(hughes.id, "pill"));
   fireEvent.click(head.getByRole("button", { name: /£578.00 at risk/ }));
   expect(within(screen.getByRole("dialog")).getAllByRole("link").length).toBeGreaterThan(0);
+});
+
+it("Spotted for you: unasked catches first (words + £ + UK rule), collapses when none", async () => {
+  const carter = caseById("carter-tax-check")!;
+  await act(async () => { render(<CaseView c={carter} />); });
+  const h2s = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+  expect(h2s.indexOf("Spotted for you")).toBeLessThan(h2s.indexOf("What Helen asked"));
+  const spottedAlert = within(screen.getByRole("alert"));
+  expect(spottedAlert.getByRole("link", { name: carter.alerts[0].rule!.name })).toBeTruthy();
+  expect(spottedAlert.getByText(carter.alerts[0].amount!.display)).toBeTruthy();
+  cleanup();
+  await act(async () => { render(<CaseView c={caseById("marram-moth-channel-check")!} />); });
+  expect(screen.queryByRole("heading", { name: "Spotted for you" })).toBeNull();
+  cleanup();
+  await act(async () => { render(<CaseView c={hughes} />); });
+  expect(screen.queryByRole("heading", { name: "Spotted for you" })).toBeNull();
+});
+
+it("Spotted draft: seeds /api/draft, checks figures, labels replay, and promotes to primary only after answering", async () => {
+  const carter = caseById("carter-tax-check")!;
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) =>
+    url === "/api/draft" ? draftPost(new Request("http://t/api/draft", { method: "POST", body: init?.body })) : new Response(JSON.stringify({ persisted: true, via: "test" }))));
+  await act(async () => { render(<CaseView c={carter} />); });
+  const draftBtn = screen.getByRole("button", { name: "Draft a message to the client" });
+  const approveBtns = screen.getAllByRole("button", { name: `Approve and save: tax set-aside for ${carter.client.name}` });
+  expect(draftBtn.className).not.toContain("primary-action");
+  expect(approveBtns[0].className).toContain("primary-action");
+
+  await act(async () => { fireEvent.click(draftBtn); });
+  const sheet = screen.getByRole("dialog", { name: "Draft to Helen" });
+  expect(within(sheet).getByText(/Replayed draft/)).toBeTruthy();
+  expect(within(sheet).getByText("Every £ and date checked against computed figures.")).toBeTruthy();
+  expect((within(sheet).getByRole("button", { name: "Approve this reply" }) as HTMLButtonElement).disabled).toBe(false);
+  fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+
+  const bad = await (await draftPost(new Request("http://t/api/draft", { method: "POST", body: JSON.stringify({ case_id: carter.id, alert_id: carter.alerts[0].id, draft: "Invented £9,999." }) }))).json();
+  expect(bad.status).toBe("rejected");
+  const vat = await (await draftPost(new Request("http://t/api/draft", { method: "POST", body: JSON.stringify({ case_id: "jordan-lee-tax-bill-check", alert_id: "vat.threshold" }) }))).json();
+  expect(vat.status).toBe("ok");
+
+  await act(async () => { fireEvent.click(approveBtns[0]); });
+  await act(async () => { flushPending(); });
+  expect(draftBtn.className).toContain("primary-action");
+  expect(approveBtns[0].className).not.toContain("primary-action");
 });

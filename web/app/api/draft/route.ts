@@ -3,7 +3,9 @@
 import dealJson from "../../../public/data/deal.json";
 import replayJson from "../../../public/data/replay/draft.json";
 import { checkDraft } from "../../../lib/figureCheck";
-import type { Deal } from "../../../lib/deal";
+import { caseById, type Case } from "../../../lib/cases";
+import { REVIEWER } from "../../../lib/firm";
+import type { Alert, Deal } from "../../../lib/deal";
 
 
 function prompt(deal: Deal): string {
@@ -22,11 +24,36 @@ function prompt(deal: Deal): string {
   ].join("\n");
 }
 
-async function draftWithClaude(deal: Deal, key: string): Promise<string> {
+function catchPrompt(kase: Case, alert: Alert): string {
+  const first = kase.client.contact.split(" ")[0];
+  const figs = [...kase.figures, ...(alert.amount ? [alert.amount] : [])].map((f) => `- ${f.label}: ${f.display}`).join("\n");
+  return [
+    `Write ${REVIEWER}'s short message (under 80 words) to ${first} (${kase.client.name}) flagging an unasked catch.`,
+    `Catch: ${alert.title}. ${alert.detail}`,
+    alert.action ? `Action: ${alert.action}` : "",
+    alert.rule ? `UK rule: ${alert.rule.name}` : "",
+    "Use ONLY these figures, written exactly as shown; no other £ amounts or dates:",
+    figs,
+    "Return only the message text.",
+  ].filter(Boolean).join("\n");
+}
+
+function catchReplay(kase: Case, alert: Alert): string {
+  const first = kase.client.contact.split(" ")[0];
+  const amt = alert.amount && !alert.title.includes(alert.amount.display) ? ` (${alert.amount.display})` : "";
+  return [
+    `Hi ${first}, quick heads-up while reviewing your books: ${alert.title}${amt}.`,
+    alert.action ? `${alert.action}.` : "",
+    alert.rule ? `Rule: ${alert.rule.name}.` : "",
+    REVIEWER,
+  ].filter(Boolean).join(" ");
+}
+
+async function draftWithClaude(content: string, key: string): Promise<string> {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 2000, messages: [{ role: "user", content: prompt(deal) }] }),
+    body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 2000, messages: [{ role: "user", content }] }),
     signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`Anthropic API ${res.status}: ${await res.text()}`);
@@ -35,9 +62,13 @@ async function draftWithClaude(deal: Deal, key: string): Promise<string> {
 }
 
 export async function POST(req: Request): Promise<Response> {
-  // Always check against the server's deal.json; a client-supplied deal would let any figure pass.
-  const body = (await req.json().catch(() => ({}))) as { draft?: string };
-  const deal = dealJson as unknown as Deal;
+  // Always check against the server's case data; client-supplied figures would let anything pass.
+  const body = (await req.json().catch(() => ({}))) as { draft?: string; case_id?: string; alert_id?: string };
+  const kase = body.case_id ? caseById(body.case_id) : undefined;
+  const alert = body.alert_id ? kase?.alerts.find((a) => a.id === body.alert_id) : undefined;
+  if ((body.case_id || body.alert_id) && (!kase || !alert))
+    return Response.json({ status: "error", error: "unknown case or alert" }, { status: 404 });
+  const target = (kase ? kase.raw : dealJson) as unknown as Deal;
 
   let draft: string;
   let replayed = false;
@@ -46,8 +77,9 @@ export async function POST(req: Request): Promise<Response> {
     draft = body.draft;
   } else {
     const key = process.env.ANTHROPIC_API_KEY;
+    const content = alert && kase ? catchPrompt(kase, alert) : prompt(target);
     draft = key
-      ? await draftWithClaude(deal, key).catch((e: Error) => {
+      ? await draftWithClaude(content, key).catch((e: Error) => {
           // Public response: status code only, never the raw error (it can echo the key).
           const status = /^Anthropic API \d+/.exec(e.message)?.[0];
           replayReason = e.name === "TimeoutError" ? "model call timed out" : `model call failed${status ? ` (${status})` : ""}`;
@@ -56,16 +88,16 @@ export async function POST(req: Request): Promise<Response> {
       : "";
     if (!key) replayReason = "no API key";
     if (!draft) {
-      draft = replayJson.draft;
+      draft = alert && kase ? catchReplay(kase, alert) : replayJson.draft;
       replayed = true;
       replayReason ??= "model returned no text";
     }
   }
-  const extra = replayed ? { replayed, source: "replay/draft.json", replay_reason: replayReason } : { replayed };
+  const extra = replayed ? { replayed, source: alert ? "catch-template" : "replay/draft.json", replay_reason: replayReason } : { replayed };
 
   let check: ReturnType<typeof checkDraft>;
   try {
-    check = checkDraft(draft, deal);
+    check = checkDraft(draft, target);
   } catch (err) {
     return Response.json({ status: "error", error: `bad deal payload: ${String(err)}` }, { status: 400 });
   }
