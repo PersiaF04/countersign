@@ -46,7 +46,8 @@ def test_each_diverted_bill_is_its_own_catch_and_bills_count_as_receipts():
     msgs = [row("message", {"from": "x@bluebell-coffee.test", "date": None, "text": ask.format(i)}, i) for i in ("BCI-1", "BCI-2")]
     got = bank_change(bills + msgs + msgs, {})["catches"]
     assert [(c["id"], c["invoice"]) for c in got] == [("bank_change.bluebell", "BCI-1"), ("bank_change.bluebell:BCI-2", "BCI-2")]
-    assert missing_receipts_check(bills, {})["missing"] == []  # a bill row is a receipt, not a crash
+    paid = row("transaction", {"date": "2026-12-09", "pence": -200, "payee": "BLUEBELL COFFEE IMPORT BCI-2"}, 9)
+    assert missing_receipts_check(bills + [paid], {})["missing"] == []  # the bill PDF is its receipt
 
 
 def test_an_email_with_a_bad_date_still_parses(tmp_path):

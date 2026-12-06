@@ -40,7 +40,9 @@ function fromEngine(e: EngineCatch, alerts: Alert[]): Alert {
   const was = alerts.find((a) => same(a, e));
   const sources = was?.amount?.sources ?? was?.sources ?? [];
   const amount = e.pence != null && sources.length ? { id: was?.amount?.id ?? e.id, label: "Amount", pence: e.pence, display: gbp(e.pence), sources } : was?.amount;
-  return { ...was, ...e, amount, sources, due: e.deadline ?? was?.due } as Alert;
+  // Matched only by invoice (bank_change vs the deal's phish alert): the case alert's own words stay.
+  const words = was && was.id !== e.id && was.id !== e.kind ? { title: was.title, detail: was.detail, action: was.action } : {};
+  return { ...was, ...e, ...words, amount, sources, due: e.deadline ?? was?.due } as Alert;
 }
 
 /** A client's catches: the engine's where it has run (plus case alerts no engine check covers yet), else case alerts. */

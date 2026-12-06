@@ -83,7 +83,7 @@ def missing_receipts_check(rows: list[Row], params: dict) -> dict:
     """Money out with no receipt: documents carrying a supplier are the receipts (a bill_pdf row by its payable amount)."""
     out = [{**ln, "pence": -ln["pence"]} for ln in _ledger(rows) if ln["pence"] < 0]
     docs = [{"date": r.fields.get("date", r.fields.get("due")), "pence": r.fields.get("pence", r.fields.get("payable_pence")),
-             "supplier": r.fields["supplier"], "source": _src(r)} for r in rows if r.kind == "document"
+             "supplier": r.fields["supplier"].replace("_", " "), "source": _src(r)} for r in rows if r.kind == "document"
             and "supplier" in r.fields and r.fields.get("pence", r.fields.get("payable_pence")) is not None]
     p = dict(params)
     name = p.pop("name", "the client")
