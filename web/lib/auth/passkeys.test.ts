@@ -8,7 +8,7 @@ vi.mock("@simplewebauthn/server", async (orig) => ({
   verifyAuthenticationResponse: vi.fn(async () => ({ verified: true, authenticationInfo: { newCounter: 1 } })),
 }));
 
-import { authenticationOptions, registrationOptions, verifyAuthentication, verifyRegistration } from "./passkeys";
+import { authenticationOptions, registrationOptions, relyingParty, verifyAuthentication, verifyRegistration } from "./passkeys";
 import { memoryAuthStore, sha256 } from "./store";
 
 const req = new Request("https://cs.test/api/auth/x");
@@ -68,5 +68,17 @@ describe("passkey sign-in", () => {
     store.putChallenge({ challenge: "reg", kind: "register", expiresAt: "2026-12-07T00:00:00Z" });
     await expect(verifyAuthentication(store, req, signed("reg"), now)).rejects.toMatchObject({ status: 400 });
     await expect(verifyAuthentication(store, req, { id: "x" }, now)).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe("relying party", () => {
+  it("uses the address the browser used, unless COUNTERSIGN_ORIGIN says otherwise", () => {
+    const loopback = new Request("http://localhost:3100/api/auth/x", { headers: { host: "127.0.0.1:3100" } });
+    expect(relyingParty(loopback)).toEqual({ origin: "http://127.0.0.1:3100", rpID: "127.0.0.1" });
+    const proxied = new Request("http://10.0.0.5/x", { headers: { "x-forwarded-proto": "https", "x-forwarded-host": "cs.example" } });
+    expect(relyingParty(proxied).origin).toBe("https://cs.example");
+    vi.stubEnv("COUNTERSIGN_ORIGIN", "https://app.test/");
+    expect(relyingParty(loopback)).toEqual({ origin: "https://app.test", rpID: "app.test" });
+    vi.unstubAllEnvs();
   });
 });
