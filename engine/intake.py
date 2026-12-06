@@ -52,8 +52,8 @@ def intake(store, firm_id, client_id, *, channel, file_bytes, filename, read, me
     if channel not in CHANNELS:
         raise ValueError(f"bad channel: {channel!r}")
     good = _good(read)
-    fields = {**(meta or {}), "channel": channel, "filename": filename, "status": "read" if good else "unread",
-              **({k: read.get(k) for k in ("supplier", "pence", "date")} if good else {})}
+    fields = {**(meta or {}), "channel": channel, "doc_type": "receipt", "filename": filename,  # a purchase, never a sale
+              "status": "read" if good else "unread", **({k: read.get(k) for k in ("supplier", "pence", "date")} if good else {})}
     with _locked(store, firm_id, client_id):
         file_id = _put(store, firm_id, client_id, file_bytes, filename, "document" if good else "file", fields)
         rows = [r for r in store.rows(firm_id, client_id) if r.file_id == file_id]

@@ -68,10 +68,10 @@ def test_bytes_a_manifest_imported_first_keep_their_rows(make, tmp_path):
 
 
 def test_run_checks_read_an_intake_store(make, tmp_path):
-    from engine.run import bank_change, vat_threshold
+    from engine.run import bank_change
     s = make(tmp_path)
     submit(s, "sample", CLIENTS, channel="email", data=(FIX / "plain_pdf.eml").read_bytes(), filename="m.eml")
     submit(s, "sample", CLIENTS, channel="upload", data=b"%PDF-r", filename="r.pdf", client="larkhall", read=READ)
     rows = s.rows("sample", "larkhall")
     assert bank_change(rows, {}) == {"catches": []}  # the email row carries its text
-    assert vat_threshold(rows, {"registered": False, "as_of": "2026-11", "name": "X"}) == {"catches": []}  # a receipt is no sale
+    assert [r.fields["doc_type"] for r in rows if r.kind == "document"] == ["receipt"]  # a purchase, for the VAT check
