@@ -56,6 +56,7 @@ def test_bills_and_invoices_with_payee_bank():
     assert sale["source"]["url"].startswith("https://go.xero.com/AccountsReceivable/") and sale["due_pence"] == 0
     assert payee_bank({"BatchPayments": {"BankAccountNumber": "20410763019284"}}) == {"sort_code": "20-41-07", "account": "63019284"}
     assert payee_bank({"BankAccountDetails": "IBAN somewhere"}) == {"raw": "IBAN somewhere"}
+    assert payee_bank({"BankAccountDetails": "DE89370400440532013000"}) == {"raw": "DE89370400440532013000"}
     assert payee_bank({"BankAccountDetails": ""}) is None and payee_bank(None) is None
 
 

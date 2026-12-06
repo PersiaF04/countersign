@@ -57,7 +57,7 @@ def payee_bank(contact: dict | None) -> dict | None:
     """The contact's bank details: UK sort code + account when readable, else the raw text Xero holds."""
     c = contact or {}
     raw = (c.get("BankAccountDetails") or (c.get("BatchPayments") or {}).get("BankAccountNumber") or "").strip()
-    m = _UK_BANK.search(raw)
+    m = _UK_BANK.fullmatch(raw)  # the whole field: digits inside an IBAN are not a UK account
     return {"sort_code": f"{m[1]}-{m[2]}-{m[3]}", "account": m[4]} if m else ({"raw": raw} if raw else None)
 
 
