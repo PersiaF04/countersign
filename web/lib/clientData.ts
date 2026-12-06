@@ -14,3 +14,20 @@ export const isClientFile = (s: string): s is ClientFile => Object.hasOwn(CLIENT
 /** A client id the route accepts: the folder name under `<firm>/clients/`. */
 export const CLIENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 export const clientDataUrl = (client: string, file: ClientFile) => `/api/clients/${encodeURIComponent(client)}/${file}`;
+
+/**
+ * Each client's engine catches from GET /api/clients/:client/catches, keyed by client id: the `engine` argument of
+ * clientCatches() and spottedNotAsked() in ./catches (#496). A 404 (the engine hasn't run for that client) leaves the
+ * client out, so its case alerts show instead. Any other failure throws: hiding a hold because a fetch failed would
+ * read as "nothing spotted", so the page must show the error.
+ */
+export async function fetchEngineCatches(clients: string[], get: typeof fetch = fetch): Promise<Record<string, EngineCatch[]>> {
+  const ids = [...new Set(clients)].filter((c) => CLIENT_ID.test(c));
+  const got = await Promise.all(ids.map(async (id) => {
+    const res = await get(clientDataUrl(id, "catches"), { cache: "no-store" });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`catches for ${id}: ${res.status}`);
+    return [id, (await res.json()) as EngineCatch[]] as const;
+  }));
+  return Object.fromEntries(got.filter((x) => x !== null));
+}
