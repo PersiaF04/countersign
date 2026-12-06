@@ -126,7 +126,7 @@ The onboarding checklist (#441) is kept firm-wide in the audit log, so it surviv
 
 ## Audit log
 
-One row per sign-in, decision, upload and invite, plus the onboarding rows above: `{ id, at, firmId, userId, action, target, detail? }`.
+One row per sign-in, decision, upload and invite, plus the onboarding rows above and one per saved bank profile (`bank_profile_saved`, target the profile id, #457): `{ id, at, firmId, userId, action, target, detail? }`.
 Rows are append-only and filtered by firm.
 
 ## Storage
