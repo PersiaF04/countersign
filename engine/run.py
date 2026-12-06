@@ -6,11 +6,61 @@ from datetime import date
 from pathlib import Path
 
 from engine.bank import PACK
-from engine.evidence import FileEvidenceStore, Row, parse_bank_csv
+from engine.catches.assistant_contradiction import assistant_contradictions
+from engine.catches.missing_receipts import missing_alert, missing_receipts
+from engine.catches.rank import rank
+from engine.catches.tax_pot import RATES_2026_27, tax_pot as pot_rows
+from engine.catches.vat_threshold import vat_threshold as vat_catch
+from engine.evidence import FileEvidenceStore, Row, parse_bank_csv, parse_bank_json, parse_message, parse_xlsx_rows
 from engine.forecast import simulate
 
 SCHEMA_VERSION = 1
-PARSERS = {"bank_csv": parse_bank_csv}
+PARSERS = {"bank_csv": parse_bank_csv, "bank_json": parse_bank_json, "xlsx_rows": parse_xlsx_rows, "message": parse_message}
+
+
+def _src(r: Row) -> dict:
+    return {"file_id": r.file_id, "row": r.locator, "excerpt": r.excerpt}
+
+
+def _ledger(rows: list[Row]) -> list[dict]:
+    """Bank lines as the catches take them: {date, pence (signed, in is positive), payee, source}."""
+    return [{"date": r.fields["date"], "pence": r.fields["pence"], "payee": r.fields.get("payee", ""), "source": _src(r)}
+            for r in rows if r.kind == "transaction"]
+
+
+def vat_threshold(rows: list[Row], params: dict) -> dict:
+    """Invoices (document rows with pence) against the VAT threshold; work for customers outside the UK is not counted."""
+    inv = [{"date": r.fields["date"], "pence": r.fields["pence"], "taxable_uk": r.fields.get("country", "UK") == "UK",
+            "source": _src(r)} for r in rows if r.kind == "document" and "pence" in r.fields]
+    c = vat_catch(inv, **params)
+    return {"catches": [c] if c else []}
+
+
+def assistant_contradiction(rows: list[Row], params: dict) -> dict:
+    msgs = [{**r.fields, "source": _src(r)} for r in rows if r.kind == "message"]
+    return {"catches": assistant_contradictions(msgs, _ledger(rows), **params)}
+
+
+def missing_receipts_check(rows: list[Row], params: dict) -> dict:
+    """Money out with no receipt: documents carrying a supplier are the receipts."""
+    out = [{**ln, "pence": -ln["pence"]} for ln in _ledger(rows) if ln["pence"] < 0]
+    docs = [{"date": r.fields.get("date"), "pence": r.fields["pence"], "supplier": r.fields["supplier"], "source": _src(r)}
+            for r in rows if r.kind == "document" and "supplier" in r.fields]
+    p = dict(params)
+    name = p.pop("name", "the client")
+    missing = missing_receipts(out, docs, **p)
+    c = missing_alert(missing, name=name)
+    return {"missing": missing, "catches": [c] if c else []}
+
+
+def tax_pot(rows: list[Row], params: dict) -> dict:
+    """Set-aside per payment in: money in from the evidence in the tax year, plus `payments` given with their sources."""
+    start = params["tax_year_start"]
+    end = f"{int(start[:4]) + 1}{start[4:]}"
+    pays = [ln for ln in _ledger(rows) if ln["pence"] > 0 and start <= ln["date"] < end] + params.get("payments", [])
+    out = pot_rows(pays, expenses_pence=params.get("expenses_pence", 0), rates={**RATES_2026_27, **params.get("rates", {})},
+                   tax_year_start=start)
+    return {"rows": out, "pot_pence": out[-1]["pot_pence"] if out else 0, "catches": []}
 
 
 def cash_forecast(rows: list[Row], params: dict) -> dict:
@@ -31,7 +81,8 @@ def cash_forecast(rows: list[Row], params: dict) -> dict:
     }
 
 
-CHECKS = {"cash_forecast": cash_forecast}
+CHECKS = {"cash_forecast": cash_forecast, "vat_threshold": vat_threshold, "assistant_contradiction": assistant_contradiction,
+          "missing_receipts": missing_receipts_check, "tax_pot": tax_pot}
 
 
 def load_manifest(client_dir) -> dict:
@@ -42,12 +93,14 @@ def load_manifest(client_dir) -> dict:
     return m
 
 
-def run(client_dir, out=None, store_dir=None, pack=PACK) -> dict:
-    """Load evidence into the store, run every check, write <out>/<client>/<check>.json when `out` is given."""
+def run(client_dir, out=None, store_dir=None, pack=PACK, today=None) -> dict:
+    """Load evidence into the store, run every check, write <out>/<client>/<check>.json when `out` is given,
+    and <out>/<client>/catches.json: every check's catches in rank() order for `today` (default date.today())."""
     m = load_manifest(client_dir)
     store = FileEvidenceStore(store_dir or tempfile.mkdtemp(prefix="evidence-"))
     for ev in m["evidence"]:
-        store.put_file(m["firmId"], m["id"], Path(pack) / ev["path"], ev["kind"], PARSERS[ev["parser"]])
+        parse, opts = PARSERS[ev["parser"]], ev.get("options", {})
+        store.put_file(m["firmId"], m["id"], Path(pack) / ev["path"], ev["kind"], lambda p: parse(p, **opts))
     rows = store.rows(m["firmId"], m["id"])
     results = {}
     for c in m["checks"]:
@@ -57,6 +110,9 @@ def run(client_dir, out=None, store_dir=None, pack=PACK) -> dict:
             d = Path(out) / m["id"]
             d.mkdir(parents=True, exist_ok=True)
             (d / f"{c['check']}.json").write_text(json.dumps(result, indent=1), "utf-8")
+    if out:
+        ranked = rank([x for r in results.values() for x in r.get("catches", [])], today or date.today())
+        (Path(out) / m["id"] / "catches.json").write_text(json.dumps(ranked, indent=1), "utf-8")
     return results
 
 
@@ -67,6 +123,7 @@ def main(argv=None) -> None:
     r.add_argument("--client", required=True)
     r.add_argument("--out", default="out")
     r.add_argument("--store")
+    r.add_argument("--today", type=date.fromisoformat, help="YYYY-MM-DD for ranking catches (default today)")
     a = ap.parse_args(argv)
-    for name, res in run(a.client, a.out, a.store).items():
+    for name, res in run(a.client, a.out, a.store, today=a.today).items():
         print(f"{res['client']}/{name}: {Path(a.out) / res['client'] / (name + '.json')}")

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "jordan-lee",
+  "firmId": "sample",
+  "name": "Jordan Lee",
+  "evidence": [
+    { "kind": "document", "path": "clients/jordan-lee/invoices/Invoices 2025-26.xlsx", "parser": "xlsx_rows",
+      "options": { "sheet": "Invoices", "first_row": 2, "date_col": "B", "amounts": ["F"],
+                   "fields": { "ref": "A", "client": "C", "country": "D", "currency": "E" } } },
+    { "kind": "transaction", "path": "clients/jordan-lee/bank/transactions-2026-09.json", "parser": "bank_json" },
+    { "kind": "transaction", "path": "clients/jordan-lee/bank/transactions-2026-10.json", "parser": "bank_json" },
+    { "kind": "transaction", "path": "clients/jordan-lee/bank/transactions-2026-11.json", "parser": "bank_json" },
+    { "kind": "message", "path": "this-week/jordan-lee/email/01_2026-12-01_0914_assistant_reply.eml", "parser": "message",
+      "options": { "sender": "assistant" } },
+    { "kind": "message", "path": "this-week/jordan-lee/transcripts/00000004-AUDIO-2026-12-03-22-14-00.txt", "parser": "message",
+      "options": { "sender": "client" } }
+  ],
+  "checks": [
+    { "check": "vat_threshold", "params": { "registered": false, "as_of": "2026-11", "name": "Jordan" } },
+    { "check": "assistant_contradiction", "params": { "name": "Jordan" } }
+  ]
+}
