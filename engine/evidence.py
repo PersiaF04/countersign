@@ -8,7 +8,7 @@ from typing import Callable, Iterable, Protocol, Union
 
 from engine.bank import read_bank
 
-KINDS = ("transaction", "document", "message")
+KINDS = ("transaction", "document", "message", "file", "decision")  # file: stored but unread; decision: reviewer
 Locator = Union[int, str]  # CSV line number or page
 Parsed = tuple[dict, Locator, str]  # (fields, locator, raw excerpt)
 Parser = Callable[[Path], Iterable[Parsed]]
