@@ -12,6 +12,7 @@ systems:
 containers:
   engine: {name: Python engine, tech: Python 3.12 stdlib, reads: pack, writes: "web/public/data/*.json"}
   suppliers: {name: Supplier & evidence module, tech: Python, owner: Devin, part_of: engine}
+  evidence: {name: EvidenceStore port (engine/evidence.py), tech: Python, part_of: engine, note: "Evidence is the source of truth. put_file(firm, client, path, kind, parse) hashes the file (sha256) and stores its parsed rows; the same hash is a no-op returning the existing file id. Every Row carries firm_id, client_id, kind, file_id, content_hash, locator (CSV line or page) and a 200-char excerpt. rows(firm, client, kind) filters by firm_id at the port. Phase 1 adapter FileEvidenceStore writes JSONL plus a hash index under root/<firm>/<client>/; Phase 2 adds Postgres and blob adapters behind the same tests."}
   hughes: {name: "Second client reader (Sam Hughes, CIS)", tech: Python, part_of: engine, writes: web/public/data/hughes.json}
   web: {name: "Fiona's review screen", tech: Next.js on Vercel, reads: engine JSON, pages: "/ (review queue), /cases/[id] (every case through one CaseView; /hughes redirects to /cases/hughes-cis-check), /client/[id] (client message view; /maya redirects to /client/larkhall)"}
   api: {name: /api/decisions and /api/draft, tech: Next.js route handlers}
