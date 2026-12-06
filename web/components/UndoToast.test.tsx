@@ -5,9 +5,10 @@ import { toastMotion } from "../lib/motion";
 import { queueWithUndo, showToast } from "../lib/toast";
 
 // Reduced motion: toasts leave at once, so the queue timing below is exact.
+let reduced = true;
 vi.mock("motion/react", async (orig) => ({
   ...(await orig<typeof import("motion/react")>()),
-  useReducedMotion: () => true,
+  useReducedMotion: () => reduced,
 }));
 
 beforeEach(() => { vi.useFakeTimers(); });
@@ -55,4 +56,18 @@ it("the toast springs in without overshoot, and stays put under reduced motion",
   expect(m.animate?.transition.y).toMatchObject({ type: "spring", bounce: 0 });
   expect(m.animate?.transition.opacity.duration).toBeLessThanOrEqual(0.25);
   expect(toastMotion(true)).toEqual({});
+});
+
+it("a toast fading out is inert: Undo can't fire after sending, and focus leaves it", () => {
+  reduced = false;
+  const run = vi.fn();
+  render(<UndoToast />);
+  act(() => { queueWithUndo("Approve", run); });
+  const undo = screen.getByRole("button", { name: "Undo" });
+  undo.focus();
+  act(() => { vi.advanceTimersByTime(5000); });
+  expect(run).toHaveBeenCalledOnce();
+  expect(undo.closest("[inert]")).not.toBeNull();
+  expect(document.activeElement).not.toBe(undo);
+  reduced = true;
 });
