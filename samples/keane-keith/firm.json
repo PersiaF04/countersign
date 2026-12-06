@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "sample",
+  "name": "Keane & Keith",
+  "reviewers": [
+    { "id": "fiona", "name": "Fiona Keane", "role": "reviewer" },
+    { "id": "tom", "name": "Tom", "role": "preparer" }
+  ],
+  "signOff": "Thanks, Fiona",
+  "timezone": "Europe/London",
+  "channels": ["whatsapp", "telegram", "email"],
+  "sample": true
+}

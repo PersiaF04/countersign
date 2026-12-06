@@ -1,4 +1,4 @@
-"""Tab 2: Tom's queried items matched to bank, card, receipts and this week's WhatsApp."""
+"""Tab 2: the preparer's queried items matched to bank, card, receipts and this week's WhatsApp."""
 import base64
 import json
 import re
@@ -8,6 +8,7 @@ from pathlib import Path
 
 from engine.bank import PACK, read_bank
 from engine.build import fig
+from engine.firm import load_firm
 from engine.sources import money_pence, read_eml
 
 CLIENT = "clients/larkhall"
@@ -15,7 +16,7 @@ QUERY = f"{CLIENT}/email/2026-11-27_1415_tom_query_list_q3.eml"
 WEEK = "this-week/larkhall"
 CHAT = f"{WEEK}/whatsapp/WhatsApp Chat - Maya Fernandes/_chat.txt"
 OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "data" / "receipts.json"
-ASKED = {"who": "Tom", "when": "2026-11-27", "channel": "email"}
+ASKED = {"who": load_firm().by_role("preparer").name, "when": "2026-11-27", "channel": "email"}
 CHAT_LINE = re.compile(r"^\[(\d{2})/(\d{2})/(\d{4}), [\d:]+\] ([^:]+): (.*)$")
 FLOAT_WORDS = ("float", "change tin")
 
@@ -131,7 +132,7 @@ def build() -> dict:
         item = {"id": f"q{n}", "supplier": q["supplier"], "date": q["date"],
                 "channel": line["channel"] if line else ("card" if "card" in q else "bank"),
                 "amount": fig(f"receipts.q{n}", f"{q['supplier']} {q['date']}", q["amount"], srcs + [q["source"]],
-                              "Tom's queried amount, matched to the statement line"),
+                              f"{ASKED['who']}'s queried amount, matched to the statement line"),
                 "status": status, "receipt": receipt, "asked": dict(ASKED)}
         if why:
             item["explanation"] = why
