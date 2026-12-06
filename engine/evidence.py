@@ -160,6 +160,12 @@ def _atomic_write(path: Path, text: str) -> None:
             os.close(dfd)
 
 
+def channel_row(fields: dict) -> bool:
+    """A row a channel writer (intake, email intake) stored: it carries its `channel` and never a parser_version.
+    A manifest re-parse of the same bytes replaces only its own rows, never these (#450)."""
+    return "channel" in fields
+
+
 def _safe(part: str) -> str:
     if not _ID.match(part or ""):
         raise ValueError(f"bad id: {part!r}")
@@ -284,10 +290,10 @@ class FileEvidenceStore:
         rows = [Row(firm_id, client_id, kind, fields, file_id, digest, loc, excerpt[:200])
                 for fields, loc, excerpt in parse(path)]
         text = "".join(json.dumps(asdict(r), ensure_ascii=False) + "\n" for r in rows)
-        if stale:  # the parser changed for the same bytes (#348): this file's rows of `kind` are replaced
+        if stale:  # the parser changed for the same bytes (#348): its rows of `kind` are replaced, channel rows kept
             f = d / "rows.jsonl"
             kept = [ln for ln in (_whole_lines(f) if f.exists() else [])
-                    if (r := json.loads(ln))["content_hash"] != digest or r["kind"] != kind]
+                    if (r := json.loads(ln))["content_hash"] != digest or r["kind"] != kind or channel_row(r["fields"])]
             _atomic_write(f, "".join(ln + "\n" for ln in kept) + text)
         else:
             self._append_rows(d / "rows.jsonl", digest, text)

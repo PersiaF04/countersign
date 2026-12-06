@@ -336,3 +336,25 @@ def test_new_store_is_owner_only(tmp_path, csv_copy, make):
         os.umask(old)
     for p in [tmp_path / "ev", *(tmp_path / "ev").rglob("*")]:
         assert p.stat().st_mode & 0o077 == 0, p
+
+
+def test_a_manifest_reparse_keeps_intake_rows_of_the_same_bytes(tmp_path, make):  # #450, both orders
+    from engine.intake import intake, match_pending
+    read = {"ok": True, "pence": 1200, "supplier": "Screwfix", "date": "2026-11-02"}
+    line = {"date": "2026-11-02", "pence": 1200, "payee": "SCREWFIX"}
+    for client, intake_first in (("up", True), ("mf", False)):
+        store, p = make(tmp_path / "ev"), tmp_path / f"{client}.pdf"
+        p.write_bytes(b"receipt " + client.encode())
+        manifest = lambda v: store.put_file("kk", client, p, "document", lambda _p: [({"doc_type": "invoice"}, 1, "x")],
+                                            logical_path="docs/r.pdf", parser_version=v)
+        if not intake_first:
+            manifest("pdf:a")
+        got = intake(store, "kk", client, channel="upload", file_bytes=p.read_bytes(), filename="r.pdf", read=read)
+        manifest("pdf:b")
+        kinds = sorted(r.fields.get("status", "manifest") for r in store.rows("kk", client, "document"))
+        if intake_first:  # intake's checked row survives the re-parse and still matches its bank line
+            assert got["status"] == "read" and kinds == ["manifest", "read"]
+            proposals = match_pending(store, "kk", client, [line])["proposals"]
+            assert [m["document"]["file_id"] for m in proposals] == [got["file_id"]]
+        else:  # manifest stored it first: intake reports it imported, the manifest's rows stay its own
+            assert got["status"] == "imported" and kinds == ["manifest"]

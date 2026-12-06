@@ -6,7 +6,8 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-from engine.evidence import EXTS, KINDS, _FILE_ID, Row, _open_private, _private_dirs, _safe, _write_all, client_lock
+from engine.evidence import (EXTS, KINDS, _FILE_ID, Row, _open_private, _private_dirs, _safe, _write_all, channel_row,
+                             client_lock)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS files (firm_id TEXT, client_id TEXT, digest TEXT, file_id TEXT NOT NULL, name TEXT, kind TEXT,
@@ -84,8 +85,9 @@ class SqliteEvidenceStore:
                           " VALUES (?,?,?,?,?,?,?,?)", (firm_id, client_id, digest, file_id, path.name, kind, blob, parser_version))
                 self._insert(c, firm_id, client_id, kind, file_id, digest, parse(path))
             elif parser_version is not None and was != parser_version:  # same bytes, new parser (#348): re-parse
-                c.execute("DELETE FROM rows WHERE firm_id=? AND client_id=? AND content_hash=? AND kind=?",
-                          (firm_id, client_id, digest, kind))
+                old = c.execute("SELECT seq, fields FROM rows WHERE firm_id=? AND client_id=? AND content_hash=? AND kind=?",
+                                (firm_id, client_id, digest, kind)).fetchall()  # channel rows stay (#450)
+                c.executemany("DELETE FROM rows WHERE seq=?", [(q,) for q, f in old if not channel_row(json.loads(f))])
                 self._insert(c, firm_id, client_id, kind, file_id, digest, parse(path))
                 c.execute("UPDATE files SET parser_version=? WHERE firm_id=? AND client_id=? AND digest=?",
                           (parser_version, firm_id, client_id, digest))
