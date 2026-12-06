@@ -267,3 +267,27 @@ it("opens on the Receipts tab when initialTab says so, and the tab switch keeps 
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Receipts" })); });
   expect(window.location.pathname).toBe("/cases/larkhall-receipts-chase/receipts");
 });
+
+it("a held bank_change catch releases when a signed-in reviewer names the number called (#479)", async () => {
+  const posts: RequestInit[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (u: string, init?: RequestInit) => {
+    if (u === "/api/auth/session") return new Response(JSON.stringify({ authEnabled: true, user: { id: "u1", name: "Fiona", role: "reviewer" }, firmId: "f1" }));
+    if (init?.method === "POST") { posts.push(init); return new Response(JSON.stringify({ persisted: true, decision: { kind: "bank_change.released" } })); }
+    return new Response(JSON.stringify({ decisions: [] }));
+  }));
+  await act(async () => { render(<CaseView c={larkhall()} />); });
+  const card = within(screen.getByRole("region", { name: /bank details 'changed'/ }));
+  fireEvent.click(await card.findByRole("button", { name: "I called them, release the hold" }));
+  fireEvent.change(card.getByLabelText(/number you called/), { target: { value: "020 7946 0320" } });
+  fireEvent.change(card.getByLabelText(/What they confirmed/), { target: { value: "Migration is real, new account stands" } });
+  fireEvent.click(card.getByRole("button", { name: "Release the hold" }));
+  await act(async () => {});
+  const body = posts.map((p) => JSON.parse(p.body as string)).find((b) => b.kind === "bank_change.released");
+  expect(body).toMatchObject({ catch_id: "bank_change.bluebell", client_id: "larkhall", phone_called: "020 7946 0320" });
+  expect(screen.getByText(/Hold released:/)).toBeTruthy();
+});
+
+it("the release control stays hidden with sign-in off", async () => {
+  await act(async () => { render(<CaseView c={larkhall()} />); });
+  expect(screen.queryByRole("button", { name: "I called them, release the hold" })).toBeNull();
+});
