@@ -78,14 +78,13 @@
   --radius-pill: 4px;
 
   /* Motion: two durations, one easing. Quick for hover, colour and press; enter for
-     entrances and anything that travels. Only the ground drift and the skeleton loop. */
+     entrances and anything that travels. Only the skeleton loops. */
   --dur-quick: 150ms;
   --dur-enter: 400ms;
   --dur-move: 240ms;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --default-transition-duration: var(--dur-quick);
   --default-transition-timing-function: var(--ease);
-  --duration-ambient: 48s;
 
   --focus-ring-color: #f2b705;
   --focus-ring-width: 2px;
@@ -236,25 +235,7 @@ main > div > .rise-in:nth-child(n + 4) { animation-delay: 180ms; }
 .source-peek { opacity: 0; transform: translateY(4px); transition: opacity var(--dur-quick) var(--ease), transform var(--dur-quick) var(--ease); }
 .group:hover > .source-peek, .group:focus-visible > .source-peek { opacity: 1; transform: none; }
 
-/* Ambient ground: film grain plus a faint 48px ledger grid that drifts one cell per
-   --duration-ambient, fading out down the page. It sits over the shell as a fixed,
-   click-through layer (the shell paints its own opaque background), at <=3% white, which
-   keeps muted text on cards at 6.35:1. Still under reduced motion. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    linear-gradient(to right, var(--color-edge-1) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--color-edge-1) 1px, transparent 1px);
-  background-size: 160px 160px, 48px 48px, 48px 48px;
-  mask-image: radial-gradient(ellipse 120% 70% at 50% 0%, #000 20%, transparent 80%);
-  opacity: 0.35;
-  animation: ground-drift var(--duration-ambient) linear infinite;
-}
-@keyframes ground-drift { to { background-position: 0 0, 48px 48px, 48px 48px; } }
+/* Ground: plain near-black (body background). No patterned layers anywhere. */
 
 /* The one primary action per screen (add `primary-action` beside `btn-light`). The button
    stays flat; a soft amber halo breathes behind it. Nothing else glows. */
@@ -275,7 +256,7 @@ body::after {
 @keyframes primary-breathe { to { opacity: 1; transform: scale(1.06); } }
 
 @media (prefers-reduced-motion: reduce) {
-  body::after, .btn-light.primary-action::before { animation: none; }
+  .btn-light.primary-action::before { animation: none; }
   *, *::before, *::after {
     transition: none !important;
     animation-duration: 0.01ms !important;

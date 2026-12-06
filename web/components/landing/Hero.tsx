@@ -5,7 +5,7 @@ import type { ReplayStep } from "./replaySteps";
 
 export default function Hero({ steps, ask }: { steps: ReplayStep[]; ask: string }) {
   return (
-    <section className="grid items-center gap-10 py-16 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] md:items-start">
+    <section className="lp-hero grid items-center gap-10 py-16 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] md:items-start">
       <div className="min-w-0">
         <p className="lp-enter mb-4 text-caption font-medium uppercase tracking-wide text-amber" style={{ "--i": 0 } as React.CSSProperties}>Countersign, for accounting firms</p>
         <h1 style={{ "--i": 1 } as React.CSSProperties} className="lp-enter display-title text-4xl text-ink sm:text-5xl lg:text-6xl">Every figure checked before your client says yes.</h1>
