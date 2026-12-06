@@ -4,7 +4,7 @@ import json
 from datetime import date
 
 from engine.paths import ROOT, sample_firm_root
-from engine.payment_run import main, report
+from engine.payment_run import main, report, write
 
 CLIENT = sample_firm_root() / "clients" / "larkhall"
 RUN = CLIENT / "payment-runs" / "2026-12-07.csv"
@@ -25,7 +25,7 @@ def test_cli_writes_json_and_held_csv(tmp_path, capsys):
     doc = json.loads((tmp_path / "larkhall" / "payment_run.json").read_text("utf-8"))
     assert (doc["schemaVersion"], doc["run"]["format"], doc["summary"]["hold"]) == (1, "bacs_std18", 1)
     held = list(csv.DictReader((tmp_path / "larkhall" / "payment_run_held.csv").open(encoding="utf-8")))
-    assert [(h["line"], h["invoice"], h["amount"]) for h in held] == [("1", "BCI-5549", "4324.00")]
+    assert [(h["line"], h["invoice"], h["amount"]) for h in held] == [("3", "BCI-5549", "4324.00")]
     assert "1 hold (£4,324.00)" in capsys.readouterr().out
 
 
@@ -33,3 +33,13 @@ def test_clean_run_holds_nothing(tmp_path):
     main(["--client", str(CLIENT), "--run", str(CLIENT / "payment-runs" / "2026-12-14-clean.csv"),
           "--out", str(tmp_path), "--today", "2026-12-14"])
     assert (tmp_path / "larkhall" / "payment_run_held.csv").read_text("utf-8").count("\n") == 1
+
+
+def test_bank_json_history_and_held_csv_quotes_formulas(tmp_path):
+    run = tmp_path / "run.csv"
+    run.write_text("payee,sort_code,account,amount,reference\nIronworks Gym,11-22-33,12345678,48.00,-A1\n")
+    doc = report(CLIENT.parent / "jordan-lee", run, date(2026, 12, 7))  # paid by DD in the Open Banking JSON
+    assert [r["code"] for r in doc["lines"][0]["reasons"]] == ["no_details_on_file"]
+    doc["lines"][0].update(status="hold", payee="=HYPERLINK(1)")
+    row = list(csv.reader(write(doc, tmp_path)[1].open(encoding="utf-8")))[1]
+    assert (row[0], row[1], row[4]) == ("2", "'=HYPERLINK(1)", "'-A1")

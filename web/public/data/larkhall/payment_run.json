@@ -101,7 +101,7 @@
       {
        "file": "clients/larkhall/bank/2026-11.csv",
        "row": 62,
-       "excerpt": "BREWLINE EQUIPMENT LTD BE-4289"
+       "excerpt": "27/11/2026,FPO,12-34-56,12345678,BREWLINE EQUIPMENT LTD BE-4289,318.00,,21233.50"
       }
      ],
      "text": "Details match Brewline Equipment Ltd's bills; 4 earlier payments, median £303.00."
@@ -136,7 +136,7 @@
       {
        "file": "clients/larkhall/bank/2026-11.csv",
        "row": 45,
-       "excerpt": "PRESSMARK PACKAGING LT PM-2026-1104"
+       "excerpt": "18/11/2026,FPO,12-34-56,12345678,PRESSMARK PACKAGING LT PM-2026-1104,849.60,,11474.07"
       }
      ],
      "text": "Details match Pressmark Packaging Ltd's bills; 4 earlier payments, median £1,092.00."
@@ -171,7 +171,7 @@
       {
        "file": "clients/larkhall/bank/2026-11.csv",
        "row": 5,
-       "excerpt": "VOLT & CO VC-2026-10"
+       "excerpt": "02/11/2026,DD,12-34-56,12345678,VOLT & CO VC-2026-10,438.00,,25922.61"
       }
      ],
      "text": "Details match Volt & Co's bills; 3 earlier payments, median £402.00."
