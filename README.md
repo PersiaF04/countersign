@@ -54,7 +54,7 @@ The sample firm is `samples/keane-keith/`, with three clients (`larkhall`, `jord
 ```bash
 python -m engine run --client samples/keane-keith/clients/jordan-lee --out web/public/data --today 2026-12-06
 ```
-This loads the client's evidence into the store, runs each check, and writes one file per check plus `catches.json`, every catch in ranked order.
+This loads the client's evidence into the store, runs each check, and writes one file per check plus `catches.json`, every catch in ranked order (commit only `catches.json`).
 
 ```bash
 python -m engine watch --clients samples/keane-keith/clients --state <state.json> --out <dir>
@@ -67,7 +67,7 @@ Each catch is a pure function over evidence rows. It returns an alert with a sev
 | Catch | What it catches | Rule it cites |
 |---|---|---|
 | `vat_threshold` | UK-taxable turnover over the last 12 months near or over the VAT threshold (£90,000), with the date to tell HMRC | GOV.UK: Register for VAT |
-| `assistant_contradiction` | A client's AI assistant calls money income when the client said it was their own (or the reverse), checked against the bank | HMRC BIM31015: business receipts |
+| `assistant_contradiction` | A client's AI assistant calls an amount income or the client's own money when the client said otherwise, or said nothing; the matching bank line is attached | HMRC BIM31015: business receipts |
 | `missing_receipts` | Outgoing bank lines with no receipt or invoice (same pence, within 3 days, similar supplier) | No rule link; cites each bank line |
 | `tax_pot` | How much of each payment in to set aside for income tax and Class 4 NI, including the allowance taper, 45% band and finance-cost credit | GOV.UK Income Tax rates 2026-27, via `reference/rates.md` |
 | `bank_change` | A "new bank details" message from an unusual domain or first-time sender, tied to the invoice it would divert | NCSC: business email compromise (phone a number already on file) |
