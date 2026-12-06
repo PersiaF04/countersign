@@ -1,4 +1,15 @@
-import type { Case } from "../../../lib/cases";
+import { caseStoreFromEnv } from "../../../lib/caseStoreSqlite";
+import { CASES, FILE_STORE, casesFrom, type Case } from "../../../lib/cases";
+import { firm } from "../../../lib/firm";
+
+let cached: [string, Case[]] | undefined;
+/** With COUNTERSIGN_DB set the API reads cases through the SQLite CaseStore (#339), once per process; unset, the bundled files. */
+export function serverCases(): Case[] {
+  const db = process.env.COUNTERSIGN_DB;
+  if (!db) return CASES;
+  if (cached?.[0] !== db) cached = [db, casesFrom(caseStoreFromEnv(FILE_STORE, firm.id, db))];
+  return cached[1];
+}
 
 // Absolute links for n8n: NEXT_PUBLIC_SITE_URL when set, else the origin the request came in on.
 export const siteBase = (req: Request) => (process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin).replace(/\/+$/, "");
