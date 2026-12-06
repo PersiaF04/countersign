@@ -33,7 +33,7 @@ answer is kept as a strict xfail with its issue; the catches are not loosened to
 | Protection dated a day before the deposit reached the bank | right (up to 3 days before, #371) | |
 | CIS rate change after mid-year re-verification | right (status on each payment date, #372) | |
 | Bank change confirmed by a call-back note | two alerts, one on the firm's own note | #373 |
-| Supplier email about a trade account, a portal login or the customer's own sort code | false alarm | #374 |
+| Supplier email about a trade account, a portal login or the customer's own sort code | right, fixed in #374 | |
 | Supplier email about new delivery details or a new account manager | right | |
 | Diversion written as Sort-code/A/C No, undashed or as bare numbers (must alert) | right (red), fixed in #375 | |
 | Assistant rounds to the pound | right | |
