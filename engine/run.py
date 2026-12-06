@@ -62,6 +62,24 @@ def _src(r: Row) -> dict:
     return {"file_id": r.file_id, "row": r.locator, "excerpt": r.excerpt}
 
 
+def xero_links(doc, synced: dict):
+    """`doc` with each source citing a Xero-synced row ({file_id, row} in `synced`: (file_id, row) -> its Xero source)
+    also carrying that record's {file: "xero/<id>", system: "xero", id, url}, as receipts_chase cites it (#429): the
+    row's file_id points into <store>/.xero, which the web cannot open, so it opens `url` in Xero (web/lib/sourceLink.ts)."""
+    if isinstance(doc, list):
+        return [xero_links(v, synced) for v in doc]
+    if not isinstance(doc, dict):
+        return doc
+    out = {k: xero_links(v, synced) for k, v in doc.items()}
+    key = (doc.get("file_id"), doc.get("row"))
+    x = synced.get(key) if isinstance(key[0], str) and isinstance(key[1], (str, int)) else None
+    return {"file": f"xero/{x.get('id')}", **out, "system": "xero", "id": x.get("id"), "url": x.get("url")} if x else out
+
+
+def _synced(rows: list[Row]) -> dict:
+    return {(r.file_id, r.locator): r.fields["source"] for r in rows if (r.fields.get("source") or {}).get("system") == "xero"}
+
+
 def _named_alike(a: str, b: str) -> bool:
     """Every word of one name is in the other: a partial overlap (Cleaning vs Catering) is not the same payee."""
     x, y = _tokens(a), _tokens(b)
@@ -376,7 +394,7 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
     rows, paths = load_evidence(m, firm, evidence_store(store_dir), root)
     rows += xero_rows(store_dir, m) if m.get("source") == "xero" else []
     pack = Path(root) / "pack" if root else pack_root() if os.environ.get("COUNTERSIGN_PACK") else firm / "pack"
-    results = {}
+    results, synced = {}, _synced(rows)
     for c in m["checks"]:
         params = c.get("params", {})
         if c["check"] in DATED:  # judged on the run's day, so the nightly watch sees a deadline pass
@@ -384,7 +402,8 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
         if c["check"] == "bank_change":  # a hold stays until a reviewer's decision releases it (#479)
             params = {"released": [d for d in releases(firm) if d.get("client_id") == m["id"]],
                       "own_accounts": m.get("accounts", []), **params}
-        result = tag_sources({"client": m["id"], "check": c["check"], **CHECKS[c["check"]](rows, params)}, pack)
+        result = tag_sources(xero_links({"client": m["id"], "check": c["check"], **CHECKS[c["check"]](rows, params)},
+                                        synced), pack)
         results[c["check"]] = result
         if out:
             d = Path(out) / m["id"]
@@ -394,8 +413,6 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
         ranked = rank([x for r in results.values() for x in r.get("catches", [])], today or date.today())
         (Path(out) / m["id"] / "catches.json").write_text(json.dumps(ranked, indent=1), "utf-8")
         if "missing_receipts" in results:  # the Receipts tab's chase for this client (#385)
-            synced = {(r.file_id, r.locator): r.fields["source"] for r in rows
-                      if (r.fields.get("source") or {}).get("system") == "xero"}
             doc = receipts_chase(m, results["missing_receipts"]["missing"], paths, today or date.today(), synced)
             write_chase(Path(out), m, tag_sources(doc, pack))
     return results
