@@ -21,6 +21,8 @@ export interface EngineCatch {
   pence?: number; deadline?: string | null; rule?: Alert["rule"];
   sources?: ({ file_id: string; row?: string | number; excerpt?: string } | Source)[]; // Source: given in manifest params
   invoice?: string | null; // bank_change: the bill a diverted payment would pay
+  known_phone?: string | null; // bank_change: the payee's number on file, the one to call back
+  new_account?: string | null; // bank_change: the details the hold is about
 }
 // A case alert the engine catch stands for: same id, its kind, or (bank_change vs the deal's phish alert) the same invoice.
 const same = (a: Alert, e: EngineCatch) => a.id === e.id || a.id === e.kind || (!!e.invoice && a.invoice === e.invoice);

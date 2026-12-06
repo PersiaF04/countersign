@@ -34,4 +34,10 @@ describe("resultLine", () => {
   it("reads an old entry with no snapshot", () => {
     expect(resultLine({ by: "Fiona", persisted: true, via: "n8n" })).toContain("Countersigned by Fiona (figures not recorded) ·");
   });
+  it("shows the delivery reason as written when the response carries one", () => {
+    expect(resultLine({ by: "Fiona", signed_on: snap, persisted: true, via: "n8n", delivery: { state: "sent", reason: "Sent to Helen on Telegram" } }))
+      .toBe("Countersigned by Fiona on 2 figures with 1 source attached · Sent to Helen on Telegram");
+    expect(resultLine({ by: "Fiona", signed_on: snap, persisted: true, via: "n8n", delivery: { state: "not_sent", reason: "Not sent: the delivery service isn't connected" } }))
+      .toContain("Not sent: the delivery service isn't connected");
+  });
 });

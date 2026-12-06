@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import tempfile
 from datetime import date
 from email.utils import parsedate_to_datetime
@@ -15,15 +16,15 @@ from engine.catches.assistant_contradiction import assistant_contradictions
 from engine.catches.bank_change import bank_change as bank_change_catch, mark_released
 from engine.catches.cis_verification import cis_verification as cis_catch
 from engine.catches.deposit_protection import deposit_protection as deposit_catch
-from engine.catches.missing_receipts import missing_alert, missing_receipts
+from engine.catches.missing_receipts import _tokens, missing_alert, missing_receipts
 from engine.catches.rank import rank
 from engine.catches.tax_pot import RATES_2026_27, tax_pot as pot_rows
 from engine.catches.vat_threshold import vat_threshold as vat_catch
 from engine.cis_history import parse_cis_verifications
 from engine.connectors.xero_map import XERO_ROOT, for_checks
 from engine.deal_params import derive, parse_invoice_pdf, parse_ubl_lines
-from engine.evidence import (EvidenceStore, FileEvidenceStore, Row, parse_bank_csv, parse_bank_json, parse_message,
-                             parse_xlsx_rows)
+from engine.evidence import (EvidenceStore, FileEvidenceStore, Row, kept_on_reparse, parse_bank_csv, parse_bank_json,
+                             parse_message, parse_xlsx_rows)
 from engine.evidence_sqlite import SqliteEvidenceStore
 from engine.forecast import simulate
 from engine.paths import evidence_path, pack_root, tag_sources
@@ -60,15 +61,53 @@ def _src(r: Row) -> dict:
     return {"file_id": r.file_id, "row": r.locator, "excerpt": r.excerpt}
 
 
+def _named_alike(a: str, b: str) -> bool:
+    """Every word of one name is in the other: a partial overlap (Cleaning vs Catering) is not the same payee."""
+    x, y = _tokens(a), _tokens(b)
+    return bool(x and y) and (x <= y or y <= x)
+
+
+def _norm(s) -> str:
+    return " ".join(re.sub(r"[^\w]", " ", str(s or "").casefold()).split())
+
+
+def _same_payment(a: tuple, b: tuple) -> int:
+    """How surely manifest line `a` and Xero-synced line `b`, each (line, fields), are one payment (#473): 0 not,
+    1 by payee name, 2 by the synced reference in the line's text. Date and pence must agree, and the references
+    too when both carry one."""
+    (ln, f), (sy, s) = a, b
+    ref = _norm(s.get("reference"))
+    if (ln["date"], ln["pence"]) != (sy["date"], sy["pence"]):
+        return 0
+    if f.get("reference") and ref and _norm(f["reference"]) != ref:
+        return 0
+    if ref and f" {ref} " in f" {_norm(ln['payee'] + ' ' + str(f.get('reference') or ''))} ":
+        return 2
+    if s.get("payee"):
+        return int(_named_alike(ln["payee"], s["payee"]))
+    return int(bool(s.get("type")) and _norm(ln["payee"]) == _norm(s["type"]))  # no contact: the exact type only
+
+
 def _ledger(rows: list[Row]) -> list[dict]:
     """Bank lines as the catches take them: {date, pence (signed, in is positive), payee, source}.
-    A bank CSV line has in/out and a description instead of pence and a payee."""
-    out = []
+    A bank CSV line has in/out and a description instead of pence and a payee. A payment both in the manifest's bank
+    files and in the Xero sync (#473) is one line: the manifest's, citing both rows in `sources`. Reference matches
+    pair first, then name matches; lines of one source are never merged with each other."""
+    own, synced = [], []
     for r in (r for r in rows if r.kind == "transaction"):
         f = r.fields
-        out.append({"date": f["date"], "pence": f.get("pence", f.get("in", 0) - f.get("out", 0)),
-                    "payee": f.get("payee") or f.get("description", ""), "source": _src(r)})
-    return out
+        ln = {"date": f["date"], "pence": f.get("pence", f.get("in", 0) - f.get("out", 0)),
+              "payee": f.get("payee") or f.get("description", ""), "source": _src(r)}
+        (synced if (f.get("source") or {}).get("system") == "xero" else own).append((ln, f))
+    left = list(synced)
+    for need in (2, 1):
+        for b in list(left):
+            if a := next((a for a in own if "sources" not in a[0] and _same_payment(a, b) == need), None):
+                a[0]["sources"] = [a[0]["source"], b[0]["source"]]
+                if b[1].get("payee") and not _named_alike(a[0]["payee"], b[1]["payee"]):  # keep Xero's supplier name
+                    a[0]["payee"] = f"{a[0]['payee']} / {b[1]['payee']}"  # for receipt matching
+                left.remove(b)
+    return [ln for ln, _ in own] + [ln for ln, _ in left]
 
 
 def vat_threshold(rows: list[Row], params: dict) -> dict:
@@ -76,7 +115,8 @@ def vat_threshold(rows: list[Row], params: dict) -> dict:
     the UK is not counted. A Xero bill (ACCPAY) or an intake receipt is a purchase, never turnover."""
     inv = [{"date": r.fields["date"], "pence": r.fields["pence"], "taxable_uk": r.fields.get("country", "UK") == "UK",
             "source": _src(r)} for r in rows
-           if r.kind == "document" and "pence" in r.fields and r.fields.get("doc_type") not in ("bill", "receipt")]
+           if r.kind == "document" and "pence" in r.fields and r.fields.get("doc_type") not in ("bill", "receipt")
+           and not kept_on_reparse(r.kind, r.fields, None)]  # an intake row from before doc_type is a receipt (#471)
     c = vat_catch(inv, **params)
     return {"catches": [c] if c else []}
 
@@ -89,8 +129,11 @@ def assistant_contradiction(rows: list[Row], params: dict) -> dict:
 def missing_receipts_check(rows: list[Row], params: dict) -> dict:
     """Money out with no receipt: documents carrying a supplier are the receipts (a bill_pdf row by its payable amount)."""
     out = [{**ln, "pence": -ln["pence"]} for ln in _ledger(rows) if ln["pence"] < 0]
+    # a file intake read is one receipt: all its readings are one document (#471); a sheet or a Xero sync holds many
+    one = {r.file_id for r in rows if r.kind == "document" and kept_on_reparse(r.kind, r.fields, None)}
     docs = [{"date": r.fields.get("date", r.fields.get("due")), "pence": r.fields.get("pence", r.fields.get("payable_pence")),
-             "supplier": r.fields["supplier"].replace("_", " "), "source": _src(r)} for r in rows if r.kind == "document"
+             "supplier": r.fields["supplier"].replace("_", " "), "source": _src(r),
+             **({"one_of": r.file_id} if r.file_id in one else {})} for r in rows if r.kind == "document"
             and "supplier" in r.fields and r.fields.get("pence", r.fields.get("payable_pence")) is not None]
     p = dict(params)
     name = p.pop("name", "the client")
@@ -106,8 +149,9 @@ def deposit_protection(rows: list[Row], params: dict) -> dict:
     """Deposits in (bank lines naming a deposit, plus `deposits` given with their sources, e.g. from a tenancy
     agreement) against scheme payments out (bank lines naming a scheme, plus `protections`, e.g. certificates)."""
     led = _ledger(rows)
-    dep = [{**ln, "sources": [ln["source"]]} for ln in led if ln["pence"] > 0 and "deposit" in ln["payee"].lower()]
-    prot = [{**ln, "pence": -ln["pence"], "sources": [ln["source"]]} for ln in led
+    dep = [{**ln, "sources": ln.get("sources", [ln["source"]])} for ln in led
+           if ln["pence"] > 0 and "deposit" in ln["payee"].lower()]
+    prot = [{**ln, "pence": -ln["pence"], "sources": ln.get("sources", [ln["source"]])} for ln in led
             if ln["pence"] < 0 and any(f" {s} " in f" {ln['payee'].lower()} " for s in SCHEMES)]
     p = {k: v for k, v in params.items() if k not in ("deposits", "protections")}
     return {"catches": deposit_catch(dep + params.get("deposits", []), prot + params.get("protections", []), **p)}
@@ -148,6 +192,8 @@ def releases(firm: Path) -> list[dict]:
     $COUNTERSIGN_RELEASES, else <firm>/decisions/released.json; [] when there is none. run() passes a client's
     bank_change check only the decisions with its `client_id`."""
     p = Path(os.environ.get("COUNTERSIGN_RELEASES") or Path(firm) / "decisions" / "released.json")
+    if not p.is_absolute():  # the web app runs from web/, the engine from the repo root: one path must name one file
+        raise ValueError(f"COUNTERSIGN_RELEASES must be an absolute path, got {p}")
     return json.loads(p.read_text("utf-8")) if p.is_file() else []
 
 
@@ -236,15 +282,10 @@ def xero_rows(store_dir, m: dict) -> list[Row]:
     return for_checks(synced, (m.get("xero") or {}).get("openingBalancePence"))
 
 
-def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
-    """Load evidence into the store, run every check, write <out>/<client>/<check>.json when `out` is given,
-    and <out>/<client>/catches.json: every check's catches in rank() order for `today` (default date.today()).
-    The store comes from evidence_store(store_dir). Evidence paths are relative to `root` when given; otherwise to
-    the firm folder (<firm>/clients/<id>), with `pack/...` read from $COUNTERSIGN_PACK when it is set."""
-    m = load_manifest(client_dir)
-    firm = Path(client_dir).resolve().parents[1]
-    store = evidence_store(store_dir)
-    ids = []  # manifest order: a revised file's rows keep their place in the series
+def load_evidence(m: dict, firm: Path, store: EvidenceStore, root=None) -> tuple[list[Row], dict]:
+    """Put a manifest's evidence in `store`; its rows in manifest order (a revised file's rows keep their place in the
+    series) and {file_id: manifest path}, so a caller can cite a row by its file. Paths are relative to `root` or `firm`."""
+    ids = []
     with store.lock(m["firmId"], m["id"]):  # one manifest at a time: an overlapping run cannot revive a retired path
         store.retire(m["firmId"], m["id"], [ev["path"] for ev in m.get("evidence", [])])  # first, so a failed import is recorded (#358)
         for ev in m.get("evidence", []):
@@ -254,6 +295,17 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
             ids.append(store.put_file(m["firmId"], m["id"], path, ev["kind"], lambda p: parse(p, **opts),
                                       logical_path=ev["path"], parser_version=version))
     rows = sorted(store.rows(m["firmId"], m["id"]), key=lambda r: ids.index(r.file_id) if r.file_id in ids else len(ids))
+    return rows, {i: ev["path"] for i, ev in zip(ids, m.get("evidence", []))}
+
+
+def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
+    """Load evidence into the store, run every check, write <out>/<client>/<check>.json when `out` is given,
+    and <out>/<client>/catches.json: every check's catches in rank() order for `today` (default date.today()).
+    The store comes from evidence_store(store_dir). Evidence paths are relative to `root` when given; otherwise to
+    the firm folder (<firm>/clients/<id>), with `pack/...` read from $COUNTERSIGN_PACK when it is set."""
+    m = load_manifest(client_dir)
+    firm = Path(client_dir).resolve().parents[1]
+    rows, _ = load_evidence(m, firm, evidence_store(store_dir), root)
     rows += xero_rows(store_dir, m) if m.get("source") == "xero" else []
     pack = Path(root) / "pack" if root else pack_root() if os.environ.get("COUNTERSIGN_PACK") else firm / "pack"
     results = {}

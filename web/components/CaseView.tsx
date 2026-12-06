@@ -9,7 +9,8 @@ import { morphName, receiptsUrl, type Case } from "../lib/cases";
 import { catchesOf, isHeld, needsYou, nextStep } from "../lib/desk";
 import type { Alert, Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "./VoiceAsk";
-import ReceiptsTab from "./ReceiptsTab";
+import ReceiptsTab, { type Receipts } from "./ReceiptsTab";
+import type { Proposal } from "./IntakeProposals";
 import AgentRun from "./AgentRun";
 import Button from "./Button";
 import MobileMore from "./MobileMore";
@@ -24,7 +25,8 @@ import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
 import { resultLine } from "../lib/signedOn";
-import { FIRM, REVIEWER, firm } from "../lib/firm";
+import ClientLinkButton from "./ClientLinkButton";
+import { FIRM, REVIEWER } from "../lib/firm";
 import { evidenceChips } from "../lib/evidence";
 import { sourceUrl } from "../lib/sourceLink";
 
@@ -98,7 +100,7 @@ function Tile({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
   );
 }
 
-export default function CaseView({ c }: { c: Case }) {
+export default function CaseView({ c, initialTab = "deal", receiptsData = null }: { c: Case; initialTab?: "deal" | "receipts"; receiptsData?: { data: Receipts; proposals: Proposal[] } | null }) {
   const deal = c.kind === "deal-check" ? (c.raw as Deal) : null;
   const receipts = receiptsUrl(c.client.id);
   const cis = c.modules.cis ? ((c.raw as { cis?: CisRow[] }).cis ?? []) : [];
@@ -117,9 +119,10 @@ export default function CaseView({ c }: { c: Case }) {
   const [draftCatch, setDraftCatch] = useState<Alert | null>(null);
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
-  const [tab, setTab] = useState<"deal" | "receipts">("deal");
+  const [tab, setTab] = useState<"deal" | "receipts">(initialTab === "receipts" && receipts ? "receipts" : "deal");
   const [editing, setEditing] = useState(false);
   const [resolved, setResolved] = useState<string[]>([]);
+  const [delivery, setDelivery] = useState<{ channel: string | null; ready: boolean; reason: string } | null>(null);
   const pin = useRef<HTMLDivElement>(null);
   const split = !(tab === "receipts" && receipts);
 
@@ -138,11 +141,23 @@ export default function CaseView({ c }: { c: Case }) {
     return () => window.removeEventListener("resize", place);
   }, [split]);
 
+  // Whether this client's reply could actually be sent right now: gates the "send" promise on the approve
+  // button (#409). A missing or failed response reads as not-ready, so the button never overclaims.
+  useEffect(() => {
+    let on = true;
+    setDelivery(null);
+    fetch(`/api/delivery-status?client=${encodeURIComponent(c.client.id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (on) setDelivery(j && typeof j.ready === "boolean" && typeof j.reason === "string" ? j : null); })
+      .catch(() => { if (on) setDelivery(null); });
+    return () => { on = false; };
+  }, [c.client.id]);
+
   // Catches already dealt with in the decision log stay dealt with on revisit.
   useEffect(() => {
     const ids = new Set(c.alerts.map((a) => `alert:${a.id}`));
-    fetch("/api/decisions").then((r) => r.json()).then((j: { decisions?: { item: string; note: string; persisted: boolean }[] }) =>
-      setResolved((r) => [...new Set([...r, ...(j.decisions ?? []).filter((d) => d.persisted && d.note === "catch.resolved" && ids.has(d.item)).map((d) => d.item.slice(6))])])).catch(() => {});
+    fetch("/api/decisions").then((r) => r.json()).then((j: { decisions?: { item: string; note: string; kind?: string; persisted: boolean }[] }) =>
+      setResolved((r) => [...new Set([...r, ...(j.decisions ?? []).filter((d) => d.persisted && (d.kind === "catch.resolved" || d.note === "catch.resolved") && ids.has(d.item)).map((d) => d.item.slice(6))])])).catch(() => {});
   }, [c]);
 
   // Workspace sidebar links: "#receipts" opens the Receipts tab, "#sec-XX" returns to the case.
@@ -196,6 +211,9 @@ export default function CaseView({ c }: { c: Case }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           item: it, action, by: REVIEWER, at: new Date().toISOString(), case_id: c.id, client_id: c.client.id,
+          // The button's promise at click time: `deliver: false` asks the route to save only, keeping the
+          // signed text in the log, so a service that recovered since page load can't send under a plain label.
+          ...(action === "approve" && { deliver: sendable }),
           ...((action === "approve" || action === "edit") && it === draftItem && text.trim() && draft?.status === "ok" && text === draft.draft && { text }),
         }),
       });
@@ -203,7 +221,7 @@ export default function CaseView({ c }: { c: Case }) {
       const j = await r.json();
       id = j.persisted ? j.id ?? null : null;
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
-      if (result) result = resultLine({ by: REVIEWER, signed_on: j.decision?.signed_on, persisted: Boolean(j.persisted), via: j.via, error: j.error ?? j.reason });
+      if (result) result = resultLine({ by: REVIEWER, signed_on: j.decision?.signed_on, persisted: Boolean(j.persisted), via: j.via, delivery: j.delivery ?? j.decision?.delivery, error: j.error ?? j.reason });
     } catch {
       if (tracksQueue) record({ kind: "decision", item: it, action, saved: "failed", at: new Date().toISOString() });
     }
@@ -229,7 +247,8 @@ export default function CaseView({ c }: { c: Case }) {
     }, done);
   }
 
-  // "Mark as dealt with" logs a catch.resolved decision; the route has no `kind` field yet, so it rides in the note too.
+  // "Mark as dealt with" logs a catch.resolved decision (#456); entries logged before the route stored `kind`
+  // are still read back through the note they carried.
   function resolve(a: Alert) {
     const it = `alert:${a.id}`;
     const done = () => { setQueued(false); setActing(null); };
@@ -240,7 +259,7 @@ export default function CaseView({ c }: { c: Case }) {
       try {
         const r = await fetch("/api/decisions", {
           method: "POST", keepalive: true, headers: { "content-type": "application/json" },
-          body: JSON.stringify({ item: it, action: "approve", kind: "catch.resolved", note: "catch.resolved", by: REVIEWER, at: new Date().toISOString(), case_id: c.id, client_id: c.client.id }),
+          body: JSON.stringify({ item: it, action: "approve", kind: "catch.resolved", by: REVIEWER, at: new Date().toISOString(), case_id: c.id, client_id: c.client.id }),
         });
         const j = await r.json();
         if (!r.ok) throw new Error();
@@ -271,9 +290,11 @@ export default function CaseView({ c }: { c: Case }) {
   const answerFigs = (c.verdict.figures as unknown as (string | Figure)[])
     .map((f) => (typeof f === "string" ? c.figures.find((x) => x.id === f) : f)).filter((f): f is Figure => !!f);
   const keyFigs = c.figures.filter((f) => !answerFigs.some((a) => a.id === f.id));
-  // Only a checked draft goes out on approve (n8n gateDecision); without one, approving just saves.
-  const sends = firm.channels.length > 0 && !draftCatch && draft?.status === "ok" && Boolean(text.trim()) && text === draft.draft;
-  const LABEL: Record<string, string> = { approve: sends ? `Countersign and send to ${first}` : "Countersign and save", edit: "Edit", hold: "Hold payment" };
+  // "Send" is promised only while /api/delivery-status says it can happen right now (#409); otherwise the
+  // button stays plain "Countersign" with the service's reason written under it.
+  const draftOk = !draftCatch && draft?.status === "ok" && Boolean(text.trim()) && text === draft.draft;
+  const sendable = draftOk && delivery?.ready === true;
+  const LABEL: Record<string, string> = { approve: sendable ? `Countersign and send to ${first}` : "Countersign", edit: "Edit", hold: "Hold payment" };
   // Approve signs the drafted reply; a case the engine drafts nothing for has nothing to countersign.
   const unsigned = !deal && (!draft || draftCatch) ? "No drafted reply to countersign: the engine builds none for this case" : undefined;
   // With no reply to sign, clearing the catches doesn't make the case ready: the desk's next step still stands.
@@ -368,7 +389,7 @@ export default function CaseView({ c }: { c: Case }) {
         </div>
         {(deal || receipts) && <nav aria-label="Case views" className="mt-3 flex gap-6 border-b border-line">
           {(receipts ? ["deal", "receipts"] as const : ["deal"] as const).map((t) => (
-            <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
+            <button key={t} onClick={() => { setTab(t); window.history.replaceState(null, "", t === "receipts" ? `/cases/${c.id}/receipts` : `/cases/${c.id}`); }} aria-current={tab === t ? "page" : undefined}
               className={`-mb-px border-b-2 py-2 text-body font-medium max-md:min-h-11 max-md:text-body transition-colors duration-150 ${tab === t ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"}`}>
               {t === "deal" ? kind : "Receipts"}
             </button>
@@ -377,7 +398,7 @@ export default function CaseView({ c }: { c: Case }) {
         </nav>}
       </header>
 
-      {tab === "receipts" && receipts ? <ReceiptsTab open={open} url={receipts} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:contents">
+      {tab === "receipts" && receipts ? <ReceiptsTab open={open} url={receipts} initial={receiptsData?.data ?? null} initialProposals={receiptsData?.proposals ?? []} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:contents">
         <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:py-4">
           <Section title="The answer" code="B1" still>
             <p className="display-title text-title text-green">{c.verdict.headline}</p>
@@ -535,6 +556,7 @@ export default function CaseView({ c }: { c: Case }) {
             <Section title={`One question for ${first}`} code="E2">
               <p className="text-body font-medium max-md:text-body">{c.question.text}</p>
               {c.question.why && <p className="mt-2 text-caption text-muted max-md:text-body">{c.question.why}</p>}
+              <ClientLinkButton client={c.client.id} kase={c.id} />
             </Section>
           )}
 
@@ -546,6 +568,7 @@ export default function CaseView({ c }: { c: Case }) {
               <h3 className="mb-2 text-caption font-medium text-muted">Reply to {first}</h3>
               {editing ? <p className="text-body text-muted">Open in the editor below.</p> : editor}
               <div className="mt-3 hidden gap-2 lg:grid">{signOff()}</div>
+              {draftOk && delivery && !delivery.ready && <p className="mt-2 text-caption text-muted">{delivery.reason}</p>}
               {gate && <p className="mt-2 text-caption text-muted">{gate}.</p>}
               {mine?.result && <p className="mt-2 text-caption text-muted">{mine.result}</p>}
             </Section>

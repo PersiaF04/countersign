@@ -35,19 +35,27 @@ def match_pairs(bank_lines: list[dict], documents: list[dict]) -> list[tuple[int
     """(line index, document index) pairs, each side used once: the most pairs, then the least total gap.
 
     Successive shortest augmenting paths (Bellman-Ford over the residual graph); inputs are a client's
-    lines, so the O(V * E) per augmentation is small."""
-    gap = {}
+    lines, so the O(V * E) per augmentation is small. Readings of one document (same `one_of`, e.g. intake's and a
+    manifest's of one stored file, #471) share one capacity: it covers one line, through its closest qualifying reading."""
+    key = [doc.get("one_of") or ("#", j) for j, doc in enumerate(documents)]
+    files = list(dict.fromkeys(key))
+    gap, pick = {}, {}  # (line, file) -> least gap, and the reading that gives it
     for i, ln in enumerate(bank_lines):
         for j, doc in enumerate(documents):
             if doc["pence"] == ln["pence"] and similar(ln["payee"], doc["supplier"]):
-                g = _days(ln["date"], doc["date"])
-                if doc["date"] is None or g <= WINDOW:
-                    gap[i, j] = g
+                g, f = _days(ln["date"], doc["date"]), files.index(key[j])
+                if (doc["date"] is None or g <= WINDOW) and g < gap.get((i, f), WINDOW + 2):
+                    gap[i, f], pick[i, f] = g, j
+    return sorted((i, pick[i, f]) for i, f in _assign(gap, len(bank_lines), len(files)))
+
+
+def _assign(gap: dict, n_lines: int, n_docs: int) -> list[tuple[int, int]]:
+    """The most (line, document) pairs from `gap`, each side once, then the least total gap."""
     doc_of, line_of = {}, {}  # line -> document, document -> line
     while True:
-        dist = {("L", i): 0 for i in range(len(bank_lines)) if i not in doc_of}
+        dist = {("L", i): 0 for i in range(n_lines) if i not in doc_of}
         prev = {}
-        for _ in range(len(bank_lines) + len(documents) + 1):
+        for _ in range(n_lines + n_docs + 1):
             changed = False
             for (i, j), g in gap.items():  # unmatched edge: line -> document
                 if doc_of.get(i) != j and ("L", i) in dist and dist["L", i] + g < dist.get(("D", j), float("inf")):
@@ -57,7 +65,7 @@ def match_pairs(bank_lines: list[dict], documents: list[dict]) -> list[tuple[int
                     dist["L", i], prev["L", i], changed = dist["D", j] - gap[i, j], j, True
             if not changed:
                 break
-        free = [j for j in range(len(documents)) if j not in line_of and ("D", j) in dist]
+        free = [j for j in range(n_docs) if j not in line_of and ("D", j) in dist]
         if not free:
             return sorted(doc_of.items())
         j = min(free, key=lambda j: (dist["D", j], j))
@@ -88,4 +96,4 @@ def missing_alert(missing: list[dict], *, name: str) -> dict | None:
             "title": f"{name} has {len(missing)} payments with no receipt (£{total / 100:,.2f})",
             "detail": "No receipt or invoice with the same amount, a date within 3 days and a matching supplier.",
             "action": f"Ask {name} for the receipts", "pence": total, "deadline": None, "rule": None,
-            "sources": [ln["source"] for ln in missing]}
+            "sources": [s for ln in missing for s in ln.get("sources", [ln["source"]])]}
