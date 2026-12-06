@@ -1,17 +1,15 @@
-"""`python -m engine xero auth-url | connect --code C | sync --client <dir> --store <dir>` (#342). See docs/integrations/xero.md.
+"""`python -m engine xero auth-url | connect --code C | sync --client <dir> [--store <dir>]` (#342). See docs/integrations/xero.md.
 
 A sync fetches what changed since the last one (If-Modified-Since) into snapshot files under
-<store>/.xero/<firm>/<client>/xero/ and stores them as evidence; unchanged data adds no rows."""
+<store>/.xero/<firm>/<client>/xero/ (or the files of <COUNTERSIGN_DB>.xero) and stores them as evidence; unchanged data adds no rows."""
 import argparse
 import json
 import os
 from datetime import datetime, timezone
-from pathlib import Path
 
 from engine.connectors import xero_client as xc
-from engine.connectors.xero_map import XERO_ROOT, merge_pages, parse_xero_bank, parse_xero_documents
-from engine.evidence import FileEvidenceStore
-from engine.run import load_manifest
+from engine.connectors.xero_map import merge_pages, parse_xero_bank, parse_xero_documents
+from engine.run import load_manifest, xero_store
 
 SNAPSHOTS = (("bank-transactions", ("BankTransactions",), "transaction", parse_xero_bank),
              ("invoices", ("Invoices", "Contacts"), "document", parse_xero_documents))
@@ -25,6 +23,11 @@ def _env(name: str) -> str:
 
 def sync(client_dir, store_dir, transport=xc.urllib_transport) -> dict:
     m = load_manifest(client_dir)
+    # Rows go in <store>/.xero (or <COUNTERSIGN_DB>.xero), apart from the manifest's evidence; `engine run` reads them
+    # for a `source: xero` client through xero_map.for_checks (bank lines get a balance, bills payee details, #405).
+    store, firm, client = xero_store(store_dir), m["firmId"], m["id"]
+    if store is None:  # before the refresh: Xero rotates the token on every use (Devin Review, #451)
+        raise ValueError("xero sync needs --store or COUNTERSIGN_DB")
     tenant = (m.get("xero") or {}).get("tenantId") or _env("XERO_TENANT_ID")
     _env("XERO_TOKEN_FILE")  # Xero rotates the refresh token on every use: without a file the next sync fails
     tokens = xc.load_tokens() or {}
@@ -32,9 +35,6 @@ def sync(client_dir, store_dir, transport=xc.urllib_transport) -> dict:
         raise xc.XeroError("no Xero refresh token: run `python -m engine xero connect` first")
     tokens = xc.refresh(tokens["refresh_token"], _env("XERO_CLIENT_ID"), _env("XERO_CLIENT_SECRET"), transport)
     xc.save_tokens(tokens)
-    # Rows go in <store>/.xero, apart from the manifest's evidence; `engine run` reads them for a `source: xero`
-    # client through xero_map.for_checks, which gives bank lines a balance and bills their payee details (#405).
-    store, firm, client = FileEvidenceStore(Path(store_dir) / XERO_ROOT), m["firmId"], m["id"]
     with store.lock(firm, client):  # creates the client dir owner-only; snapshots hold payee bank details
         state_dir = store._dir(firm, client) / "xero"
         state_dir.mkdir(exist_ok=True)
@@ -69,7 +69,7 @@ def main(argv=None) -> None:
     c.add_argument("--code", required=True)
     s = sub.add_parser("sync", help="pull changed bank transactions, bills and invoices into the evidence store")
     s.add_argument("--client", required=True)
-    s.add_argument("--store", required=True)
+    s.add_argument("--store", help="file store folder (default: $COUNTERSIGN_DB)")
     a = ap.parse_args(argv)
     if a.cmd == "auth-url":
         print(xc.auth_url(_env("XERO_CLIENT_ID"), _env("XERO_REDIRECT_URI"), os.urandom(8).hex(),

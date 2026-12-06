@@ -5,7 +5,8 @@ that carried it was never acknowledged ("not delivered <date>"). `watch_ack` mar
 Only catches present in this run are kept, so a catch that disappears and later comes back counts as new again.
 A client whose run fails (#362) is listed in <out>/watch_failures.json with the reason; its earlier state is kept
 untouched and every other client's catches are still published.
-Each client runs on a temp store unless $COUNTERSIGN_DB names a lasting one (engine.run.evidence_store)."""
+Each client runs on a temp store unless `store` (--store) or $COUNTERSIGN_DB names a lasting one (engine.run.evidence_store);
+a `source: xero` client needs the --store its `xero sync` wrote to, or it fails as having no synced rows (#429)."""
 import hashlib
 import json
 import os
@@ -60,7 +61,7 @@ def _client_id(d: Path) -> str:
     return cid if isinstance(cid, str) and cid else d.name
 
 
-def watch(clients, state_file, out, today: date | None = None, root=None, case_url=CASE_URL) -> list[dict]:
+def watch(clients, state_file, out, today: date | None = None, root=None, case_url=CASE_URL, store=None) -> list[dict]:
     """Write <out>/new_catches.json (catches to raise, ranked, each with `key`, `batch` and `note`) and the state."""
     today = today or date.today()
     state_path, day = Path(state_file), today.isoformat()
@@ -71,7 +72,7 @@ def watch(clients, state_file, out, today: date | None = None, root=None, case_u
             m = load_manifest(d)
             with tempfile.TemporaryDirectory(prefix="watch-") as tmp:
                 scratch = None if os.environ.get("COUNTERSIGN_DB") else Path(tmp) / "store"  # None: the DB store
-                run(d, Path(tmp) / "out", scratch, root=root, today=today)
+                run(d, Path(tmp) / "out", store or scratch, root=root, today=today)
                 catches = json.loads((Path(tmp) / "out" / m["id"] / "catches.json").read_text("utf-8"))
             who = {"client": m["id"], "clientName": str(m["name"]), "url": case_url.format(client=m["id"])}
             # everything a catch needs is prepared here, so a malformed catch fails only its own client

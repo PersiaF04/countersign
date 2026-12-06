@@ -27,6 +27,8 @@ evidence store. Until an app is registered it runs only on the synthetic fixture
 5. Within five minutes run `python -m engine xero connect --code <code>`. It saves the tokens to `XERO_TOKEN_FILE`
    and prints each connected organisation's tenant id and name. Put the right one in `XERO_TENANT_ID` or the manifest.
 6. Sync: `python -m engine xero sync --client samples/<firm>/clients/<id> --store <store dir>`.
+   With `COUNTERSIGN_DB` set, leave out `--store`: the rows go in `<COUNTERSIGN_DB>.xero`, a SQLite file beside
+   the database, and `engine run` and `engine watch` read them there with no `--store` either (#429).
 
 ## What a sync does
 
@@ -37,8 +39,8 @@ evidence store. Until an app is registered it runs only on the synthetic fixture
 - Merges the changes into `<store>/.xero/<firm>/<client>/xero/bank-transactions.json` and `invoices.json` (an
   owner-only folder) and stores them as evidence in a store of their own under `<store>/.xero`. Each row's source is
   `{system: "xero", id, url, updated}`, with a link into Xero. Unchanged data adds no rows.
-- `python -m engine run --store <same store dir>` reads these rows when the client manifest says `"source": "xero"`
-  (#405). They feed the same checks as CSV and PDF evidence: bank lines get a running balance from
+- `python -m engine run --store <same store dir>`, and the nightly `python -m engine watch --store <same store dir>`
+  (#429), read these rows when the client manifest says `"source": "xero"` (#405). They feed the same checks as CSV and PDF evidence: bank lines get a running balance from
   `"xero": {"openingBalancePence": <balance before the first synced line>}` (the cash forecast needs it), sales
   invoices (ACCREC) count as turnover, bills (ACCPAY) never do, and a bill's supplier bank details are the payee's
   details on file for `bank_change`. Bank details Xero holds only as raw text (an IBAN) are not compared yet.

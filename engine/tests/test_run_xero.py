@@ -9,7 +9,7 @@ from engine import run as run_mod
 from engine.connectors.xero_map import XERO_ROOT, merge_pages, parse_xero_bank, parse_xero_documents
 from engine.evidence import FileEvidenceStore
 from engine.paths import sample_firm_root
-from engine.run import load_manifest, run
+from engine.run import load_manifest, main, run
 
 FX = Path(__file__).parent / "fixtures" / "xero"
 OPENING = 500_000
@@ -41,9 +41,9 @@ def client(tmp_path, name, manifest, files):
     return d
 
 
-def xero_client(tmp_path, checks, evidence=None, opening=OPENING):
+def xero_client(tmp_path, checks, evidence=None, opening=OPENING, store=None):
     """A client whose Xero sync stored the fixtures' bank lines, bills, invoices and contacts under <store>/.xero."""
-    store, snaps = FileEvidenceStore(tmp_path / "store" / XERO_ROOT), tmp_path / "snap"
+    store, snaps = store or FileEvidenceStore(tmp_path / "store" / XERO_ROOT), tmp_path / "snap"
     snaps.mkdir()
     bank = {"BankTransactions": merge_pages([page("bank_transactions_p1.json"), page("bank_transactions_p2.json")],
                                             "BankTransactions", "BankTransactionID")}
@@ -112,3 +112,27 @@ def test_payment_run_takes_payee_history_from_xero_bills_and_bank_lines(tmp_path
     assert [ln["status"] for ln in lines] == ["pass", "hold"]
     assert lines[1]["reasons"][0]["code"] == "bank_details_differ" and "20-41-07 63019284" in lines[1]["reasons"][0]["text"]
     assert {s["system"] for s in lines[0]["reasons"][0]["sources"]} == {"xero"}  # the bill and the payment it matches
+
+
+def test_nightly_watch_reads_a_xero_client_from_its_store(tmp_path, monkeypatch):
+    """#429: on a temp store the Xero client fails on purpose; given the synced --store it runs and raises its catches."""
+    monkeypatch.delenv("COUNTERSIGN_DB", raising=False)
+    clients, out = xero_client(tmp_path, CHECKS).parent, tmp_path / "out"
+    night = ["watch", "--clients", str(clients), "--state", str(tmp_path / "s.json"), "--out", str(out), "--today", "2026-12-06"]
+    main(night)
+    assert "holds no synced rows" in json.loads((out / "watch_failures.json").read_text("utf-8"))[0]["error"]
+    main([*night, "--store", str(tmp_path / "store")])
+    assert json.loads((out / "watch_failures.json").read_text("utf-8")) == []
+    got = json.loads((out / "new_catches.json").read_text("utf-8"))
+    assert sorted(c["key"] for c in got) == \
+        ["x:bank_change.Ardmore Timber Supplies", "x:receipts.missing", "x:vat.approaching"]
+
+
+
+def test_nightly_watch_on_countersign_db_reads_xero_rows_synced_beside_it(tmp_path, monkeypatch):
+    """#429, #444: with COUNTERSIGN_DB set, no --store is needed: run, watch and the sync share <db>.xero."""
+    monkeypatch.setenv("COUNTERSIGN_DB", str(tmp_path / "c.db"))
+    clients, out = xero_client(tmp_path, CHECKS, store=run_mod.xero_store()).parent, tmp_path / "out"
+    main(["watch", "--clients", str(clients), "--state", str(tmp_path / "s.json"), "--out", str(out), "--today", "2026-12-06"])
+    assert json.loads((out / "watch_failures.json").read_text("utf-8")) == []
+    assert len(json.loads((out / "new_catches.json").read_text("utf-8"))) == 3
