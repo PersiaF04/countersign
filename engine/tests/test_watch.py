@@ -120,3 +120,56 @@ def test_cli_over_sample_clients(tmp_path, capsys):
     vat = next(c for c in got if c["id"] == "vat.threshold")
     assert vat["client"] == "jordan-lee" and vat["gbp"] == "£91,300.00"
     assert "new:" in capsys.readouterr().out
+
+
+def test_watch_publishes_a_real_firms_output_and_case_manifest(tmp_path, monkeypatch):  # #531
+    from engine import run as run_mod
+    from engine.evidence import FileEvidenceStore
+    from engine.tests.test_run_receipts_chase import client
+    monkeypatch.setattr(run_mod, "evidence_store", lambda _: FileEvidenceStore(tmp_path / "store"))
+    d, out = client(tmp_path, "03/11/2026,DEB,OFFICE WORLD,42.50,,957.50\n", monkeypatch), tmp_path / "out"
+    reviewer = {"id": "bo-receipts-chase", "firmId": "t", "file": "../receipts-bo.json", "kind": "receipts-chase"}
+    (out / "cases").mkdir(parents=True)
+    (out / "cases" / "index.json").write_text(json.dumps({"schemaVersion": 1, "cases": [reviewer]}), "utf-8")
+    watch(d.parent, tmp_path / "state.json", out, TODAY)
+    cases = json.loads((out / "cases" / "index.json").read_text("utf-8"))["cases"]
+    assert cases == [reviewer, {"id": "ada-receipts-chase", "firmId": "t", "file": "../missing-receipts-ada.json",
+                                "kind": "receipts-chase"}]
+    assert json.loads((out / "missing-receipts-ada.json").read_text("utf-8"))["missing"] == ["£42.50"]
+    assert [c["id"] for c in json.loads((out / "ada" / "catches.json").read_text("utf-8"))] == ["receipts.missing"]
+    assert not list(out.rglob("*.tmp"))
+    (tmp_path / "firm" / "pack" / "bank.csv").write_text(  # the receipt-less payment is gone: so are the chase and its case
+        "Transaction Date,Transaction Type,Transaction Description,Debit Amount,Credit Amount,Balance\n", "utf-8")
+    watch(d.parent, tmp_path / "state.json", out, date(2026, 12, 7))
+    assert json.loads((out / "cases" / "index.json").read_text("utf-8"))["cases"] == [reviewer]
+    assert not (out / "missing-receipts-ada.json").exists()
+
+
+def test_publish_removes_only_what_it_published_and_refuses_a_shared_folder_id(tmp_path):  # #531, Devin on #544
+    import pytest
+    from engine.watch import publish
+    run_out, out = tmp_path / "run", tmp_path / "out"
+    (run_out / "ada").mkdir(parents=True)
+    (run_out / "ada" / "catches.json").write_text("[]", "utf-8")
+    (run_out / "ada" / "old_check.json").write_text("{}", "utf-8")
+    (out / "ada").mkdir(parents=True)
+    (out / "ada" / "payment_run.json").write_text("{}", "utf-8")  # engine payments' report, not the watch's
+    publish(run_out, out, {"id": "ada"})
+    (run_out / "ada" / "old_check.json").unlink()  # the check left the manifest
+    publish(run_out, out, {"id": "ada"})
+    assert sorted(f.name for f in (out / "ada").glob("*.json") if not f.name.startswith(".")) == ["catches.json", "payment_run.json"]
+    with pytest.raises(ValueError, match="shared output folder"):
+        publish(run_out, out, {"id": "cases"})
+
+
+def test_a_client_that_fails_keeps_its_last_published_output(tmp_path, monkeypatch):  # Devin on #544
+    import engine.watch as w
+    calls = []
+    monkeypatch.setattr(w, "publish", lambda *a: calls.append(a))
+    monkeypatch.setattr(w, "load_manifest", lambda d: {"id": "ada"})  # no name: the client is invalid
+    monkeypatch.setattr(w, "run", lambda d, out, *a, **k: ((out / "ada").mkdir(parents=True),
+                                                          (out / "ada" / "catches.json").write_text("[]", "utf-8")))
+    (tmp_path / "clients" / "ada").mkdir(parents=True)
+    (tmp_path / "clients" / "ada" / "client.json").write_text("{}", "utf-8")
+    w.watch(tmp_path / "clients", tmp_path / "state.json", tmp_path / "out")
+    assert calls == []

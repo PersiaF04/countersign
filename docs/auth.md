@@ -85,7 +85,9 @@ Everything under `web/public/data` is served to anyone, signed in or not, so it 
 
 1. Point the engine's `--out` at a folder outside `web/public`, e.g. `python -m engine watch --clients <firm>/clients
    --state <file> --out /srv/countersign/out`, and set `COUNTERSIGN_OUT=/srv/countersign/out` for the web app
-   (absolute, or relative to `web/`). Set `COUNTERSIGN_FIRM` to the firm's `firm.json`.
+   (absolute, or relative to `web/`). Set `COUNTERSIGN_FIRM` to the firm's `firm.json`. Each night the watch publishes every client's output there (`<client>/catches.json`, per-check
+   files, its receipts chase) and the firm's `cases/index.json`, payloads first and the manifest last, each file
+   replaced whole (#531).
 2. Pages read a client's catches, payment run and tax pot through `GET /api/clients/:client/:file` (`docs/api.md`),
    guarded and scoped to the session's firm, from that folder on every request: an engine rerun shows without a
    rebuild, and `POST /api/decisions` checks a hold release against the same files.
