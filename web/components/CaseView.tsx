@@ -160,8 +160,9 @@ export default function CaseView({ c }: { c: Case }) {
     setBusy(true);
     let saved = "Not saved: request failed";
     let id: string | number | null = null;
-    // Logged before the request so the queue still sees it if the page is closing (keepalive sends it anyway).
-    record({ kind: "decision", item: it, action, saved: "sent", at: new Date().toISOString() });
+    // Logged before the request so the queue still sees case decisions and payment holds (catch messages don't close the case).
+    const tracksQueue = !it.startsWith("alert:") || action === "hold";
+    if (tracksQueue) record({ kind: "decision", item: it, action, saved: "sent", at: new Date().toISOString() });
     const draftItem = draftCatch ? `alert:${draftCatch.id}` : item;
     try {
       const r = await fetch("/api/decisions", {
@@ -178,7 +179,7 @@ export default function CaseView({ c }: { c: Case }) {
       id = j.persisted ? j.id ?? null : null;
       saved = j.persisted ? `Saved via ${j.via}` : j.error ? `Not saved: ${j.error}` : "Not saved: no decision store connected, shown here only";
     } catch {
-      record({ kind: "decision", item: it, action, saved: "failed", at: new Date().toISOString() });
+      if (tracksQueue) record({ kind: "decision", item: it, action, saved: "failed", at: new Date().toISOString() });
     }
     const row = { item: it, action, at: new Date().toLocaleTimeString("en-GB"), saved };
     setDecided((d) => [row, ...d]);
