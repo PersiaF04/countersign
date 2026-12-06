@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { intakeReadJson, intakeSender, intakeReceivedAt, decisionItem, intakeSummary, intakeReply, reviewerNote } from './receiptIntake.mjs';
+import { intakeReadJson, intakeSender, intakeReceivedAt, decisionItem, intakeSummary, intakeReply, reviewerNote, emailReceiptGate } from './receiptIntake.mjs';
 
 test('intakeReadJson needs a checked amount, a usable date and a named supplier', () => {
   assert.equal(intakeReadJson({ amount_pence: 8400, date: '2026-10-03' }, 'Brewline'),
@@ -66,4 +66,20 @@ test('reviewerNote pings the reviewer only when something new was stored', () =>
   assert.equal(reviewerNote({ id: 'f-1', duplicate: true }, 'WhatsApp'), '');
   assert.equal(reviewerNote({ error: 'engine down' }, 'WhatsApp'), '');
   assert.equal(reviewerNote(null, 'WhatsApp'), '');
+});
+
+test("emailReceiptGate normalises the IMAP item and gates on the allow-list", () => {
+  const email = { from: { text: "Maya <maya@jordan-lee.example>", value: [{ address: "maya@jordan-lee.example" }] }, subject: "bluebell invoice", date: "2026-12-01T09:00:00Z" };
+  assert.deepEqual(emailReceiptGate(email, "jordan-lee.example", "image/jpeg"), {
+    sender: "Maya <maya@jordan-lee.example>", ok: true, hasReceipt: true, mimeType: "image/jpeg",
+    subject: "bluebell invoice", receivedAt: "2026-12-01T09:00:00.000Z" });
+});
+
+test("emailReceiptGate refuses unlisted senders and non-receipt attachments", () => {
+  const email = { from: "stranger@example.com", subject: "hi", date: "bad" };
+  const g = emailReceiptGate(email, "larkhall.example", "application/pdf");
+  assert.equal(g.ok, false);
+  assert.equal(g.hasReceipt, false);
+  assert.equal(emailReceiptGate(email, "stranger@", "text/plain").hasReceipt, false);
+  assert.equal(emailReceiptGate(email, "stranger@", null).hasReceipt, false);
 });

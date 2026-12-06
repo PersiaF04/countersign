@@ -83,3 +83,25 @@ export function reviewerNote(res, channel = "A channel") {
   }
   return `${channel} receipt stored without a bank match — it is in the intake inbox for routing.`;
 }
+
+// Email gate (#226): normalise an Email Trigger (IMAP) item — `from` may be a string or the
+// resolved {text, value:[{address}]} shape. `attachmentMime` is the first attachment's MIME type
+// (binary doesn't reach json); a receipt is a photo or PDF. The allow-list follows the
+// WHATSAPP_ALLOWED convention: comma-separated fragments matched inside the sender, or an empty
+// list when the mailbox itself is the gate (a dedicated receipts address).
+export function emailReceiptGate(email = {}, allowed = "", attachmentMime = null) {
+  const f = email.from ?? email.From;
+  const from = String(typeof f === "string" ? f : f?.text ?? f?.value?.[0]?.address ?? "").trim().slice(0, 200);
+  const list = String(allowed ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const ok = list.length === 0 || list.some((a) => from.includes(a));
+  const mime = String(attachmentMime ?? "");
+  const date = new Date(email.date ?? email.Date ?? Date.now());
+  return {
+    sender: from || "email",
+    ok,
+    hasReceipt: ok && /^(image\/|application\/pdf$)/.test(mime),
+    mimeType: mime,
+    subject: String(email.subject ?? email.Subject ?? "").trim().slice(0, 200),
+    receivedAt: Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString(),
+  };
+}
