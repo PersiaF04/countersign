@@ -6,7 +6,7 @@ import { memoryAuthStore, setAuthStore } from "../../../lib/auth/store";
 import { CASES } from "../../../lib/cases";
 import { firm } from "../../../lib/firm";
 import { POST as decide } from "../decisions/route";
-import { POST as clientReply } from "./route";
+import { GET as clientCase, POST as clientReply } from "./route";
 
 const [A, B] = CASES;
 const link = (c = A, ttl?: number, now?: number) => signClientLink({ firm: firm.id, client: c.client.id, case: c.id }, ttl, now);
@@ -15,6 +15,7 @@ const post = (url: string, body: unknown, token?: string) => new Request(`https:
   headers: { "content-type": "application/json", ...(token && { authorization: `Bearer ${token}` }) },
 });
 const reply = (body: unknown, token?: string) => clientReply(post("/api/client-reply", body, token));
+const get = (token?: string) => clientCase(new Request("https://cs.test/api/client-reply", { headers: token ? { authorization: `Bearer ${token}` } : {} }));
 let store: ReturnType<typeof memoryAuthStore>;
 
 beforeEach(() => {
@@ -35,6 +36,24 @@ describe("signed client links", () => {
     expect(verifyClientLink(link(A, 30 * 86_400_000, Date.now() + 86_400_000))).toEqual({ error: "link lasts longer than 7 days" });
     vi.stubEnv("COUNTERSIGN_CLIENT_LINK_SECRET", "");
     expect(() => link()).toThrow(/not set/);
+  });
+
+  it("GET returns the one case the link claims, for any client id (#533)", async () => {
+    const res = await get(link());
+    expect(res.status).toBe(200);
+    const { case: kase } = await res.json();
+    expect(kase.id).toBe(A.id);
+    expect(kase.client.id).toBe(A.client.id);
+  });
+
+  it("GET refuses a missing, tampered or expired link, and a link for a case this server doesn't hold", async () => {
+    expect((await get()).status).toBe(401);
+    expect((await get(`${link()}x`)).status).toBe(401);
+    expect((await get(link(A, 1000, Date.now() - 2000))).status).toBe(401);
+    const gone = signClientLink({ firm: firm.id, client: "no-such-client", case: "no-such-case" });
+    expect((await get(gone)).status).toBe(404);
+    const otherClient = signClientLink({ firm: firm.id, client: "someone-else", case: A.id });
+    expect((await get(otherClient)).status).toBe(404);
   });
 
   describe("with COUNTERSIGN_AUTH=1", () => {

@@ -15,6 +15,17 @@ import { durableStore, record } from "../../../lib/decisionLog";
 export const dynamic = "force-dynamic";
 const MAX_NOTE = 4000;
 
+// GET returns the one case the signed link claims (#533), so a reply page can render for any client id —
+// everything is scoped by the token, and a link still can't read another case or another firm's data.
+export async function GET(req: Request) {
+  const token = bearerLink(req);
+  const link = token ? verifyClientLink(token) : { error: "client link required" };
+  if ("error" in link) return NextResponse.json({ error: link.error }, { status: 401 });
+  const kase = caseById(link.case);
+  if (link.firm !== currentFirm().firmId || !kase || kase.client.id !== link.client) return NextResponse.json({ error: "not found" }, { status: 404 });
+  return NextResponse.json({ case: kase });
+}
+
 export async function POST(req: Request) {
   const token = bearerLink(req);
   const link = token ? verifyClientLink(token) : { error: "client link required" };
