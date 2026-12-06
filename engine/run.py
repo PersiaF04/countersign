@@ -1,5 +1,5 @@
 """Run a client's checks from its manifest. Run: python -m engine run --client <dir> [--out <dir>] [--store <dir>]
-Nightly watch over every client: python -m engine watch --clients <dir> --state <file> [--out <dir>] [--today]
+Nightly watch over every client: python -m engine watch --clients <dir> --state <file> [--out <dir>] [--store <dir>] [--today]
 Acknowledge delivery: python -m engine watch-ack --state <file> (--batch <id> --ids <key>... | --ack <file>)"""
 import argparse
 import hashlib
@@ -266,6 +266,8 @@ def main(argv=None) -> None:
     w.add_argument("--clients", required=True)
     w.add_argument("--state", required=True)
     w.add_argument("--out", default="out")
+    w.add_argument("--store", help="evidence store folder, e.g. the one `xero sync` wrote to (default: $COUNTERSIGN_DB, "
+                                   "else a temp store per client)")
     w.add_argument("--today", type=date.fromisoformat, help="YYYY-MM-DD (default today)")
     k = sub.add_parser("watch-ack", help="mark a watch batch's catches delivered (n8n posts this after Telegram sends)")
     k.add_argument("--state", required=True)
@@ -281,7 +283,7 @@ def main(argv=None) -> None:
         return
     if a.cmd == "watch":
         from engine.watch import watch
-        print(f"{len(watch(a.clients, a.state, a.out, a.today))} new: {Path(a.out) / 'new_catches.json'}")
+        print(f"{len(watch(a.clients, a.state, a.out, a.today, store=a.store))} new: {Path(a.out) / 'new_catches.json'}")
         return
     for name, res in run(a.client, a.out, a.store, today=a.today).items():
         print(f"{res['client']}/{name}: {Path(a.out) / res['client'] / (name + '.json')}")
