@@ -78,7 +78,9 @@ def assistant_contradictions(messages: list[dict], ledger: list[dict], *, name: 
     label = {"income": "client income", "personal": "their own money"}
     alerts = []
     for a in said:
-        same = [c for c in own if abs(c["pence"] - a["pence"]) <= a["slack"]]
+        # a client claim of the same sum wins; only without one is a rounded amount read against claims near its date
+        same = [c for c in own if abs(c["pence"] - a["pence"]) <= TOLERANCE] or \
+               [c for c in own if abs(c["pence"] - a["pence"]) <= a["slack"] and _days(c["date"], a["date"]) <= WINDOW]
         if any(c["kind"] == a["kind"] for c in same):
             continue
         other = next((c for c in same if c["kind"] != a["kind"]), None)

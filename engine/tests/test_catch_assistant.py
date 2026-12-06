@@ -63,3 +63,14 @@ def test_rounded_amounts_agree_but_still_catch_a_contradiction():
     for said in ("£2,600", "£2,470.50"):  # past half the rounding step, or written to the penny
         [a] = assistant_contradictions([fee, msg("assistant", f"{said} on 3 November is client income.")], [])
         assert a["title"].startswith("Only")
+
+
+def test_an_exact_client_claim_beats_a_rounding_match():
+    """Review of #410: the client's own £2,500 savings is the sum meant, not a £2,480 fee twelve days later."""
+    ms = [msg("assistant", "£2,500 on 3 November is client income."),
+          msg("client", "The £2,500 on 3 November was my own savings.\n\nAnd £2,480.00 came in on 15 November, a fee.")]
+    [a] = assistant_contradictions(ms, [])
+    assert "own money" in a["title"]
+    ms[1] = msg("client", "£2,480.00 came in on 15 November, the fee for the sign.")
+    [a] = assistant_contradictions(ms, [])
+    assert a["title"].startswith("Only")  # 12 days apart: not the same sum rounded
