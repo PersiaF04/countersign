@@ -26,7 +26,7 @@ type Receipts = { items: Item[]; checks?: Record<string, [number, number]> };
 type Saved = { ok: boolean; text: string };
 type Open = (d: { title: string; sources: Source[]; how?: string; display?: string }) => void;
 
-const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 async function approve(id: string): Promise<Saved> {
   try {
