@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
 import { citedFiles, clientFiles } from "./upload";
 
-const m = { schemaVersion: 1, id: "larkhall", name: "Larkhall", evidence: [{ kind: "transaction", path: "clients/larkhall/bank/2026-11.csv", parser: "bank_csv" }] };
+const m = { schemaVersion: 1, id: "larkhall", name: "Larkhall", evidence: [{ kind: "transaction", path: "pack/clients/larkhall/bank/2026-11.csv", parser: "bank_csv" }] };
 
-it("lists manifest evidence and the inbox once each, and what could not be read", () => {
+it("lists manifest evidence (pack/ prefix dropped) and the inbox once each, and what could not be read", () => {
   const c = clientFiles(m, {
     imported: [{ file: "clients/larkhall/bank/2026-11.csv", kind: "bank_csv" }, { file: "chat.txt", kind: "whatsapp_chat", records: 72 }],
     needs_person: [{ file: "a.jpg", reason: "photo (JPEG): no receipt reader yet" }],

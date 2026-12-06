@@ -4,13 +4,13 @@ import type { Metadata } from "next";
 import UploadView from "../../components/UploadView";
 import Workspace from "../../components/Workspace";
 import { CASES } from "../../lib/cases";
-import { firm, SAMPLE_DATA_LABEL } from "../../lib/firm";
+import { firm, FIRM_DIR, SAMPLE_DATA_LABEL } from "../../lib/firm";
 import { citedFiles, clientFiles } from "../../lib/upload";
 
 export const metadata: Metadata = { title: "Client files · Countersign" };
 
 // Read at build time: the loaded firm's client manifests, joined to the inbox each client's case recorded.
-const DIR = path.join(process.cwd(), "..", "samples", "keane-keith", "clients");
+const DIR = path.join(process.cwd(), "..", ...FIRM_DIR, "clients");
 const manifests = (fs.existsSync(DIR) ? fs.readdirSync(DIR) : []).sort()
   .map((id) => JSON.parse(fs.readFileSync(path.join(DIR, id, "client.json"), "utf8")))
   .filter((m) => m.firmId === firm.id);

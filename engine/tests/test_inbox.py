@@ -1,4 +1,4 @@
-from engine.bank import PACK
+from engine.paths import PACK
 from engine.inbox import ingest, this_week
 
 WEEK = PACK / "this-week" / "larkhall"

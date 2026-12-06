@@ -4,7 +4,9 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-SAMPLE = Path(__file__).resolve().parent.parent / "samples" / "keane-keith" / "firm.json"
+from engine.paths import sample_firm_root
+
+SAMPLE = sample_firm_root() / "firm.json"
 SCHEMA_VERSION = 1
 
 

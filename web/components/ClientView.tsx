@@ -5,6 +5,7 @@ import { Fragment, useState } from "react";
 import type { Case } from "../lib/cases";
 import { FIRM, IS_SAMPLE_FIRM, REVIEWER, REVIEWER_TEL, SAMPLE_DATA_LABEL } from "../lib/firm";
 import { Cascade, CascadeItem } from "../lib/motion";
+import TaxPot, { type TaxPotData } from "./TaxPot";
 
 type Saved = { ok: boolean; text: string; reason?: string };
 
@@ -106,7 +107,7 @@ function CaseMessages({ c, many }: { c: Case; many: boolean }) {
   );
 }
 
-export default function ClientView({ cases }: { cases: Case[] }) {
+export default function ClientView({ cases, taxPot }: { cases: Case[]; taxPot?: TaxPotData | null }) {
   const [reply, setReply] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -171,6 +172,7 @@ export default function ClientView({ cases }: { cases: Case[] }) {
             </nav>
           )}
           {cases.map((c) => <CaseMessages key={c.id} c={c} many={many} />)}
+          {taxPot && taxPot.rows.length > 0 && <TaxPot pot={taxPot} />}
           <a href="/desk" className="mt-auto flex min-h-[44px] items-center justify-center text-caption text-muted hover:text-ink">
             {REVIEWER}&apos;s review screen
           </a>

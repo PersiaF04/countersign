@@ -4,7 +4,7 @@ House art direction for the review screen. The visual language is owner-approved
 
 ## Concept: the ledger at night
 
-Fiona signs off money at the end of a day. The screen is an approvals desk: a near-black ground ruled like ledger paper, slate cards with hairline edges, status pills in four signal colours (mint ok, amber pending, coral missing, blue info), and one amber action that says "approve". Type is IBM Plex throughout: Sans for reading, Mono for figures and references, and **IBM Plex Sans Condensed** for headings.
+The reviewer signs off money at the end of a day. The screen is an approvals desk: a near-black ground ruled like ledger paper, slate cards with hairline edges, status pills in four signal colours (mint ok, amber pending, coral missing, blue info), and one amber action that says "approve". Type is IBM Plex throughout: Sans for reading, Mono for figures and references, and **IBM Plex Sans Condensed** for headings.
 
 Why Plex Sans Condensed: it shares Plex Sans's skeleton, so a heading and the figure under it read as one family; its narrow, squared shapes look like a printed ledger header rather than a startup landing page; and it fits long questions ("Can Maya take Steamline's 1,400 kg/month order?") on two lines at 320px. It replaces Arimo, a metric clone of Arial. Space Grotesk and Geist were rejected as the faces most generated sites already use; Instrument Sans was too soft for a money screen.
 
@@ -77,7 +77,7 @@ New work uses the five type tokens above; existing `text-[Npx]` classes move ont
 | Purple gradients | PASS | No purple or violet anywhere; the only gradient is a text-fade mask in `MobileMore`. |
 | Emoji icons | PASS | Icons are SVG. `✓` and `✕` in the agent run are text dingbats, not emoji. The emoji in Maya's WhatsApp message is her content. |
 | Glass | PASS (note) | The phone action bar in `CaseView` has `backdrop-blur`, but `.on-dark` paints it solid, so nothing shows through. Fix for its owner: drop the class. |
-| Hero + 3 cards | PASS | The page opens on Fiona's question and a dense working grid, not a marketing hero over three feature cards. |
+| Hero + 3 cards | PASS | The page opens on the client's question and a dense working grid, not a marketing hero over three feature cards. |
 | AI copy | PASS | No "seamless", "unlock", "effortless", "elevate" or similar; copy states figures. |
 | Contrast AA | FAIL (one item) | See table below. `ScenarioGrid` label `#777` is 4.06:1 at 10px. Fix for its owner: use `text-muted` (6.56:1). |
 | Reflow at 320px | PASS | Playwright at 320px: `scrollWidth` 320 = `clientWidth` 320; headings wrap, actions stack. |

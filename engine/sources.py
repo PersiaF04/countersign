@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 from email import policy
 from pathlib import Path
 
-from engine.bank import PACK
+from engine.paths import PACK
 
 NS = {"cbc": "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
       "cac": "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"}

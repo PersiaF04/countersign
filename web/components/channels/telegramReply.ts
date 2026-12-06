@@ -1,12 +1,14 @@
 // The reply Maya gets when she asks the Telegram bot about the deal. Mirrors the
 // "Build reply" code node in n8n/telegram-agent.json; keep the two in step.
+import { TELEGRAM_BOT_URL } from "../../lib/firm";
+
 type DealLike = {
   verdict: { headline: string };
   alerts?: { title: string; amount?: { display: string }; action?: string }[];
   question_for_maya?: { text: string };
 };
 
-export const BOT_URL = "https://t.me/larkhall_fiona_bot";
+export const BOT_URL = TELEGRAM_BOT_URL;
 
 export function buildDealReply(d: DealLike): string {
   const a = (d.alerts || [])[0];
