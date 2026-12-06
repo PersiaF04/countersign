@@ -37,13 +37,14 @@ export function isAsked(c: Case, a: Alert): boolean {
   return (!!a.amount && answer.has(a.amount.id)) || (!!q && !!a.sources?.some((s) => s.file === q));
 }
 
-// The engine's catch with the case alert it stands for. Engine sources that open somewhere (a sample-pack path,
-// a Xero record, #549) stay; store-only file ids fall back to the case alert's sources. With neither, the
-// figure has no link and is not shown.
+// The engine's catch with the case alert it stands for. When every engine source opens somewhere (a sample-pack
+// path, a Xero record, #549) they stay; a store-only file id among them means the case alert's sources instead,
+// so a linked subset never stands in for a whole total. With neither, the figure has no link and is not shown.
 function fromEngine(e: EngineCatch, alerts: Alert[]): Alert {
   const was = alerts.find((a) => same(a, e));
-  const linkable = (e.sources ?? []).filter((s): s is Source => "file" in s && sourceUrl(s) != null);
-  const sources = linkable.length ? linkable : was?.amount?.sources ?? was?.sources ?? [];
+  const own = e.sources ?? [];
+  const linkable = own.length > 0 && own.every((s) => "file" in s && sourceUrl(s) != null);
+  const sources = linkable ? (own as Source[]) : was?.amount?.sources ?? was?.sources ?? [];
   const amount = e.pence != null && sources.length ? { id: was?.amount?.id ?? e.id, label: "Amount", pence: e.pence, display: gbp(e.pence), sources } : was?.amount;
   // Matched only by invoice (bank_change vs the deal's phish alert): the case alert's own words stay.
   const words = was && was.id !== e.id && was.id !== e.kind ? { title: was.title, detail: was.detail, action: was.action } : {};

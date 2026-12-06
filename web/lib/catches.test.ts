@@ -25,7 +25,7 @@ it("keeps a client's case alerts when the engine has not run for it, and those n
 
 it("keeps a Xero catch's own sources and amount with no matching case alert, and links them in Xero (#549)", () => {
   const xero = { file: "xero/inv-1", system: "xero", id: "inv-1", url: "https://go.xero.com/AccountsReceivable/View.aspx?InvoiceID=inv-1" };
-  const engine = { carter: [{ id: "vat.synced:inv-1", kind: "vat.synced", severity: "amber", title: "t", detail: "d", pence: 1234, sources: [xero, { file_id: "f-1" }] }] };
+  const engine = { carter: [{ id: "vat.synced:inv-1", kind: "vat.synced", severity: "amber", title: "t", detail: "d", pence: 1234, sources: [xero] }] };
   const [c] = clientCatches(CASES.filter((x) => x.client.id === "carter"), engine);
   expect(c.alert.amount?.pence).toBe(1234);
   expect(c.alert.amount?.sources).toEqual([xero]);
@@ -37,7 +37,7 @@ it("links an existing catch's pack-path sources to the sample pack, and falls ba
   const [c] = clientCatches(CASES.filter((x) => x.client.id === "carter"));
   expect(c.alert.amount?.sources.every((s) => srcUrl(s)?.startsWith("https://github.com/PersiaF04/countersign/blob/main/samples/keane-keith/pack/"))).toBe(true);
   const alert = CASES.find((x) => x.client.id === "carter")!.alerts[0];
-  const engine = { carter: [{ id: alert.id, severity: "red", title: "t", detail: "d", pence: 5, sources: [{ file_id: "f-2" }] }] };
+  const engine = { carter: [{ id: alert.id, severity: "red", title: "t", detail: "d", pence: 5, sources: [{ file: "xero/a", system: "xero", url: "https://go.xero.com/a" }, { file_id: "f-2" }] }] }; // mixed: a linked subset never stands for the total
   const [d] = clientCatches(CASES.filter((x) => x.client.id === "carter"), engine);
   expect(d.alert.sources).toEqual(alert.amount?.sources ?? alert.sources);
 });

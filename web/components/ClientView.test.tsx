@@ -109,7 +109,7 @@ it("lists the client's catches in engine rank, each figure with its source link"
   const items = within(screen.getByRole("region", { name: "Also spotted" })).getAllByRole("listitem");
   expect(items.map((li) => /VAT threshold|assistant/.exec(li.textContent ?? "")?.[0])).toEqual(["VAT threshold", "assistant"]);
   expect(within(items[0]).getByText("£91,300.00")).toBeTruthy();
-  expect(within(items[0]).getByRole("link", { name: "Invoices 2025-26.xlsx" }).getAttribute("href")).toMatch(/data\/pack\/clients\/jordan-lee\/invoices\//);
+  expect(within(items[0]).getByRole("link", { name: "Invoices 2025-26.xlsx" }).getAttribute("href")).toMatch(/samples\/keane-keith\/pack\/clients\/jordan-lee\/invoices\//);
   expect(within(items[1]).getByText("£3,000.00")).toBeTruthy();
   expect(within(items[1]).getByRole("link", { name: "transactions-2026-11.json" })).toBeTruthy();
 });
