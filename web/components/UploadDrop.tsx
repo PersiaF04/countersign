@@ -11,8 +11,9 @@ type Mapping = Partial<Record<(typeof FIELDS)[number][0], string>>;
 const cells = (line: string) => {
   const out: string[] = [];
   let cur = "", quoted = false;
-  for (const ch of line) {
-    if (ch === '"') quoted = !quoted;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"' && quoted && line[i + 1] === '"') { cur += ch; i++; } else if (ch === '"') quoted = !quoted;
     else if (ch === "," && !quoted) { out.push(cur.trim()); cur = ""; } else cur += ch;
   }
   return [...out, cur.trim()];

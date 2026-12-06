@@ -11,6 +11,7 @@ it("reads a known layout and explains files it can't read", async () => {
   expect(await readFile(csv("a.csv", "\uFEFFDate,Description,Amount,Balance\n01/11/2026,Rent,-5.00,10.00\n\n"), profiles))
     .toEqual({ name: "a.csv", profile: "signed-amount", rows: 1 });
   expect((await readFile(csv("s.pdf", "%PDF"), profiles)).reason).toMatch(/^PDF statement/);
+  expect((await readFile(csv("q.csv", 'Date,"Payee ""name""",Value\n'), profiles)).headers).toEqual(["Date", 'Payee "name"', "Value"]);
   expect((await readFile(csv("e.csv", "\n"), profiles)).reason).toBe("the file is empty");
 });
 
