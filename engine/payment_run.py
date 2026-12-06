@@ -117,6 +117,7 @@ def pack_inputs(bank_files: list[str], bills=(), paid=(), catches=()) -> tuple[d
     for b in bills:
         k = hist.setdefault(key(b["supplier"]), {"name": key(b["supplier"]), "domains": [], "accounts": {},
                                                        "phone": b.get("phone"), "invoices": {}, "paid": []})
+        k.setdefault("spellings", []).append(b["supplier"])  # the name a BACS line cuts, punctuation and all (#554)
         k["domains"] += [b["domain"]] if b.get("domain") else []
         if acct := account(b["sort_code"], b["account"]) if b.get("account") else b.get("iban"):  # a Xero IBAN (#429)
             k["accounts"].setdefault(acct, b["sources"][:1])
@@ -134,9 +135,9 @@ def _gbp(p: int) -> str: return f"£{p / 100:,.2f}"  # noqa: E704
 
 def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -> list[dict]:
     out, seen, since = [], set(), (today - timedelta(days=30)).isoformat()
-    key = payee_keys(hist)  # the history's own keys tell which first words two suppliers share (#513)
+    key = payee_keys(hist, {k: v.get("spellings") for k, v in hist.items()})  # which first words suppliers share (#513)
     for ln in lines:
-        k = key(ln["payee"])
+        k = key(ln["payee"], bacs="line" in ln["source"])  # a Standard 18 record, cited by line, cuts its payee (#554)
         p, who = hist.get(k, {"accounts": {}, "paid": []}), ln["payee"]
         p = {**p, "paid": [x for x in p["paid"] if x["date"] <= today.isoformat()]}  # posted by the run date
         on_file, hold, check = [s for v in p["accounts"].values() for s in v], [], []
