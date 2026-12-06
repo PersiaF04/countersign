@@ -30,7 +30,8 @@ class SqliteEvidenceStore:
         self.db = Path(db)
         self.files = Path(files) if files else self.db.with_name(self.db.name + ".files")
         _private_dirs(self.db.parent)
-        with closing(self._connect()) as c:
+        # Switching to WAL can fail at once with "database is locked" rather than wait, so set-up is serialised.
+        with client_lock(self.files), closing(self._connect()) as c:
             c.execute("PRAGMA journal_mode=WAL")
             c.executescript(SCHEMA)
 
