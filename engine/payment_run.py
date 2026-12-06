@@ -42,8 +42,9 @@ def _line(payee, acct, pence, reference, invoice, source) -> dict:
 
 def read_csv(path, rel: str) -> list[dict]:
     text = Path(path).read_text("utf-8-sig").splitlines()
-    out = []
-    for n, r in enumerate(csv.DictReader(text), start=2):
+    out, rows = [], csv.DictReader(text)
+    for r in rows:
+        n = rows.line_num  # the file's line, blank lines included (DictReader skips them)
         r = {re.sub(r"\W+", "_", k.strip().lower()): (v or "").strip() for k, v in r.items()}
         if not re.fullmatch(r"[+-]?\d[\d,]*(\.\d{1,2})?", r.get("amount", "")):
             raise ValueError(f"{rel}: row {n} has no amount in pounds ({r.get('amount')!r})")

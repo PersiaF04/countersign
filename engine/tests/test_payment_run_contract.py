@@ -37,9 +37,9 @@ def test_clean_run_holds_nothing(tmp_path):
 
 def test_bank_json_history_and_held_csv_quotes_formulas(tmp_path):
     run = tmp_path / "run.csv"
-    run.write_text("payee,sort_code,account,amount,reference\nIronworks Gym,11-22-33,12345678,48.00,-A1\n")
+    run.write_text("payee,sort_code,account,amount,reference\n\nIronworks Gym,11-22-33,12345678,48.00,-A1\n")
     doc = report(CLIENT.parent / "jordan-lee", run, date(2026, 12, 7))  # paid by DD in the Open Banking JSON
     assert [r["code"] for r in doc["lines"][0]["reasons"]] == ["no_details_on_file"]
     doc["lines"][0].update(status="hold", payee="=HYPERLINK(1)")
     row = list(csv.reader(write(doc, tmp_path)[1].open(encoding="utf-8")))[1]
-    assert (row[0], row[1], row[4]) == ("2", "'=HYPERLINK(1)", "'-A1")
+    assert (row[0], row[1], row[4]) == ("3", "'=HYPERLINK(1)", "'-A1")  # line 3: after a blank line
