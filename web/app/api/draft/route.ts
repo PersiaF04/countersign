@@ -4,7 +4,8 @@ import { guard } from "../../../lib/auth/guard";
 import dealJson from "../../../public/data/deal.json";
 import replayJson from "../../../public/data/replay/draft.json";
 import { checkDraft } from "../../../lib/figureCheck";
-import { caseById, type Case } from "../../../lib/cases";
+import type { Case } from "../../../lib/cases";
+import { loadedCase as caseById } from "../cases/caseJson";
 import { REVIEWER, REVIEWER_FIRST } from "../../../lib/firm";
 import type { Alert, Deal } from "../../../lib/deal";
 

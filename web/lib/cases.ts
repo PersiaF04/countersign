@@ -156,8 +156,8 @@ const ADAPTERS: Record<string, (r: Raw) => (Case | undefined)[]> = {
 };
 // The loaded firm.json names the firm; a new firm with no cases in the manifest gets an empty desk.
 export const FILE_STORE = fileCaseStore(MANIFEST, (file) => CASE_FILES[file]);
-/** The firm's cases from any CaseStore adapter, most urgent first. */
-export const casesFrom = (store: CaseStore): Case[] => store.list(firm.id)
+/** A firm's cases from any CaseStore adapter, most urgent first; the bundled sample firm's unless `firmId` is given. */
+export const casesFrom = (store: CaseStore, firmId = firm.id): Case[] => store.list(firmId)
   .flatMap((c) => {
     const adapt = ADAPTERS[c.kind];
     if (!adapt) throw new Error(`case ${c.id}: no adapter for kind ${c.kind}`);
