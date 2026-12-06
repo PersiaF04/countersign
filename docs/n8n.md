@@ -1,6 +1,6 @@
 # n8n workflows
 
-Nineteen workflows run beside the app on n8n Cloud. They read the same JSON the live site serves, keep money maths in Code nodes or the engine, and leave every decision with Fiona.
+Twenty workflows run beside the app on n8n Cloud. They read the same JSON the live site serves, keep money maths in Code nodes or the engine, and leave every decision with Fiona.
 
 | Workflow | File | Trigger | Credentials to set | Setup |
 | --- | --- | --- | --- | --- |
@@ -11,6 +11,7 @@ Nineteen workflows run beside the app on n8n Cloud. They read the same JSON the 
 | Daily cash watch | `n8n/cash-watch.json` | Daily 07:30 | Larkhall Telegram bot | [below](#cash-watch-and-receipt-chase) |
 | Weekly receipt chase | `n8n/receipt-chase.json` | Mondays 09:00 | Larkhall Telegram bot | [below](#cash-watch-and-receipt-chase) |
 | Receipt drop-off | `n8n/receipt-dropoff.json` | Telegram photo/document | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
+| Email receipts | `n8n/email-receipts.json` | Email Trigger (IMAP), test mailbox | IMAP ("Receipts mailbox (TEST)"), Larkhall Telegram bot | [below](#email-receipts) |
 | Supplier inbox triage | `n8n/inbox-triage.json` | Webhook `countersign-inbox` | Countersign inbox header, Anthropic API, Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Injection guard | `n8n/injection-guard.json` | Called by inbound message workflows | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Fiona bot commands | `n8n/fiona-commands.json` | Called by the Telegram router | None: it returns `{ chatId, text }` and the router's *Send command reply* sends it | [below](#set-up-about-5-minutes) |
@@ -131,3 +132,11 @@ Both are bound to pure modules (`n8n/lib/cashWatch.mjs`, `n8n/lib/receiptChase.m
 
 - **Cash watch.** Finds the lowest balance in the next 30 days of `deal.json`'s forecast (with the deal, else without). Below £0 or deeper than the usual mid-month dip, it alerts Fiona on Telegram (`TEST_CHAT_ID`). Known answer: -£9,104.81 on 11 Mar 2027.
 - **Receipt chase.** Lists the missing receipts in `receipts.json` (4, £403.20 today) in one plain message to Maya. Fiona approves the exact text on Telegram (send and wait); **Send it** posts it to `TEST_CLIENT_CHAT_ID` and logs it to the `Chases` Data Table, **Hold** stops. Nothing missing sends nothing.
+
+## Email receipts
+
+The third intake channel (#226): a client or supplier emails a receipt to a dedicated mailbox and it lands in the same intake as Telegram, WhatsApp and the upload page — stored once by content hash, checked read, proposed match, Fiona approves.
+
+1. **Credential:** **Credentials → Add credential → IMAP**, pointing at the team's test mailbox. Name it `Receipts mailbox (TEST)` and pick it on *Receipt mail in*. Never a real client mailbox.
+2. **Allow-list (optional):** set `EMAIL_RECEIPTS_ALLOWED` to comma-separated sender fragments (same convention as `WHATSAPP_ALLOWED`). If it isn't set, the mailbox itself is the only gate — keep it dedicated to receipts.
+3. **Import** `n8n/email-receipts.json` and activate it. Mails without a photo or PDF attachment, or from unlisted senders, are skipped; stored files ping Fiona on Telegram (`TEST_CHAT_ID`).
