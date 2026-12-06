@@ -65,6 +65,14 @@ describe("POST /api/intake (the real engine on a temp file store)", () => {
     expect(first.needs_review).toBe(true);
   });
 
+  it("with COUNTERSIGN_DB keeps originals under COUNTERSIGN_FILES, where engine run keeps them (#339)", async () => {
+    vi.stubEnv("COUNTERSIGN_DB", path.join(store, "c.db"));
+    vi.stubEnv("COUNTERSIGN_FILES", path.join(store, "originals"));
+    const out = (await (await post({ client: "larkhall" })).json()) as IntakeResponse;
+    expect(fs.existsSync(path.join(store, "originals", firm.id, "larkhall", `${out.stored.hash}.pdf`))).toBe(true);
+    expect(fs.existsSync(path.join(store, "c.db.files"))).toBe(false);
+  });
+
   it("sends an unrouted file to _inbox, and passes a name or sender starting with '-' as a value", async () => {
     const out = (await (await post({ sender: "-x" }, new Blob([PDF]), "-r.pdf")).json()) as IntakeResponse;
     expect(out.proposal?.client).toBe(INBOX);
