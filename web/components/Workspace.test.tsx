@@ -18,18 +18,30 @@ it("sidebar is Queue, Clients and Channels — no section codes, per-case nav or
   expect(screen.queryByText("Case file")).toBeNull();
 });
 
-it("marks Queue active on /desk and /cases/*, Clients on /clients, and nothing on /", () => {
+it("marks Queue active on /desk and /cases/*, Clients on /clients, and only home on /", () => {
   for (const [now, expected] of [
     ["/desk", "Queue"],
     ["/cases/hughes-cis-check", "Queue"],
     ["/clients", "Clients"],
     ["/channels", "Channels"],
-    ["/", null],
+    ["/", "Countersign home"],
   ] as const) {
     path.now = now;
     render(<Workspace>page</Workspace>);
     const active = screen.getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page");
     expect(active.map((l) => l.textContent)).toEqual(expected ? [expected] : []);
+    cleanup();
+  }
+});
+
+it("logo and the Countersign home item both link to the landing page from every app page", () => {
+  for (const now of ["/desk", "/cases/hughes-cis-check", "/clients", "/channels"]) {
+    path.now = now;
+    render(<Workspace>page</Workspace>);
+    const logos = screen.getAllByRole("link", { name: /^Countersign\s*review desk$/ });
+    expect(logos.length).toBe(2);
+    for (const l of logos) expect(l.getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: "Countersign home" }).getAttribute("href")).toBe("/");
     cleanup();
   }
 });

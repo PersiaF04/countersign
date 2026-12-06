@@ -18,10 +18,11 @@ const ITEMS: Item[] = [
   { label: "Queue", href: "/desk", icon: svg(<><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></>) },
   { label: "Clients", href: "/clients", icon: svg(<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>) },
   { label: "Channels", href: "/channels", icon: svg(<><rect x="7" y="2" width="10" height="20" rx="2" /><line x1="11" y1="18" x2="13" y2="18" /></>) },
+  { label: "Countersign home", href: "/", icon: svg(<><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /><path d="M10 21v-6h4v6" /></>) },
 ];
 
 const Brand = () => (
-  <a href="/desk" className="flex min-h-11 items-center gap-2 text-shell-ink">
+  <a href="/" title="Back to the Countersign home page" className="-mx-2 flex min-h-11 items-center gap-2 rounded-[5px] px-2 text-shell-ink transition-colors duration-150 hover:bg-shell-surface">
     <svg width="16" height="13" viewBox="0 0 16 13" fill="none" aria-hidden="true">
       <path d="M1 12L5.5 1.5L8.5 7.5L11.5 2.5L15 12" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
