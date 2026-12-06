@@ -9,7 +9,7 @@ const BANK_PHRASES = [
 ];
 // A bare sort code counts only with its account number right after it, and not after a date word (#487), as BARE and
 // NOT_BARE in engine/catches/bank_change.py read it: "30-11-26" alone is a date. Labelled ones are matched above.
-const BARE = /(?<!\d[- \t])\b\d\d[- \t]\d\d[- \t]\d\d(?:[ \t]*[/,;:][ \t]*|[ \t]+)\d{8}\b/g;
+const BARE = /(?<!\d-)\b\d\d[- \t]\d\d[- \t]\d\d(?:[ \t]*[/,;:][ \t]*|[ \t]+)\d{8}\b/g;
 const NOT_BARE = /\b(?:date|dated|delivered|shipped|due|order|ref)(?:\s*:\s*|[^\w\n]{0,3})$/i;
 const bareDetails = (text) =>
   [...text.matchAll(BARE)].some((m) => !NOT_BARE.test(text.slice(Math.max(0, m.index - 200), m.index)));
