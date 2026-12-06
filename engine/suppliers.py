@@ -105,10 +105,13 @@ def read_bills(paths) -> list[dict]:
 
 def known_payees(bills: list[dict]) -> dict:
     """What the bills on file say about each supplier (domains, accounts, phone, open invoices): bank_change's payees."""
-    payees = {}
-    for b in bills:
-        k = payees.setdefault(b["supplier"].split("_")[0], {"name": b["supplier"].split("_")[0], "domains": [],
-                                                            "accounts": [], "phone": None, "invoices": {}})
+    payees, firsts = {}, {}
+    for s in {b["supplier"] for b in bills}:
+        firsts.setdefault(s.split("_")[0], set()).add(s)
+    for b in bills:  # keyed by first word ("bluebell"), or the full name when two suppliers share it (#513)
+        key = b["supplier"] if len(firsts[b["supplier"].split("_")[0]]) > 1 else b["supplier"].split("_")[0]
+        k = payees.setdefault(key, {"name": key.replace("_", " "), "domains": [], "accounts": [], "phone": None,
+                                    "invoices": {}})
         k["domains"] = sorted(set(k["domains"]) | ({b["domain"]} - {None}))
         k["accounts"] = sorted(set(k["accounts"]) | ({f"{b['sort_code']} {b['account']}"} if b.get("account")
                                                      else {b["iban"]} if b.get("iban") else set()))  # Xero IBAN (#429)
