@@ -1,8 +1,14 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { STEP_IDS as STEP_IDS_ALL } from "../lib/onboarding";
 import OnboardingChecklist, { CaseVisit, ONBOARDING_EVENT } from "./OnboardingChecklist";
 
-afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); });
+const OFF = { recorded: false, steps: [], activated: null };
+const calls = (m: ReturnType<typeof vi.fn>, method: string, url: string) =>
+  m.mock.calls.filter((c) => c[0] === url && (method === "GET" ? !(c[1] as RequestInit)?.method : (c[1] as RequestInit)?.method === method));
+
+beforeEach(() => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(OFF), { status: 200 }))));
+afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 const bank = { file: "clients/larkhall/bank/2026-11.csv", row: 17 };
 const fresh = { reviewers: 0, clients: 0, casesOpened: false };
@@ -56,4 +62,25 @@ it("without browser storage the case step says it is not recorded, and the skip 
   render(<OnboardingChecklist facts={ready} onDesk />);
   expect(screen.getByText("Not recorded")).toBeTruthy();
   expect(screen.getByText(/skip lasts this page only/)).toBeTruthy();
+});
+
+it("records each case open on the firm's record when a case page mounts", async () => {
+  const m = fetch as unknown as ReturnType<typeof vi.fn>;
+  render(<CaseVisit caseId="larkhall-vat" />);
+  await waitFor(() => expect(calls(m, "POST", "/api/onboarding")).toHaveLength(1));
+  expect(JSON.parse(calls(m, "POST", "/api/onboarding")[0][1].body as string)).toEqual({ step: "case", case: "larkhall-vat" });
+});
+
+it("merges the firm's recorded steps over a fresh browser's state", async () => {
+  const at = "2026-12-01T10:00:00Z";
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ recorded: true, steps: STEP_IDS_ALL.map((id) => ({ id, at })), activated: at }), { status: 200 })));
+  render(<OnboardingChecklist facts={fresh} />);
+  await waitFor(() => expect(screen.getByText("5 of 5 done")).toBeTruthy());
+});
+
+it("posts each newly done step to the firm's record", async () => {
+  const m = fetch as unknown as ReturnType<typeof vi.fn>;
+  localStorage.setItem("countersign.onboarding.case-opened", "1");
+  render(<OnboardingChecklist facts={ready} />);
+  await waitFor(() => expect(calls(m, "POST", "/api/onboarding").map((c) => JSON.parse(c[1].body as string).step)).toContain("case"));
 });
