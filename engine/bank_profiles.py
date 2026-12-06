@@ -6,7 +6,6 @@ import csv
 import hashlib
 import io
 import json
-import re
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -29,37 +28,6 @@ class UnknownLayout(ValueError):
 
 SAMPLE_ROWS = 5
 MAX_SKIP = 20
-PROFILE_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
-_KEYS = {"id", "match", "date", "amount", "description", "type", "balance", "skip_rows", "encoding", "decimal", "footers"}
-
-
-def validate_profile(p, builtin_ids=()) -> dict:
-    """A reviewer's mapping checked against the profile schema (docs/api.md); raises ValueError naming the field."""
-    def need(ok, field, why):
-        if not ok:
-            raise ValueError(f"{field}: {why}")
-    need(isinstance(p, dict), "profile", "must be an object")
-    need(not (extra := sorted(set(p) - _KEYS)), "profile", f"unknown keys {extra}")
-    need(isinstance(p.get("id"), str) and PROFILE_ID.fullmatch(p["id"]), "id", "lowercase letters, digits and -")
-    need(p["id"] not in builtin_ids, "id", "is a built-in profile's")
-    m = p.get("match")
-    need(isinstance(m, list) and 0 < len(m) <= 40 and all(isinstance(c, str) and c.strip() for c in m)
-         and len(set(m)) == len(m), "match", "1 to 40 distinct header names")
-    d, a = p.get("date"), p.get("amount")
-    need(isinstance(d, dict) and set(d) == {"column", "format"}, "date", "needs column and format")
-    need(isinstance(d["format"], str) and "%d" in d["format"] and any(f in d["format"] for f in ("%m", "%b", "%B"))
-         and any(f in d["format"] for f in ("%Y", "%y")), "date.format", "needs a day, month and year")
-    need(isinstance(a, dict) and set(a) in ({"column"}, {"debit", "credit"}), "amount", "needs column, or debit and credit")
-    named = {"date.column": d["column"], "description": p.get("description"),
-             **{f"amount.{k}": v for k, v in a.items()}, **{k: p[k] for k in ("type", "balance") if k in p}}
-    for field, col in named.items():
-        need(isinstance(col, str) and col in m, field, "must be one of the match columns")
-    need(p.get("skip_rows", 0) in range(MAX_SKIP + 1) and type(p.get("skip_rows", 0)) is int, "skip_rows", "0 to 20")
-    need(p.get("encoding", "utf-8") in ("utf-8", "cp1252"), "encoding", "utf-8 or cp1252")
-    need(p.get("decimal", ".") in (".", ","), "decimal", ". or ,")
-    f = p.get("footers", [])
-    need(isinstance(f, list) and len(f) <= 10 and all(isinstance(x, str) for x in f), "footers", "at most 10 labels")
-    return p
 
 
 def load_profiles(folder: Path = PROFILES_DIR) -> list[dict]:
