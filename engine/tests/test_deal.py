@@ -13,6 +13,16 @@ def test_deal_known_answers():
     assert figs["cash.low.with_deal_30"]["pence"] > figs["cash.low.with_deal"]["pence"]
 
 
+def test_each_scenario_ships_its_daily_series():
+    d = build()
+    for s in d["scenarios"]:
+        assert len(s["series"]) == len(d["series"]["dates"])
+        assert min(s["series"]) == s["low_pence"]
+        assert d["series"]["dates"][s["series"].index(s["low_pence"])] == s["low_date"]
+    offer = next(s for s in d["scenarios"] if s["payment_days"] == 60 and s["roast_loss"] == 0.15)
+    assert offer["series"] == d["series"]["with_deal"]
+
+
 def test_every_source_exists():
     d = build()
     for f in d["figures"]:
