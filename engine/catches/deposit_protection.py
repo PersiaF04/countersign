@@ -58,7 +58,7 @@ def deposit_protection(deposits: list[dict], protections: list[dict], *, as_of: 
         # a protection naming the flat before the bank date shows the money was held by then: the 30 days run from it
         start = (date.fromisoformat(d["date"]) - timedelta(days=LEAD)).isoformat()
         # ... unless it also fits an older, still uncovered deposit for the flat, whose part it may be
-        older = [o for o in short if o.get("property") == d.get("property")]
+        older = [o for o in short if o.get("property") == d.get("property") and o["date"] < d["date"]]
         early = sorted((p["date"], i) for i, p in enumerate(protections) if i not in used and d.get("property")
                        and p.get("property") == d["property"] and start <= p["date"] < d["date"]
                        and not any(_shift(o["date"], -LEAD) <= p["date"] <= _shift(o["date"], DAYS) for o in older))

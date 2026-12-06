@@ -88,3 +88,8 @@ def test_lead_days_do_not_stretch_or_borrow_protection():
     covered = [dep("2026-09-16", 150_000), dep("2026-09-28", 60_000), dep("2026-10-31", 40_000)]
     [c] = deposit_protection([older, newer], covered, as_of="2026-12-06", name="A")
     assert (c["pence"], c["deadline"]) == (100_000, "2026-10-28")
+    # a same-day deposit is not older: in either order the £1,000 one is due 28 Oct
+    same_day, parts = [dep(pence=150_000), newer], [dep("2026-09-28", 60_000), dep("2026-10-31", 40_000)]
+    for deps in (same_day, same_day[::-1]):
+        got = {c["pence"]: c["deadline"] for c in deposit_protection(deps, parts, as_of="2026-12-06", name="A")}
+        assert got[100_000] == "2026-10-28"
