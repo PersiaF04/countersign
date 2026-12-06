@@ -175,6 +175,57 @@ it("after a saved approval, the case and Just decided say what was signed and th
   expect(within(screen.getByRole("banner")).getByText("Decided")).toBeTruthy();
 });
 
+const withDelivery = (status: unknown) => vi.fn(async (url: string, init?: RequestInit) => {
+  if (String(url).startsWith("/api/delivery-status")) {
+    if (status instanceof Error) return Promise.reject(status);
+    return new Response(JSON.stringify(status), { status: status === "fail" ? 500 : 200 });
+  }
+  if (url === "/api/draft") return draftPost(new Request("http://t/api/draft", { method: "POST", body: init?.body }));
+  return new Response(JSON.stringify({ persisted: true, via: "test" }));
+});
+
+it("'Countersign and send' shows only while delivery-status says ready", async () => {
+  const deal = larkhall();
+  vi.stubGlobal("fetch", withDelivery({ channel: "telegram", ready: true, reason: "Telegram is connected" }));
+  await act(async () => { render(<CaseView c={deal} />); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Draft reply" })[0]); });
+  await act(async () => { flushPending(); });
+  expect(screen.getAllByRole("button", { name: /^Countersign and send to Maya: deal check/ }).length).toBeGreaterThan(0);
+  expect(screen.queryByText("Telegram is connected")).toBeNull();
+});
+
+it("a checked draft with delivery not ready reads 'Countersign' with the reason underneath", async () => {
+  const deal = larkhall();
+  vi.stubGlobal("fetch", withDelivery({ channel: null, ready: false, reason: "Sending isn't set up yet: the delivery service isn't connected" }));
+  await act(async () => { render(<CaseView c={deal} />); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Draft reply" })[0]); });
+  await act(async () => { flushPending(); });
+  expect(screen.queryByRole("button", { name: /^Countersign and send/ })).toBeNull();
+  expect(screen.getAllByRole("button", { name: /^Countersign: deal check/ }).length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Sending isn't set up yet: the delivery service isn't connected").length).toBeGreaterThan(0);
+});
+
+it("a failed or malformed status response reads as not-ready, with no reason line", async () => {
+  const deal = larkhall();
+  vi.stubGlobal("fetch", withDelivery(new Error("down")));
+  await act(async () => { render(<CaseView c={deal} />); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Draft reply" })[0]); });
+  await act(async () => { flushPending(); });
+  expect(screen.queryByRole("button", { name: /^Countersign and send/ })).toBeNull();
+  expect(screen.queryByText(/delivery service/)).toBeNull();
+});
+
+it("an edited or unchecked draft stays 'Countersign' while the service is ready", async () => {
+  const deal = larkhall();
+  vi.stubGlobal("fetch", withDelivery({ channel: "telegram", ready: true, reason: "Telegram is connected" }));
+  await act(async () => { render(<CaseView c={deal} />); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Draft reply" })[0]); });
+  await act(async () => { flushPending(); });
+  fireEvent.change(screen.getByRole("textbox", { name: "Draft reply to Maya" }), { target: { value: "Changed my mind" } });
+  expect(screen.queryByRole("button", { name: /^Countersign and send/ })).toBeNull();
+  expect(screen.getAllByRole("button", { name: /^Countersign: deal check/ }).length).toBeGreaterThan(0);
+});
+
 it("a catch saved earlier stays dealt with on revisit; a failed save keeps the catch open", async () => {
   const j = caseById("jordan-lee-tax-bill-check")!;
   const [a0, a1] = j.alerts;

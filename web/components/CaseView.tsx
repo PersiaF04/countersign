@@ -144,10 +144,11 @@ export default function CaseView({ c, initialTab = "deal", receiptsData = null }
   // button (#409). A missing or failed response reads as not-ready, so the button never overclaims.
   useEffect(() => {
     let on = true;
+    setDelivery(null);
     fetch(`/api/delivery-status?client=${encodeURIComponent(c.client.id)}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (on) setDelivery(j); })
-      .catch(() => {});
+      .then((j) => { if (on) setDelivery(j && typeof j.ready === "boolean" && typeof j.reason === "string" ? j : null); })
+      .catch(() => { if (on) setDelivery(null); });
     return () => { on = false; };
   }, [c.client.id]);
 

@@ -25,7 +25,8 @@ const n = (k: number, one: string) => `${k} ${one}${k === 1 ? "" : "s"}`;
  * When the response carries a delivery outcome (#412), its reason is shown as written; older responses
  * only log, so the line never claims a send they can't prove. */
 export function resultLine(r: { by: string; signed_on?: SignedOn; persisted: boolean; via?: string | null; delivery?: { state: string; reason?: string } | null; error?: string }) {
-  if (!r.persisted) return `Approval not saved: ${r.error ?? "no decision store connected"}. Nothing was sent.`;
+  if (!r.persisted)
+    return `Approval not saved: ${r.error ?? "no decision store connected"}.${r.delivery?.reason ? ` ${r.delivery.reason}` : " Nothing was sent."}`;
   const what = r.signed_on
     ? `on ${n(r.signed_on.figures.length, "figure")} with ${n(r.signed_on.sources.length, "source")} attached`
     : "(figures not recorded)";
