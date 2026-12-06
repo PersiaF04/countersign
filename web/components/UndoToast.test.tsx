@@ -31,3 +31,14 @@ it("Undo cancels cleanly: the action never runs", () => {
   expect(onUndo).toHaveBeenCalledOnce();
   expect(screen.queryByText(/queued/)).toBeNull();
 });
+
+it("leaving the page sends what is still queued instead of dropping it", () => {
+  const run = vi.fn();
+  render(<UndoToast />);
+  act(() => { queueWithUndo("Approve", run); });
+  act(() => { window.dispatchEvent(new Event("pagehide")); });
+  expect(run).toHaveBeenCalledOnce();
+  expect(screen.queryByText(/queued/)).toBeNull();
+  act(() => { vi.advanceTimersByTime(10000); });
+  expect(run).toHaveBeenCalledOnce();
+});
