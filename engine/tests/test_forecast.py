@@ -8,12 +8,16 @@ from engine.paths import sample_client_dir
 def test_deal_inputs_read_the_clients_manifest(tmp_path):
     ins = deal_inputs()  # #484: Larkhall's files come from its client.json, pack-relative as sources cite them
     assert ins["client"] == "larkhall" and ins["price"]["source"]["file"].endswith("/sales-invoices/LCR-1240.pdf")
+    assert ins["price"]["pence"] == 1950  # read off the invoice, for the item cash_forecast's params name
     assert [f.rsplit("/", 1)[-1] for f in ins["bank"]] == ["2026-09.csv", "2026-10.csv", "2026-11.csv"]
     m = json.loads((sample_client_dir() / "client.json").read_text("utf-8"))
+    ev = [{**e, "path": (sample_client_dir().parents[1] / e["path"]).resolve().as_posix()} for e in m["evidence"]][::-1]
     (d := tmp_path / "clients" / "other").mkdir(parents=True)
-    (d / "client.json").write_text(json.dumps({**m, "id": "other", "files": {**m["files"], "packaging_price_list": "x.pdf"}}))
-    other = deal_inputs(d)  # another firm's folder: its own paths, absolute
+    (d / "client.json").write_text(json.dumps({**m, "id": "other", "evidence": ev,
+                                               "files": {**m["files"], "packaging_price_list": "./x.pdf"}}))
+    other = deal_inputs(d)  # another firm's folder: its own paths, absolute; statements in month order
     assert other["client"] == "other" and other["packaging"]["source"]["file"] == (tmp_path / "x.pdf").resolve().as_posix()
+    assert [f.rsplit("/", 1)[-1] for f in other["bank"]] == ["2026-09.csv", "2026-10.csv", "2026-11.csv"]
 
 
 def test_history_opening_and_close():

@@ -2,21 +2,25 @@
 from datetime import date, timedelta
 
 from engine.bank import read_bank
-from engine.paths import client_paths, sample_client_dir
+from engine.paths import PACK, client_paths, sample_client_dir
 from engine.sources import read_ubl
 
 
 def deal_inputs(client_dir=None) -> dict:
     """The sample deal's files from its client's manifest (#484; default the sample client): bank statements
     (bank_csv), green-coffee e-invoices (ubl_lines), the invoice cash_forecast's `price` param names, and the
-    packaging price list (`files`)."""
+    packaging price list (`files`). Statements are taken in file-name (month) order, whatever the manifest's order."""
+    from engine.deal_params import parse_invoice_pdf
     p = client_paths(client_dir or sample_client_dir())
     params = next(c.get("params", {}) for c in p["manifest"]["checks"] if c["check"] == "cash_forecast")
     inv, item = params["price"]["invoice"], params["price"]["item"]
     price_file = next(f for f in p["evidence"]["invoice_pdf"] if f.rsplit("/", 1)[-1] == f"{inv}.pdf")
+    hit = [f["unit_pence"] for f, _, _ in parse_invoice_pdf(PACK / price_file) if item.lower() in f["item"].lower()]
+    if len(hit) != 1:
+        raise ValueError(f"{len(hit)} lines naming {item!r} on {inv}")
     return {"client": p["manifest"]["id"], "files": p["files"],
-            "bank": p["evidence"]["bank_csv"], "green_bills": p["evidence"]["ubl_lines"],
-            "price": {"pence": 1950, "source": {"file": price_file, "page": 1},
+            "bank": sorted(p["evidence"]["bank_csv"], key=lambda f: f.rsplit("/", 1)[-1]), "green_bills": p["evidence"]["ubl_lines"],
+            "price": {"pence": hit[0], "source": {"file": price_file, "page": 1},
                       "how": f"{item} wholesale price per kg on {p['manifest']['name'].split()[0]}'s invoice {inv}"},
             "packaging": {"pence_per_kg": 18.2 + 8.4, "source": {"file": p["files"]["packaging_price_list"], "page": 1},
                           "how": "1 kg valve bag £182 per 1,000 + carton £84 per 100 (assume 10 kg per carton)"}}
