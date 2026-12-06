@@ -1,12 +1,12 @@
 "use client";
 
-// One case, any kind: alerts (money first), question and verdict, key figures, the case's modules, evidence (collapsed),
-// draft reply, sign-off. Names and figures come from the Case (lib/cases.ts); deal-only panels read case.raw.
+// One case, any kind: header with one status and the 3-step order, the answer, catches to clear, the case's modules,
+// the files it was built from, then the sign-off panel holding only the reply. Names and figures come from the Case (lib/cases.ts); deal-only panels read case.raw.
 import { useEffect, useRef, useState } from "react";
 import { Drawer as Sheet } from "vaul";
 
-import { STATUS_PILL, morphName, receiptsUrl, type Case } from "../lib/cases";
-import { gbp as money } from "../lib/scenario";
+import { morphName, receiptsUrl, type Case } from "../lib/cases";
+import { needsYou, nextStep } from "../lib/desk";
 import type { Alert, Deal, Figure, Source } from "../lib/deal";
 import VoiceAsk from "./VoiceAsk";
 import ReceiptsTab from "./ReceiptsTab";
@@ -14,7 +14,7 @@ import AgentRun from "./AgentRun";
 import Button from "./Button";
 import MobileMore from "./MobileMore";
 import SourceDrawer from "./SourceDrawer";
-import { Cascade, CascadeItem, Reveal, Tally } from "../lib/motion";
+import { Cascade, CascadeItem } from "../lib/motion";
 import ExportNote from "./ExportNote";
 import CashChart from "./CashChart";
 import SourcePeek from "./SourcePeek";
@@ -24,7 +24,7 @@ import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
 import { resultLine } from "../lib/signedOn";
-import { FIRM, IS_SAMPLE_FIRM, REVIEWER, SAMPLE_DATA_LABEL, firm } from "../lib/firm";
+import { FIRM, REVIEWER, firm } from "../lib/firm";
 import { evidenceChips } from "../lib/evidence";
 import { sourceUrl } from "../lib/sourceLink";
 
@@ -52,6 +52,7 @@ const STOP = new Set(["about", "after", "before", "client", "could", "details", 
 const words = (s: string) => (s.toLowerCase().match(/[a-z]{4,}|£[\d,]+|\b(?:cis|vat|tax)\b/g) ?? []).filter((w) => !STOP.has(w));
 const isUnasked = (a: Alert, c: Case) => !c.question?.text || !words(`${a.title} ${a.amount?.display ?? ""}`).some((w) => new Set(words(c.question!.text)).has(w));
 const KIND: Partial<Record<string, string>> = { "deal-check": "Deal check", "cis-check": "CIS check", "vat-check": "VAT check", "receipts-chase": "Receipts chase", "tax-check": "Tax set-aside", "channel-check": "Channel check", "tax-bill-check": "Tax bill check" };
+const STEPS = ["Clear the catch", "Check the answer", "Countersign"];
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 // Engine prose: show ISO dates as "9 Feb 2027" and keep money and dates from breaking across lines.
 const Prose = ({ t }: { t: string }) => (
@@ -75,14 +76,14 @@ function Section({ title, code, children }: { title: string; code?: string; chil
 }
 
 // A figure is a ledger line: label left, amount right in the mono column; the line opens its evidence.
-function Chip({ f, open }: { f: Figure; open: (d: Drawer) => void }) {
+function Chip({ f, open, risk }: { f: Figure; open: (d: Drawer) => void; risk?: boolean }) {
   return (
     <button aria-haspopup="dialog"
       onClick={() => open({ title: f.label, sources: f.sources, how: f.how, display: f.display })}
       className="group relative flex w-full items-baseline justify-between gap-4 border-b border-line py-3 text-left transition-colors duration-150 hover:bg-green-soft"
     >
       <span className="min-w-0 break-words text-body text-muted group-hover:text-ink"><Prose t={f.label} /></span>
-      <span className={`num shrink-0 text-lg ${f.pence < 0 ? "text-alert" : "text-ink"}`}>{f.display}</span>
+      <span className={`num shrink-0 text-lg ${risk || f.pence < 0 ? "text-alert" : "text-ink"}`}>{f.display}</span>
       <SourcePeek sources={f.sources} />
     </button>
   );
@@ -122,6 +123,7 @@ export default function CaseView({ c }: { c: Case }) {
   const [typing, setTyping] = useState(false);
   const [tab, setTab] = useState<"deal" | "receipts">("deal");
   const [editing, setEditing] = useState(false);
+  const [resolved, setResolved] = useState<string[]>([]);
   const pin = useRef<HTMLDivElement>(null);
   const split = !(tab === "receipts" && receipts);
 
@@ -224,6 +226,28 @@ export default function CaseView({ c }: { c: Case }) {
     }, done);
   }
 
+  // "Mark as dealt with" logs a catch.resolved decision; the route has no `kind` field yet, so it rides in the note too.
+  function resolve(a: Alert) {
+    const it = `alert:${a.id}`;
+    const done = () => { setQueued(false); setActing(null); };
+    setQueued(true);
+    setActing(`${it}:resolve`);
+    queueWithUndo("Dealt with", async () => {
+      let saved = "Not saved: request failed";
+      try {
+        const r = await fetch("/api/decisions", {
+          method: "POST", keepalive: true, headers: { "content-type": "application/json" },
+          body: JSON.stringify({ item: it, action: "approve", kind: "catch.resolved", note: "catch.resolved", by: REVIEWER, at: new Date().toISOString(), case_id: c.id, client_id: c.client.id }),
+        });
+        const j = await r.json();
+        saved = j.persisted ? `Saved via ${j.via}` : `Not saved: ${j.error ?? j.reason ?? "no decision store connected, shown here only"}`;
+      } catch {}
+      setResolved((r) => [...r, a.id]);
+      showToast({ text: `Dealt with: ${saved}`, tone: saved.startsWith("Saved") ? "ok" : "pending" });
+      done();
+    }, done);
+  }
+
   const open = (d: Drawer) => setDrawer(d);
   const roastA = deal?.assumptions?.find((a) => a.id === "roast_loss");
   const scen = deal?.scenarios ?? [];
@@ -233,36 +257,31 @@ export default function CaseView({ c }: { c: Case }) {
   const email = deal?.trigger?.email;
   const dip = c.figures.find((f) => f.id === "bank.mid_month_dip");
   const mine = decided.find((d) => d.item === item);
-  const answered = Boolean(mine);
-  const spotted = c.alerts.filter((a) => isUnasked(a, c));
-  const askedAlerts = c.alerts.filter((a) => !isUnasked(a, c));
-  const pill = STATUS_PILL[c.status];
+  // Catches the client didn't ask about first; dealt-with ones leave the status, the step strip and the approve gate.
+  const catches = [...c.alerts].sort((a, b) => Number(isUnasked(b, c)) - Number(isUnasked(a, c)));
+  const openCatches = catches.filter((a) => !resolved.includes(a.id));
+  const left = { ...c, alerts: openCatches, catches: openCatches };
+  const status = c.status === "decided" || mine?.action === "approve" ? "Decided" : needsYou(left) ? `Needs you: ${nextStep(left)}` : "Ready to countersign";
+  const step = openCatches.length ? 0 : mine?.action === "approve" ? 3 : 1;
+  const answerFigs = (c.verdict.figures as unknown as (string | Figure)[])
+    .map((f) => (typeof f === "string" ? c.figures.find((x) => x.id === f) : f)).filter((f): f is Figure => !!f);
+  const keyFigs = c.figures.filter((f) => !answerFigs.some((a) => a.id === f.id));
   // Only a checked draft goes out on approve (n8n gateDecision); without one, approving just saves.
   const sends = firm.channels.length > 0 && !draftCatch && draft?.status === "ok" && Boolean(text.trim()) && text === draft.draft;
   const LABEL: Record<string, string> = { approve: sends ? `Countersign and send to ${first}` : "Countersign and save", edit: "Edit", hold: "Hold payment" };
   // Approve signs the drafted reply; a case the engine drafts nothing for has nothing to countersign.
   const unsigned = !deal && (!draft || draftCatch) ? "No drafted reply to countersign: the engine builds none for this case" : undefined;
-  const lead = !unsigned && !(answered && spotted.length > 0);
+  const gate = openCatches.length ? `Mark ${openCatches.length === 1 ? "the catch" : `all ${openCatches.length} catches`} as dealt with first` : unsigned;
   const actions = ["approve", "edit", ...(c.alerts.some((a) => a.payment_held) ? ["hold"] : [])];
   const chips = evidenceChips(c);
-  const rest = chips.slice(4);
-  const chip = (key: string, label: string, d: Drawer, title?: string) => (
-    <li key={key} className="min-w-0"><button type="button" aria-haspopup="dialog" title={title} onClick={() => open(d)} className="pill max-w-full hover:border-edge-3 hover:text-ink"><span className="truncate">{label}</span></button></li>
-  );
-  const evidence = (
-    <ul aria-label="Evidence for this sign-off" className="flex flex-wrap gap-2">
-      {chips.slice(0, 4).map((x) => chip(x.file, `${x.kind} · ${x.name}`, { title: `${x.kind} · ${x.name}`, sources: x.sources }, x.file))}
-      {rest.length > 0 && chip("more", `${rest.length} more`, { title: `${rest.length} more files`, sources: rest.flatMap((x) => x.sources) })}
-    </ul>
-  );
   // With a draft to edit, Edit opens it in a bottom sheet; approving there signs the checked edit.
   const edit = () => { setDraftCatch(null); setEditing(true); if (!draft || draftCatch) runDraft(undefined, null); };
   const draftForCatch = (a: Alert) => { setDraftCatch(a); setEditing(true); runDraft(undefined, a); };
   const wait = busy || queued ? "Undo or wait for your last decision to save" : undefined;
   const signOff = (bar = false) => actions.map((a) => (
-    <Button key={a} kind={a === "approve" ? (lead ? "primary" : "secondary") : a === "edit" ? "secondary" : "tertiary"} busy={acting === `${item}:${a}`} reason={wait ?? (a === "approve" ? unsigned : undefined)}
+    <Button key={a} kind={a === "approve" ? "primary" : "tertiary"} busy={acting === `${item}:${a}`} reason={wait ?? (a === "approve" ? gate : undefined)}
       onClick={() => (a === "edit" && deal ? edit() : queue(a))} aria-haspopup={a === "edit" && deal ? "dialog" : undefined} aria-label={`${LABEL[a]}: ${kind.toLowerCase()} for ${c.client.name}`}
-      className={`${a === "approve" && lead ? "primary-action" : ""} ${bar ? `${a === "approve" ? "flex-1" : "px-3!"} max-[379px]:px-2! max-[379px]:text-caption!` : ""}`}>{bar && a === "approve" ? LABEL[a].replace(/ to \S+$/, "") : LABEL[a]}</Button>
+      className={`${a === "approve" && !gate && !wait ? "primary-action" : ""} ${bar ? `${a === "approve" ? "flex-1" : "px-3!"} max-[379px]:px-2! max-[379px]:text-caption!` : ""}`}>{bar && a === "approve" ? LABEL[a].replace(/ to \S+$/, "") : LABEL[a]}</Button>
   ));
 
   const editor = (
@@ -307,18 +326,28 @@ export default function CaseView({ c }: { c: Case }) {
       <header className={`mx-auto max-w-6xl px-4 pt-4 sm:px-6 ${split ? "lg:col-start-1 lg:w-full lg:px-0" : ""}`}>
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4 max-md:gap-2 max-md:pb-2">
           <div className="min-w-0">
-            <p className="mb-2 text-caption text-muted">{FIRM} · {tab === "deal" ? kind : "Receipts"} · {c.client.name}{IS_SAMPLE_FIRM ? ` · ${SAMPLE_DATA_LABEL}` : ""}</p>
+            <p className="mb-2 text-caption text-muted">{FIRM} · {tab === "deal" ? kind : "Receipts"} · {c.client.name}</p>
             <h1 className="display-title text-display max-md:text-title" style={tab === "deal" ? { viewTransitionName: morphName(c.id, "title") } : undefined}>{tab === "deal" ? c.title : c.client.name}</h1>
-            {tab === "deal" && (pill || c.atRisk > 0) && (
-              <p className="mt-2 flex flex-wrap items-center gap-3 text-caption">
-                {pill && <span className={`pill ${pill[0]}`} style={{ viewTransitionName: morphName(c.id, "pill") }}><span className="sr-only">Status: </span>{pill[1]}</span>}
-                {c.atRisk > 0 && (
-                  <button aria-haspopup="dialog" onClick={() => open({ title: "Money at risk", display: money(c.atRisk), sources: c.alerts.flatMap((a) => a.amount?.sources ?? []), how: c.alerts.filter((a) => a.amount).map((a) => `${a.title}: ${a.amount!.display}`).join(" + ") })}
-                    className="min-h-11 text-left underline decoration-dotted underline-offset-2 md:min-h-0"><Tally pence={c.atRisk} className="text-alert" /> <span className="text-muted">at risk</span></button>
-                )}
+            {tab === "deal" && c.ask.text && (
+              <p className="mt-2 max-w-[700px] text-body text-muted">
+                {c.ask.text !== c.title && <><q className="text-ink">{c.ask.text}</q>{" "}</>}{c.client.contact}
+                {c.ask.source && <>{" · "}<button aria-haspopup="dialog" onClick={() => open({ title: `${first}'s message`, sources: [c.ask.source!] })} className="num underline decoration-dotted underline-offset-2 hover:text-ink max-md:min-h-11">
+                  {c.ask.when ? new Date(c.ask.when).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : "Source"}</button></>}
+                {email && <>{" · "}<a href={srcUrl(email)} target="_blank" rel="noreferrer" className="break-all font-mono text-caption underline underline-offset-2 hover:text-ink">{email.file.split("/").pop()}</a></>}
               </p>
             )}
-            {tab === "deal" && <p className="mt-2 max-w-[700px] text-body text-ink max-md:hidden">Every figure is checked against the books. Clear any alert first, read the verdict, then approve, edit or hold.</p>}
+            {tab === "deal" && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <p className="text-body font-semibold"><span className="sr-only">Status: </span>{status}</p>
+                <ol aria-label="Order of work" className="flex flex-wrap items-center gap-x-2 text-caption">
+                  {STEPS.map((t, i) => (c.alerts.length > 0 || i > 0) && (
+                    <li key={t} aria-current={i === step ? "step" : undefined} className={i === step ? "font-semibold text-ink" : "text-muted"}>
+                      {i > (c.alerts.length ? 0 : 1) && <span aria-hidden="true" className="mr-2 text-muted">→</span>}{i === 0 && step === 0 ? <a href="#sec-A0" className="underline underline-offset-4"><span className="num">1</span> {t}</a> : <><span className="num">{i + 1}</span> {t}</>}{i < step && <span className="sr-only"> (done)</span>}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
           </div>
           <div className="flex flex-col items-start gap-3 md:items-end max-md:w-full max-md:flex-row max-md:items-center max-md:justify-between lg:w-full lg:flex-row lg:items-center lg:justify-between">
           <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-caption max-md:flex max-md:flex-wrap">
@@ -332,7 +361,7 @@ export default function CaseView({ c }: { c: Case }) {
         {(deal || receipts) && <nav aria-label="Case views" className="mt-3 flex gap-6 border-b border-line">
           {(receipts ? ["deal", "receipts"] as const : ["deal"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
-              className={`-mb-px border-b-2 py-2 text-body font-medium max-md:min-h-11 max-md:text-body transition-colors duration-150 ${tab === t ? "border-amber text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+              className={`-mb-px border-b-2 py-2 text-body font-medium max-md:min-h-11 max-md:text-body transition-colors duration-150 ${tab === t ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"}`}>
               {t === "deal" ? kind : "Receipts"}
             </button>
           ))}
@@ -342,86 +371,31 @@ export default function CaseView({ c }: { c: Case }) {
 
       {tab === "receipts" && receipts ? <ReceiptsTab open={open} url={receipts} /> : <Cascade as="main" className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-4 sm:px-6 lg:contents">
         <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:py-4">
-          {[
-            { items: spotted, isSpotted: true, label: "Spotted for you", sub: spotted.some((a) => a.payment_held) ? "Stop: payment held" : `${spotted.length} unasked ${spotted.length === 1 ? "catch" : "catches"}` },
-            { items: askedAlerts, isSpotted: false, label: askedAlerts.length > 1 ? `Stop: ${askedAlerts.length} checks before replying` : askedAlerts[0]?.payment_held ? "Stop: payment held" : "Stop: check before replying" },
-          ].filter((g) => g.items.length > 0).map((g, gi) => (
-            <div key={g.isSpotted ? "spotted" : "asked"} id={gi === 0 ? "sec-A0" : undefined} className="rise-in scroll-mt-16 overflow-hidden rounded-card border border-alert bg-alert-soft">
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-alert-strong px-4 py-2 text-caption font-bold uppercase tracking-[0.08em] text-white">
-                {g.isSpotted ? <h2>{g.label}</h2> : <span>{g.label}</span>}
-                {g.sub && <span className="font-normal normal-case tracking-normal opacity-90">{g.sub}</span>}
-              </div>
-              {g.items.map((a, i) => (
-                <section key={a.id} role="alert" className="border-alert/40 not-first-of-type:border-t">
-                  <span className="sr-only">Status: {a.payment_held ? "held" : "alert"}</span>
-                  <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:gap-6">
-                    <div className="min-w-0 flex-1">
-                      <h2 className="display-title text-title">{a.title}</h2>
-                      <p className="mt-2 max-w-2xl text-body"><Prose t={a.detail} /></p>
-                      <p className="mt-2 text-body font-medium text-alert">{a.action}</p>
-                    </div>
-                    {a.amount && <div className="w-full sm:w-64"><Chip f={a.amount} open={open} /></div>}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 border-t border-alert/20 px-4 py-3 text-body">
-                    <button className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [] })}>Sources ({a.sources?.length ?? 0})</button>
-                    {a.rule && <a className="text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
-                    <div className="ml-auto flex flex-wrap items-center gap-2">
-                      {g.isSpotted && (
-                        <Button kind={answered && i === 0 ? "primary" : "secondary"} reason={wait} onClick={() => draftForCatch(a)} aria-haspopup="dialog"
-                          className={answered && i === 0 ? "primary-action" : ""}>Draft a message to the client</Button>
-                      )}
-                      {a.payment_held ? <Button kind="danger" busy={acting === `alert:${a.id}:hold`} reason={wait} onClick={() => queue("hold", `alert:${a.id}`)} aria-label={`Keep payment held: ${[a.invoice, a.amount?.display].filter(Boolean).join(" — ")}`}>Keep payment held</Button> : null}
-                    </div>
-                  </div>
-                </section>
-              ))}
-            </div>
-          ))}
+          <Section title="The answer" code="B1">
+            <p className="display-title text-title text-green">{c.verdict.headline}</p>
+            {answerFigs.length > 0 && <div className="mt-2">{answerFigs.map((f) => <Chip key={f.id} f={f} open={open} />)}</div>}
+          </Section>
 
-          <Section title={`What ${first} asked`} code="R1">
-            <div className="flex flex-wrap items-start gap-3">
-              <div className="max-w-md rounded-card rounded-tl-pill bg-[#1d2a20] px-4 py-3">
-                <div className="mb-1 text-caption font-medium text-green">
-                  {c.client.contact}{" "}
-                  {c.ask.source ? (
-                    <button aria-haspopup="dialog" onClick={() => open({ title: `${first}'s message`, sources: [c.ask.source!] })} className="num font-normal text-muted underline decoration-dotted underline-offset-2 hover:text-ink max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center">
-                      {c.ask.when ? new Date(c.ask.when).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : "Source"}
-                    </button>
-                  ) : null}
+          {catches.map((a, i) => resolved.includes(a.id) ? (
+            <p key={a.id} id={i === 0 ? "sec-A0" : undefined} className="card on-dark scroll-mt-16 text-body text-muted"><span aria-hidden="true">✓ </span>Dealt with: {a.title}</p>
+          ) : (
+            <CascadeItem as="section" key={a.id} id={i === 0 ? "sec-A0" : undefined} aria-labelledby={`catch-${i}`} className="on-dark card min-w-0 scroll-mt-16 border-l-4! border-l-alert!">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-0 flex-1">
+                  <p className="text-caption text-muted">{isUnasked(a, c) ? `Spotted: ${first} didn't ask` : "Check before you reply"}{a.payment_held ? " · payment held" : ""}</p>
+                  <h2 id={`catch-${i}`} className="card-title mt-1">{a.title}</h2>
+                  {a.rule && <a className="mt-1 inline-block text-caption text-muted underline decoration-line underline-offset-4 hover:text-ink max-md:min-h-11 max-md:content-center" href={a.rule.url} target="_blank" rel="noreferrer">{a.rule.name}</a>}
                 </div>
-                <p className="text-body">{c.ask.text}</p>
+                {a.amount && <div className="w-full sm:w-56"><Chip f={a.amount} open={open} risk /></div>}
               </div>
-              {email && (
-                <a href={srcUrl(email)} target="_blank" rel="noreferrer"
-                  className="flex min-w-0 max-w-full items-center gap-2 rounded-pill bg-ground px-2 py-2 max-md:min-h-11 font-mono text-caption text-muted hover:bg-paper hover:text-ink">
-                  <span className="rounded-pill bg-[#f1f1f1] px-2 py-px text-caption text-black">EML</span>
-                  <span className="min-w-0 break-all">{email.file.split("/").pop()}</span>
-                </a>
-              )}
-            </div>
-          </Section>
-
-          <Section title="Verdict" code="B1">
-            <Reveal as="p" delay={160} className="display-title text-display text-green sm:text-display">{c.verdict.headline}</Reveal>
-            <ol className="mt-4 border-t border-[#444]">
-              {c.verdict.conditions.map((t, i) => (
-                <li key={t} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-3 text-body text-ink max-md:text-body">
-                  <span className="num text-muted">{String(i + 1).padStart(2, "0")}</span><span><Prose t={t} /></span>
-                </li>
-              ))}
-            </ol>
-            {deal && (
-              <p className="num mt-3 text-caption text-muted">
-                Offer: {deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month from {fmtDate(deal.offer.start)}, paid at {deal.offer.payment_days} days, {deal.offer.months} months, price {deal.offer.price_fixed ? "fixed" : "variable"}.
-              </p>
-            )}
-          </Section>
-
-          <Section title="Key figures" code="B3">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {c.figures.map((f) => <Tile key={f.id} f={f} open={open} />)}
-            </div>
-          </Section>
+              {a.action && <p className="mt-2 text-body"><Prose t={a.action} /></p>}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {isUnasked(a, c) && <Button reason={wait} onClick={() => draftForCatch(a)} aria-haspopup="dialog">Draft a note to {first}</Button>}
+                <Button reason={wait} busy={acting === `alert:${a.id}:resolve`} onClick={() => resolve(a)}>Mark as dealt with</Button>
+                <button className="btn-text" aria-haspopup="dialog" onClick={() => open({ title: a.title, sources: a.sources ?? [], how: a.detail })}>Sources ({a.sources?.length ?? 0})</button>
+              </div>
+            </CascadeItem>
+          ))}
 
           {c.modules.cash && deal && (
             <Section title="Cash forecast by scenario" code="B2">
@@ -477,6 +451,35 @@ export default function CaseView({ c }: { c: Case }) {
             </Section>
           )}
 
+          <Section title={keyFigs.length ? "How it adds up and key figures" : "How it adds up"} code="B3">
+            <ol>
+              {c.verdict.conditions.map((t, i) => (
+                <li key={t} className="grid grid-cols-[2rem_minmax(0,1fr)] border-b border-line py-2 text-body text-ink last:border-b-0">
+                  <span className="num text-muted">{String(i + 1).padStart(2, "0")}</span><span><Prose t={t} /></span>
+                </li>
+              ))}
+            </ol>
+            {deal && (
+              <p className="num mt-3 text-caption text-muted">
+                Offer: {deal.offer.kg_per_month.toLocaleString("en-GB")} kg/month from {fmtDate(deal.offer.start)}, paid at {deal.offer.payment_days} days, {deal.offer.months} months, price {deal.offer.price_fixed ? "fixed" : "variable"}.
+              </p>
+            )}
+            {keyFigs.length > 0 && <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">{keyFigs.map((f) => <Tile key={f.id} f={f} open={open} />)}</div>}
+          </Section>
+
+          <Section title={`Built from ${chips.length} ${chips.length === 1 ? "file" : "files"}`} code="E0">
+            <ul aria-label="Evidence for this sign-off">
+              {chips.map((x) => (
+                <li key={x.file}>
+                  <button type="button" aria-haspopup="dialog" title={x.file} onClick={() => open({ title: `${x.kind} · ${x.name}`, sources: x.sources })}
+                    className="flex min-h-11 w-full flex-wrap items-baseline gap-x-3 border-b border-line py-2 text-left hover:bg-green-soft">
+                    <span className="w-24 shrink-0 text-caption text-muted">{x.kind}</span><span className="min-w-0 flex-1 break-all font-mono text-caption">{x.file}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Section>
+
           <details id="evidence" className="group min-w-0">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-button border border-line bg-ground px-4 text-caption font-medium text-ink transition-colors duration-150 hover:border-[#555] [&::-webkit-details-marker]:hidden">
               <span>Evidence: {deal ? "agent run, sources, assumptions, " : ""}what I can&apos;t tell</span>
@@ -527,30 +530,17 @@ export default function CaseView({ c }: { c: Case }) {
             </Section>
           )}
 
-          <Section title={`Draft reply to ${first}`} code="F1">
-            {editing ? <p className="text-body text-muted">Open in the editor below.</p> : editor}
-          </Section>
-          {tab === "deal" && <div className="lg:hidden"><p className="mb-2 text-caption text-muted">Signing off on</p>{evidence}</div>}
         </div>
 
         <aside className="min-w-0 space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-4">
           <div ref={pin} className="space-y-3 lg:sticky lg:top-4">
-            <div className="hidden lg:block"><Section title="Sign-off" code="Z1">
-              <div className="aprow pt-0">
-                <span className="avatar" aria-hidden="true">{c.client.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("")}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-body font-semibold">{kind}</div>
-                  {email && deal ? (
-                    <button aria-haspopup="dialog" onClick={() => open({ title: "Offer email", sources: [{ file: email.file }] })} className="text-left text-caption text-muted underline decoration-dotted underline-offset-2 hover:text-ink"><span className="num">{deal.offer.kg_per_month.toLocaleString("en-GB")}</span> kg/month · reply by <span className="num">{fmtDate(deal.offer.reply_by)}</span></button>
-                  ) : <div className="text-caption text-muted">{c.client.name}</div>}
-                </div>
-                <span className={`pill ${mine?.action === "approve" && mine.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">{kind} status: </span>{mine?.action ?? "pending"}</span>
-              </div>
-              <div className="mt-3">{evidence}</div>
-              <div className="mt-3 grid gap-2">{signOff()}</div>
-              {unsigned && <p className="mt-2 text-caption text-muted">{unsigned}.</p>}
+            <Section title="Sign-off" code="Z1">
+              <h3 className="mb-2 text-caption font-medium text-muted">Reply to {first}</h3>
+              {editing ? <p className="text-body text-muted">Open in the editor below.</p> : editor}
+              <div className="mt-3 hidden gap-2 lg:grid">{signOff()}</div>
+              {gate && <p className="mt-2 text-caption text-muted">{gate}.</p>}
               {mine?.result && <p className="mt-2 text-caption text-muted">{mine.result}</p>}
-            </Section></div>
+            </Section>
             <div aria-live="polite">{decided.length > 0 && <Section title="Just decided" code="Z2">
                 <ul className="space-y-2 text-caption">
                   {decided.map((d, i) => (
