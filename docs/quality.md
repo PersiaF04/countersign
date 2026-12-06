@@ -47,14 +47,16 @@ outcomes flipped / runs mutated (false alarms gained, catches lost); n/a: the ca
 | Catch | amount ±1p | amount ±1% | date ±1 day | synonym |
 |---|---|---|---|---|
 | vat_threshold | 0/100 (0 fa, 0 miss) | 0/100 (0 fa, 0 miss) | 0/100 (0 fa, 0 miss) | n/a |
-| deposit_protection | 52/100 (52 fa, 0 miss) | 47/100 (47 fa, 0 miss) | 6/100 (6 fa, 0 miss) | n/a |
+| deposit_protection | 44/100 (44 fa, 0 miss) | 51/100 (51 fa, 0 miss) | 4/100 (4 fa, 0 miss) | n/a |
 | cis_verification | 0/100 (0 fa, 0 miss) | 92/100 (92 fa, 0 miss) | n/a | n/a |
-| bank_change | 0/100 (0 fa, 0 miss) | 0/100 (0 fa, 0 miss) | 0/100 (0 fa, 0 miss) | 0/100 (0 fa, 0 miss) |
-| missing_receipts | 92/100 (92 fa, 0 miss) | 92/100 (92 fa, 0 miss) | 11/100 (11 fa, 0 miss) | 0/100 (0 fa, 0 miss) |
+| bank_change | n/a | n/a | n/a | 0/100 (0 fa, 0 miss) |
+| missing_receipts | 92/100 (92 fa, 0 miss) | 92/100 (92 fa, 0 miss) | 12/100 (12 fa, 0 miss) | 0/100 (0 fa, 0 miss) |
 | assistant_contradiction | 0/100 (0 fa, 0 miss) | 92/100 (92 fa, 0 miss) | 0/100 (0 fa, 0 miss) | 0/100 (0 fa, 0 miss) |
 
-A flip is not always wrong. Real gaps: deposit date flips that move a protection before its deposit (#371; those
-that push it to day 31 are right) and the assistant's ±1% flips (#376). Expected, the rule as written: deposit amounts (a protection 1p short does not
-cover the deposit), CIS ±1% (a real wrong deduction), receipt amounts (matched to the penny) and receipt dates
-pushed past the 3-day window. No mutation made any catch miss a fault, and bank_change did not flip on any
-synonym, but #375 shows two changes at once evade it.
+For seed 343: a flip is not always wrong. Real gaps: deposit date flips that move a protection before
+its deposit (#371; those that push it to day 31 are right) and the assistant's ±1% flips (#376). Expected, the
+rule as written: deposit amounts (a protection 1p short does not cover the deposit), CIS ±1% (a real wrong
+deduction), receipt amounts (matched to the penny) and receipt dates pushed past the 3-day window. bank_change
+did not flip on any synonym, but #375 shows two changes at once evade it.
+
+Catches that lost a fault under a mutation: none.

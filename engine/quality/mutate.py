@@ -21,6 +21,7 @@ SYNONYMS = [("have changed", "have been updated"), ("bank details", "banking det
             ("Account Number:", "A/C No:"), ("bank details have changed", "we have moved banks"), ("Please", "Kindly"), ("as usual", "as before"), ("Ltd", "Limited"),
             ("CARD ", "CARD PAYMENT "), ("fee for", "payment for"), ("came in", "arrived"), ("income", "earnings"),
             ("savings", "own money"), ("your own savings", "your ISA"), ("Noted:", "Got it,")]
+UNREAD = {"bank_change": {"amount ±1p", "amount ±1%", "date ±1 day"}}  # it reads email wording and accounts only
 MONEY = re.compile(r"£([\d,]+\.\d\d)")
 
 
@@ -59,6 +60,8 @@ KINDS = {"amount ±1p": lambda r, g: _amount(r, g, lambda p: 1),
 
 def mutate(c: dict, catch: str, kind: str, rng: random.Random) -> dict | None:
     """A copy of `c` with one input of `catch` perturbed, or None if no input of it takes this kind."""
+    if kind in UNREAD.get(catch, ()):
+        return None
     c = copy.deepcopy(c)
     for r in rng.sample(INPUTS[catch](c), k=len(INPUTS[catch](c))):
         if KINDS[kind](r, rng):

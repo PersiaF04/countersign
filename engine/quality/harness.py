@@ -83,11 +83,11 @@ answer is kept as a strict xfail with its issue; the catches are not loosened to
 | Diversion written as Sort-code/A/C No, undashed or as bare numbers (must alert) | missed | #375 |
 | Assistant rounds to the pound | right | |
 | Assistant rounds to the nearest £10 or £100 | false alarm | #376 |"""
-VERDICT = """A flip is not always wrong. Real gaps: deposit date flips that move a protection before its deposit (#371; those
-that push it to day 31 are right) and the assistant's ±1% flips (#376). Expected, the rule as written: deposit amounts (a protection 1p short does not
-cover the deposit), CIS ±1% (a real wrong deduction), receipt amounts (matched to the penny) and receipt dates
-pushed past the 3-day window. No mutation made any catch miss a fault, and bank_change did not flip on any
-synonym, but #375 shows two changes at once evade it."""
+VERDICT = """For seed 343: a flip is not always wrong. Real gaps: deposit date flips that move a protection before
+its deposit (#371; those that push it to day 31 are right) and the assistant's ±1% flips (#376). Expected, the
+rule as written: deposit amounts (a protection 1p short does not cover the deposit), CIS ±1% (a real wrong
+deduction), receipt amounts (matched to the penny) and receipt dates pushed past the 3-day window. bank_change
+did not flip on any synonym, but #375 shows two changes at once evade it."""
 
 
 def table(stats: dict, seed: int = SEED, n: int = N, flips: dict | None = None) -> str:
@@ -95,6 +95,7 @@ def table(stats: dict, seed: int = SEED, n: int = N, flips: dict | None = None) 
     rows = [f"| {k} | {s['tp']} | {s['fp']} | {s['fn']} | {s['precision']:.2f} | {s['recall']:.2f} |" for k, s in stats.items()]
     kinds = list(next(iter(flips.values()))) if flips else []
     cell = lambda r, fa, miss: f"{fa + miss}/{r} ({fa} fa, {miss} miss)" if r else "n/a"
+    lost = [k for k, v in (flips or {}).items() if any(x[2] for x in v.values())]
     mut = [f"| {k} | " + " | ".join(cell(*v[m]) for m in kinds) + " |" for k, v in (flips or {}).items()]
     return "\n".join([
         "# Catch quality", "", MEANING, "", "## Synthetic books (#343)", "",
@@ -104,4 +105,5 @@ def table(stats: dict, seed: int = SEED, n: int = N, flips: dict | None = None) 
         *([NEAR_MISSES, "", "## Mutation pass (#365)", "",
            "Each of the runs above, copied with one input of the catch nudged (`engine/quality/mutate.py`). A cell is",
            "outcomes flipped / runs mutated (false alarms gained, catches lost); n/a: the catch reads no such input.", "",
-           "| Catch | " + " | ".join(kinds) + " |", "|---|" + "---|" * len(kinds), *mut, "", VERDICT, ""] if flips else [])])
+           "| Catch | " + " | ".join(kinds) + " |", "|---|" + "---|" * len(kinds), *mut, "", *([VERDICT, ""] if (seed, n) == (SEED, N) else []),
+           f"Catches that lost a fault under a mutation: {', '.join(lost) or 'none'}.", ""] if flips else [])])
