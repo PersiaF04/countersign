@@ -22,16 +22,29 @@ export default function Navbar({ links }: { links: NavLink[] }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // While a shortcut's smooth scroll runs, keep its link lit instead of stepping through every section passed.
+  const pinned = useRef<string | null>(null);
+  const visible = useRef(new Set<string>());
+  const sync = () => !pinned.current && setActive(ids.split(" ").findLast((id) => visible.current.has(id)) ?? null);
+
   useEffect(() => {
     if (!("IntersectionObserver" in window)) return;
-    const visible = new Set<string>();
     const io = new IntersectionObserver((entries) => {
-      for (const e of entries) e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id);
-      setActive(ids.split(" ").findLast((id) => visible.has(id)) ?? null);
+      for (const e of entries) e.isIntersecting ? visible.current.add(e.target.id) : visible.current.delete(e.target.id);
+      sync();
     }, { rootMargin: "-40% 0px -55% 0px" });
     for (const id of ids.split(" ")) { const el = document.getElementById(id); if (el) io.observe(el); }
     return () => io.disconnect();
   }, [ids]);
+
+  const go = (id: string) => {
+    setOpen(false);
+    setActive(id);
+    pinned.current = id;
+    const release = () => { if (pinned.current !== id) return; pinned.current = null; sync(); };
+    window.addEventListener("scrollend", release, { once: true });
+    setTimeout(release, 1000);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -61,8 +74,8 @@ export default function Navbar({ links }: { links: NavLink[] }) {
   }, [open]);
 
   const link = (l: NavLink, sheet = false) => (
-    <a key={l.id} href={`#${l.id}`} aria-current={active === l.id ? "location" : undefined} onClick={() => setOpen(false)}
-      className={`lp-nav-link inline-flex min-h-11 items-center rounded-button text-body text-muted hover:text-ink aria-[current]:text-ink ${sheet ? "w-full px-4" : "px-3"}`}>
+    <a key={l.id} href={`#${l.id}`} aria-current={active === l.id ? "location" : undefined} onClick={() => go(l.id)}
+      className={`lp-nav-link inline-flex min-h-11 items-center rounded-button text-body text-muted hover:text-ink aria-[current]:text-ink ${sheet ? "w-full px-4" : "lp-nav-bar px-3"}`}>
       {l.label}
     </a>
   );

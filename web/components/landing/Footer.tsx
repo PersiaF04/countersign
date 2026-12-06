@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FIRM, SAMPLE_FIRM_HREF } from "../../lib/firm";
+import { Reveal } from "./motion";
 import type { NavLink } from "./Navbar";
 
 const REPO = "https://github.com/PersiaF04/countersign";
@@ -15,7 +16,7 @@ export default function Footer({ links }: { links: NavLink[] }) {
   );
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-3 sm:px-8">
+      <Reveal className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-3 sm:px-8">
         {col("Product", links.map((l) => <li key={l.id}><a href={`#${l.id}`} className={linkCls}>{l.label}</a></li>))}
         {col("The sample firm", <>
           <li><Link href={SAMPLE_FIRM_HREF} className={linkCls}>Open the review desk</Link></li>
@@ -26,7 +27,7 @@ export default function Footer({ links }: { links: NavLink[] }) {
           <li><a href={`${REPO}#readme`} className={linkCls}>README</a></li>
           <li><a href={REPO} className={linkCls}>GitHub</a></li>
         </>)}
-      </div>
+      </Reveal>
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line px-4 py-6 sm:px-8">
         {/* The sample firm's name is also the data pack's name; it comes from firm.json, not code. */}
         <p data-credit className="text-caption text-muted">

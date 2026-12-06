@@ -35,3 +35,10 @@ it("tapping the wordmark closes the phone menu", () => {
   expect(document.getElementById("lp-nav-sheet")).toBeNull();
   expect(document.body.style.overflow).toBe("");
 });
+
+it("lights the tapped shortcut straight away, before the smooth scroll lands", () => {
+  render(<Navbar links={links} />);
+  const catches = screen.getAllByRole("link", { name: "What it catches" })[0];
+  fireEvent.click(catches);
+  expect(catches.getAttribute("aria-current")).toBe("location");
+});
