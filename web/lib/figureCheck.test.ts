@@ -103,4 +103,7 @@ test("a date never swallows a quantity, the next date or a filename time", () =>
 test("an abbreviated month keeps its year, and both ends of a hyphenated range are checked", () => {
   assert.deepEqual(checkDraft("Reply by 11 Dec. 2027 please.", deal).unmatched, [{ text: "11 Dec. 2027", kind: "date" }]);
   assert.deepEqual(checkDraft("Term 11/01/2027-11/01/2028.", deal).unmatched, [{ text: "11/01/2028", kind: "date" }]);
+  const r = checkDraft("Reply by 11 December. 2025 was quiet. Low on March 9. 2024 too.", deal);
+  assert.deepEqual(r.unmatched, []);
+  assert.deepEqual(r.matched, ["11 December", "March 9"]);
 });
