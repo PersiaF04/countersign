@@ -90,4 +90,22 @@ describe("POST /api/decisions bank_change.released (#479)", () => {
     vi.stubEnv("COUNTERSIGN_OUT", join(process.cwd(), "public", "data"));
     expect((await post(release)).status).toBe(503);
   });
+
+  it("lets a reviewer of the loaded non-sample firm decide and release, and not the sample firm's (#508)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "firm-")), out = join(dir, "out");
+    mkdirSync(join(dir, "clients", "larkhall"), { recursive: true });
+    mkdirSync(join(out, "larkhall"), { recursive: true });
+    writeFileSync(join(dir, "firm.json"), JSON.stringify({ schemaVersion: 1, id: "acme" }));
+    writeFileSync(join(dir, "clients", "larkhall", "client.json"), "{}");
+    writeFileSync(join(out, "larkhall", "catches.json"), JSON.stringify([{ id: RELEASE.catch_id, kind: "bank_change",
+      invoice: "BCI-5549", known_phone: RELEASE.phone_called, new_account: RELEASE.new_account }]));
+    vi.stubEnv("COUNTERSIGN_FIRM", join(dir, "firm.json"));
+    vi.stubEnv("COUNTERSIGN_OUT", out);
+    store.putUser({ id: "acme", firmId: "acme", name: "Ada Acme", role: "reviewer", createdAt: "" });
+    store.putSession({ tokenHash: sha256("acme"), userId: "acme", firmId: "acme", expiresAt: "2999-01-01T00:00:00Z" });
+    expect((await post({ item: "deal", action: "hold", note: "waiting" }, "acme")).status).toBe(200);
+    expect((await (await post(RELEASE, "acme")).json()).decision).toMatchObject({ by: "Ada Acme", client_id: "larkhall" });
+    expect((await post({ item: "deal", action: "hold", note: "waiting" }, "rev")).status).toBe(404);
+    expect((await post(RELEASE, "rev")).status).toBe(404);
+  });
 });

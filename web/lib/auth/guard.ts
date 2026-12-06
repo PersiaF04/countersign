@@ -5,7 +5,7 @@ import { timingSafeEqual } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
-import { firm } from "../firm";
+import { loadedFirm } from "../engineOutput";
 import { bearerLink, verifyClientLink } from "./clientLink";
 import { audit, current } from "./session";
 import { authStore } from "./store";
@@ -21,7 +21,7 @@ function service(req: Request): Caller | undefined {
   return { open: false, firmId, user: { id: "service", firmId, name: "n8n", role: "preparer", createdAt: "" } };
 }
 
-/** `firmData`: the route reads the loaded firm's cases, so another firm's caller gets 404 (never a hint they exist). */
+/** `firmData`: the route reads the loaded firm's data (`COUNTERSIGN_FIRM`, else the sample), so another firm's caller gets 404 (#508). */
 export function guard(req: Request, need?: Permission, firmData = false): Caller | Response {
   if (!authEnabled()) return { open: true };
   const me = current(authStore(), req);
@@ -32,7 +32,7 @@ export function guard(req: Request, need?: Permission, firmData = false): Caller
   }
   if (!who || who.open) return NextResponse.json({ error: "sign in required" }, { status: 401 });
   if (need && !can(who.user.role, need)) return NextResponse.json({ error: `a ${who.user.role} can't ${need}` }, { status: 403 });
-  if (firmData && who.firmId !== firm.id) return NextResponse.json({ error: "not found" }, { status: 404 });
+  if (firmData && who.firmId !== loadedFirm(false).firmId) return NextResponse.json({ error: "not found" }, { status: 404 });
   return who;
 }
 
