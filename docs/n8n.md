@@ -8,8 +8,8 @@ Thirteen workflows run beside the app on n8n Cloud. They read the same JSON the 
 | Decision log | `n8n/decision-log.json` | Webhook `larkhall-decisions` | None | [below](#set-up-about-5-minutes) |
 | Telegram agent | `n8n/telegram-agent.json` | Telegram trigger | Telegram API ("Telegram bot") | [Telegram agent](#telegram-agent) |
 | WhatsApp agent | `n8n/whatsapp-agent.json` | Webhook `larkhall-whatsapp` | Twilio API ("Twilio account") | [WhatsApp agent](#whatsapp-agent) |
-| Daily cash watch | `n8n/cash-watch.json` | Daily 07:30 | SMTP | [n8n-more.md](n8n-more.md) |
-| Weekly receipt chase | `n8n/receipt-chase.json` | Mondays 09:00 | SMTP, Telegram API | [n8n-more.md](n8n-more.md) |
+| Daily cash watch | `n8n/cash-watch.json` | Daily 07:30 | Larkhall Telegram bot | [below](#cash-watch-and-receipt-chase) |
+| Weekly receipt chase | `n8n/receipt-chase.json` | Mondays 09:00 | Larkhall Telegram bot | [below](#cash-watch-and-receipt-chase) |
 | Receipt drop-off | `n8n/receipt-dropoff.json` | Telegram photo/document | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Supplier inbox triage | `n8n/inbox-triage.json` | Webhook `countersign-inbox` | Countersign inbox header, Anthropic API, Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Injection guard | `n8n/injection-guard.json` | Called by inbound message workflows | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
@@ -22,7 +22,7 @@ Thirteen workflows run beside the app on n8n Cloud. They read the same JSON the 
 
 1. In n8n: **Workflows → Create workflow → ⋯ menu → Import from file**, and pick the JSON from `n8n/`. One workflow per file.
 2. Open every node with a warning triangle. These are the nodes that need a credential: the exports name a placeholder (for example "Telegram bot" or "Twilio account") but carry no secret, so pick or create your own.
-3. Replace any `TEST_SENDER`, `TEST_RECIPIENT` or `TEST_CHAT_ID` with an address or chat the team controls. Never a real supplier or client.
+3. Replace any `TEST_SENDER`, `TEST_RECIPIENT`, `TEST_CHAT_ID` or `TEST_CLIENT_CHAT_ID` with an address or chat the team controls. Never a real supplier or client.
 4. **Execute workflow** once with test data, then switch it to **Active** (top right). Every file imports inactive.
 5. For webhook workflows, copy the **Production URL** from the trigger node; the test URL only works while the editor is open.
 
@@ -110,3 +110,10 @@ The same agent on WhatsApp, through the Twilio WhatsApp Sandbox. Twilio trial ac
 4. **Allow-list (optional):** if your n8n instance allows environment variables, set `WHATSAPP_ALLOWED` to comma-separated team numbers. Other numbers get "This number is not set up for Larkhall." If it isn't set, the sandbox's own join list is the only gate.
 
 The reply goes back as TwiML in the webhook response, so the workflow needs no send credential.
+
+## Cash watch and receipt chase
+
+Both are bound to pure modules (`n8n/lib/cashWatch.mjs`, `n8n/lib/receiptChase.mjs`) and read the synthetic JSON the app serves.
+
+- **Cash watch.** Finds the lowest balance in the next 30 days of `deal.json`'s forecast (with the deal, else without). Below £0 or deeper than the usual mid-month dip, it alerts Fiona on Telegram (`TEST_CHAT_ID`). Known answer: -£9,104.81 on 11 Mar 2027.
+- **Receipt chase.** Lists the missing receipts in `receipts.json` (4, £403.20 today) in one plain message to Maya. Fiona approves the exact text on Telegram (send and wait); **Send it** posts it to `TEST_CLIENT_CHAT_ID` and logs it to the `Chases` Data Table, **Hold** stops. Nothing missing sends nothing.
