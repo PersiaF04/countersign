@@ -50,3 +50,25 @@ def tag_sources(doc, pack: Path | None = None):
 
 
 PACK = pack_root()
+
+
+def sample_client_dir(client_id: str = "larkhall") -> Path:
+    """A sample firm client's folder, holding its client.json."""
+    return sample_firm_root() / "clients" / client_id
+
+
+def client_paths(client_dir) -> dict:
+    """A client's manifest paths as the pack readers take them (#396, #484): pack-relative when the file is in the
+    pack (sources cite it as before), else absolute. `evidence` maps each parser to its paths in manifest order;
+    `files` is the manifest's `files` (role -> path or list of paths) for inputs no evidence parser reads."""
+    from engine.run import load_manifest
+    m, firm = load_manifest(client_dir), Path(client_dir).resolve().parents[1]
+
+    def rel(p: str) -> str:
+        at, inpack = evidence_path(firm, p).resolve(), p.removeprefix("pack/")
+        return inpack if p.startswith("pack/") and at == (PACK / inpack).resolve() else at.as_posix()
+    evidence = {}
+    for e in m.get("evidence", []):
+        evidence.setdefault(e["parser"], []).append(rel(e["path"]))
+    files = {k: [rel(p) for p in v] if isinstance(v, list) else rel(v) for k, v in m.get("files", {}).items()}
+    return {"manifest": m, "evidence": evidence, "files": files}

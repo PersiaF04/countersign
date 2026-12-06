@@ -3,10 +3,9 @@ import base64
 import re
 import zlib
 from datetime import date
-from pathlib import Path
 
 from engine.catches.bank_change import bank_change
-from engine.paths import PACK, evidence_path
+from engine.paths import PACK, client_paths
 from engine.sources import money_pence, read_eml, read_ubl
 
 MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
@@ -83,16 +82,9 @@ def read_pdf_bill(rel: str) -> dict:
 
 def manifest_evidence(client_dir) -> dict:
     """A client's supplier evidence from its client.json (#396): bills (bill_pdf, ubl_lines) and emails, as the paths
-    these readers take: pack-relative when the file is in the pack (sources cite it as before), else absolute."""
-    from engine.run import load_manifest
-    m, firm = load_manifest(client_dir), Path(client_dir).resolve().parents[1]
-
-    def rel(p: str) -> str:
-        at, inpack = evidence_path(firm, p).resolve(), p.removeprefix("pack/")
-        return inpack if p.startswith("pack/") and at == (PACK / inpack).resolve() else at.as_posix()
-    ev = m.get("evidence", [])
-    return {"bills": [rel(e["path"]) for e in ev if e["parser"] in ("bill_pdf", "ubl_lines")],
-            "emails": [rel(e["path"]) for e in ev if e["parser"] == "email"]}
+    these readers take (engine.paths.client_paths)."""
+    ev = client_paths(client_dir)["evidence"]
+    return {"bills": ev.get("bill_pdf", []) + ev.get("ubl_lines", []), "emails": ev.get("email", [])}
 
 
 def read_bills(paths) -> list[dict]:
