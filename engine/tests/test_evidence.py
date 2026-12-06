@@ -1,10 +1,15 @@
 import json
+import multiprocessing
+import os
 import shutil
+import threading
+import time
+from pathlib import Path
 
 import pytest
 
 from engine.bank import PACK, read_bank
-from engine.evidence import FileEvidenceStore, parse_bank_csv
+from engine.evidence import STALE_LOCK_SECONDS, FileEvidenceStore, parse_bank_csv
 
 BANK = "clients/larkhall/bank/2026-11.csv"
 
@@ -132,3 +137,47 @@ def test_open_file_is_firm_scoped_and_refuses_traversal(tmp_path, csv_copy):
             store.open_file("firm-a", "larkhall", bad)
     with pytest.raises(ValueError):
         store.open_file("..", "larkhall", fid)
+
+
+def _import_many(root, tag):
+    store = FileEvidenceStore(root)
+    for i in range(20):
+        p = Path(root).parent / f"{tag}-{i}.txt"
+        p.write_text(f"{tag} {i}", "utf-8")
+        store.put_file("kk", "larkhall", p, "file", lambda _p: [({"n": 1}, 1, _p.name)])
+
+
+def test_two_processes_import_into_one_client_without_losing_entries(tmp_path):
+    ctx = multiprocessing.get_context("spawn")
+    procs = [ctx.Process(target=_import_many, args=(str(tmp_path / "ev"), t)) for t in ("a", "b")]
+    for p in procs:
+        p.start()
+    for p in procs:
+        p.join(60)
+        assert p.exitcode == 0
+    d = tmp_path / "ev" / "kk" / "larkhall"
+    index = json.loads((d / "index.json").read_text("utf-8"))
+    assert len(index) == 40 and len(FileEvidenceStore(tmp_path / "ev").rows("kk", "larkhall")) == 40
+    assert not list(d.glob("*.part")) and not (d / ".lock").exists()
+
+
+def test_stale_lock_is_broken(tmp_path, csv_copy):
+    lock = tmp_path / "ev" / "kk" / "larkhall" / ".lock"
+    lock.parent.mkdir(parents=True)
+    old = time.time() - STALE_LOCK_SECONDS - 5
+    lock.write_text(f"99999 {old}", "utf-8")
+    os.utime(lock, (old, old))
+    put(FileEvidenceStore(tmp_path / "ev"), csv_copy)
+    assert not lock.exists() and not list(lock.parent.glob("*.stale"))
+
+
+def test_fresh_lock_makes_a_second_writer_wait(tmp_path, csv_copy):
+    store = FileEvidenceStore(tmp_path / "ev")
+    out = []
+    with store.lock("kk", "larkhall"):
+        t = threading.Thread(target=lambda: out.append(put(FileEvidenceStore(tmp_path / "ev"), csv_copy)))
+        t.start()
+        time.sleep(0.3)
+        assert t.is_alive() and out == []
+    t.join(10)
+    assert len(out) == 1 and store.rows("kk", "larkhall")
