@@ -45,19 +45,19 @@ def _band(income: int, r: dict) -> str:
 def due(profit: int, r: dict, finance_costs: int = 0) -> int:
     """Income tax on other income + profit, less that on other income alone, less the finance-cost credit,
     plus Class 4 NI on profit."""
-    def income_tax(income):
+    def income_tax(income, credit_on=0):  # credit comes off before the one rounding, so it can't overshoot by 1p
         taxable = max(0, income - allowance(income, r))
         basic = min(taxable, r["basic_band"])
         higher = max(0, min(taxable, r["additional_from"]) - basic)
         extra = max(0, taxable - r["additional_from"])
-        return (basic * r["basic_pct"] + higher * r["higher_pct"] + extra * r["additional_pct"] + 50) // 100
+        return (basic * r["basic_pct"] + higher * r["higher_pct"] + extra * r["additional_pct"]
+                - credit_on * r["finance_credit_pct"] + 50) // 100
     income = r["other_income"] + profit
     credit_on = max(0, min(finance_costs, profit, income - allowance(income, r)))
-    credit = (credit_on * r["finance_credit_pct"] + 50) // 100
     main = max(0, min(profit, r["class4_upper"]) - r["class4_lower"])
     upper = max(0, profit - r["class4_upper"])
     class4 = (main * r["class4_main_pct"] + upper * r["class4_upper_pct"] + 50) // 100
-    return income_tax(income) - income_tax(r["other_income"]) - credit + class4
+    return income_tax(income, credit_on) - income_tax(r["other_income"]) + class4
 
 
 def tax_pot(payments: list[dict], *, expenses_pence: int = 0, finance_costs_pence: int = 0, rates: dict,
