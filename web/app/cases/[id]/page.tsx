@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import CaseView from "../../../components/CaseView";
+import { CaseVisit } from "../../../components/OnboardingChecklist";
 import Workspace from "../../../components/Workspace";
 import { CASES, caseById } from "../../../lib/cases";
 
@@ -21,6 +22,7 @@ export default async function CasePage({ params }: Props) {
   return (
     <Workspace>
       <CaseView c={c} />
+      <CaseVisit />
     </Workspace>
   );
 }
