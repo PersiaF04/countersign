@@ -16,6 +16,7 @@ from pathlib import Path
 from statistics import median
 
 from engine.bank import pence as csv_pence, read_bank
+from engine.catches.bank_change import same_account
 from engine.paths import PACK
 
 INVOICE = re.compile(r"\b[A-Z]{2,4}(?:-[A-Z0-9]+)+\b")
@@ -86,8 +87,8 @@ def pack_inputs(bank_files: list[str], bills: bool = True, paid=(), more_bills=(
         k = hist.setdefault(payee_key(b["supplier"]), {"name": payee_key(b["supplier"]), "domains": [], "accounts": {},
                                                        "phone": b.get("phone"), "invoices": {}, "paid": []})
         k["domains"] += [b["domain"]] if b.get("domain") else []
-        if b.get("account"):
-            k["accounts"].setdefault(account(b["sort_code"], b["account"]), b["sources"][:1])
+        if acct := account(b["sort_code"], b["account"]) if b.get("account") else b.get("iban"):  # a Xero IBAN (#429)
+            k["accounts"].setdefault(acct, b["sources"][:1])
         k["invoices"][b["id"]] = {"pence": b["payable_pence"], "due": b["due"], "sources": b["sources"]}
     catches = bank_change([{**m, "text": m["subject"] + "\n" + m["text"]}
                            for m in (read_eml(f"{EMAILS}/{f.name}") for f in sorted((PACK / EMAILS).glob("*.eml")))], hist) if bills else []
@@ -108,7 +109,7 @@ def check_run(lines: list[dict], hist: dict, catches: list[dict], today: date) -
         p, who = hist.get(ln["key"], {"accounts": {}, "paid": []}), ln["payee"]
         p = {**p, "paid": [x for x in p["paid"] if x["date"] <= today.isoformat()]}  # posted by the run date
         on_file, hold, check = [s for v in p["accounts"].values() for s in v], [], []
-        if p["accounts"] and ln["account"] not in p["accounts"]:
+        if p["accounts"] and not same_account(ln["account"], p["accounts"]):  # a GB IBAN by its sort code and account
             hold.append({"code": "bank_details_differ", "sources": [ln["source"]] + on_file,
                          "text": f"Pays {ln['account']}; the bills on file for {who} name {', '.join(p['accounts'])}."})
         for c in catches:

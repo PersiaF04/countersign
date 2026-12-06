@@ -27,7 +27,8 @@ YOURS = re.compile(r"\byour\s+(?:\w+\s+)?$", re.I)  # "your trade account detail
 # "we received your payment from <details>": the customer's own account (a refund "from" ours is still ours)
 THEIRS = re.compile(r"\b(?:your|(?:we|I)(?:\s+have|'ve)?\s+received)\s+(?:your\s+)?(?:payment|transfer|remittance)s?\b[^.\n]{0,25}\bfrom\s*:?\s*$"
                     r"|\bfrom\s+your\s+(?:own\s+)?(?:bank\s+)?(?:account)?\s*:?\s*$", re.I)
-IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b")  # candidates; see iban()
+IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b", re.I)  # candidates; see iban()
+IBAN_START = re.compile(r"\b[A-Z]{2}\d{2}", re.I)
 IBAN_LEN = dict((c[:2], int(c[2:])) for c in (  # per-country length, SWIFT IBAN registry
     "AD24 AE23 AL28 AT20 AZ28 BA20 BE16 BG22 BH22 BR29 BY28 CH21 CR22 CY28 CZ24 DE22 DK18 DO28 EE20 EG29 ES24 FI18 "
     "FO18 FR27 GB22 GE22 GI23 GL18 GR27 GT28 HR21 HU28 IE22 IL23 IQ23 IS26 IT27 JO30 KW30 KZ20 LB28 LC32 LI21 LT20 "
@@ -42,10 +43,34 @@ RULE = {"name": "Verify by phoning a number already on file, never one in the em
 
 def iban(candidate: str) -> str | None:
     """The country's IBAN length, if it passes mod-97, so a trailing "EUR" is not read as the last group."""
-    s = re.sub(r"\s", "", candidate)
+    s = re.sub(r"\s", "", candidate).upper()  # "de89 3704 ..." as written in an email
+    if not re.fullmatch(r"[A-Z0-9]+", s):  # a lookalike such as "İ" is not an IBAN character
+        return None
     n = IBAN_LEN.get(s[:2], 99)
     ok = len(s) >= n and int("".join(str(int(c, 36)) for c in s[4:n] + s[:4])) % 97 == 1
     return s[:n] if ok else None
+
+
+def normal_iban(raw: str | None) -> str | None:
+    """A whole field holding one IBAN, spaces stripped and uppercased, if it passes mod-97; else None (#429)."""
+    s = re.sub(r"\s", "", raw or "").upper()
+    layout = r"GB\d{2}[A-Z]{4}\d{14}" if s[:2] == "GB" else r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}"  # GB: bank, sort code, account
+    return s if re.fullmatch(layout, s) and iban(s) == s else None
+
+
+def account_key(a: str | None) -> str | None:
+    """One form to compare bank details by (#429): "12-34-56 12345678" for UK details and for the sort code and
+    account a GB IBAN embeds (GBkk BANK SSSSSS AAAAAAAA); any other IBAN itself. None when it reads as neither."""
+    if m := re.fullmatch(r"\s*(\d\d)[-\s]?(\d\d)[-\s]?(\d\d)\s+(\d{8})\s*", a or ""):
+        return f"{m[1]}-{m[2]}-{m[3]} {m[4]}"
+    if not (s := normal_iban(a)):
+        return None
+    return f"{s[8:10]}-{s[10:12]}-{s[12:14]} {s[14:22]}" if s[:2] == "GB" else s
+
+
+def same_account(a: str, known) -> bool:
+    """`a` names the same account as one of `known`, whichever form (UK details, IBAN) each is written in."""
+    return (k := account_key(a)) is not None and k in {account_key(x) for x in known}
 
 
 def _accounts(text: str) -> list[tuple[str, list[tuple[int, int]]]]:
@@ -61,8 +86,11 @@ def _accounts(text: str) -> list[tuple[str, list[tuple[int, int]]]]:
             continue
         if (a := f"{'-'.join(m.group(1, 2, 3))} {m.group(4)}") not in [x for x, _ in pair]:
             pair.append((a, [m.span()]))
-    found = pair + [(i, [(m.start(), m.start() + len(re.match(r"(?:\s*\S){%d}" % len(i), m.group(0)).group(0)))])
-                    for m in IBAN.finditer(text) if (i := iban(m.group(0)))]
+    found, end = list(pair), 0
+    for start in (s.start() for s in IBAN_START.finditer(text)):  # every start: a long candidate may run into the next
+        if start >= end and (m := IBAN.match(text, start)) and (i := iban(m.group(0))):
+            end = start + len(re.match(r"(?:\s*\S){%d}" % len(i), m.group(0)).group(0))
+            found.append((i, [(start, end)]))
     return [(a, at) for a, at in found if not THEIRS.search(text[max(0, at[0][0] - 60):at[0][0]])]
 
 
@@ -137,7 +165,7 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         key, p = (note[0], known_payees[note[0]]) if note else _payee(msg, sender, known_payees)  # the payee it phoned
         spots, wording = _accounts(text), asks_change(text)
         found = [a for a, _ in spots]
-        new = [a for a in found if not p or a not in p["accounts"]]
+        new = [a for a in found if not p or not same_account(a, p["accounts"])]
         if not (wording or (p and new)) or (found and not new):
             continue
         who = p["name"].title() if p else "the sender"

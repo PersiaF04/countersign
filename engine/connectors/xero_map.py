@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
+from engine.catches.bank_change import normal_iban
+
 GO = "https://go.xero.com"
 XERO_ROOT = ".xero"  # the store folder synced rows live in: firm ids cannot contain a dot, so no firm or client collides
 DOC_URL = {"ACCPAY": GO + "/AccountsPayable/View.aspx?InvoiceID=", "ACCREC": GO + "/AccountsReceivable/View.aspx?InvoiceID="}
@@ -131,10 +133,11 @@ def for_checks(rows: list, opening_pence: int | None = None) -> list:
         out.append(replace(r, fields={**f, "description": f["payee"] or f["type"], "in": max(f["pence"], 0),
                                       "out": max(-f["pence"], 0), **({} if bal is None else {"balance": bal})}))
     for r in (r for r in rows if r.kind != "transaction"):
-        f, b = r.fields, r.fields.get("payee_bank") or {}  # raw details (an IBAN) are not compared yet
+        f, b = r.fields, r.fields.get("payee_bank") or {}  # raw details are compared when they hold an IBAN (#429)
         if f.get("doc_type") == "bill":
             r = replace(r, fields={**f, "id": f["number"] or f["source"]["id"], "payable_pence": f["pence"],
                                    "due": f["due"] or f["date"], "sort_code": b.get("sort_code"),
-                                   "account": b.get("account"), "domain": None, "phone": None})
+                                   "account": b.get("account"), "iban": normal_iban(b.get("raw")),
+                                   "domain": None, "phone": None})
         out.append(r)
     return out

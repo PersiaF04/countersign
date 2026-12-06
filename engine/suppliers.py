@@ -107,7 +107,8 @@ def known_payees(bills: list[dict]) -> dict:
         k = payees.setdefault(b["supplier"].split("_")[0], {"name": b["supplier"].split("_")[0], "domains": [],
                                                             "accounts": [], "phone": None, "invoices": {}})
         k["domains"] = sorted(set(k["domains"]) | ({b["domain"]} - {None}))
-        k["accounts"] = sorted(set(k["accounts"]) | ({f"{b['sort_code']} {b['account']}"} if b["account"] else set()))
+        k["accounts"] = sorted(set(k["accounts"]) | ({f"{b['sort_code']} {b['account']}"} if b.get("account")
+                                                     else {b["iban"]} if b.get("iban") else set()))  # Xero IBAN (#429)
         k["phone"] = k["phone"] or b.get("phone")
         k["invoices"][b["id"]] = {"pence": b["payable_pence"], "due": b["due"], "sources": b["sources"], "bill": b}
     return payees
