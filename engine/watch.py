@@ -61,6 +61,43 @@ def _client_id(d: Path) -> str:
     return cid if isinstance(cid, str) and cid else d.name
 
 
+def _put(path: Path, data: bytes) -> None:
+    """Write `path` whole or not at all: a reader never sees half a file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, path)
+
+
+def publish(run_out: Path, out: Path, m: dict) -> None:
+    """Copy one client's run output into `out`, where the web app reads a real firm's engine output (#531):
+    <out>/<client>/*.json (catches, per-check results, tax pot), its receipts chase and that chase's entry in
+    <out>/cases/index.json. Payloads go first and the manifest last, each replaced atomically, so the manifest never
+    names a file that isn't there. A file the client's last run wrote and this one didn't is removed; a chase a reviewer
+    built under the same id (another file) wins, as in engine.run.write_chase."""
+    cid, mine = m["id"], out / m["id"]
+    new = {f.name: f.read_bytes() for f in (run_out / cid).glob("*.json")}
+    for name, data in new.items():
+        _put(mine / name, data)
+    for old in mine.glob("*.json") if mine.is_dir() else ():
+        if old.name not in new:
+            old.unlink()
+    idx, chase_id = out / "cases" / "index.json", f"{cid}-receipts-chase"
+    man = json.loads(idx.read_text("utf-8")) if idx.is_file() else {"schemaVersion": 1, "cases": []}
+    ran = run_out / "cases" / "index.json"
+    entry = next((c for c in json.loads(ran.read_text("utf-8"))["cases"] if c["id"] == chase_id), None) if ran.is_file() else None
+    owned = f"../missing-receipts-{cid}.json"
+    if any(c["id"] == chase_id and c["file"] != owned for c in man["cases"]):
+        entry = None  # a reviewer's chase holds the id: leave it and write no payload
+    elif entry:
+        _put(out / owned.removeprefix("../"), (run_out / owned.removeprefix("../")).read_bytes())
+    keep = [c for c in man["cases"] if not (c["id"] == chase_id and c["file"] == owned)]
+    body = json.dumps({**man, "cases": keep + ([entry] if entry else [])}, indent=1, ensure_ascii=False)
+    _put(idx, (body + "\n").encode("utf-8"))
+    if not entry and not any(c["id"] == chase_id for c in keep):
+        (out / owned.removeprefix("../")).unlink(missing_ok=True)
+
+
 def watch(clients, state_file, out, today: date | None = None, root=None, case_url=CASE_URL, store=None) -> list[dict]:
     """Write <out>/new_catches.json (catches to raise, ranked, each with `key`, `batch` and `note`) and the state."""
     today = today or date.today()
@@ -74,6 +111,7 @@ def watch(clients, state_file, out, today: date | None = None, root=None, case_u
                 scratch = None if os.environ.get("COUNTERSIGN_DB") else Path(tmp) / "store"  # None: the DB store
                 run(d, Path(tmp) / "out", store or scratch, root=root, today=today)
                 catches = json.loads((Path(tmp) / "out" / m["id"] / "catches.json").read_text("utf-8"))
+                publish(Path(tmp) / "out", Path(out), m)  # what the web reads for a real firm (#531)
             who = {"client": m["id"], "clientName": str(m["name"]), "url": case_url.format(client=m["id"])}
             # everything a catch needs is prepared here, so a malformed catch fails only its own client
             mine = [(who, {**c, "gbp": _gbp(c)}, f"{m['id']}:{c['id']}", catch_hash(c)) for c in catches]
