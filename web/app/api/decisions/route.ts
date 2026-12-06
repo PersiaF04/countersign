@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 
+import { guard, sees } from "../../../lib/auth/guard";
 import { caseById } from "../../../lib/cases";
 import type { Deal } from "../../../lib/deal";
 import { kvConfigured, list, record, type Decision } from "../../../lib/decisionLog";
 import { checkDraft } from "../../../lib/figureCheck";
-import { REVIEWER } from "../../../lib/firm";
+import { firm, REVIEWER } from "../../../lib/firm";
 import { signedOn } from "../../../lib/signedOn";
 
 const ITEM = /^(deal|question_for_maya|question:[\w.-]+|receipt:[\w.-]+|alert:[\w.-]+|case:[\w.-]+)$/;
@@ -56,7 +57,10 @@ function signedCase(item: string, caseId?: string) {
 export const dynamic = "force-dynamic";
 
 // Decision history, most recent first. `durable: false` means session-only (or store down); the UI says so.
-export async function GET() {
+export async function GET(req: Request) {
+  const who = guard(req);
+  if (who instanceof Response) return who;
+  if (!sees(who, firm.id)) return NextResponse.json({ store: "memory", durable: false, decisions: [] });
   return NextResponse.json(await list());
 }
 
@@ -70,6 +74,8 @@ async function reply(out: Out, decision: Signed, kvSaves = false) {
 }
 
 export async function POST(req: Request) {
+  const who = guard(req, "countersign", true);
+  if (who instanceof Response) return who;
   const body = await req.json().catch(() => null);
   const gate = gateText(body);
   if (gate.refuse) return NextResponse.json({ error: gate.refuse }, { status: 404 });
@@ -81,7 +87,7 @@ export async function POST(req: Request) {
   const decision: Decision = {
     item: String(body.item),
     action: String(body.action),
-    by: String(body.by ?? REVIEWER),
+    by: who.open ? String(body.by ?? REVIEWER) : who.user.name,
     note: String(body.note ?? ""),
     at: new Date().toISOString(),
     ...(signed && { signed_on: signedOn(signed) }),

@@ -2,6 +2,7 @@
 // Speech-to-text and text-to-speech are ElevenLabs; the answer is built only from the
 // engine's scenario table in deal.json, never from a model. With a case_id (JSON or form field)
 // it is the pocket FD instead: the case's checked answer and the rule that changed it (#220).
+import { guard } from "../../../lib/auth/guard";
 import dealJson from "../../../public/data/deal.json";
 import type { Deal } from "../../../lib/deal";
 import { caseById } from "../../../lib/cases";
@@ -18,6 +19,8 @@ async function spoken(answer: string, key: string | undefined) {
 }
 
 export async function POST(req: Request) {
+  const who = guard(req, undefined, true);
+  if (who instanceof Response) return who;
   const key = process.env.ELEVENLABS_API_KEY;
   const deal = dealJson as unknown as Deal;
   let transcript = "";
