@@ -160,6 +160,18 @@ def _atomic_write(path: Path, text: str) -> None:
             os.close(dfd)
 
 
+def kept_on_reparse(kind: str, fields: dict, parsed_by: str | None) -> bool:
+    """Whether a parser_version re-parse of the same bytes keeps this row (#450): rows a versioned parse wrote
+    (`parsed_by`, kept outside the fields) are always replaced; an unversioned row is kept only in the exact
+    shape intake or email intake writes, so a legacy manifest row, whatever its columns, is still refreshed."""
+    if parsed_by is not None:
+        return False
+    if kind in ("document", "file"):
+        return (fields.get("channel") in ("telegram", "whatsapp", "email", "upload")  # intake, with or without doc_type
+                and {"status", "filename"} <= fields.keys())
+    return kind == "message" and fields.get("channel") == "email" and {"message_id", "route"} <= fields.keys()
+
+
 def _safe(part: str) -> str:
     if not _ID.match(part or ""):
         raise ValueError(f"bad id: {part!r}")
@@ -283,11 +295,13 @@ class FileEvidenceStore:
             return file_id
         rows = [Row(firm_id, client_id, kind, fields, file_id, digest, loc, excerpt[:200])
                 for fields, loc, excerpt in parse(path)]
-        text = "".join(json.dumps(asdict(r), ensure_ascii=False) + "\n" for r in rows)
-        if stale:  # the parser changed for the same bytes (#348): this file's rows of `kind` are replaced
+        by = {"parsed_by": version} if version is not None else {}  # provenance, outside the fields (#450)
+        text = "".join(json.dumps(asdict(r) | by, ensure_ascii=False) + "\n" for r in rows)
+        if stale:  # the parser changed for the same bytes (#348): its rows of `kind` are replaced, intake's kept
             f = d / "rows.jsonl"
             kept = [ln for ln in (_whole_lines(f) if f.exists() else [])
-                    if (r := json.loads(ln))["content_hash"] != digest or r["kind"] != kind]
+                    if (r := json.loads(ln))["content_hash"] != digest or r["kind"] != kind
+                    or kept_on_reparse(r["kind"], r["fields"], r.get("parsed_by"))]
             _atomic_write(f, "".join(ln + "\n" for ln in kept) + text)
         else:
             self._append_rows(d / "rows.jsonl", digest, text)
@@ -368,7 +382,7 @@ class FileEvidenceStore:
             return []
         gone = set() if history else {e["file_id"] for e in self._index(f.parent).values()
                                        if e.get("superseded_by") and not e.get("paths")}
-        out = [Row(**json.loads(line)) for line in _whole_lines(f)]
+        out = [Row(**{k: v for k, v in json.loads(line).items() if k != "parsed_by"}) for line in _whole_lines(f)]
         return [r for r in out if r.firm_id == firm_id and r.client_id == client_id
                 and (kind is None or r.kind == kind) and r.file_id not in gone]
 

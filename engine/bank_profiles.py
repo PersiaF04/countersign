@@ -17,9 +17,17 @@ FOOTERS = ("total", "closing", "opening", "balance", "summary", "end of")  # dat
 class UnknownLayout(ValueError):
     """No saved mapping fits these headers; `headers` lets the UI ask the user to map the columns."""
 
-    def __init__(self, headers: list[str]):
-        self.headers = headers
+    def __init__(self, headers: list[str], sample_rows: list[list[str]] | None = None):
+        self.headers, self.sample_rows = headers, sample_rows or []
         super().__init__(f"unknown bank CSV layout; headers: {headers}. Save a column mapping for this bank.")
+
+    def to_json(self) -> dict:
+        """The shape POST /api/uploads/inspect answers with (docs/api.md)."""
+        return {"unknown": True, "headers": self.headers, "sample_rows": self.sample_rows}
+
+
+SAMPLE_ROWS = 5
+MAX_SKIP = 20
 
 
 def load_profiles(folder: Path = PROFILES_DIR) -> list[dict]:
@@ -38,16 +46,30 @@ def _text(path: Path, encoding: str, errors: str = "strict") -> str:
     return data.removeprefix(b"\xef\xbb\xbf").decode("utf-8" if data[:3] == b"\xef\xbb\xbf" else encoding, errors)
 
 
+def candidates(path, profiles: list[dict] | None = None) -> list[dict]:
+    """Every profile whose header fits, read with that profile's own encoding as parse() reads it; most specific first,
+    and in the given order among equals, so callers list the preferred (a firm's saved mappings) first."""
+    profiles = load_profiles() if profiles is None else profiles
+    heads: dict[str, list[str]] = {}
+    for enc in {p.get("encoding", "utf-8") for p in profiles}:  # through the deepest header a profile may name
+        heads[enc] = _text(path, enc, "replace").splitlines()[:MAX_SKIP + 1]
+    fits = [p for p in profiles if (n := p.get("skip_rows", 0)) < len(lines := heads[p.get("encoding", "utf-8")])
+            and detect(next(csv.reader([lines[n]]), []), [p])]
+    return sorted(fits, key=lambda p: -len(p["match"]))
+
+
 def detect_file(path, profiles: list[dict] | None = None) -> dict:
     """Find the profile for a file by its header line, at the profile's skip_rows; raises UnknownLayout."""
-    profiles = load_profiles() if profiles is None else profiles
-    lines = _text(path, "cp1252", "replace").splitlines()[:10]  # header only; parse decodes strictly
-    fits = [p for p in profiles if (n := p.get("skip_rows", 0)) < len(lines)
-            and detect(next(csv.reader([lines[n]]), []), [p])]
-    if fits:
-        return max(fits, key=lambda p: len(p["match"]))
-    first = next((ln for ln in lines if ln.strip()), "")
-    raise UnknownLayout([c.strip() for c in next(csv.reader([first]), [])])
+    if fits := candidates(path, profiles):
+        return fits[0]
+    data = Path(path).read_bytes().removeprefix(b"\xef\xbb\xbf")
+    try:  # the preview only: UTF-8 when it decodes, else Windows-1252
+        lines = data.decode("utf-8").splitlines()[:MAX_SKIP + 1]
+    except UnicodeDecodeError:
+        lines = data.decode("cp1252", "replace").splitlines()[:MAX_SKIP + 1]
+    body = [ln for ln in lines if ln.strip()]
+    cells = [[c.strip() for c in r] for r in csv.reader(body[:SAMPLE_ROWS + 1])]
+    raise UnknownLayout(cells[0] if cells else [], cells[1:])
 
 
 def amount(text: str, decimal: str = ".") -> int:
