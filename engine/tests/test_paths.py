@@ -6,7 +6,8 @@ import sys
 
 import pytest
 
-from engine.paths import PACK, ROOT, pack_root, sample_firm_root
+from engine.paths import PACK, ROOT, evidence_path, pack_root, sample_firm_root
+from engine.run import run
 
 DATA = ROOT / "web" / "public" / "data"
 BUILD_DEAL = ("import json, sys; from engine.build import build; "
@@ -26,6 +27,16 @@ def test_default_pack_is_in_the_sample_firm(monkeypatch):
 def test_env_var_moves_the_pack(monkeypatch, tmp_path):
     monkeypatch.setenv("COUNTERSIGN_PACK", str(tmp_path))
     assert pack_root() == tmp_path.resolve()
+
+
+def test_manifest_runs_read_pack_evidence_from_env_pack(monkeypatch, tmp_path):
+    monkeypatch.delenv("COUNTERSIGN_PACK", raising=False)
+    assert evidence_path(tmp_path, "pack/a.csv") == tmp_path / "pack" / "a.csv"
+    monkeypatch.setenv("COUNTERSIGN_PACK", str(tmp_path / "other"))
+    assert evidence_path(tmp_path, "pack/a.csv") == (tmp_path / "other").resolve() / "a.csv"
+    assert evidence_path(tmp_path, "notes/a.txt") == tmp_path / "notes" / "a.txt"
+    with pytest.raises(FileNotFoundError, match="other"):  # the empty env pack is read, not the bundled one
+        run(sample_firm_root() / "clients" / "larkhall", store_dir=tmp_path / "store")
 
 
 def test_deal_json_is_byte_identical_when_built_from_env_pack():

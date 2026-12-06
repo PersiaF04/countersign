@@ -13,6 +13,7 @@ from engine.catches.tax_pot import RATES_2026_27, tax_pot as pot_rows
 from engine.catches.vat_threshold import vat_threshold as vat_catch
 from engine.evidence import FileEvidenceStore, Row, parse_bank_csv, parse_bank_json, parse_message, parse_xlsx_rows
 from engine.forecast import simulate
+from engine.paths import evidence_path
 
 SCHEMA_VERSION = 1
 PARSERS = {"bank_csv": parse_bank_csv, "bank_json": parse_bank_json, "xlsx_rows": parse_xlsx_rows, "message": parse_message}
@@ -96,13 +97,15 @@ def load_manifest(client_dir) -> dict:
 def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
     """Load evidence into the store, run every check, write <out>/<client>/<check>.json when `out` is given,
     and <out>/<client>/catches.json: every check's catches in rank() order for `today` (default date.today()).
-    Evidence paths are relative to `root`, by default the firm folder two levels above the client's."""
+    Evidence paths are relative to `root` when given; otherwise to the firm folder (<firm>/clients/<id>),
+    with `pack/...` read from $COUNTERSIGN_PACK when it is set."""
     m = load_manifest(client_dir)
-    root = Path(root) if root else Path(client_dir).resolve().parents[1]
+    firm = Path(client_dir).resolve().parents[1]
     store = FileEvidenceStore(store_dir or tempfile.mkdtemp(prefix="evidence-"))
     for ev in m["evidence"]:
         parse, opts = PARSERS[ev["parser"]], ev.get("options", {})
-        store.put_file(m["firmId"], m["id"], root / ev["path"], ev["kind"], lambda p: parse(p, **opts))
+        path = Path(root) / ev["path"] if root else evidence_path(firm, ev["path"])
+        store.put_file(m["firmId"], m["id"], path, ev["kind"], lambda p: parse(p, **opts))
     rows = store.rows(m["firmId"], m["id"])
     results = {}
     for c in m["checks"]:
