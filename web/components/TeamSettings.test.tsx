@@ -19,7 +19,7 @@ it("lists members and gives an owner a copyable invite link", async () => {
     "/api/auth/invites": [200, { link: "https://x.test/invite?token=abc", role: "reviewer", expiresAt: "2026-12-07T10:00:00Z" }],
   });
   render(<TeamSettings />);
-  const team = await screen.findByRole("region", { name: "Team" });
+  const team = await screen.findByRole("region", { name: "Members" });
   expect(within(team).getByText("Fiona Keane")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Create invite link" }));
   expect(((await screen.findByLabelText(/works once/)) as HTMLInputElement).value).toBe("https://x.test/invite?token=abc");

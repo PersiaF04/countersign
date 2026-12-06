@@ -28,7 +28,7 @@ export default function TeamSettings() {
   );
   return (
     <>
-      <Section id="team-members" title="Team">
+      <Section id="team-members" title="Members">
         {load.members.length ? (
           <ul className="flex flex-col">{load.members.map((m) => (
             <li key={m.id} className="aprow">
