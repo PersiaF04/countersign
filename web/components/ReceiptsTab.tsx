@@ -19,7 +19,7 @@ type Item = {
   channel: "bank" | "card";
   amount: Figure;
   status: Status;
-  receipt?: { file: string; read?: Record<string, unknown> } | null;
+  receipt?: { file: string; read?: { source?: Source } & Record<string, unknown> } | null;
   asked?: { who: string; when: string; channel: string };
 };
 type Receipts = { items: Item[]; checks?: Record<string, [number, number]> };
@@ -123,7 +123,7 @@ export default function ReceiptsTab({ open, url = "/data/receipts.json" }: { ope
         </div>
       </div>
       {i.receipt?.file ? (
-        <button aria-haspopup="dialog" aria-label={`Receipt attached: open ${i.supplier} receipt`} onClick={() => open({ title: `Receipt: ${i.supplier}`, sources: [{ file: i.receipt!.file }] })}
+        <button aria-haspopup="dialog" aria-label={`Receipt attached: open ${i.supplier} receipt`} onClick={() => open({ title: `Receipt: ${i.supplier}`, sources: [i.receipt!.read?.source ?? { file: i.receipt!.file }] })}
           className="pill ok hover:brightness-125">Receipt attached</button>
       ) : (
         <span className="pill missing"><span className="sr-only">Status: </span>No receipt</span>
