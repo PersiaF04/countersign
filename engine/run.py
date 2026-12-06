@@ -145,7 +145,8 @@ def bank_change(rows: list[Row], params: dict) -> dict:
 
 def releases(firm: Path) -> list[dict]:
     """Signed-in reviewers' decisions (#479), the JSON list /api/decisions appends `bank_change.released` to:
-    $COUNTERSIGN_RELEASES, else <firm>/decisions/released.json; [] when there is none."""
+    $COUNTERSIGN_RELEASES, else <firm>/decisions/released.json; [] when there is none. run() passes a client's
+    bank_change check only the decisions with its `client_id`."""
     p = Path(os.environ.get("COUNTERSIGN_RELEASES") or Path(firm) / "decisions" / "released.json")
     return json.loads(p.read_text("utf-8")) if p.is_file() else []
 
@@ -261,7 +262,7 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
         if c["check"] in DATED:  # judged on the run's day, so the nightly watch sees a deadline pass
             params = {"as_of": (today or date.today()).isoformat(), **params}
         if c["check"] == "bank_change":  # a hold stays until a reviewer's decision releases it (#479)
-            params = {"released": releases(firm), **params}
+            params = {"released": [d for d in releases(firm) if d.get("client_id") == m["id"]], **params}
         result = tag_sources({"client": m["id"], "check": c["check"], **CHECKS[c["check"]](rows, params)}, pack)
         results[c["check"]] = result
         if out:

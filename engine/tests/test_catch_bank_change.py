@@ -195,11 +195,24 @@ def test_a_genuine_call_back_note_is_evidence_only():  # #479 (was #373: it clea
         assert [a.get("evidence") for a in bank_change([CHANGE, n], PAYEES) if a["sources"][0] == SRC] == [None], n
 
 
+def test_a_note_never_displaces_a_request_and_lends_it_the_bill():  # #479 review
+    other = msg("Our bank details have changed: Sort Code: 30-99-88 Account Number: 11223344 for BCI-5549")
+    got = bank_change([note(OK + " Re BCI-5549."), other], PAYEES)  # the request comes first, the note's own hold after
+    assert [(a["new_account"], a["invoice"], a["sources"][0]) for a in got] == [
+        ("30-99-88 11223344", "BCI-5549", SRC), ("40-11-22 87654321", "BCI-5549", NOTE_SRC)]
+    (a,) = bank_change([msg("Our bank details have changed: Sort Code: 40-11-22 Account Number: 87654321"),
+                        note(OK + " Re BCI-5549.")], PAYEES)  # the request names no bill; the note's bill stays held
+    assert (a["invoice"], a["pence"], a["sources"], a["evidence"][0]["source"]) == (
+        "BCI-5549", 432_400, [SRC] + INV["sources"], NOTE_SRC)
+
+
 def test_a_release_decision_marks_the_hold_released_and_keeps_it():  # #479
     alerts = bank_change([CHANGE, note()], PAYEES)
-    rel = {"kind": "bank_change.released", "catch_id": "bank_change.bluebell", "by": "Fiona Keane",
-           "at": "2026-11-21T10:00:00Z", "phone_called": "020 7946 0320", "note": "Spoke to Ann"}
-    (a,) = mark_released(alerts, [{**rel, "kind": "catch.resolved"}, {**rel, "catch_id": "bank_change.other"}])
-    assert "released" not in a
+    rel = {"kind": "bank_change.released", "catch_id": "bank_change.bluebell", "invoice": "BCI-5549",
+           "new_account": "40-11-22 87654321", "by": "Fiona Keane", "at": "2026-11-21T10:00:00Z",
+           "phone_called": "020 7946 0320", "note": "Spoke to Ann"}
+    (a,) = mark_released(alerts, [{**rel, "kind": "catch.resolved"}, {**rel, "catch_id": "bank_change.other"},
+                                  {**rel, "invoice": "BCI-5512"}, {**rel, "new_account": "30-99-88 11223344"}])
+    assert "released" not in a  # another kind, catch, bill or details is not this hold
     (a,) = mark_released(alerts, [rel])
     assert a["released"] == {k: rel[k] for k in ("by", "at", "phone_called", "note")} and a["evidence"] == EVIDENCE

@@ -50,9 +50,12 @@ def test_larkhall_bci_5549_hold_stays_until_a_release_decision(tmp_path, monkeyp
                     if c["invoice"] == "BCI-5549"]
     (c,) = held()
     assert (c["id"], c["severity"], c["pence"]) == ("bank_change.bluebell", "red", 432_400) and "released" not in c
-    rel = {"kind": "bank_change.released", "catch_id": c["id"], "by": "Fiona Keane", "at": "2026-12-06T09:00:00Z",
+    rel = {"kind": "bank_change.released", "catch_id": c["id"], "client_id": "carter", "invoice": c["invoice"],
+           "new_account": c["new_account"], "by": "Fiona Keane", "at": "2026-12-06T09:00:00Z",
            "phone_called": c["known_phone"], "note": "Spoke to Bluebell's accounts lead"}
     (tmp_path / "released.json").write_text(json.dumps([rel]), "utf-8")
     monkeypatch.setenv("COUNTERSIGN_RELEASES", str(tmp_path / "released.json"))
+    assert "released" not in held()[0]  # another client's decision on the same catch id
+    (tmp_path / "released.json").write_text(json.dumps([{**rel, "client_id": "larkhall"}]), "utf-8")
     (r,) = held()
     assert r["released"]["phone_called"] == c["known_phone"] and {**r, "released": None} == {**c, "released": None}

@@ -167,10 +167,8 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         if note:
             notes[-1][1] = len(alerts) - 1
     by_note = {n for _, n, *_ in notes if n is not None}
-    asked = {(a["supplier"], a["new_account"]) for i, a in enumerate(alerts) if i not in by_note}
     askers = {a["sender"] for i, a in enumerate(alerts) if i not in by_note}  # a note from the asker verifies nothing
-    # A note's own catch folds into the request it is about; with no such request it stays (it may be the diversion).
-    keep = [i for i, a in enumerate(alerts) if i not in by_note or (a["supplier"], a["new_account"]) not in asked]
+    keep = _fold_notes(alerts, by_note)
     for who, n, key, accs, says, source in notes:
         for i in keep:
             if who not in askers and i != n and alerts[i]["supplier"] == key and alerts[i]["new_account"] in accs:
@@ -178,13 +176,35 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
     return _fold_forwards([alerts[i] for i in keep], {n for n, i in enumerate(keep) if i in forwards})
 
 
+def _fold_notes(alerts: list[dict], by_note: set[int]) -> list[int]:
+    """Indices kept, requests first: a note's own catch folds into a request for the same payee and details whose
+    invoice doesn't conflict (lending it the note's invoice if it had none); otherwise it stays as a hold of its own
+    (it may be the diversion), after the requests, so a later (id, invoice) dedupe keeps the request."""
+    direct = [i for i in range(len(alerts)) if i not in by_note]
+    keep = list(direct)
+    for n in sorted(by_note):
+        f = alerts[n]
+        d = min((alerts[i] for i in direct if (alerts[i]["supplier"], alerts[i]["new_account"]) == (f["supplier"], f[
+            "new_account"]) and (None in (alerts[i]["invoice"], f["invoice"]) or alerts[i]["invoice"] == f["invoice"])),
+                key=lambda d: d["invoice"] != f["invoice"], default=None)  # same invoice first
+        if d is None:
+            keep.append(n)
+        elif f["invoice"] and not d["invoice"]:
+            d.update(invoice=f["invoice"], pence=f["pence"], deadline=f["deadline"],
+                     detail=d["detail"] + f["detail"][f["detail"].index(" Hold "):])
+            d["sources"] += f["sources"][1:]  # the bill's sources; the note itself shows as evidence
+    return keep
+
+
 def mark_released(alerts: list[dict], decisions: list[dict]) -> list[dict]:
-    """Mark (never drop) each catch whose id a signed-in reviewer's `bank_change.released` decision names (#479): its
-    `released` is {by, at, phone_called, note} from the latest such decision. Other decisions are ignored."""
-    rel = {d["catch_id"]: d for d in sorted((d for d in decisions if d.get("kind") == "bank_change.released"),
-                                            key=lambda d: d.get("at") or "")}
-    return [{**a, "released": {k: rel[a["id"]].get(k) for k in ("by", "at", "phone_called", "note")}}
-            if a["id"] in rel else a for a in alerts]
+    """Mark (never drop) each catch a signed-in reviewer's `bank_change.released` decision names (#479) by its id,
+    invoice and new details, so a reused id (another bill, other details) is not released: `released` is {by, at,
+    phone_called, note} from the latest match. Pass only the client's own decisions; other kinds are ignored."""
+    key = lambda x: (x.get("catch_id", x.get("id")), x.get("invoice"), x.get("new_account"))
+    rel = {key(d): d for d in sorted((d for d in decisions if d.get("kind") == "bank_change.released"),
+                                     key=lambda d: d.get("at") or "")}
+    return [{**a, "released": {k: rel[key(a)].get(k) for k in ("by", "at", "phone_called", "note")}}
+            if key(a) in rel else a for a in alerts]
 
 
 def _fold_forwards(alerts: list[dict], forwards: set[int]) -> list[dict]:
