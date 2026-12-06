@@ -10,9 +10,10 @@ import { firm } from "../../lib/firm";
 import { GET as oneCase } from "./cases/[id]/route";
 import { GET as cases } from "./cases/route";
 import { GET as decisions, POST as decide } from "./decisions/route";
+import { POST as voiceReply } from "./voice-reply/route";
 
-// Webhooks that prove the caller another way: Twilio's signature, n8n's VOICE_REPLY_SECRET.
-const OWN_CHECK = ["whatsapp/route.ts", "voice-reply/route.ts"];
+// The Twilio webhook proves the caller by its signature (and is off without TWILIO_AUTH_TOKEN).
+const OWN_CHECK = ["whatsapp/route.ts"];
 const routes = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true })
   .flatMap((e) => (e.isDirectory() ? routes(path.join(dir, e.name)) : e.name === "route.ts" ? [path.join(dir, e.name)] : []));
 
@@ -58,6 +59,7 @@ describe("route guard", () => {
       expect((await cases(as())).status).toBe(401);
       expect((await decide(decision())).status).toBe(401);
       expect((await cases(as("forged"))).status).toBe(401);
+      expect((await voiceReply(as(undefined, "https://cs.test/api/voice-reply", { method: "POST", body: "{}" }))).status).toBe(401);
     });
 
     it("refuses a preparer's countersign with 403 and signs a reviewer's as them", async () => {
