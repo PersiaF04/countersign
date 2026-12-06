@@ -6,11 +6,21 @@ export interface ClientFiles { id: string; name: string; read: ReadFile[]; unrea
 type Inbox = { imported?: ReadFile[]; duplicates?: Unread[]; needs_person?: Unread[] };
 type Manifest = { schemaVersion?: number; id?: string; name?: string; evidence?: { kind: string; path: string; parser?: string }[] };
 
-export function clientFiles(m: Manifest, inbox: Inbox = {}): ClientFiles {
+/** Every `{file}` a case's figures and evidence cite, so the count covers files a check read outside the manifest. */
+export function citedFiles(raw: unknown): string[] {
+  const out = new Set<string>();
+  JSON.stringify(raw ?? null, (_k, v) => (v && typeof v === "object" && typeof v.file === "string" && out.add(v.file), v));
+  return [...out];
+}
+
+export function clientFiles(m: Manifest, inbox: Inbox = {}, cited: string[] = []): ClientFiles {
   const id = String(m.id ?? "unknown");
   const name = String(m.name ?? id);
   if (m.schemaVersion !== 1) return { id, name, read: [], unread: [], error: `client.json schemaVersion ${String(m.schemaVersion)}, expected 1` };
   const read: ReadFile[] = (m.evidence ?? []).map((e) => ({ file: e.path, kind: e.kind, parser: e.parser }));
-  for (const f of inbox.imported ?? []) if (!read.some((r) => r.file === f.file)) read.push(f);
-  return { id, name, read, unread: [...(inbox.needs_person ?? []), ...(inbox.duplicates ?? [])] };
+  const unread = [...(inbox.needs_person ?? []), ...(inbox.duplicates ?? [])];
+  const seen = (file: string) => read.some((r) => r.file === file) || unread.some((u) => u.file === file);
+  for (const f of inbox.imported ?? []) if (!seen(f.file)) read.push(f);
+  for (const file of cited) if (!seen(file)) read.push({ file, kind: "cited" });
+  return { id, name, read, unread };
 }

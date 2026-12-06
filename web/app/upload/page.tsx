@@ -5,7 +5,7 @@ import UploadView from "../../components/UploadView";
 import Workspace from "../../components/Workspace";
 import { CASES } from "../../lib/cases";
 import { firm, SAMPLE_DATA_LABEL } from "../../lib/firm";
-import { clientFiles } from "../../lib/upload";
+import { citedFiles, clientFiles } from "../../lib/upload";
 
 export const metadata: Metadata = { title: "Client files · Countersign" };
 
@@ -13,8 +13,8 @@ export const metadata: Metadata = { title: "Client files · Countersign" };
 const DIR = path.join(process.cwd(), "..", "samples", "keane-keith", "clients");
 const clients = (fs.existsSync(DIR) ? fs.readdirSync(DIR) : []).sort().map((id) => {
   const m = JSON.parse(fs.readFileSync(path.join(DIR, id, "client.json"), "utf8"));
-  const inbox = CASES.map((c) => (c.client.id === id ? (c.raw as { inbox?: object }).inbox : undefined)).find(Boolean);
-  return clientFiles(m, inbox);
+  const raws = CASES.filter((c) => c.client.id === id).map((c) => c.raw as { inbox?: object });
+  return clientFiles(m, raws.find((r) => r.inbox)?.inbox, raws.flatMap(citedFiles));
 });
 
 export default function UploadPage() {
