@@ -29,3 +29,20 @@ for (const [width, height] of [[1280, 800], [1600, 900]]) {
     });
   }
 }
+
+// #556: sign-off is step 3, the last card of the case after the question for the client, and "3 Countersign" jumps to it.
+for (const path of ["/cases/carter-tax-check", "/cases/larkhall-deal-check"]) {
+  test(`${path}: sign-off ends the case and the step strip links to it`, async ({ page }) => {
+    await page.setViewportSize({ width: 1536, height: 700 });
+    await page.goto(path, { waitUntil: "networkidle" });
+    const order = await page.evaluate(() => [...document.querySelectorAll("main section > div > h2")].map((h) => h.textContent ?? ""));
+    expect(order.at(-1)).toBe("Sign-off");
+    const q = order.findIndex((t) => t.startsWith("One question for"));
+    if (q >= 0) expect(q).toBeLessThan(order.indexOf("Sign-off"));
+    expect(await page.locator("main aside").count(), "no right column").toBe(0);
+    const link = page.getByRole("link", { name: "3 Countersign" });
+    await expect(link).toHaveAttribute("href", "#sign-off");
+    await link.click();
+    await expect(page.locator("#sign-off")).toBeInViewport();
+  });
+}
