@@ -1,5 +1,8 @@
 // @vitest-environment node
 // #228: a countersigned reply by SMTP, with a fake transport (never a real mail server).
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { decisionId, deliver, deliveryStatus, type Outgoing } from "./delivery";
@@ -20,7 +23,7 @@ const err = (code: string) => Object.assign(new Error(`Invalid login: 535 for ${
 beforeEach(() => {
   (globalThis as { __deliveryClaims?: Map<string, string> }).__deliveryClaims?.clear();
   vi.stubEnv("COUNTERSIGN_SMTP_URL", SMTP);
-  vi.stubEnv("COUNTERSIGN_MAIL_FROM", "Keane & Keith <desk@firm.test>");
+  vi.stubEnv("COUNTERSIGN_MAIL_FROM", "Your Firm <desk@firm.test>");
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -28,6 +31,19 @@ describe("deliveryStatus for an email client", () => {
   it("stays unavailable, as before, without SMTP env", async () => {
     vi.stubEnv("COUNTERSIGN_SMTP_URL", "");
     expect(await deliveryStatus("acme", "Jo", { firm: FIRM })).toEqual({ channel: "email", ready: false, reason: "Sending to Jo by email isn't available yet" });
+  });
+
+  it("reads the configured firm (COUNTERSIGN_FIRM), not the sample, and stays off for a sender that isn't an address", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "firm-"));
+    fs.writeFileSync(path.join(dir, "firm.json"), JSON.stringify(FIRM));
+    vi.stubEnv("COUNTERSIGN_FIRM", path.join(dir, "firm.json")); // absolute, so the repo-root resolve keeps it
+    try {
+      expect((await deliveryStatus("acme", "Jo")).ready).toBe(true);
+      vi.stubEnv("COUNTERSIGN_MAIL_FROM", "not an address");
+      expect((await deliveryStatus("acme", "Jo")).ready).toBe(false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("needs the client's address, then is ready without n8n", async () => {
@@ -40,7 +56,7 @@ describe("deliver by email", () => {
   it("sends the approved text from the firm's mailbox, with the decision id as Message-ID", async () => {
     const { sent, transport } = fake();
     expect(await deliver(out(), { firm: FIRM, transport })).toEqual({ state: "sent", reason: "Sent by email" });
-    expect(sent).toEqual([{ from: "Keane & Keith <desk@firm.test>", to: "jo@acme.test", subject: `Reply from ${FIRM.name}`,
+    expect(sent).toEqual([{ from: "Your Firm <desk@firm.test>", to: "jo@acme.test", subject: `Reply from ${FIRM.name}`,
       text: "Your tax pot is fine.", messageId: `<${out().decision_id}@firm.test>` }]);
   });
 
@@ -55,7 +71,9 @@ describe("deliver by email", () => {
     const refused = await deliver(out(), { firm: FIRM, transport: fake(err("EAUTH")).transport });
     expect(refused).toEqual({ state: "failed", reason: "Not sent: the mail server refused it (EAUTH)" });
     expect(JSON.stringify(refused)).not.toContain("hunter2");
-    const unsure = await deliver(out(), { firm: FIRM, transport: fake(err("ETIMEDOUT")).transport });
+    const rejected = await deliver(out(), { firm: FIRM, transport: fake(Object.assign(err("EMESSAGE"), { responseCode: 451 })).transport });
+    expect(rejected.reason).toBe("Not sent: the mail server refused it (EMESSAGE)");
+    const unsure = await deliver(out(), { firm: FIRM, transport: fake(err("ECONNECTION")).transport });
     expect(unsure.state).toBe("failed");
     expect(unsure.reason).toContain("check the client's mailbox");
     const { sent, transport } = fake();
@@ -73,6 +91,7 @@ describe("deliver by email", () => {
 
   it("reads only a string code from an error", () => {
     expect(mailError(new Error("x"))).toEqual({ code: "EUNKNOWN", nothingSent: false });
-    expect(mailError(err("ECONNECTION"))).toEqual({ code: "ECONNECTION", nothingSent: true });
+    expect(mailError(err("ECONNECTION"))).toEqual({ code: "ECONNECTION", nothingSent: false });
+    expect(mailError(err("EAUTH"))).toEqual({ code: "EAUTH", nothingSent: true });
   });
 });

@@ -2,8 +2,10 @@
 // the client has a channel, the delivery webhook is set and n8n answers its health check. N8N_DECISION_WEBHOOK
 // is not enough: it points at the decision log, which stores the decision and sends nothing.
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
-import { firm, type DeliveryChannel, type Firm } from "./firm";
+import { firm, loadFirm, type DeliveryChannel, type Firm } from "./firm";
 import { mailError, mailFrom, smtpTransport, type MailTransport } from "./mail";
 
 export type DeliveryStatus = { channel: DeliveryChannel | null; ready: boolean; reason: string };
@@ -34,9 +36,15 @@ async function reachable(hook: string, now: number): Promise<boolean> {
   return ok;
 }
 
+/** The firm deliveries use: COUNTERSIGN_FIRM's firm.json (relative to the repo root, as the engine reads it), else the sample. */
+export function deliveryFirm(): Firm {
+  const config = process.env.COUNTERSIGN_FIRM;
+  return config ? loadFirm(JSON.parse(readFileSync(path.resolve(process.cwd(), "..", config), "utf8"))) : firm;
+}
+
 /** `who` is the name the reason uses, e.g. the client contact's first name. No URL or secret goes in the result. */
 export async function deliveryStatus(clientId: string, who: string, opts: { firm?: Firm; hook?: string; now?: number } = {}): Promise<DeliveryStatus> {
-  const f = opts.firm ?? firm;
+  const f = opts.firm ?? deliveryFirm();
   const channel = f.clientChannels?.[clientId] ?? null;
   if (!channel) return { channel: null, ready: false, reason: `Sending isn't set up for ${who} yet: no channel` };
   if (!f.channels.includes(channel)) return { channel, ready: false, reason: `Sending isn't set up for ${who} yet: the firm hasn't connected ${LABEL[channel]}` };
@@ -72,15 +80,14 @@ type DeliverOpts = { hook?: string; secret?: string; header?: string; firm?: Fir
 // An email reply goes out over SMTP with the same one-send-per-decision claim; its Message-ID is the decision id,
 // so even a resend after a restart threads as the same message in the client's mailbox.
 async function deliverEmail(out: Outgoing, opts: DeliverOpts): Promise<Delivery> {
-  const from = mailFrom(), f = opts.firm ?? firm, to = f.clientEmails?.[out.client_id];
-  if (!from) return { state: "not_sent", reason: "Not sent: email sending isn't set up" };
+  const sender = mailFrom(), f = opts.firm ?? deliveryFirm(), to = f.clientEmails?.[out.client_id];
+  if (!sender) return { state: "not_sent", reason: "Not sent: email sending isn't set up" };
   if (!to) return { state: "not_sent", reason: "Not sent: the client has no email address" };
   const prior = claims.get(out.decision_id);
   if (prior) return { state: "not_sent", reason: prior === "sent" ? "Not sent again: this reply was already sent" : "Not sent again: an earlier send of this reply is in flight or unconfirmed" };
   claims.set(out.decision_id, "pending");
-  const domain = /@([^>\s]+)>?$/.exec(from)?.[1] ?? "countersign.invalid";
   try {
-    await (opts.transport ?? smtpTransport()).sendMail({ from, to, subject: `Reply from ${f.name}`, text: out.text, messageId: `<${out.decision_id}@${domain}>` });
+    await (opts.transport ?? smtpTransport()).sendMail({ from: sender.from, to, subject: `Reply from ${f.name}`, text: out.text, messageId: `<${out.decision_id}@${sender.domain}>` });
     claims.set(out.decision_id, "sent");
     return { state: "sent", reason: "Sent by email" };
   } catch (e) {
