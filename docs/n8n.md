@@ -1,6 +1,6 @@
 # n8n workflows
 
-Thirteen workflows run beside the app on n8n Cloud. They read the same JSON the live site serves, keep money maths in Code nodes or the engine, and leave every decision with Fiona.
+Fifteen workflows run beside the app on n8n Cloud. They read the same JSON the live site serves, keep money maths in Code nodes or the engine, and leave every decision with Fiona.
 
 | Workflow | File | Trigger | Credentials to set | Setup |
 | --- | --- | --- | --- | --- |
@@ -20,6 +20,8 @@ Thirteen workflows run beside the app on n8n Cloud. They read the same JSON the 
 | Desk digest | `n8n/desk-digest.json` | Weekdays 08:00 | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Overdue-question watch | `n8n/deadline-watch.json` | Hourly | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
 | Workflow error alert | `n8n/error-alert.json` | Error trigger (set as other workflows' Error workflow) | Larkhall Telegram bot | [below](#set-up-about-5-minutes) |
+| Countersigned to client | `n8n/countersigned-to-client.json` | Webhook `countersigned` | Countersign decisions header, Larkhall Telegram bot | [below](#set-up-about-5-minutes); approved, non-empty text only, to `TEST_CLIENT_CHAT_ID` |
+| Activity feed | `n8n/activity-feed.json` | Webhook `countersign-activity` | Countersign activity header | [below](#set-up-about-5-minutes); set `N8N_ACTIVITY_FEED` on Vercel or `/automations` shows "Not connected" |
 
 ## Importing a workflow
 
