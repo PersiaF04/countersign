@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { caseById, casesFor } from "../lib/cases";
 import { REVIEWER } from "../lib/firm";
 import ClientView from "./ClientView";
+import type { TaxPotData } from "./TaxPot";
 
 let decision: unknown = { persisted: false, mode: "offline", reason: "N8N_DECISION_WEBHOOK not set: decision not saved" };
 const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(decision)));
@@ -50,4 +52,29 @@ it("posts the client's written reply to /api/decisions and reports honestly when
   decision = { persisted: true, via: "n8n", id: 7 };
   fireEvent.click(screen.getByRole("button", { name: `Send to ${REVIEWER}` }));
   expect(await screen.findByText(`Saved for ${REVIEWER}'s team.`)).toBeTruthy();
+});
+
+it("renders Carter's tax pot rows with static figures and expandable working + source links", () => {
+  const carter = casesFor("carter");
+  const pot = JSON.parse(readFileSync("public/data/carter/tax_pot.json", "utf8")) as TaxPotData;
+  const { container } = render(<ClientView cases={carter} taxPot={pot} />);
+  expect(screen.getByRole("heading", { name: "Tax pot" })).toBeTruthy();
+  expect(screen.getByText("£18,255.64")).toBeTruthy();
+  expect(screen.getByText(/36 payments in/)).toBeTruthy();
+  const rows = container.querySelectorAll("section[aria-labelledby='tax-pot-heading'] details");
+  expect(rows).toHaveLength(pot.rows.length);
+  const nov = pot.rows.findIndex((r) => r.date === "2026-11-01" && r.pence === 205000);
+  expect(nov).toBeGreaterThan(-1);
+  expect(rows[nov].textContent).toContain("+£2,050.00");
+  expect(rows[nov].textContent).toContain("Put aside £820.00 (40.0%)");
+  expect(rows[nov].textContent).toContain("Pot £6,475.64");
+  expect(rows[nov].textContent).toContain(pot.rows[nov].working);
+  const links = [...rows[nov].querySelectorAll("a")].map((a) => a.getAttribute("href"));
+  expect(links.some((h) => h?.includes("Hollybush_Statement_2026-11.pdf"))).toBe(true);
+  expect(links.some((h) => h?.includes("reference/rates.md#L15"))).toBe(true);
+});
+
+it("omits the tax pot section when no tax_pot data exists", () => {
+  render(<ClientView cases={casesFor("jordan-lee")} taxPot={null} />);
+  expect(screen.queryByRole("heading", { name: "Tax pot" })).toBeNull();
 });
