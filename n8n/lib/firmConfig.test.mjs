@@ -8,6 +8,13 @@ import { fileURLToPath } from "node:url";
 import { build, loadFirm } from "../build.mjs";
 
 const N8N = fileURLToPath(new URL("..", import.meta.url));
+const AsyncFunction = (async () => {}).constructor;
+// Runs the WhatsApp reply for a number that is not set up, which names the reviewer and the firm.
+const notSetUp = async (file) => {
+  const js = JSON.parse(readFileSync(file, "utf8")).nodes.find((n) => n.name === "Build reply").parameters.jsCode;
+  const [out] = await new AsyncFunction("$input", "$", js)({ first: () => ({ json: {} }) }, () => ({ first: () => ({ json: { ok: false } }) }));
+  return out.json.twiml;
+};
 const FIXTURE = { name: "Test Practice", reviewers: [{ name: "Ada Reviewer", role: "reviewer" }], signOff: "Thanks, Ada" };
 
 test("a fixture firm builds every workflow with its own names and none of the sample's", async () => {
@@ -18,7 +25,7 @@ test("a fixture firm builds every workflow with its own names and none of the sa
   assert.deepEqual(readdirSync(out).sort(), written.map((n) => `${n}.json`).sort());
   const text = Object.fromEntries(written.map((n) => [n, readFileSync(join(out, `${n}.json`), "utf8")]));
   for (const [name, json] of Object.entries(text)) assert.doesNotMatch(json, /Keane|Fiona|\bTom\b/, name);
-  assert.match(text["whatsapp-agent"], /Ask Ada at Test Practice\./);
+  assert.match(await notSetUp(join(out, "whatsapp-agent.json")), /Ask Ada at Test Practice\./);
   assert.match(text["friday-roundup"], /"Ada approves"/);
   const code = (wf, node) => JSON.parse(text[wf]).nodes.find((n) => n.name === node).parameters.jsCode;
   assert.match(code("friday-roundup", "Build client summaries"), /"signOff":"Thanks, Ada"/);
@@ -31,14 +38,13 @@ test("quotes in firm names keep every Code node parseable", async () => {
   writeFileSync(path, JSON.stringify({ ...FIXTURE, name: "O'Neill \"&\" `Co` ${x}", reviewers: [{ name: "Ada O'Neill", role: "reviewer" }] }));
   const { errors, written } = await build({ dir: N8N, firm: loadFirm(path), out });
   assert.deepEqual(errors, []);
-  const AsyncFunction = (async () => {}).constructor;
   const parses = (js) => { try { new AsyncFunction(js); return true; } catch { return false; } };
   const codes = (file) => JSON.parse(readFileSync(file, "utf8")).nodes.filter((x) => x.parameters?.jsCode).map((x) => [x.name, x.parameters.jsCode]);
   for (const n of written) {
     const before = codes(join(N8N, `${n}.json`)), after = codes(join(out, `${n}.json`));
     after.forEach(([node, js], i) => assert.equal(parses(js), parses(before[i][1]), `${n}:${node}`));
   }
-  assert.match(readFileSync(join(out, "whatsapp-agent.json"), "utf8"), /Ask Ada at O\\\\'Neill/);
+  assert.match(await notSetUp(join(out, "whatsapp-agent.json")), /Ask Ada at O'Neill "&amp;" `Co` \$\{x\}\./);
 });
 
 test("the sample firm builds the committed exports unchanged and its names are still in them", async () => {

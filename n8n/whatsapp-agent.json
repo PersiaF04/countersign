@@ -6,16 +6,27 @@
       "name": "WhatsApp in (Twilio)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "larkhall-whatsapp",
-      "parameters": { "httpMethod": "POST", "path": "larkhall-whatsapp", "responseMode": "responseNode", "options": {} }
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "larkhall-whatsapp",
+        "responseMode": "responseNode",
+        "options": {}
+      }
     },
     {
       "id": "wa-route",
       "name": "Read message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [240, 0],
+      "position": [
+        240,
+        0
+      ],
       "parameters": {
         "jsCode": "const b = $input.first().json.body || {};\nconst text = String(b.Body || '').trim();\nconst from = String(b.From || '');\nconst numMedia = Number(b.NumMedia || 0);\nconst mediaUrl = String(b.MediaUrl0 || '');\nconst mediaType = String(b.MediaContentType0 || '');\nconst allowed = (() => { try { return String($env.WHATSAPP_ALLOWED || ''); } catch (e) { return ''; } })().split(',').map(s => s.trim()).filter(Boolean);\nconst ok = allowed.length === 0 || allowed.some(n => from.includes(n));\nconst asksDeal = /take it|steamline|deal|can i/i.test(text) && !/[0-9]+ *(days|%)|month/i.test(text);\nreturn [{ json: { text, from, ok, asksDeal, numMedia, mediaUrl, mediaType } }];"
       }
@@ -25,14 +36,36 @@
       "name": "Voice note?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [360, 0],
+      "position": [
+        360,
+        0
+      ],
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "typeValidation": "loose" },
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
           "combinator": "and",
           "conditions": [
-            { "id": "v1", "leftValue": "={{ $json.numMedia }}", "rightValue": 0, "operator": { "type": "number", "operation": "gt" } },
-            { "id": "v2", "leftValue": "={{ $json.mediaType }}", "rightValue": "audio/", "operator": { "type": "string", "operation": "startsWith" } }
+            {
+              "id": "v1",
+              "leftValue": "={{ $json.numMedia }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "v2",
+              "leftValue": "={{ $json.mediaType }}",
+              "rightValue": "audio/",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
           ]
         },
         "options": {}
@@ -43,14 +76,28 @@
       "name": "Download voice note",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [600, -220],
-      "credentials": { "twilioApi": { "id": "", "name": "Twilio account" } },
+      "position": [
+        600,
+        -220
+      ],
+      "credentials": {
+        "twilioApi": {
+          "id": "",
+          "name": "Twilio account"
+        }
+      },
       "parameters": {
         "method": "GET",
         "url": "={{ $('Read message').first().json.mediaUrl }}",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "twilioApi",
-        "options": { "response": { "response": { "responseFormat": "file" } } }
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
       }
     },
     {
@@ -58,7 +105,10 @@
       "name": "Transcribe voice note",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [840, -220],
+      "position": [
+        840,
+        -220
+      ],
       "parameters": {
         "method": "POST",
         "url": "https://harmony.tailb80b97.ts.net:10000/api/transcribe",
@@ -73,7 +123,10 @@
       "name": "Use transcript",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1080, -220],
+      "position": [
+        1080,
+        -220
+      ],
       "parameters": {
         "jsCode": "const m = $('Read message').first().json;\nconst heard = String($input.first().json.text || '').trim();\nconst asksDeal = /take it|steamline|deal|can i/i.test(heard) && !/[0-9]+ *(days|%)|month/i.test(heard);\nreturn [{ json: { text: heard, from: m.from, ok: m.ok, asksDeal, heard } }];"
       }
@@ -83,15 +136,25 @@
       "name": "Get checked deal",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [840, -80],
-      "parameters": { "method": "GET", "url": "https://larkhall-deal-check.vercel.app/data/deal.json", "options": {} }
+      "position": [
+        840,
+        -80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://larkhall-deal-check.vercel.app/data/deal.json",
+        "options": {}
+      }
     },
     {
       "id": "wa-whatif",
       "name": "Ask the what-if engine",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [840, 160],
+      "position": [
+        840,
+        160
+      ],
       "parameters": {
         "method": "POST",
         "url": "https://larkhall-deal-check.vercel.app/api/voice",
@@ -106,9 +169,12 @@
       "name": "Build reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1080, 0],
+      "position": [
+        1080,
+        0
+      ],
       "parameters": {
-        "jsCode": "const m = $('Deal question?').first().json;\nlet msg = m.heard ? 'Heard: ' + m.heard + '. ' : '';\nif (!m.ok) msg += 'This number is not set up for Larkhall. Ask Fiona at Keane & Keith.';\nelse if (m.asksDeal) {\n  const d = $input.first().json;\n  const a = (d.alerts || [])[0];\n  msg += 'Fiona agent (draft, Fiona reviews before anything is final): ' + d.verdict.headline + '.';\n  if (a) msg += ' Also: ' + a.title + ' ' + (a.amount ? a.amount.display + ' ' : '') + 'is on hold. ' + (a.action || '');\n  if (d.question_for_maya) msg += ' One question: ' + d.question_for_maya.text;\n} else {\n  const v = $input.first().json;\n  msg += v.answer ? v.answer + ' (Fiona will confirm before you reply to Steamline.)' : 'I will check with Fiona and come back to you.';\n}\nconst esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\nreturn [{ json: { twiml: '<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Message>' + esc(msg) + '</Message></Response>' } }];"
+        "jsCode": "// Generated by n8n/build.mjs from n8n/lib/agentReply.mjs. Do not edit here.\nconst FIRM = {\"name\":\"Keane & Keith\",\"reviewer\":\"Fiona Keane\",\"reviewerFirst\":\"Fiona\",\"preparer\":\"Tom\",\"signOff\":\"Thanks, Fiona\"};\n// Telegram and WhatsApp agent messages (#266). Reviewer and firm names are arguments, never literals.\n\nfunction readTelegram(m = {}) {\n  const text = String(m.text || '').trim();\n  const voiceId = (m.voice || m.audio || {}).file_id || '';\n  const fileId = (m.document || {}).file_id || ((m.photo || []).slice(-1)[0] || {}).file_id || '';\n  const asksDeal = /take it|steamline|deal|can i|^\\/start/i.test(text) && !/[0-9]+ *(days|%)|month/i.test(text);\n  const isCommand = /^\\/(queue|case|held)\\b/i.test(text);\n  return { chatId: m.chat && m.chat.id, text, voiceId, fileId, isVoice: !!voiceId, hasDoc: !!fileId, isCommand, asksDeal, message: m };\n}\n\n// `sep` joins the parts: a blank line on Telegram, a space on WhatsApp.\nfunction dealReply(d, reviewer, sep = '\\n\\n') {\n  const a = (d.alerts || [])[0];\n  let msg = `${reviewer} agent (draft, ${reviewer} reviews before anything is final):${sep}${d.verdict.headline}.`;\n  if (a) msg += `${sep}Also: ${a.title} ${a.amount ? a.amount.display + ' ' : ''}is on hold. ${a.action || ''}`;\n  if (d.question_for_maya) msg += `${sep}One question: ${d.question_for_maya.text}`;\n  return msg;\n}\n\nconst answerReply = (v, reviewer, sep = '\\n\\n') => v.answer\n  ? `${v.answer}${sep}(${reviewer} will confirm before you reply to Steamline.)`\n  : `I will check with ${reviewer} and come back to you.`;\n\nconst voiceReply = (v, reviewer) =>\n  (v.transcript ? `Heard: \"${v.transcript}\"\\n\\n` : '') + (v.answer || v.error || 'I could not hear that. Try typing it.') +\n  `\\n\\n(Draft: ${reviewer} confirms before you reply to Steamline.)`;\n\nconst voiceFile = (reviewer) => `${reviewer.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-agent.mp3`;\n\nconst notSetUp = (reviewer, firm) => `This number is not set up for Larkhall. Ask ${reviewer} at ${firm}.`;\n\nconst m = $('Deal question?').first().json, d = $input.first().json, r = FIRM.reviewerFirst;\nconst msg = (m.heard ? 'Heard: ' + m.heard + '. ' : '') +\n  (!m.ok ? notSetUp(r, FIRM.name) : m.asksDeal ? dealReply(d, r, ' ') : answerReply(d, r, ' '));\nconst esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\nreturn [{ json: { twiml: '<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Message>' + esc(msg) + '</Message></Response>' } }];\n"
       }
     },
     {
@@ -116,11 +182,23 @@
       "name": "Reply on WhatsApp",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [1320, 0],
+      "position": [
+        1320,
+        0
+      ],
       "parameters": {
         "respondWith": "text",
         "responseBody": "={{ $json.twiml }}",
-        "options": { "responseHeaders": { "entries": [{ "name": "Content-Type", "value": "text/xml" }] } }
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/xml"
+              }
+            ]
+          }
+        }
       }
     },
     {
@@ -128,28 +206,161 @@
       "name": "Deal question?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [600, 0],
+      "position": [
+        600,
+        0
+      ],
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "typeValidation": "loose" },
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
           "combinator": "and",
-          "conditions": [{ "id": "c1", "leftValue": "={{ $json.asksDeal }}", "rightValue": true, "operator": { "type": "boolean", "operation": "true", "singleValue": true } }]
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.asksDeal }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
         },
         "options": {}
       }
     }
   ],
   "connections": {
-    "WhatsApp in (Twilio)": { "main": [[{ "node": "Read message", "type": "main", "index": 0 }]] },
-    "Read message": { "main": [[{ "node": "Voice note?", "type": "main", "index": 0 }]] },
-    "Voice note?": { "main": [[{ "node": "Download voice note", "type": "main", "index": 0 }], [{ "node": "Deal question?", "type": "main", "index": 0 }]] },
-    "Download voice note": { "main": [[{ "node": "Transcribe voice note", "type": "main", "index": 0 }]] },
-    "Transcribe voice note": { "main": [[{ "node": "Use transcript", "type": "main", "index": 0 }]] },
-    "Use transcript": { "main": [[{ "node": "Deal question?", "type": "main", "index": 0 }]] },
-    "Deal question?": { "main": [[{ "node": "Get checked deal", "type": "main", "index": 0 }], [{ "node": "Ask the what-if engine", "type": "main", "index": 0 }]] },
-    "Get checked deal": { "main": [[{ "node": "Build reply", "type": "main", "index": 0 }]] },
-    "Ask the what-if engine": { "main": [[{ "node": "Build reply", "type": "main", "index": 0 }]] },
-    "Build reply": { "main": [[{ "node": "Reply on WhatsApp", "type": "main", "index": 0 }]] }
+    "WhatsApp in (Twilio)": {
+      "main": [
+        [
+          {
+            "node": "Read message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read message": {
+      "main": [
+        [
+          {
+            "node": "Voice note?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice note?": {
+      "main": [
+        [
+          {
+            "node": "Download voice note",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Deal question?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download voice note": {
+      "main": [
+        [
+          {
+            "node": "Transcribe voice note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe voice note": {
+      "main": [
+        [
+          {
+            "node": "Use transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use transcript": {
+      "main": [
+        [
+          {
+            "node": "Deal question?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal question?": {
+      "main": [
+        [
+          {
+            "node": "Get checked deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask the what-if engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get checked deal": {
+      "main": [
+        [
+          {
+            "node": "Build reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the what-if engine": {
+      "main": [
+        [
+          {
+            "node": "Build reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build reply": {
+      "main": [
+        [
+          {
+            "node": "Reply on WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
-  "settings": { "executionOrder": "v1" }
+  "settings": {
+    "executionOrder": "v1"
+  }
 }
