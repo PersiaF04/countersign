@@ -1,8 +1,11 @@
-"""engine run / engine watch pick the evidence store from the environment (#339): SQLite when COUNTERSIGN_DB is set."""
+"""engine run / engine watch pick the evidence store from the environment (#339): SQLite when COUNTERSIGN_DB is set.
+A bank_csv_any file is re-parsed when its saved mapping changes (#348)."""
 import json
 from datetime import date
 from pathlib import Path
 
+import engine.bank_profiles as bp
+from engine import run as run_mod
 from engine.evidence import FileEvidenceStore
 from engine.evidence_sqlite import SqliteEvidenceStore
 from engine.paths import sample_firm_root
@@ -51,3 +54,23 @@ def test_watch_uses_the_db_store(tmp_path, monkeypatch):
         json.loads((tmp_path / "a" / "watch_failures.json").read_text("utf-8"))
     m = load_manifest(CLIENTS / "larkhall")
     assert SqliteEvidenceStore(tmp_path / "c.db").rows(m["firmId"], m["id"])  # the rows stayed in the DB
+
+
+def test_corrected_bank_mapping_reparses_stored_rows(tmp_path, monkeypatch, make):
+    """#348: same CSV bytes, corrected column mapping: the next run's rows follow the new mapping."""
+    (tmp_path / "firm" / "pack").mkdir(parents=True)
+    (tmp_path / "firm" / "pack" / "bank.csv").write_text("Date,Details,Amount,Balance\n03/11/2026,RENT,-950.00,50.00\n")
+    d = tmp_path / "firm" / "clients" / "ada"
+    d.mkdir(parents=True)
+    ev = [{"kind": "transaction", "path": "pack/bank.csv", "parser": "bank_csv_any"}]
+    (d / "client.json").write_text(json.dumps({"schemaVersion": 1, "id": "ada", "firmId": "t", "name": "Ada",
+                                               "evidence": ev, "checks": []}), "utf-8")
+    store = make(tmp_path / "store")
+    monkeypatch.setattr(run_mod, "evidence_store", lambda _: store)
+    mapping = {"id": "acme", "match": ["Date", "Details", "Amount"], "date": {"column": "Date", "format": "%d/%m/%Y"},
+               "amount": {"column": "Balance"}, "description": "Details"}  # wrong: amount read from Balance
+    monkeypatch.setattr(bp, "load_profiles", lambda folder=None: [mapping])
+    for want in ((0, 5000), (95000, 0)):
+        run_mod.run(d)
+        assert [(r.fields["out"], r.fields["in"]) for r in store.rows("t", "ada")] == [want]
+        mapping = {**mapping, "amount": {"column": "Amount"}}  # corrected

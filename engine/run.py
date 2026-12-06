@@ -9,7 +9,7 @@ from datetime import date
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
-from engine.bank_profiles import parse_bank_csv_any
+from engine.bank_profiles import parse_bank_csv_any, profile_version
 from engine.catches.assistant_contradiction import assistant_contradictions
 from engine.catches.bank_change import bank_change as bank_change_catch
 from engine.catches.cis_verification import cis_verification as cis_catch
@@ -219,7 +219,9 @@ def run(client_dir, out=None, store_dir=None, root=None, today=None) -> dict:
         for ev in m.get("evidence", []):
             parse, opts = PARSERS[ev["parser"]], ev.get("options", {})
             path = Path(root) / ev["path"] if root else evidence_path(firm, ev["path"])
-            ids.append(store.put_file(m["firmId"], m["id"], path, ev["kind"], lambda p: parse(p, **opts), logical_path=ev["path"]))
+            version = profile_version(path) if ev["parser"] == "bank_csv_any" else None  # new mapping: re-parse (#348)
+            ids.append(store.put_file(m["firmId"], m["id"], path, ev["kind"], lambda p: parse(p, **opts),
+                                      logical_path=ev["path"], parser_version=version))
     rows = sorted(store.rows(m["firmId"], m["id"]), key=lambda r: ids.index(r.file_id) if r.file_id in ids else len(ids))
     rows += xero_rows(store_dir, m) if m.get("source") == "xero" else []
     pack = Path(root) / "pack" if root else pack_root() if os.environ.get("COUNTERSIGN_PACK") else firm / "pack"

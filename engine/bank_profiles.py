@@ -3,6 +3,7 @@ Profile: {id, match: [identifying headers], date: {column, format}, amount: {col
 or {debit, credit}, description, type?, balance?, skip_rows, encoding, decimal, footers?}. `footers` lists the bank's own
 summary-row labels (e.g. "Grand Total"), matched like FOOTERS and added to them. Rows match engine.bank's shape."""
 import csv
+import hashlib
 import io
 import json
 from datetime import datetime
@@ -103,6 +104,12 @@ def parse(path, profile: dict | None = None, name: str | None = None) -> list[di
                      "balance": amount(rec[profile["balance"]], dec) if profile.get("balance") else None,
                      "source": {"file": name or str(path), "row": line}})
     return rows
+
+
+def profile_version(path) -> str:
+    """A bank_csv_any import's parser_version (#348): the mapping's id and a hash of it, so a corrected mapping re-parses."""
+    p = detect_file(path)
+    return f"{p['id']}:{hashlib.sha256(json.dumps(p, sort_keys=True).encode()).hexdigest()[:16]}"
 
 
 def parse_bank_csv_any(path) -> list[tuple[dict, int, str]]:
