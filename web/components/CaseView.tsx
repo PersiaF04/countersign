@@ -218,7 +218,9 @@ export default function CaseView({ c }: { c: Case }) {
   const spotted = c.alerts.filter((a) => isUnasked(a, c));
   const askedAlerts = c.alerts.filter((a) => !isUnasked(a, c));
   const pill = STATUS_PILL[c.status];
-  const LABEL: Record<string, string> = { approve: firm.channels.length ? `Countersign and send to ${first}` : "Countersign and save", edit: "Edit", hold: "Hold payment" };
+  // Only a checked draft goes out on approve (n8n gateDecision); without one, approving just saves.
+  const sends = firm.channels.length > 0 && !draftCatch && draft?.status === "ok" && Boolean(text.trim()) && text === draft.draft;
+  const LABEL: Record<string, string> = { approve: sends ? `Countersign and send to ${first}` : "Countersign and save", edit: "Edit", hold: "Hold payment" };
   const chips = evidenceChips(c);
   const rest = chips.slice(4);
   const chip = (key: string, label: string, d: Drawer, title?: string) => (

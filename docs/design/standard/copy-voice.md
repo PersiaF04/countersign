@@ -31,7 +31,8 @@ research adds.
 
 ## Countersign glossary
 
-- **Countersign and send to {first name}** is the sign-off button when the firm has a channel set, else
+- **Countersign and send to {first name}** is the sign-off button when the firm has a channel set and a checked draft
+  will go out, else
   **Countersign and save** (the phone bar drops "to {name}"). Never "Approve and save": the button names
   where the approval goes.
 
