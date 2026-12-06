@@ -5,6 +5,7 @@ import path from "node:path";
 
 import type { EngineCatch } from "./catches";
 import { CLIENT_FILES, CLIENT_ID, type ClientFile } from "./clientData";
+import { firm as sampleFirm } from "./firm";
 
 const WEB = process.cwd();
 const ROOT = path.resolve(WEB, "..");
@@ -16,7 +17,8 @@ export interface LoadedFirm { firmId: string; firmDir: string; sample: boolean }
 /** COUNTERSIGN_FIRM's firm.json (relative to the repo root), else the sample firm's; auth off, always the sample. */
 export function loadedFirm(open: boolean): LoadedFirm {
   const config = !open && process.env.COUNTERSIGN_FIRM ? path.resolve(ROOT, process.env.COUNTERSIGN_FIRM) : SAMPLE;
-  return { firmId: JSON.parse(readFileSync(config, "utf8")).id, firmDir: path.dirname(config), sample: config === SAMPLE };
+  if (config === SAMPLE) return { firmId: sampleFirm.id, firmDir: path.dirname(SAMPLE), sample: true }; // bundled: no read
+  return { firmId: JSON.parse(readFileSync(config, "utf8")).id, firmDir: path.dirname(config), sample: false };
 }
 
 /** The engine's `--out` folder for this firm, or why it can't be served. Never a folder inside web/public with auth on. */
@@ -31,7 +33,8 @@ export function outputDir(open: boolean, f: LoadedFirm): string | { error: strin
 
 /** A client's engine file as it is on disk now; undefined when the client isn't the firm's or the file isn't written. */
 export function readClientFile(f: LoadedFirm, out: string, client: string, file: ClientFile): unknown {
-  if (!CLIENT_ID.test(client) || !existsSync(path.join(f.firmDir, "clients", client, "client.json"))) return undefined;
+  // web/public/data holds only the sample firm's clients (lib/publicData.test.ts), and the demo deploy has no samples/.
+  if (!CLIENT_ID.test(client) || (out !== PUBLIC_DATA && !existsSync(path.join(f.firmDir, "clients", client, "client.json")))) return undefined;
   const p = path.join(out, client, CLIENT_FILES[file]);
   if (!existsSync(p)) return undefined;
   const data = JSON.parse(readFileSync(p, "utf8"));
