@@ -65,9 +65,9 @@ export default function VoiceAsk({ onConfirm }: { onConfirm: (s: Scenario) => vo
           className={`btn-ghost${rec ? " border-alert! text-alert!" : ""}`}>
           {rec ? "Listening… release to ask" : "Hold to talk"}
         </button>
-        <form className="flex min-w-0 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }); }}>
+        <form className="flex min-w-0 flex-1 gap-2 max-md:contents" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }); }}>
           <input id="voice-ask" aria-label="Ask a what-if question" value={text} onChange={(e) => setText(e.target.value)} placeholder="What if payment is in 30 days at 18%?"
-            className="min-h-8 min-w-0 flex-1 rounded-[6px] border border-line bg-paper px-2 text-body placeholder:text-muted" />
+            className="min-h-8 min-w-0 flex-1 rounded-[6px] max-md:order-last max-md:min-h-11 max-md:basis-full border border-line bg-paper px-2 text-body placeholder:text-muted" />
           <button disabled={busy} className="btn-ghost">Ask</button>
         </form>
       </div>
