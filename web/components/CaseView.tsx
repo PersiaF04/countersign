@@ -23,7 +23,8 @@ import { queueWithUndo, showToast } from "../lib/toast";
 import { typeOn } from "../lib/typeOn";
 import type { Unmatched } from "../lib/figureCheck";
 import { record } from "../lib/notifications";
-import { FIRM, IS_SAMPLE_FIRM, REVIEWER, SAMPLE_DATA_LABEL } from "../lib/firm";
+import { FIRM, IS_SAMPLE_FIRM, REVIEWER, SAMPLE_DATA_LABEL, firm } from "../lib/firm";
+import { evidenceChips } from "../lib/evidence";
 
 type Draft = { status: string; draft?: string; unmatched?: Unmatched[]; replayed?: boolean; replay_reason?: string; source?: string; error?: string };
 type Decided = { item: string; action: string; at: string; saved: string };
@@ -217,7 +218,20 @@ export default function CaseView({ c }: { c: Case }) {
   const spotted = c.alerts.filter((a) => isUnasked(a, c));
   const askedAlerts = c.alerts.filter((a) => !isUnasked(a, c));
   const pill = STATUS_PILL[c.status];
-  const LABEL: Record<string, string> = { approve: "Approve and save", edit: "Edit", hold: "Hold payment" };
+  // Only a checked draft goes out on approve (n8n gateDecision); without one, approving just saves.
+  const sends = firm.channels.length > 0 && !draftCatch && draft?.status === "ok" && Boolean(text.trim()) && text === draft.draft;
+  const LABEL: Record<string, string> = { approve: sends ? `Countersign and send to ${first}` : "Countersign and save", edit: "Edit", hold: "Hold payment" };
+  const chips = evidenceChips(c);
+  const rest = chips.slice(4);
+  const chip = (key: string, label: string, d: Drawer, title?: string) => (
+    <li key={key} className="min-w-0"><button type="button" aria-haspopup="dialog" title={title} onClick={() => open(d)} className="pill max-w-full hover:border-edge-3 hover:text-ink"><span className="truncate">{label}</span></button></li>
+  );
+  const evidence = (
+    <ul aria-label="Evidence for this sign-off" className="flex flex-wrap gap-2">
+      {chips.slice(0, 4).map((x) => chip(x.file, `${x.kind} · ${x.name}`, { title: `${x.kind} · ${x.name}`, sources: x.sources }, x.file))}
+      {rest.length > 0 && chip("more", `${rest.length} more`, { title: `${rest.length} more files`, sources: rest.flatMap((x) => x.sources) })}
+    </ul>
+  );
   // With a draft to edit, Edit opens it in a bottom sheet; approving there signs the checked edit.
   const edit = () => { setDraftCatch(null); setEditing(true); if (!draft || draftCatch) runDraft(undefined, null); };
   const draftForCatch = (a: Alert) => { setDraftCatch(a); setEditing(true); runDraft(undefined, a); };
@@ -225,7 +239,7 @@ export default function CaseView({ c }: { c: Case }) {
   const signOff = (bar = false) => ["approve", "edit", "hold"].map((a) => (
     <Button key={a} kind={a === "approve" ? (answered && spotted.length > 0 ? "secondary" : "primary") : a === "edit" ? "secondary" : "tertiary"} busy={acting === `${item}:${a}`} reason={wait}
       onClick={() => (a === "edit" && deal ? edit() : queue(a))} aria-haspopup={a === "edit" && deal ? "dialog" : undefined} aria-label={`${LABEL[a]}: ${kind.toLowerCase()} for ${c.client.name}`}
-      className={`${a === "approve" && !(answered && spotted.length > 0) ? "primary-action" : ""} ${bar ? `${a === "approve" ? "flex-1" : "px-3!"} max-[379px]:px-2! max-[379px]:text-caption!` : ""}`}>{LABEL[a]}</Button>
+      className={`${a === "approve" && !(answered && spotted.length > 0) ? "primary-action" : ""} ${bar ? `${a === "approve" ? "flex-1" : "px-3!"} max-[379px]:px-2! max-[379px]:text-caption!` : ""}`}>{bar && a === "approve" ? LABEL[a].replace(/ to \S+$/, "") : LABEL[a]}</Button>
   ));
 
   const editor = (
@@ -492,6 +506,7 @@ export default function CaseView({ c }: { c: Case }) {
           <Section title={`Draft reply to ${first}`} code="F1">
             {editing ? <p className="text-body text-muted">Open in the editor below.</p> : editor}
           </Section>
+          {tab === "deal" && <div className="lg:hidden"><p className="mb-2 text-caption text-muted">Signing off on</p>{evidence}</div>}
         </div>
 
         <aside className="min-w-0 space-y-3">
@@ -507,6 +522,7 @@ export default function CaseView({ c }: { c: Case }) {
                 </div>
                 <span className={`pill ${mine?.action === "approve" && mine.saved.startsWith("Saved") ? "ok" : "pending"}`}><span className="sr-only">{kind} status: </span>{mine?.action ?? "pending"}</span>
               </div>
+              <div className="mt-3">{evidence}</div>
               <div className="mt-3 grid gap-2">{signOff()}</div>
             </Section></div>
             <div aria-live="polite">{decided.length > 0 && <Section title="Just decided" code="Z2">
