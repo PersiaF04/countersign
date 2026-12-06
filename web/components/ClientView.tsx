@@ -118,7 +118,7 @@ export default function ClientView({ cases, taxPot, catches = [] }: { cases: Cas
   const many = cases.length > 1;
   const asked = cases.find((c) => c.question);
   const stamp = fmtStamp(cases[0].ask.when);
-  const fixture = cases.some((c) => (c.raw as { fixture?: boolean }).fixture);
+  const fixture = cases.some((c) => (c.raw as { fixture?: boolean } | undefined)?.fixture);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();

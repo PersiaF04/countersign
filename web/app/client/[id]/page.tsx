@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import ClientLinkResolve from "../../../components/ClientLinkResolve";
-import ClientView from "../../../components/ClientView";
+import ClientLinkResolve, { ClientEntry } from "../../../components/ClientLinkResolve";
 import type { TaxPotData } from "../../../components/TaxPot";
 import { guard, sees } from "../../../lib/auth/guard";
 import { CASES, casesFor } from "../../../lib/cases";
@@ -48,5 +47,5 @@ export default async function ClientPage({ params }: Props) {
   const cases = casesFor(id);
   if (!cases.length) return <ClientLinkResolve />;
   const { engine, taxPot } = await engineReads(id);
-  return <ClientView cases={cases} taxPot={taxPot} catches={clientCatches(cases, engine).sort(byRank)} />;
+  return <ClientEntry cases={cases} taxPot={taxPot} catches={clientCatches(cases, engine).sort(byRank)} />;
 }

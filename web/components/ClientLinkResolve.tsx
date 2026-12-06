@@ -6,8 +6,10 @@
 // falls back to bundled or private data.
 import { useEffect, useState } from "react";
 import type { Case } from "../lib/cases";
+import type { Catch } from "../lib/catches";
 import { FIRM, REVIEWER, REVIEWER_TEL } from "../lib/firm";
 import ClientView from "./ClientView";
+import type { TaxPotData } from "./TaxPot";
 
 const linkParams = () => {
   const h = window.location.hash.replace(/^#/, "");
@@ -17,6 +19,15 @@ export const clientLinkToken = (): string | null =>
   linkParams().get("link") ?? new URLSearchParams(window.location.search).get("token");
 
 type State = { kind: "loading" } | { kind: "ok"; kase: Case } | { kind: "bad"; why: string };
+
+/** The page's front door: a signed link in the fragment resolves to exactly the case it claims — the reply
+ * then binds to that case, never to whatever question happens to be first in the bundled list. An unsigned
+ * visit keeps the bundled multi-case view. */
+export function ClientEntry(props: { cases: Case[]; taxPot?: TaxPotData | null; catches?: Catch[] }) {
+  const [signed, setSigned] = useState(false);
+  useEffect(() => { setSigned(!!clientLinkToken()); }, []);
+  return signed ? <ClientLinkResolve /> : <ClientView {...props} />;
+}
 
 export default function ClientLinkResolve() {
   const [s, setS] = useState<State>({ kind: "loading" });
@@ -52,7 +63,11 @@ export default function ClientLinkResolve() {
           <>
             <h1 className="display-title text-title text-ink">This link didn&apos;t open</h1>
             <p className="mt-2 text-body text-muted">{s.why}</p>
-            <a href={REVIEWER_TEL} className="btn-light mt-4 inline-flex min-h-12 w-full items-center justify-center text-body-lg">{`Call ${REVIEWER}`}</a>
+            {REVIEWER_TEL ? (
+              <a href={REVIEWER_TEL} className="btn-light mt-4 inline-flex min-h-12 w-full items-center justify-center text-body-lg">{`Call ${REVIEWER}`}</a>
+            ) : (
+              <p className="mt-4 text-body text-muted">Reply to the message this link came in on, and ask the firm to send a fresh one.</p>
+            )}
           </>
         )}
       </main>

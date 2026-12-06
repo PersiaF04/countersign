@@ -44,6 +44,7 @@ describe("signed client links", () => {
     const { case: kase } = await res.json();
     expect(kase.id).toBe(A.id);
     expect(kase.client.id).toBe(A.client.id);
+    expect(kase.raw).toBeUndefined();
   });
 
   it("GET refuses a missing, tampered or expired link, and a link for a case this server doesn't hold", async () => {

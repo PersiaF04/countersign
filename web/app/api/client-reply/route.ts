@@ -23,7 +23,9 @@ export async function GET(req: Request) {
   if ("error" in link) return NextResponse.json({ error: link.error }, { status: 401 });
   const kase = caseById(link.case);
   if (link.firm !== currentFirm().firmId || !kase || kase.client.id !== link.client) return NextResponse.json({ error: "not found" }, { status: 404 });
-  return NextResponse.json({ case: kase });
+  // The client-facing case, minus engine internals (`raw`): the link is the client's view of the checked
+  // answer, not a read of the engine's output.
+  return NextResponse.json({ case: { ...kase, raw: undefined } });
 }
 
 export async function POST(req: Request) {
