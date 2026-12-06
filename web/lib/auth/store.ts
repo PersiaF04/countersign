@@ -5,7 +5,7 @@ import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { openDb } from "../caseStoreSqlite";
+import { openDb, type Db } from "../caseStoreSqlite";
 import { sqliteAuthStore } from "./storeSqlite";
 import { CHALLENGE_TTL_MS, MAX_CHALLENGES, type AuditRow, type Challenge, type Credential, type Invite, type Session, type User } from "./types";
 
@@ -97,23 +97,34 @@ export function fileAuthStore(file: string): AuthStore {
 }
 
 /** Upgrading to SQLite keeps people signed up: the JSON file's rows are copied in once (a row already there is
- * skipped), then the file is renamed `<file>.imported`. Unfinished challenges are not copied. */
-export function importAuthFile(store: AuthStore, file: string) {
+ * skipped), then the file is renamed `<file>.imported`. Unfinished challenges are not copied. It all runs in one
+ * BEGIN IMMEDIATE transaction that re-checks the file, so a second worker starting at once imports nothing
+ * (and can't bring back a session the first one's users have since signed out). */
+export function importAuthFile(db: Db, store: AuthStore, file: string) {
   if (!fs.existsSync(file)) return;
-  const d: AuthData = { ...emptyAuthData(), ...JSON.parse(fs.readFileSync(file, "utf8")) };
-  const copy = <T>(rows: T[], put: (r: T) => void) => rows.forEach((r) => {
-    try {
-      put(r);
-    } catch (e) {
-      if (!/UNIQUE/.test(String(e))) throw e;
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    if (fs.existsSync(file)) {
+      const d: AuthData = { ...emptyAuthData(), ...JSON.parse(fs.readFileSync(file, "utf8")) };
+      const copy = <T>(rows: T[], put: (r: T) => void) => rows.forEach((r) => {
+        try {
+          put(r);
+        } catch (e) {
+          if (!/UNIQUE/.test(String(e))) throw e;
+        }
+      });
+      copy(d.users, store.putUser);
+      copy(d.credentials, store.putCredential);
+      copy(d.invites, store.putInvite);
+      copy(d.sessions, store.putSession);
+      copy(d.audit, store.appendAudit);
+      fs.renameSync(file, `${file}.imported`);
     }
-  });
-  copy(d.users, store.putUser);
-  copy(d.credentials, store.putCredential);
-  copy(d.invites, store.putInvite);
-  copy(d.sessions, store.putSession);
-  copy(d.audit, store.appendAudit);
-  fs.renameSync(file, `${file}.imported`);
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
 }
 
 const g = globalThis as { __countersignAuthStore?: AuthStore };
@@ -121,8 +132,9 @@ const g = globalThis as { __countersignAuthStore?: AuthStore };
 export const authStore = () => (g.__countersignAuthStore ??= (() => {
   const file = process.env.COUNTERSIGN_AUTH_FILE ?? path.join(process.cwd(), ".data", "auth.json");
   if (!process.env.COUNTERSIGN_DB) return fileAuthStore(file);
-  const store = sqliteAuthStore(openDb(process.env.COUNTERSIGN_DB));
-  importAuthFile(store, file);
+  const db = openDb(process.env.COUNTERSIGN_DB);
+  const store = sqliteAuthStore(db);
+  importAuthFile(db, store, file);
   return store;
 })());
 export const setAuthStore = (s: AuthStore | undefined) => void (g.__countersignAuthStore = s);

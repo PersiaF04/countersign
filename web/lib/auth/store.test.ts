@@ -72,14 +72,19 @@ describe("auth store and invite CLI", () => {
     old.putCredential({ id: "k", userId: "a", publicKey: "pk", counter: 3 });
     old.putSession({ tokenHash: "h", userId: "a", firmId: "acme", expiresAt: later(HOUR).toISOString() });
     old.appendAudit({ id: "1", at: now.toISOString(), firmId: "acme", userId: "a", action: "sign_in", target: "a" });
-    dbs.push(openDb(":memory:"));
-    const s = sqliteAuthStore(dbs.at(-1)!);
-    s.putUser({ id: "a", firmId: "acme", name: "Ann", role: "owner", createdAt: now.toISOString() }); // half-done earlier import
-    importAuthFile(s, file);
+    const db = path.join(dir, "upgrade.db");
+    dbs.push(openDb(db), openDb(db));
+    const [a, b] = dbs.slice(-2);
+    const s = sqliteAuthStore(a);
+    s.putUser({ id: "a", firmId: "acme", name: "Ann", role: "owner", createdAt: now.toISOString() }); // already there: skipped
+    importAuthFile(a, s, file);
     expect([s.getUser("a")?.name, s.getCredential("k")?.counter, s.getSession("h", now)?.userId]).toEqual(["Ann", 3, "a"]);
     expect(s.listAudit("acme").map((r) => r.id)).toEqual(["1"]);
     expect([fs.existsSync(file), fs.existsSync(`${file}.imported`)]).toEqual([false, true]);
-    importAuthFile(s, file); // nothing left to import
+    // A second worker starting later imports nothing, so a signed-out session stays gone.
+    s.deleteSession("h");
+    importAuthFile(b, sqliteAuthStore(b), file);
+    expect(s.getSession("h", now)).toBeUndefined();
   });
 
   // #368: the CLI and the server each rewrote the whole JSON file, so the later rename dropped the other's change.
