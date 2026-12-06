@@ -3,6 +3,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { authEnabled } from "./auth/types";
+import { caseById, type Case } from "./cases";
 import type { EngineCatch } from "./catches";
 import { CLIENT_FILES, CLIENT_ID, type ClientFile } from "./clientData";
 import { firm as sampleFirm } from "./firm";
@@ -20,6 +22,10 @@ export function loadedFirm(open: boolean): LoadedFirm {
   if (config === SAMPLE) return { firmId: sampleFirm.id, firmDir: path.dirname(SAMPLE), sample: true }; // bundled: no read
   return { firmId: JSON.parse(readFileSync(config, "utf8")).id, firmDir: path.dirname(config), sample: false };
 }
+/** The firm whose data this server holds: auth off is the open demo (the sample firm); on, the loaded firm. */
+export const currentFirm = () => loadedFirm(!authEnabled());
+/** A bundled case, only while the sample firm (whose cases they are) is loaded; never another firm's (#510). */
+export const bundledCase = (id: string): Case | undefined => (currentFirm().sample ? caseById(id) : undefined);
 
 /** The engine's `--out` folder for this firm, or why it can't be served. Never a folder inside web/public with auth on. */
 export function outputDir(open: boolean, f: LoadedFirm): string | { error: string } {

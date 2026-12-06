@@ -8,9 +8,8 @@ import { bearerLink, verifyClientLink } from "../../../lib/auth/clientLink";
 import { audit } from "../../../lib/auth/session";
 import { authStore } from "../../../lib/auth/store";
 import { authEnabled } from "../../../lib/auth/types";
-import { caseById } from "../../../lib/cases";
+import { bundledCase as caseById, currentFirm } from "../../../lib/engineOutput";
 import { durableStore, record } from "../../../lib/decisionLog";
-import { firm } from "../../../lib/firm";
 
 export const dynamic = "force-dynamic";
 const MAX_NOTE = 4000;
@@ -20,7 +19,7 @@ export async function POST(req: Request) {
   const link = token ? verifyClientLink(token) : { error: "client link required" };
   if ("error" in link) return NextResponse.json({ error: link.error }, { status: 401 });
   const kase = caseById(link.case);
-  if (link.firm !== firm.id || !kase || kase.client.id !== link.client) return NextResponse.json({ error: "not found" }, { status: 404 });
+  if (link.firm !== currentFirm().firmId || !kase || kase.client.id !== link.client) return NextResponse.json({ error: "not found" }, { status: 404 });
   const body = await req.json().catch(() => null);
   const note = typeof body?.note === "string" ? body.note.trim() : "";
   if (!note || note.length > MAX_NOTE) return NextResponse.json({ error: `note required (at most ${MAX_NOTE} characters)` }, { status: 400 });

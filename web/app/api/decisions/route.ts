@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
 
 import { guard, recordAudit, sees, type Caller } from "../../../lib/auth/guard";
-import { caseById } from "../../../lib/cases";
 import type { Deal } from "../../../lib/deal";
 import { DECISION_KINDS, durableStore, list, record, type Decision, type DecisionKind } from "../../../lib/decisionLog";
 import { decisionId, deliver, deliveryStatus, type Delivery } from "../../../lib/delivery";
-import { firmCatches, loadedFirm, outputDir } from "../../../lib/engineOutput";
+import { bundledCase as caseById, firmCatches, loadedFirm, outputDir } from "../../../lib/engineOutput";
 import { checkDraft } from "../../../lib/figureCheck";
-import { firm, REVIEWER } from "../../../lib/firm";
+import { REVIEWER } from "../../../lib/firm";
 import { appendRelease } from "../../../lib/releases";
 import { signedOn } from "../../../lib/signedOn";
 
@@ -113,7 +112,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const who = guard(req);
   if (who instanceof Response) return who;
-  if (!sees(who, firm.id)) return NextResponse.json({ store: "memory", durable: false, decisions: [] });
+  if (!sees(who, loadedFirm(false).firmId)) return NextResponse.json({ store: "memory", durable: false, decisions: [] });
   return NextResponse.json(await list());
 }
 
