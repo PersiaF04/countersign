@@ -118,13 +118,13 @@ def _fold_forwards(alerts: list[dict], forwards: set[int]) -> list[dict]:
                          and (None in (d["invoice"], f["invoice"]) or d["invoice"] == f["invoice"]))
     direct, kept = [a for i, a in enumerate(alerts) if i not in forwards], []
     for f in (alerts[i] for i in sorted(forwards)):
-        d = next((d for d in direct if same(d, f)), None)
+        d = min((d for d in direct if same(d, f)), key=lambda d: d["invoice"] != f["invoice"], default=None)  # exact first
         if d is None:
             kept.append(f)
         elif f["invoice"] and not d["invoice"]:  # only the client's note named the bill: hold it on the one catch
             d.update(invoice=f["invoice"], pence=f["pence"], deadline=f["deadline"],
                      detail=d["detail"] + f["detail"][f["detail"].index(" Hold "):])
-            d["sources"] += f["sources"]
+            d["sources"] = f["sources"] + d["sources"]  # the email naming the bill is cited first
         else:
             d["sources"].append(f["sources"][0])
     return direct + kept
