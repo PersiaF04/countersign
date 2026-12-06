@@ -88,3 +88,35 @@ def test_approved_receipt_never_covers_a_second_payment_and_approve_is_idempoten
     assert len(s.rows("firm", "larkhall", "decision")) == 1
     out = match_pending(s, "firm", "larkhall", [ld("2026-10-03"), ld("2026-10-05")])
     assert out["proposals"] == [] and out["missing"] == [ld("2026-10-05")]
+
+
+FAILED = {"ok": False, "replayed": False, "supplier": None, "pence": None, "date": None}
+
+
+def test_failed_then_good_read_upgrades_to_one_matching_document(tmp_path):
+    s = FileEvidenceStore(tmp_path)
+    first = put(s, FAILED)
+    assert first["status"] == "unread"
+    again = put(s, GOOD, channel="email")
+    assert again["file_id"] == first["file_id"] and again["status"] == "read"
+    put(s, GOOD)
+    assert len(s.rows("firm", "larkhall", "document")) == 1
+    assert [r.fields["status"] for r in s.rows("firm", "larkhall", "file")] == ["superseded"]
+    assert s.open_file("firm", "larkhall", first["file_id"]) == b"photo-1"
+    out = match_pending(s, "firm", "larkhall", [LD])
+    assert len(out["proposals"]) == 1 and out["missing"] == []
+
+
+def test_good_then_good_is_one_document(tmp_path):
+    s = FileEvidenceStore(tmp_path)
+    put(s, GOOD)
+    put(s, GOOD)
+    assert len(s.rows("firm", "larkhall", "document")) == 1 and s.rows("firm", "larkhall", "file") == []
+
+
+def test_failed_then_replayed_stays_unread(tmp_path):
+    s = FileEvidenceStore(tmp_path)
+    put(s, FAILED)
+    assert put(s, dict(GOOD, replayed=True))["status"] == "unread"
+    assert s.rows("firm", "larkhall", "document") == []
+    assert match_pending(s, "firm", "larkhall", [LD])["missing"] == [LD]
