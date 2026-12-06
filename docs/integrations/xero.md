@@ -37,8 +37,11 @@ evidence store. Until an app is registered it runs only on the synthetic fixture
 - Merges the changes into `<store>/.xero/<firm>/<client>/xero/bank-transactions.json` and `invoices.json` (an
   owner-only folder) and stores them as evidence in a store of their own under `<store>/.xero`. Each row's source is
   `{system: "xero", id, url, updated}`, with a link into Xero. Unchanged data adds no rows.
-- `python -m engine run` does not read these rows yet, even with the same `--store`: its checks expect bank CSV
-  balances and count every priced document as a sale. They join a client's checks once a Xero parser is registered.
+- `python -m engine run --store <same store dir>` reads these rows when the client manifest says `"source": "xero"`
+  (#405). They feed the same checks as CSV and PDF evidence: bank lines get a running balance from
+  `"xero": {"openingBalancePence": <balance before the first synced line>}` (the cash forecast needs it), sales
+  invoices (ACCREC) count as turnover, bills (ACCPAY) never do, and a bill's supplier bank details are the payee's
+  details on file for `bank_change`. Bank details Xero holds only as raw text (an IBAN) are not compared yet.
 - Stops with an error on a record in a currency other than GBP, rather than mixing currencies.
 
 To disconnect, remove the app's connection in Xero (Settings → Connected apps) and delete the token file.

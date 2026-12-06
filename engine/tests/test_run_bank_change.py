@@ -50,6 +50,17 @@ def test_each_diverted_bill_is_its_own_catch_and_bills_count_as_receipts():
     assert missing_receipts_check(bills + [paid], {})["missing"] == []  # the bill PDF is its receipt
 
 
+def test_a_forwarded_copy_resolves_to_the_original_sender_and_dedupes(tmp_path):
+    mail = sample_firm_root() / "pack" / "clients" / "larkhall" / "email"
+    msgs = [row("message", f, loc) for name in ("2026-11-20_1044_fwd_bluebell_bank_update", "2026-11-20_1018_bluebell_bank_update")
+            for f, loc, _ in parse_email(mail / f"{name}.eml")]  # the forward first: order must not matter
+    bill = row("document", {**BILL, "id": "BCI-5549", "payable_pence": 432_400}, "BCI-5549")
+    (a,) = bank_change([bill] + msgs, {})["catches"]
+    assert (a["invoice"], a["sender"], a["severity"]) == ("BCI-5549", "accounts@bluebell-coffee.test", "red")
+    assert "maya" not in a["detail"] and [s["row"] for s in a["sources"]] == [
+        "bank-update-20261120@bluebell-coffee.test", "BCI-5549", "fwd-bb-20261120@larkhallcoffee.test"]
+
+
 def test_an_email_with_a_bad_date_still_parses(tmp_path):
     (tmp_path / "a.eml").write_text("From: a@b.test\nDate: not a date\nSubject: s\nMessage-ID: <m@b>\n\nhi\n", "utf-8")
     ((fields, loc, _),) = parse_email(tmp_path / "a.eml")

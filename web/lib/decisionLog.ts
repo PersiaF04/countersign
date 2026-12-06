@@ -1,13 +1,17 @@
 // Decision history behind GET /api/decisions. The n8n decision-log webhook is write-only (it stores a
 // row and returns its id), so history is kept here: Vercel KV (Upstash REST) when KV_REST_API_URL and
 // KV_REST_API_TOKEN are set, else an in-memory ring buffer that lasts only as long as this server process.
+// COUNTERSIGN_DB (self-hosted, #339) wins over both: decisions go into the `decisions` table of that SQLite file.
+import { openDb } from "./caseStoreSqlite";
+import { sqliteDecisions } from "./decisionStoreSqlite";
+import { firm } from "./firm";
 import type { SignedOn } from "./signedOn";
 
 // `signed_on` (figures and sources at sign-off) is absent on entries logged before it existed.
 export type Decision = { item: string; action: string; by: string; note: string; at: string; signed_on?: SignedOn };
 // `persisted`/`via`/`id`/`error` describe the n8n save; `logError` marks an entry KV refused (kept in memory only).
 export type Logged = Decision & { persisted: boolean; via: string | null; id: string | number | null; error?: string; logError?: string };
-export type LogStore = "kv" | "memory";
+export type LogStore = "sqlite" | "kv" | "memory";
 export type LogResult = { store: LogStore; durable: boolean; decisions: Logged[]; note?: string; error?: string };
 
 const KEY = "larkhall:decisions";
@@ -33,9 +37,28 @@ async function kvCmd(cmd: (string | number)[]) {
   return (await res.json()).result;
 }
 
-export const kvConfigured = () => kv() !== null;
+let opened: [string, ReturnType<typeof sqliteDecisions<Logged>>] | undefined;
+function sqlite() {
+  const path = process.env.COUNTERSIGN_DB;
+  if (!path) return null;
+  if (opened?.[0] !== path) opened = [path, sqliteDecisions<Logged>(openDb(path), firm.id)];
+  return opened[1];
+}
+
+/** The durable log in use, if any: its write counts as the save when no n8n webhook is set. */
+export const durableStore = (): LogStore | null => (process.env.COUNTERSIGN_DB ? "sqlite" : kv() ? "kv" : null);
 
 export async function record(entry: Logged): Promise<{ store: LogStore; error?: string }> {
+  if (process.env.COUNTERSIGN_DB) {
+    try {
+      sqlite()!.record(entry);
+      return { store: "sqlite" };
+    } catch (e) {
+      const error = `log store not reachable: ${(e as Error).message}`;
+      remember({ ...entry, logError: error });
+      return { store: "sqlite", error };
+    }
+  }
   if (kv()) {
     try {
       await kvCmd(["LPUSH", KEY, JSON.stringify(entry)]);
@@ -56,6 +79,14 @@ function remember(entry: Logged) {
 }
 
 export async function list(): Promise<LogResult> {
+  if (process.env.COUNTERSIGN_DB) {
+    try {
+      const all = [...ring.filter((d) => d.logError), ...sqlite()!.list(MAX)].sort((a, b) => b.at.localeCompare(a.at));
+      return { store: "sqlite", durable: true, decisions: all.slice(0, MAX) };
+    } catch (e) {
+      return { store: "sqlite", durable: false, decisions: [], error: `log store not connected: ${(e as Error).message}` };
+    }
+  }
   if (kv()) {
     try {
       const rows: string[] = (await kvCmd(["LRANGE", KEY, 0, MAX - 1])) ?? [];

@@ -1,8 +1,12 @@
 """Bank-details change (payment diversion, #213). Messages: {"from", "date", "text", "source"} in order received.
 known_payees: key -> {"name", "domains", "accounts" ("12-34-56 12345678" or IBAN), "phone", "invoices": {id: {"pence",
-"due", "sources"}}}. Red: new details from an unusual domain or first-time sender; amber: wording only or usual sender."""
+"due", "sources"}}}. Red: new details from an unusual domain or first-time sender; amber: wording only or usual sender.
+A forwarded copy (#389) is judged as its original sender's (the From in the quoted header), and when a direct copy asks
+for the same new details it adds its source to that catch instead of raising another."""
 import re
 from email.utils import parseaddr
+
+FORWARDED = re.compile(r"-{5,} ?Forwarded message ?-{5,}.*?^\s*From:\s*(.+?)\s*$", re.S | re.I | re.M)
 
 WORDING = re.compile(r"\b(new|chang\w*|updat\w*|amended|switch\w*)\b[^.]{0,40}?\b(bank|banking|account|payment)\s+"
                      r"(details|account|information)|\b(bank|banking|account|payment)\s+details\s+(have|has)\s+"
@@ -61,11 +65,18 @@ def _payee(msg: dict, sender: str, known_payees: dict):
 
 
 def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
-    alerts, seen = [], set()
+    alerts, seen, forwards = [], set(), set()
     for msg in messages:
+        fwd = FORWARDED.search(msg["text"])
+        quoted = msg["text"][fwd.end():] if fwd else ""
+        fwd = fwd if fwd and parseaddr(fwd.group(1))[1] and (asks_change(quoted) or accounts_in(quoted)) else None
+        cover = msg["text"][:fwd.start()] if fwd else ""
+        if fwd:  # the quoted email makes the request: judge it and its sender, not the client's cover note
+            msg = {**msg, "from": fwd.group(1), "text": quoted}
         sender = parseaddr(msg["from"])[1].lower()
         first, text = sender not in seen, msg["text"]
-        seen.add(sender)
+        if not fwd:  # a forwarded copy is not a further email from that sender
+            seen.add(sender)
         key, p = _payee(msg, sender, known_payees)
         spots, wording = _accounts(text), asks_change(text)
         found = [a for a, _ in spots]
@@ -78,6 +89,9 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
         at = next((x for a, x in spots if a in new), [w.span() if w else (0, 0)])
         refs = [i for i in (p or {}).get("invoices", {}) if i in text]  # a reply may cite other bills too
         inv = _nearest(text, refs, at, (p or {}).get("invoices", {}))
+        if fwd and not inv:  # the quote names no bill: one the client's note names is held (an extra hold is safe)
+            inv = max((i for i in (p or {}).get("invoices", {}) if i in cover),
+                      key=lambda i: p["invoices"][i].get("due") or "", default=None)
         bill = p["invoices"][inv] if inv else {}
         held = f" Hold {inv} (£{bill['pence'] / 100:,.2f}) until then." if inv else ""
         alerts.append({
@@ -91,4 +105,26 @@ def bank_change(messages: list[dict], known_payees: dict) -> list[dict]:
             "supplier": key, "invoice": inv, "sender": sender, "new_account": new[0] if new else None,
             "known_phone": (p or {}).get("phone"),
         })
-    return alerts
+        if fwd:
+            forwards.add(len(alerts) - 1)
+    return _fold_forwards(alerts, forwards)
+
+
+def _fold_forwards(alerts: list[dict], forwards: set[int]) -> list[dict]:
+    """A forwarded copy whose sender, payee and new details match a direct message's catch, and whose invoice doesn't
+    conflict, becomes a source of that catch (lending it its invoice if it had none). Direct catches come first, so a
+    later (id, invoice) dedupe keeps the direct email's assessment over a forward's."""
+    same = lambda d, f: ((d["sender"], d["supplier"], d["new_account"]) == (f["sender"], f["supplier"], f["new_account"])
+                         and (None in (d["invoice"], f["invoice"]) or d["invoice"] == f["invoice"]))
+    direct, kept = [a for i, a in enumerate(alerts) if i not in forwards], []
+    for f in (alerts[i] for i in sorted(forwards)):
+        d = min((d for d in direct if same(d, f)), key=lambda d: d["invoice"] != f["invoice"], default=None)  # exact first
+        if d is None:
+            kept.append(f)
+        elif f["invoice"] and not d["invoice"]:  # only the client's note named the bill: hold it on the one catch
+            d.update(invoice=f["invoice"], pence=f["pence"], deadline=f["deadline"],
+                     detail=d["detail"] + f["detail"][f["detail"].index(" Hold "):])
+            d["sources"] += f["sources"]  # the supplier's own email stays first: alerts read its sender from it
+        else:
+            d["sources"].append(f["sources"][0])
+    return direct + kept
