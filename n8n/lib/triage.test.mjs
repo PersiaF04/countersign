@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { classifyInbound, classifyOther, iban, ibans } from './triage.mjs';
+import { bankChangeHold, classifyInbound, classifyOther, iban, ibans } from './triage.mjs';
 
 test('phish-style bank-details email goes to the bank-change check via rules', () => {
   const msg = {
@@ -68,4 +68,32 @@ test('workflow export is inactive and its Code nodes inline the lib', () => {
   const code = wf.nodes.filter((n) => n.type === 'n8n-nodes-base.code').map((n) => n.parameters.jsCode).join('\n');
   const lib = readFileSync(new URL('./triage.mjs', import.meta.url), 'utf8').replace(/^export /gm, '');
   assert.ok(code.includes(lib), 'Code nodes are out of sync with n8n/lib/triage.mjs');
+});
+
+const KNOWN = ['bluebellcoffee.test', 'pressmarkpackaging.test'];
+const bodyOnly = { from: 'Accounts <accounts@bluebe11coffee.test>', subject: 'Invoice remittance',
+  body: 'Please pay BCI-5549 to Sort-code 401122, A/C No 87654321.' };
+
+test('bankChangeHold holds a body-only bank change from a look-alike, as triage routes it (#404)', () => {
+  assert.deepEqual(bankChangeHold(bodyOnly, KNOWN), { from: bodyOnly.from, domain: 'bluebe11coffee.test', status: 'HOLD',
+    lookalike_of: 'bluebellcoffee.test', reason: 'Look-alike of bluebellcoffee.test: payment held, phone the supplier on their known number' });
+  assert.equal(bankChangeHold({ ...bodyOnly, from: 'x@bluebellcoffee.test' }, KNOWN).status, 'OK');
+  assert.equal(bankChangeHold({ ...bodyOnly, body: 'Thanks for the order.' }, KNOWN).status, 'OK');
+  assert.equal(bankChangeHold({ from: 'a@new.test', subject: 'New IBAN', body: '' }, KNOWN).lookalike_of, null);
+});
+
+test('bank-change-hold export runs the lib on the body and its HOLD branch notifies the reviewer (#404)', () => {
+  const wf = JSON.parse(readFileSync(new URL('../bank-change-hold.json', import.meta.url)));
+  const node = (name) => wf.nodes.find((n) => n.name === name);
+  const js = node('Check sender domain').parameters.jsCode;
+  assert.ok(js.includes(readFileSync(new URL('./triage.mjs', import.meta.url), 'utf8').replace(/^export /gm, '').trim()));
+  const run = new Function('$input', js);
+  const [out] = run({ all: () => [{ json: { body: { ...bodyOnly, invoice_id: 'BCI-5549', amount: '4324' } } }] });
+  assert.deepEqual([out.json.status, out.json.invoice_id, out.json.amount, out.json.subject],
+    ['HOLD', 'BCI-5549', 4324, 'Invoice remittance']);
+  const cond = node('Is HOLD?').parameters.conditions.conditions[0];
+  assert.deepEqual([cond.leftValue.includes("$('Check sender domain')"), cond.rightValue], [true, 'HOLD']);
+  const [onTrue] = wf.connections['Is HOLD?'].main;
+  assert.equal(node(onTrue[0].node).type, 'n8n-nodes-base.emailSend');
+  assert.equal(wf.connections['Check sender domain'].main[0][0].node, 'Decisions log');
 });

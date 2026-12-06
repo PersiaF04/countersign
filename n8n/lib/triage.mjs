@@ -51,3 +51,26 @@ export function classifyOther(modelOut) {
   const label = String(text).trim().toLowerCase().replace(/^["'`]+|["'`.]+$/g, '');
   return { label: LABELS.includes(label) ? label : 'other', via: 'model' };
 }
+
+const squash = (d) => d.toLowerCase().replace(/0/g, 'o').replace(/[^a-z]/g, '');
+function editDistance(a, b) {
+  const m = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) m[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return m[a.length][b.length];
+}
+
+// The bank-change hold (#404): a bank change, as classifyInbound reads subject and body, from a sender outside the
+// known supplier domains is held; a look-alike of a known domain says which one.
+export function bankChangeHold(msg = {}, known = []) {
+  const from = String(msg.from ?? '');
+  const domain = (from.split('@')[1] ?? '').replace(/[>\s]/g, '').toLowerCase();
+  const isKnown = known.includes(domain);
+  const lookalikeOf = isKnown ? null : known.find((k) => squash(k) === squash(domain) || editDistance(k, domain) <= 2) ?? null;
+  const status = !isKnown && classifyInbound(msg).label === 'bank-details-change' ? 'HOLD' : 'OK';
+  const reason = status === 'OK' ? 'Sender is a known supplier or the email is not a bank change'
+    : lookalikeOf ? `Look-alike of ${lookalikeOf}: payment held, phone the supplier on their known number`
+    : 'Unknown sender asking to change bank details: payment held';
+  return { from, domain, status, lookalike_of: lookalikeOf, reason };
+}

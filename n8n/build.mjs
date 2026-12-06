@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 // Frozen inventory of the original Code nodes not yet bound. Never add to it; drop a node once it is bound
 // (#266 retired the bound cash-watch, receipt-chase and agent reply nodes).
 export const INVENTORY = Object.freeze([
-  "bank-change-hold:Check sender domain", "whatsapp-agent:Read message", "whatsapp-agent:Use transcript",
+  "whatsapp-agent:Read message", "whatsapp-agent:Use transcript",
 ]);
 
 // The firm a build is for: samples/keane-keith/firm.json, or the path in COUNTERSIGN_FIRM (#205).
