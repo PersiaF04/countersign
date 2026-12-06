@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS paths (firm_id TEXT, client_id TEXT, kind TEXT, path 
   PRIMARY KEY (firm_id, client_id, kind, path));
 CREATE TABLE IF NOT EXISTS superseded (firm_id TEXT, client_id TEXT, file_id TEXT, path TEXT, by_file_id TEXT,
   PRIMARY KEY (firm_id, client_id, file_id, path));
+CREATE TABLE IF NOT EXISTS manifests (firm_id TEXT, client_id TEXT, paths TEXT NOT NULL, PRIMARY KEY (firm_id, client_id));
 """
 _COLS = "firm_id, client_id, kind, fields, file_id, content_hash, locator, excerpt"
 
@@ -115,6 +116,25 @@ class SqliteEvidenceStore:
         c.execute("DELETE FROM superseded WHERE firm_id=? AND client_id=? AND file_id=? AND path=?",
                   (firm_id, client_id, file_id, path))
         c.execute("INSERT OR REPLACE INTO paths VALUES (?,?,?,?,?)", (*key, file_id))
+
+    def retire(self, firm_id, client_id, live) -> list[str]:
+        """Retire every logical path the client's last manifest listed that `live` does not (#358), as the file
+        adapter does: paths other writers own are kept, and with no manifest recorded yet only paths in the folders
+        `live` uses go. A retired path is superseded by nothing, so rows(history=True) and open_file still serve it."""
+        live = sorted(set(live))
+        folders = tuple({p.split("/", 1)[0] + "/" for p in live})
+        with self._tx(firm_id, client_id) as c:
+            hit = c.execute("SELECT paths FROM manifests WHERE firm_id=? AND client_id=?", (firm_id, client_id)).fetchone()
+            was = set(json.loads(hit[0])) if hit else None
+            gone = [(k, p, f) for k, p, f in c.execute("SELECT kind, path, file_id FROM paths WHERE firm_id=? AND client_id=?",
+                                                     (firm_id, client_id)).fetchall()
+                    if p not in live and (p in was if was is not None else folders and p.startswith(folders))]
+            for kind, path, file_id in gone:
+                c.execute("DELETE FROM paths WHERE firm_id=? AND client_id=? AND kind=? AND path=?", (firm_id, client_id, kind, path))
+                c.execute("INSERT OR REPLACE INTO superseded VALUES (?,?,?,?,NULL)", (firm_id, client_id, file_id, path))
+            if was != set(live):
+                c.execute("INSERT OR REPLACE INTO manifests VALUES (?,?,?)", (firm_id, client_id, json.dumps(live)))
+            return sorted(p for _, p, _ in gone)
 
     @staticmethod
     def _file(c, firm_id, client_id, file_id) -> tuple[str, str]:
