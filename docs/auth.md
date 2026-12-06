@@ -76,6 +76,20 @@ needs owner or reviewer (403 for a preparer); the decision's `by` is the signed-
   (reads cases, posts receipts, never countersigns).
 - This deploy serves one firm's data (`firm.json`): another firm's session sees an empty case list and 404s.
 
+### Deploying a real firm: engine output outside `public/` (#496)
+
+Everything under `web/public/data` is served to anyone, signed in or not, so it holds only the synthetic sample firm
+(`web/lib/publicData.test.ts` fails on any other client or case there). With `COUNTERSIGN_AUTH=1`:
+
+1. Point the engine's `--out` at a folder outside `web/public`, e.g. `python -m engine watch --clients <firm>/clients
+   --state <file> --out /srv/countersign/out`, and set `COUNTERSIGN_OUT=/srv/countersign/out` for the web app
+   (absolute, or relative to `web/`). Set `COUNTERSIGN_FIRM` to the firm's `firm.json`.
+2. Pages read a client's catches, payment run and tax pot through `GET /api/clients/:client/:file` (`docs/api.md`),
+   guarded and scoped to the session's firm, from that folder on every request: an engine rerun shows without a
+   rebuild, and `POST /api/decisions` checks a hold release against the same files.
+3. The route answers 503 rather than serve a firm's output from `web/public`: when `COUNTERSIGN_OUT` is inside it,
+   or when `COUNTERSIGN_FIRM` names a real firm and `COUNTERSIGN_OUT` is unset.
+
 ## Client links (#400)
 
 A client has no account, so the firm sends a signed link for one reply to one case (`web/lib/auth/clientLink.ts`).
