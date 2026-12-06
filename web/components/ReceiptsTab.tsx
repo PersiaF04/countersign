@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { Figure, Source } from "../lib/deal";
 import { record } from "../lib/notifications";
+import { Crossfade } from "../lib/motion";
 import { CardSkeleton } from "./States";
 import { queueWithUndo, showToast } from "../lib/toast";
 import { REVIEWER } from "../lib/firm";
@@ -88,20 +89,20 @@ export default function ReceiptsTab({ open }: { open: Open }) {
 
   if (state === "loading")
     return (
-      <main role="status" className="mx-auto max-w-6xl space-y-3 px-4 py-4 sm:px-6">
+      <Crossfade k="loading"><main role="status" className="mx-auto max-w-6xl space-y-3 px-4 py-4 sm:px-6">
         <span className="sr-only">Loading receipts</span>
         <CardSkeleton lines={1} /><CardSkeleton lines={4} /><CardSkeleton lines={2} />
-      </main>
+      </main></Crossfade>
     );
   if (state === "absent" || !data)
     return (
-      <main className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+      <Crossfade k="absent"><main className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
         <section className="on-dark card">
           <h2 className="card-title">No receipts data — run the engine</h2>
           <p className="mt-1 text-body text-muted"><span className="font-mono">receipts.json</span> has not been built yet. No sample data is shown.</p>
           <code className="mt-3 block rounded-md border border-line px-3 py-2 font-mono text-caption">python -m engine.receipts</code>
         </section>
-      </main>
+      </main></Crossfade>
     );
 
   const items = data.items ?? [];
@@ -145,7 +146,7 @@ export default function ReceiptsTab({ open }: { open: Open }) {
   );
 
   return (
-    <main className="mx-auto max-w-6xl space-y-3 px-4 py-4 sm:px-6">
+    <Crossfade k="ok"><main className="mx-auto max-w-6xl space-y-3 px-4 py-4 sm:px-6">
       <p className="sr-only" aria-live="polite">{said}</p>
       {data.checks && (
         <p className="num text-caption text-muted">
@@ -161,6 +162,6 @@ export default function ReceiptsTab({ open }: { open: Open }) {
       {explained.length > 0 && group("Explained, no receipt needed", explained, (i) => row(i, <span className="pill info"><span className="sr-only">Status: </span>Explained</span>))}
       {group("Just approved", approved, (i) =>
         row(i, saved[i.id] ? <span className={`pill ${saved[i.id].ok ? "ok" : "missing"} whitespace-normal`}><span className="sr-only">Status: </span>{saved[i.id].text}</span> : <span className="pill ok"><span className="sr-only">Status: </span>Approved in receipts.json</span>))}
-    </main>
+    </main></Crossfade>
   );
 }

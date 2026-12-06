@@ -2,8 +2,8 @@
 
 // Shared one-shot motion. Keyframes live in app/motion.css; these components only flip
 // `data-shown` once, so nothing loops and nothing is measured per frame except CountUp.
-import { MotionConfig, animate, motion as m, useReducedMotion, type HTMLMotionProps } from "motion/react";
-import { createElement, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type RefObject } from "react";
+import { AnimatePresence, MotionConfig, animate, motion as m, useReducedMotion, type HTMLMotionProps } from "motion/react";
+import { createElement, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject } from "react";
 
 import { gbp } from "./scenario";
 
@@ -128,6 +128,27 @@ export function Tally({ pence, className = "" }: { pence: number; className?: st
     </span>
   );
 }
+
+/** Cross-fades (200 ms) whenever `k` changes, old and new stacked in one grid cell: skeleton → content. */
+export function Crossfade({ k, children }: { k: string; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  return (
+    <div className="grid">
+      <AnimatePresence initial={false}>
+        <m.div key={k} className="col-start-1 row-start-1 min-w-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          transition={{ duration: reduced ? 0 : 0.2, ease: EASE }}>{children}</m.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** Toast entrance: rises on a spring (position only, bounce 0 so text never overshoots), fades on the desk easing. */
+export const toastMotion = (reduced: boolean | null) => reduced ? {} : {
+  layout: true,
+  initial: { opacity: 0, y: 24 },
+  animate: { opacity: 1, y: 0, transition: { y: { type: "spring", visualDuration: 0.25, bounce: 0 }, opacity: { duration: 0.2, ease: EASE } } },
+  exit: { opacity: 0, y: 8, transition: { duration: 0.15, ease: EASE } },
+} as const;
 
 /** Class names for one-shot SVG and dot effects. `draw-in` needs pathLength={1} on the path. */
 export const motion = { drawIn: "draw-in", pulseOnce: "pulse-once" } as const;
