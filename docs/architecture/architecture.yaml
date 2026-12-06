@@ -52,6 +52,7 @@ flows:
   - {from: email, to: n8n, label: forwarded bills and supplier mail (inbox triage)}
   - {from: n8n, to: intake, label: receipts and bills become evidence}
   - {from: intake, to: evidence, label: stored once by content hash}
+  - {from: api, to: intake, label: "POST /api/intake (docs/api.md): checked upload, python -m engine.intake_cli; proposals only"}
   - {from: firm_config, to: run, label: firm details and client manifest}
   - {from: evidence, to: catches, label: "rows; every £ cites its source row", trust: true}
   - {from: run, to: catches, label: runs each check}
