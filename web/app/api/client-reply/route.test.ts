@@ -47,6 +47,21 @@ describe("signed client links", () => {
     expect(kase.raw).toBeUndefined();
   });
 
+  it("GET never shows a link holder the firm's alerts, cant-tell notes or unused figures", async () => {
+    const flagged = CASES.find((c) => c.alerts.length > 0) ?? A;
+    const kase = (await (await get(link(flagged))).json()).case;
+    const body = JSON.stringify(kase);
+    for (const a of flagged.alerts) {
+      if (a.title) expect(body).not.toContain(a.title);
+      if (a.detail) expect(body).not.toContain(a.detail);
+    }
+    for (const t of flagged.cantTell) expect(body).not.toContain(t);
+    expect(kase.cantTell).toEqual([]);
+    const shown = flagged.verdict.figures as unknown as string[];
+    expect(kase.figures.every((f: { id: string }) => shown.includes(f.id))).toBe(true);
+    expect(kase.alerts.every((a: { payment_held?: boolean }) => a.payment_held === true)).toBe(true);
+  });
+
   it("GET refuses a missing, tampered or expired link, and a link for a case this server doesn't hold", async () => {
     expect((await get()).status).toBe(401);
     expect((await get(`${link()}x`)).status).toBe(401);

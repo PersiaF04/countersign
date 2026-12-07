@@ -11,6 +11,7 @@ import { authEnabled } from "../../../lib/auth/types";
 import { currentFirm } from "../../../lib/engineOutput";
 import { loadedCase as caseById } from "../cases/caseJson";
 import { durableStore, record } from "../../../lib/decisionLog";
+import { clientCase } from "../../../lib/clientCase";
 
 export const dynamic = "force-dynamic";
 const MAX_NOTE = 4000;
@@ -23,9 +24,8 @@ export async function GET(req: Request) {
   if ("error" in link) return NextResponse.json({ error: link.error }, { status: 401 });
   const kase = caseById(link.case);
   if (link.firm !== currentFirm().firmId || !kase || kase.client.id !== link.client) return NextResponse.json({ error: "not found" }, { status: 404 });
-  // The client-facing case, minus engine internals (`raw`): the link is the client's view of the checked
-  // answer, not a read of the engine's output.
-  return NextResponse.json({ case: { ...kase, raw: undefined } });
+  // Only what the client's view shows: never alert text, cant-tell notes or the engine output.
+  return NextResponse.json({ case: clientCase(kase) });
 }
 
 export async function POST(req: Request) {
