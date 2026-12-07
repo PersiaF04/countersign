@@ -38,13 +38,21 @@ describe("signed client links", () => {
     expect(() => link()).toThrow(/not set/);
   });
 
-  it("GET returns the one case the link claims, for any client id (#533)", async () => {
+  it("GET returns the reply surface the link claims — question only, no figures (#533)", async () => {
     const res = await get(link());
     expect(res.status).toBe(200);
-    const { case: kase } = await res.json();
-    expect(kase.id).toBe(A.id);
-    expect(kase.client.id).toBe(A.client.id);
-    expect(kase.raw).toBeUndefined();
+    const j = await res.json();
+    expect(j.case.id).toBe(A.id);
+    expect(j.case.title).toBe(A.title);
+    expect(j.client).toMatchObject({ id: A.client.id, name: A.client.name });
+    expect(j.firm.name).toBe(firm.name);
+    expect(j.expires).toMatch(/^\d{4}-/);
+    // The auth contract is "question only: no figures, no countersign" — none of these may leave the server.
+    expect(j.case.figures).toBeUndefined();
+    expect(j.case.alerts).toBeUndefined();
+    expect(j.case.verdict).toBeUndefined();
+    expect(j.case.raw).toBeUndefined();
+    expect(j.case.ask).toBeUndefined();
   });
 
   it("GET refuses a missing, tampered or expired link, and a link for a case this server doesn't hold", async () => {
