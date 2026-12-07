@@ -6,6 +6,7 @@ import type { Case } from "../lib/cases";
 import { figureSource, srcUrl, type Catch } from "../lib/catches";
 import { FIRM, IS_SAMPLE_FIRM, REVIEWER, REVIEWER_TEL, SAMPLE_DATA_LABEL } from "../lib/firm";
 import { Cascade, CascadeItem } from "../lib/motion";
+import { clientLinkToken } from "./ClientLinkResolve";
 import TaxPot, { type TaxPotData } from "./TaxPot";
 
 type Saved = { ok: boolean; text: string; reason?: string };
@@ -117,7 +118,7 @@ export default function ClientView({ cases, taxPot, catches = [] }: { cases: Cas
   const many = cases.length > 1;
   const asked = cases.find((c) => c.question);
   const stamp = fmtStamp(cases[0].ask.when);
-  const fixture = cases.some((c) => (c.raw as { fixture?: boolean }).fixture);
+  const fixture = cases.some((c) => (c.raw as { fixture?: boolean } | undefined)?.fixture);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -125,9 +126,10 @@ export default function ClientView({ cases, taxPot, catches = [] }: { cases: Cas
     setBusy(true);
     let s: Saved = { ok: false, text: `Not saved: we couldn't reach ${FIRM}. Please try again.` };
     try {
-      // A signed client link (#400) carries ?token=; it answers through /api/client-reply, which works with
-      // auth on or off. Without one the answer goes through /api/decisions as before (open while auth is off).
-      const token = new URLSearchParams(window.location.search).get("token");
+      // A signed client link (#400) carries its token as #link= in the fragment (#533; ?token= from older
+      // links still works); it answers through /api/client-reply, which works with auth on or off. Without
+      // one the answer goes through /api/decisions as before (open while auth is off).
+      const token = clientLinkToken();
       const r = token
         ? await fetch("/api/client-reply", {
             method: "POST",

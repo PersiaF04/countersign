@@ -32,7 +32,7 @@ export default function PricingPage() {
       <Navbar links={links} />
       <main id="top" className="min-h-screen overflow-x-clip pt-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-8">
-          <Section id="price" eyebrow="Pricing" title="£50 per practice, per month."
+          <Section id="price" eyebrow="Pricing" first title="£50 per practice, per month."
             lede="One price for the whole firm: every client, every check, every channel. Cancel any month; nothing is metered per seat or per send.">
             <Reveal className="flex flex-wrap items-center gap-4">
               <Link href={SAMPLE_FIRM_HREF} className="btn-light primary-action min-h-11!">Try it on the sample firm</Link>

@@ -12,9 +12,22 @@ import { currentFirm } from "../../../lib/engineOutput";
 import { loadedCase as caseById } from "../cases/caseJson";
 import { claimClientLink, releaseClientLink, singleUseLinks, surelyUnsaved } from "../../../lib/clientLinkUse";
 import { durableStore, record } from "../../../lib/decisionLog";
+import { clientCase } from "../../../lib/clientCase";
 
 export const dynamic = "force-dynamic";
 const MAX_NOTE = 4000;
+
+// GET returns the one case the signed link claims (#533), so a reply page can render for any client id —
+// everything is scoped by the token, and a link still can't read another case or another firm's data.
+export async function GET(req: Request) {
+  const token = bearerLink(req);
+  const link = token ? verifyClientLink(token) : { error: "client link required" };
+  if ("error" in link) return NextResponse.json({ error: link.error }, { status: 401 });
+  const kase = caseById(link.case);
+  if (link.firm !== currentFirm().firmId || !kase || kase.client.id !== link.client) return NextResponse.json({ error: "not found" }, { status: 404 });
+  // Only what the client's view shows: never alert text, cant-tell notes or the engine output.
+  return NextResponse.json({ case: clientCase(kase) });
+}
 
 export async function POST(req: Request) {
   const token = bearerLink(req);

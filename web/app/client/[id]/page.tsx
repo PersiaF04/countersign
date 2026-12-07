@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { notFound } from "next/navigation";
-import ClientView from "../../../components/ClientView";
+import ClientLinkResolve, { ClientEntry } from "../../../components/ClientLinkResolve";
 import type { TaxPotData } from "../../../components/TaxPot";
 import { guard, sees } from "../../../lib/auth/guard";
 import { CASES, casesFor } from "../../../lib/cases";
@@ -31,7 +30,9 @@ async function engineReads(id: string): Promise<{ engine: Record<string, EngineC
   };
 }
 
-export const dynamicParams = false;
+// Any client id renders: bundled ids serve their cases; an id only a signed link knows resolves through
+// /api/client-reply in the browser (#533), so a real firm's client never hits a 404.
+export const dynamicParams = true;
 export const generateStaticParams = () => [...new Set(CASES.map((c) => c.client.id))].map((id) => ({ id }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -44,7 +45,7 @@ export const viewport: Viewport = { viewportFit: "cover" };
 export default async function ClientPage({ params }: Props) {
   const { id } = await params;
   const cases = casesFor(id);
-  if (!cases.length) notFound();
+  if (!cases.length) return <ClientLinkResolve />;
   const { engine, taxPot } = await engineReads(id);
-  return <ClientView cases={cases} taxPot={taxPot} catches={clientCatches(cases, engine).sort(byRank)} />;
+  return <ClientEntry cases={cases} taxPot={taxPot} catches={clientCatches(cases, engine).sort(byRank)} />;
 }

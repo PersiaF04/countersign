@@ -40,7 +40,7 @@ export const REVIEWER = byRole("reviewer")?.name ?? "";
 export const REVIEWER_FIRST = REVIEWER.split(" ")[0];
 export const FIRM = firm.name;
 export const SIGN_OFF = firm.signOff;
-export const REVIEWER_TEL = "tel:+442079460190";
+export const REVIEWER_TEL = process.env.NEXT_PUBLIC_FIRM_TEL ?? "tel:+442079460190";
 export const IS_SAMPLE_FIRM = firm.sample === true;
 export const SAMPLE_FIRM_HREF = "/desk?firm=sample";
 export const SAMPLE_DATA_LABEL = "Sample data";
