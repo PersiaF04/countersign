@@ -10,9 +10,18 @@ import larkhall from "../public/data/larkhall/catches.json";
 // A sample-pack file opens on GitHub, a Xero record in Xero (#549); anything else is plain text (no href).
 export const srcUrl = (s: Source) => sourceUrl(s) ?? undefined;
 
+const stating = (f: Figure) =>
+  f.sources.find((s) => [gbp(Math.abs(f.pence)), (Math.abs(f.pence) / 100).toFixed(2)].some((t) => s.excerpt?.includes(t)));
+
 // The source that states the figure itself (its amount in the excerpt), else the figure's first source.
-export const figureSource = (f: Figure) =>
-  f.sources.find((s) => [gbp(Math.abs(f.pence)), (Math.abs(f.pence) / 100).toFixed(2)].some((t) => s.excerpt?.includes(t))) ?? f.sources[0];
+export const figureSource = (f: Figure) => stating(f) ?? f.sources[0];
+
+// Every record behind a figure (#572): the source stating its amount, else all of them — a total
+// over several records is stated by no one source, so each contributing record gets its own link.
+export const figureSources = (f: Figure) => {
+  const s = stating(f);
+  return s ? [s] : f.sources;
+};
 
 export interface Catch { alert: Alert; case: Case }
 
