@@ -15,7 +15,8 @@ test("reviewer countersigns the Larkhall reply on a phone and it is sent by Tele
   await signInAs(context, "reviewer");
 
   await page.goto("/desk");
-  await page.getByRole("link", { name: /Larkhall/ }).filter({ hasNotText: /receipts missing/i }).first().click();
+  // The Larkhall deal check is the Larkhall case with a drafted reply.
+  await page.getByRole("link", { name: /Can Larkhall take Steamline/ }).first().click();
   await page.waitForURL(/\/cases\/larkhall-deal-check/);
 
   // The sample's cached draft (no model key), checked against the computed figures.
@@ -33,7 +34,8 @@ test("reviewer countersigns the Larkhall reply on a phone and it is sent by Tele
     await expect(marks).toHaveCount(n - 1, { timeout: 15_000 });
   }
 
-  const send = page.getByRole("button", { name: /^Countersign and send to Maya/ }).filter({ hasText: "Countersign and send to Maya" }).first();
+  // Below lg the inline sign-off row is hidden; the phone's bottom bar carries the same accessible name.
+  const send = page.getByRole("button", { name: /^Countersign and send to Maya/ }).filter({ visible: true }).first();
   await expect(send).toBeVisible();
   await expect(send).not.toHaveAttribute("aria-disabled", "true");
   await send.click();
