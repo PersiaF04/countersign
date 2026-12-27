@@ -1,0 +1,17 @@
+{
+  "_provenance": "Synthetic test fixture (#580): samples/keane-keith/firm.json with clientTelegramChats.larkhall set to a made-up, real-looking numeric chat id. Not a real chat. Guard and preflight tests use it to check that a real client chat blocks live sending.",
+  "schemaVersion": 1,
+  "id": "sample",
+  "name": "Keane & Keith",
+  "reviewers": [
+    { "id": "fiona", "name": "Fiona Keane", "role": "reviewer" },
+    { "id": "tom", "name": "Tom", "role": "preparer" }
+  ],
+  "signOff": "Thanks, Fiona",
+  "timezone": "Europe/London",
+  "channels": ["whatsapp", "telegram", "email"],
+  "telegramBot": "larkhall_fiona_bot",
+  "clientChannels": { "larkhall": "telegram" },
+  "clientTelegramChats": { "larkhall": "-1009999999999" },
+  "sample": true
+}

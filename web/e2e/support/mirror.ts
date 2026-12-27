@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import type { BrowserContext } from "@playwright/test";
+import type { APIRequestContext, BrowserContext } from "@playwright/test";
 
 import { newToken, sha256 } from "../../lib/auth/store";
 import { AUTH_SCHEMA } from "../../lib/auth/storeSqlite";
@@ -47,4 +47,17 @@ export async function signInAs(context: BrowserContext, role: Role): Promise<Use
   }
   await context.addCookies([{ name: SESSION_COOKIE, value: token, url: MIRROR_URL, httpOnly: true, secure: true, sameSite: "Lax" }]);
   return user;
+}
+
+/** What the fake n8n has received since the last reset, oldest first. */
+export async function fakeCalls(request: APIRequestContext): Promise<Record<string, unknown>[]> {
+  const res = await request.get(`${FAKE_N8N_URL}/__calls`);
+  if (!res.ok()) throw new Error(`fake n8n GET /__calls: ${res.status()}`);
+  return res.json();
+}
+
+/** Clears the fake n8n's recorded calls. */
+export async function resetFakeCalls(request: APIRequestContext): Promise<void> {
+  const res = await request.delete(`${FAKE_N8N_URL}/__calls`);
+  if (!res.ok()) throw new Error(`fake n8n DELETE /__calls: ${res.status()}`);
 }
