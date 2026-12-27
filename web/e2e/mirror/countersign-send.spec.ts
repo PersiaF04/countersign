@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type BrowserContext } from "@playwright/test";
 
 import { FAKE_N8N_URL, TEST_CHAT_ID, signInAs } from "../support/mirror";
 
@@ -10,7 +10,11 @@ type Call = { chat_id?: string; text?: string };
 
 test("reviewer countersigns Larkhall's reply and it is sent by Telegram at 390", async ({ page, context, request }, info) => {
   await request.delete(`${FAKE_N8N_URL}/__calls`);
-  await signInAs(context, "reviewer");
+  // Chromium refuses a __Host- cookie set over http via addCookies, so take signInAs's cookie and send it as a header.
+  let cookie = "";
+  const capture = { addCookies: async (cs: { name: string; value: string }[]) => void (cookie = cs.map((c) => `${c.name}=${c.value}`).join("; ")) };
+  await signInAs(capture as unknown as BrowserContext, "reviewer");
+  await context.setExtraHTTPHeaders({ cookie });
 
   await page.goto("/desk");
   await page.getByRole("link", { name: /Can Larkhall take Steamline/ }).click();
