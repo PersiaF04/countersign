@@ -18,6 +18,13 @@ export const MIRROR_URL = `http://127.0.0.1:${MIRROR_PORT}`;
 /** Shared by the fake and the mirror only; not a real credential. */
 export const FAKE_N8N_SECRET = "fake-n8n-test-only";
 export const TEST_CHAT_ID = "-100777";
+export const PHONE_VIEWPORT = { width: 390, height: 844 };
+export const LARKHALL = "larkhall";
+
+/** A short run-unique string. The mirror keeps one send per decision id, so a reused text sends only once per process. */
+export function uniqueRef(): string {
+  return `${Date.now().toString(36)}-${randomUUID().slice(0, 6)}`;
+}
 // Fixed (not per-process) so the config, the workers and the server all agree on it.
 export const MIRROR_DB = path.join(os.tmpdir(), `countersign-mirror-${MIRROR_PORT}.db`);
 

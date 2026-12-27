@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { PREFLIGHT_IDS, SIGNED_OUT_REASON, TEST_ONLY_REASON, testOnly } from "./liveMode";
+import { EXECUTION_ID, PREFLIGHT_IDS, SIGNED_OUT_REASON, TEST_CHAT_NOTE, TEST_ONLY_REASON, executionNote, testOnly } from "./liveMode";
+
+describe("executionNote", () => {
+  it("names a well-formed n8n execution id", () => {
+    expect(executionNote("4521")).toBe(" · n8n execution 4521");
+    expect(executionNote("a_b-9")).toBe(" · n8n execution a_b-9");
+    expect(executionNote("x".repeat(40))).toBe(` · n8n execution ${"x".repeat(40)}`);
+  });
+  it("is empty for anything else", () => {
+    for (const id of [undefined, null, 4521, "", "x".repeat(41), "a b", "<b>", "1\n2", {}]) expect(executionNote(id)).toBe("");
+    expect(EXECUTION_ID.test("ok-1")).toBe(true);
+  });
+  it("keeps the test chat note", () => {
+    expect(TEST_CHAT_NOTE).toBe("to the team's test chat");
+  });
+});
 
 describe("testOnly", () => {
   it("is true only when COUNTERSIGN_TEST_ONLY is exactly 1", () => {

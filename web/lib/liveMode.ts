@@ -19,3 +19,15 @@ export const PREFLIGHT_IDS = [
   "no-real-client-chats",
 ] as const;
 export type PreflightId = (typeof PREFLIGHT_IDS)[number];
+
+export const TEST_CHAT_NOTE = "to the team's test chat";
+
+/** An n8n execution id we are willing to echo back to reviewers. */
+export const EXECUTION_ID = /^[\w-]{1,40}$/;
+
+/** " · n8n execution <id>" for a well-formed id, otherwise "". */
+export function executionNote(id: unknown): string {
+  return typeof id === "string" && EXECUTION_ID.test(id) ? ` · n8n execution ${id}` : "";
+}
+
+export type PreflightReport = { ok: boolean; checks: { id: PreflightId; ok: boolean; detail: string }[] };
