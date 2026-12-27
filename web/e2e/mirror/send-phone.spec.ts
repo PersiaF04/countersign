@@ -7,6 +7,9 @@ import { LARKHALL, PHONE_VIEWPORT, TEST_CHAT_ID, fakeCalls, resetFakeCalls, sign
 test.use({ viewport: PHONE_VIEWPORT, hasTouch: true });
 
 test("reviewer countersigns the Larkhall draft on a phone and it is sent by Telegram once", async ({ page, context, request }, info) => {
+  // signInAs marks the cookie secure, which Chromium rejects for the plain-http mirror; drop the flag there.
+  const addCookies = context.addCookies.bind(context);
+  context.addCookies = (cookies) => addCookies(cookies.map((c) => (c.url?.startsWith("http:") ? { ...c, secure: false } : c)));
   await signInAs(context, "reviewer");
   await resetFakeCalls(request);
 
