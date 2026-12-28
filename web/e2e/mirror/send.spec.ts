@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { TEST_CHAT_NOTE } from "../../lib/liveMode";
 import replay from "../../public/data/replay/draft.json";
-import { countersignAndSend, fakeCalls, openLarkhallSignOff, PHONE_VIEWPORT, resetFakeCalls, signInAs, TEST_CHAT_ID } from "../support/mirror";
+import { fakeCalls, openLarkhallSignOff, PHONE_VIEWPORT, resetFakeCalls, signInAs, TEST_CHAT_ID } from "../support/mirror";
 
 test.use({ viewport: PHONE_VIEWPORT });
 
@@ -11,8 +11,11 @@ test("a reviewer countersigns and sends to the team's test chat on a phone", asy
   await signInAs(context, "reviewer");
   await resetFakeCalls(request);
   await openLarkhallSignOff(page);
-  const result = await countersignAndSend(page);
-  await expect(result).toContainText("Countersigned by ");
+  // On a phone the panel's own buttons are hidden (lg:flex); the visible one is in the fixed sign-off bar.
+  await page.getByRole("button", { name: /^Countersign and send to/ }).click();
+  // The send runs only after the 5 s undo window, longer than the default expect timeout.
+  const result = page.locator("#sign-off p.mt-2").last();
+  await expect(result).toContainText("Countersigned by ", { timeout: 20_000 });
   await expect(result).toContainText(TEST_CHAT_NOTE);
   await expect(result).toContainText("n8n execution fake-");
   await result.scrollIntoViewIfNeeded();
