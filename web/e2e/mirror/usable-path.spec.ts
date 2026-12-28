@@ -7,6 +7,9 @@ test.use({ viewport: PHONE_VIEWPORT });
 
 test("reviewer countersigns Larkhall on a phone and it is sent to the test chat only", async ({ page, context, request }, testInfo) => {
   await resetFakeCalls(request);
+  // signInAs sets a Secure cookie for the http mirror URL, which Chromium rejects; drop Secure on http only.
+  const addCookies = context.addCookies.bind(context);
+  context.addCookies = (cookies) => addCookies(cookies.map((c) => (c.url?.startsWith("http:") ? { ...c, secure: false } : c)));
   await signInAs(context, "reviewer");
   await openLarkhallSignOff(page);
   await page.waitForLoadState("networkidle");
