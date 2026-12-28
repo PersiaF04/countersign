@@ -7,6 +7,7 @@ import path from "node:path";
 
 import { loadedFirm } from "./engineOutput";
 import { firm, loadFirm, type DeliveryChannel, type Firm } from "./firm";
+import { isTestChat, sentReason } from "./liveMode";
 import { mailError, mailFrom, smtpTransport, type MailTransport } from "./mail";
 
 export type DeliveryStatus = { channel: DeliveryChannel | null; ready: boolean; reason: string };
@@ -145,7 +146,7 @@ export async function deliver(out: Outgoing, opts: DeliverOpts = {}): Promise<De
       return { state: "failed", reason: "The delivery service did not confirm the send: check the client's chat before sending again" };
     }
     claims.set(out.decision_id, "sent");
-    return { state: "sent", reason: `Sent by ${LABEL[out.channel]}${logged ? "" : " (its Deliveries log row was not written)"}` };
+    return { state: "sent", reason: `${sentReason(body.execution_id, isTestChat(chat_id, process.env))}${logged ? "" : " (its Deliveries log row was not written)"}` };
   } catch (e) {
     // A timeout may still have sent, so the claim stays and a second click can't send it twice.
     if ((e as Error).name === "TimeoutError") {
