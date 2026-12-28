@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import type { APIRequestContext, BrowserContext } from "@playwright/test";
+import { expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 
 import { newToken, sha256 } from "../../lib/auth/store";
 import { AUTH_SCHEMA } from "../../lib/auth/storeSqlite";
@@ -63,8 +63,25 @@ export async function fakeCalls(request: APIRequestContext): Promise<Record<stri
   return res.json();
 }
 
-/** Clears the fake n8n's recorded calls. */
+/** Clears the fake n8n's recorded calls and sets its mode back to 'ok'. */
 export async function resetFakeCalls(request: APIRequestContext): Promise<void> {
   const res = await request.delete(`${FAKE_N8N_URL}/__calls`);
   if (!res.ok()) throw new Error(`fake n8n DELETE /__calls: ${res.status()}`);
+}
+
+export type FakeMode = "ok" | "refuse" | "down";
+
+/** 'refuse' answers the webhook with {deliver:false}; 'down' answers /healthz and the webhook with 503. */
+export async function setFakeMode(request: APIRequestContext, mode: FakeMode): Promise<void> {
+  const res = await request.post(`${FAKE_N8N_URL}/__mode`, { data: { mode } });
+  if (!res.ok()) throw new Error(`fake n8n POST /__mode ${mode}: ${res.status()}`);
+}
+
+export const LARKHALL_CASE = "larkhall-deal-check";
+export const SEND_BUTTON = /^Countersign and send to Maya/;
+
+/** Opens the Larkhall case and waits for the sign-off button, so specs never act on a loading screen. */
+export async function openLarkhallCase(page: Page): Promise<void> {
+  await page.goto(`/cases/${LARKHALL_CASE}`);
+  await expect(page.getByRole("button", { name: /^Countersign/ }).first()).toBeVisible();
 }
