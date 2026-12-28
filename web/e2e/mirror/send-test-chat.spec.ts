@@ -17,14 +17,19 @@ test("a reviewer on a phone sends an edited Larkhall reply to the team's test ch
   await signInAs(context, "reviewer");
   await resetFakeCalls(request);
   const ref = uniqueRef();
+  // Each "Mark as dealt with" and the countersign wait out a 5 s undo window.
+  test.setTimeout(120_000);
   await openLarkhallSignOff(page);
+  // Hydrated, with the delivery status and the decision log (catches dealt with on an earlier run) loaded.
+  await page.waitForLoadState("networkidle");
 
-  // The catches gate the countersign; ones dealt with on an earlier run stay dealt with.
+  // The catches gate the countersign. Counted afresh each time, since the log can clear several at once.
   const mark = page.getByRole("button", { name: "Mark as dealt with" });
-  for (let n = await mark.count(); n > 0; n--) {
+  for (let i = 0, n = await mark.count(); n > 0 && i < 10; i++, n = await mark.count()) {
     await mark.first().click();
     await expect(mark).toHaveCount(n - 1, { timeout: 20_000 });
   }
+  await expect(mark).toHaveCount(0);
 
   const signOff = page.locator("#sign-off");
   await signOff.getByRole("button", { name: "Draft reply" }).click();
