@@ -4,14 +4,15 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import type { APIRequestContext, BrowserContext } from "@playwright/test";
+import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
 
 import { newToken, sha256 } from "../../lib/auth/store";
 import { AUTH_SCHEMA } from "../../lib/auth/storeSqlite";
 import { SESSION_COOKIE, SESSION_TTL_MS, type Role, type User } from "../../lib/auth/types";
 import { firm } from "../../lib/firm";
 
-export const FAKE_N8N_PORT = 4100;
+// Port claim (#580 wave0-harness): 4102. 4100 is n8n/testing/runtime.mjs, 4101 the mirror app.
+export const FAKE_N8N_PORT = 4102;
 export const MIRROR_PORT = 4101;
 export const FAKE_N8N_URL = `http://127.0.0.1:${FAKE_N8N_PORT}`;
 export const MIRROR_URL = `http://127.0.0.1:${MIRROR_PORT}`;
@@ -67,4 +68,18 @@ export async function fakeCalls(request: APIRequestContext): Promise<Record<stri
 export async function resetFakeCalls(request: APIRequestContext): Promise<void> {
   const res = await request.delete(`${FAKE_N8N_URL}/__calls`);
   if (!res.ok()) throw new Error(`fake n8n DELETE /__calls: ${res.status()}`);
+}
+
+/** Scripts the fake n8n's next webhook answer (for example a 500 or `{deliver: false}`); later calls answer as normal. */
+export async function fakeRespondNext(request: APIRequestContext, status: number, body: unknown): Promise<void> {
+  const res = await request.post(`${FAKE_N8N_URL}/__respond`, { data: { status, body } });
+  if (!res.ok()) throw new Error(`fake n8n POST /__respond: ${res.status()}`);
+}
+
+/** Opens the desk, taps the Larkhall deal-check row and scrolls to the sign-off panel. */
+export async function openLarkhallSignOff(page: Page): Promise<void> {
+  await page.goto("/desk");
+  await page.locator(`a.qrow[href="/cases/${LARKHALL}-deal-check"]`).first().click();
+  await page.waitForURL(`**/cases/${LARKHALL}-deal-check`);
+  await page.locator("#sign-off").scrollIntoViewIfNeeded();
 }
