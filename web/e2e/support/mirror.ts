@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
+import type { APIRequestContext, BrowserContext, Locator, Page } from "@playwright/test";
 
 import { newToken, sha256 } from "../../lib/auth/store";
 import { AUTH_SCHEMA } from "../../lib/auth/storeSqlite";
@@ -82,4 +82,25 @@ export async function openLarkhallSignOff(page: Page): Promise<void> {
   await page.locator(`a.qrow[href="/cases/${LARKHALL}-deal-check"]`).first().click();
   await page.waitForURL(`**/cases/${LARKHALL}-deal-check`);
   await page.locator("#sign-off").scrollIntoViewIfNeeded();
+}
+
+/** Absolute path of the firm fixture whose client has a real (non-test) chat id. */
+export const REAL_CHAT_FIRM = path.resolve(__dirname, "../../lib/fixtures/firm-real-chat.json");
+
+/** Clicks the #sign-off "Countersign and send to …" button and returns the sign-off result line. */
+export async function countersignAndSend(page: Page): Promise<Locator> {
+  const panel = page.locator("#sign-off");
+  await panel.getByRole("button", { name: /^Countersign and send to/ }).first().click();
+  // Once sendable there is no gate or delivery-reason line, so the last caption line is the result.
+  return panel.locator("p.mt-2").last();
+}
+
+/** GETs a mirror path with the page's cookies (secure ones included over http) and returns {status, body}. */
+export async function getJsonAs(page: Page, urlPath: string): Promise<{ status: number; body: unknown }> {
+  const cookie = (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
+  const res = await page.request.get(`${MIRROR_URL}${urlPath}`, { headers: cookie ? { cookie } : {} });
+  const text = await res.text();
+  let body: unknown = text;
+  try { body = JSON.parse(text); } catch { /* not JSON: keep the text */ }
+  return { status: res.status(), body };
 }
