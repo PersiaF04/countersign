@@ -57,8 +57,8 @@ describe("POST /api/decisions delivery (#412)", () => {
   });
 
   it("sends the checked text with the secret and idempotency key, and says sent once n8n confirms", async () => {
-    const sends = n8n(async () => delivered());
-    expect((await approve()).delivery).toEqual({ state: "sent", reason: "Sent by Telegram" });
+    const sends = n8n(async () => Response.json({ status: "delivered", execution_id: "4821" }));
+    expect((await approve()).delivery).toEqual({ state: "sent", reason: "Sent by Telegram to the team's test chat · n8n execution 4821" });
     expect(sends).toHaveLength(1);
     const headers = sends[0].headers as Record<string, string>;
     const p = JSON.parse(String(sends[0].body));
@@ -96,6 +96,12 @@ describe("POST /api/decisions delivery (#412)", () => {
     expect(sends).toHaveLength(0);
   });
 
+  it("names the team's test chat only when the send went to it (#580)", async () => {
+    n8n(async () => Response.json({ status: "delivered", execution_id: "bad id!" }));
+    const out = { decision_id: "d-580", item: "deal", client_id: "larkhall", channel: "telegram" as const, text: "Hi", by: "Fiona", at: "" };
+    expect(await deliver(out, { firm: { ...firm, clientTelegramChats: { larkhall: "-100555" } } })).toEqual({ state: "sent", reason: "Sent by Telegram" });
+  });
+
   it("sends nothing when the text was dropped by the figure re-check", async () => {
     const sends = n8n(async () => delivered());
     const out = await approve({ item: "case:larkhall-deal-check", text: "Pay Bluebell £4,234.00 today." });
@@ -109,7 +115,7 @@ describe("POST /api/decisions delivery (#412)", () => {
     expect((await approve()).delivery).toEqual({ state: "not_sent", reason: "Not sent again: this reply was already sent" });
     expect(sends).toHaveLength(1);
     n8n(async () => Response.json({ error: "Could not find data table Deliveries" }));
-    expect((await approve({ text: `${replay.draft} ` })).delivery).toEqual({ state: "sent", reason: "Sent by Telegram (its Deliveries log row was not written)" });
+    expect((await approve({ text: `${replay.draft} ` })).delivery).toEqual({ state: "sent", reason: "Sent by Telegram to the team's test chat (its Deliveries log row was not written)" });
   });
 
   it("saves without sending when the button promised no send, keeping the text, even with delivery ready (#453)", async () => {
