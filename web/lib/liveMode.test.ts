@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { EXECUTION_ID, PREFLIGHT_IDS, SIGNED_OUT_REASON, TEST_CHAT_NOTE, TEST_ONLY_REASON, executionNote, testOnly } from "./liveMode";
+import {
+  EXECUTION_ID,
+  PREFLIGHT_IDS,
+  PREFLIGHT_ROUTE,
+  SIGNED_OUT_REASON,
+  SIGNED_OUT_STATUS,
+  TEST_CHAT_NOTE,
+  TEST_ONLY_REASON,
+  executionNote,
+  isTestChat,
+  sentReason,
+  testOnly,
+} from "./liveMode";
 
 describe("executionNote", () => {
   it("names a well-formed n8n execution id", () => {
@@ -32,5 +44,31 @@ describe("live mode constants", () => {
   it("lists the seven preflight ids once each, in order", () => {
     expect(PREFLIGHT_IDS).toEqual(["auth-on", "db-absolute", "webhook-set", "secret-set", "test-chat-set", "test-only-on", "no-real-client-chats"]);
     expect(new Set(PREFLIGHT_IDS).size).toBe(PREFLIGHT_IDS.length);
+  });
+  it("keeps the signed-out status and the preflight route", () => {
+    expect(SIGNED_OUT_STATUS).toEqual({ channel: null, ready: false, reason: "Sign in as a reviewer to send" });
+    expect(PREFLIGHT_ROUTE).toBe("/api/live-preflight");
+  });
+});
+
+describe("isTestChat", () => {
+  const env = { COUNTERSIGN_TEST_CHAT_ID: " -1001 " };
+  it("matches the test chat id, trimmed, as string or number", () => {
+    for (const id of ["-1001", " -1001\n", -1001]) expect(isTestChat(id, env)).toBe(true);
+  });
+  it("is false for other chats, empty ids or no test chat set", () => {
+    for (const id of ["-1002", "", "  ", null, undefined]) expect(isTestChat(id, env)).toBe(false);
+    expect(isTestChat("", { COUNTERSIGN_TEST_CHAT_ID: "" })).toBe(false);
+    expect(isTestChat(" ", { COUNTERSIGN_TEST_CHAT_ID: "  " })).toBe(false);
+    expect(isTestChat("-1001", {})).toBe(false);
+  });
+});
+
+describe("sentReason", () => {
+  it("names the test chat and a well-formed execution", () => {
+    expect(sentReason("42", true)).toBe("Sent by Telegram to the team's test chat · n8n execution 42");
+    expect(sentReason("42", false)).toBe("Sent by Telegram · n8n execution 42");
+    expect(sentReason(undefined, true)).toBe("Sent by Telegram to the team's test chat");
+    expect(sentReason("<b>", false)).toBe("Sent by Telegram");
   });
 });

@@ -234,3 +234,16 @@ expires. With `COUNTERSIGN_CLIENT_LINK_SINGLE_USE=1` it answers once (`web/lib/c
 `{"error": string}` with 400 (no note), 401 (missing, tampered or expired link), 403 (another case's `item`), 404
 (case not this firm's or client's), 410 (single-use on, and this link has already answered) or 503 (single-use on,
 the used-link store can't be reached, or neither `COUNTERSIGN_DB` nor KV is set in production; nothing is logged).
+
+## Live sending (#580)
+
+Names and reasons: `web/lib/liveMode.ts`. Full contract: `engine/CONTRACT.md` "Live sending".
+
+- **`execution_id`:** the `countersigned` webhook's answer may carry n8n's execution id. Reviewers see it only when it
+  matches `EXECUTION_ID` (`^[\w-]{1,40}$`), e.g. "Sent by Telegram to the team's test chat · n8n execution 42".
+- **`GET /api/delivery-status` signed out:** with auth on and no session, `200` with `SIGNED_OUT_STATUS`,
+  `{"channel": null, "ready": false, "reason": "Sign in as a reviewer to send"}`.
+- **`GET /api/live-preflight`** (`PREFLIGHT_ROUTE`): owner or reviewer only; `200` body `PreflightReport`,
+  `{"ok": bool, "checks": [{"id", "ok", "detail"}]}`, one check per `PREFLIGHT_IDS` entry.
+- **Test-only mode:** with `COUNTERSIGN_TEST_ONLY=1`, a send to any chat other than `COUNTERSIGN_TEST_CHAT_ID` is
+  refused with `TEST_ONLY_REASON`, "Not sent: test-only mode sends to the team's test chat only".
