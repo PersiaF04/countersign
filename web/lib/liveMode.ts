@@ -31,3 +31,19 @@ export function executionNote(id: unknown): string {
 }
 
 export type PreflightReport = { ok: boolean; checks: { id: PreflightId; ok: boolean; detail: string }[] };
+
+/** True only for the team's test chat, COUNTERSIGN_TEST_CHAT_ID (both trimmed, never empty). */
+export function isTestChat(chatId: unknown, env: Env): boolean {
+  const id = String(chatId).trim();
+  return id !== "" && id === (env.COUNTERSIGN_TEST_CHAT_ID ?? "").trim();
+}
+
+/** "Sent by Telegram[ to the team's test chat][ · n8n execution <id>]". */
+export function sentReason(executionId: unknown, testChat: boolean): string {
+  return `Sent by Telegram${testChat ? " " + TEST_CHAT_NOTE : ""}${executionNote(executionId)}`;
+}
+
+/** What GET /api/delivery-status answers with auth on and no session. */
+export const SIGNED_OUT_STATUS = { channel: null, ready: false, reason: SIGNED_OUT_REASON } as const;
+
+export const PREFLIGHT_ROUTE = "/api/live-preflight";
