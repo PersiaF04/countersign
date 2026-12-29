@@ -116,3 +116,23 @@ export async function makeDraftUnique(page: Page): Promise<string> {
   await expect(send).toBeEnabled({ timeout: 30_000 });
   return draft.inputValue();
 }
+
+/** The sign-off result line once a send succeeded (see sentReason in lib/liveMode.ts). */
+export const SENT_LINE = /^Sent by Telegram/;
+
+/** Signs the context out of the mirror by clearing its cookies. */
+export async function signOut(context: BrowserContext): Promise<void> {
+  await context.clearCookies();
+}
+
+/** GET /api/delivery-status for `client` with the page's session. */
+export async function deliveryStatusAs(page: Page, client: string): Promise<{ status: number; body: unknown }> {
+  return getJsonAs(page, `/api/delivery-status?client=${client}`);
+}
+
+/** Asserts the fake n8n got exactly one call since the last reset and returns it. */
+export async function onlyFakeCall(request: APIRequestContext): Promise<Record<string, unknown>> {
+  const calls = await fakeCalls(request);
+  expect(calls, "fake n8n calls since the last reset").toHaveLength(1);
+  return calls[0];
+}
