@@ -20,7 +20,18 @@ export const PREFLIGHT_IDS = [
 ] as const;
 export type PreflightId = (typeof PREFLIGHT_IDS)[number];
 
-export const TEST_CHAT_NOTE = "to the team's test chat";
+/** Plain words per preflight check (no URL, secret or chat id), shown as each check's `detail`. */
+export const PREFLIGHT_DETAIL: Record<PreflightId, { ok: string; fail: string }> = {
+  "auth-on": { ok: "Reviewer sign-in is on", fail: "COUNTERSIGN_AUTH must be 1 so only signed-in reviewers can send" },
+  "db-absolute": { ok: "COUNTERSIGN_DB is an absolute path", fail: "COUNTERSIGN_DB must be an absolute path" },
+  "webhook-set": { ok: "The n8n delivery webhook is set", fail: "N8N_DELIVERY_WEBHOOK is not set" },
+  "secret-set": { ok: "The n8n delivery secret is set", fail: "N8N_DELIVERY_SECRET is not set" },
+  "test-chat-set": { ok: "The team's test chat is set", fail: "COUNTERSIGN_TEST_CHAT_ID is not set" },
+  "test-only-on": { ok: "Test-only mode is on", fail: "COUNTERSIGN_TEST_ONLY must be 1 so sends go to the team's test chat only" },
+  "no-real-client-chats": { ok: "Every client chat in firm.json is the team's test chat", fail: "firm.json has a client chat that isn't the team's test chat" },
+};
+
+export const TEST_CHAT_NOTE ="to the team's test chat";
 
 /** An n8n execution id we are willing to echo back to reviewers. */
 export const EXECUTION_ID = /^[\w-]{1,40}$/;

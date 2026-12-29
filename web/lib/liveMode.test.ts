@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EXECUTION_ID,
+  PREFLIGHT_DETAIL,
   PREFLIGHT_IDS,
   PREFLIGHT_ROUTE,
   SIGNED_OUT_REASON,
@@ -70,5 +71,19 @@ describe("sentReason", () => {
     expect(sentReason("42", false)).toBe("Sent by Telegram · n8n execution 42");
     expect(sentReason(undefined, true)).toBe("Sent by Telegram to the team's test chat");
     expect(sentReason("<b>", false)).toBe("Sent by Telegram");
+  });
+});
+
+describe("PREFLIGHT_DETAIL", () => {
+  it("has plain ok and fail words for every preflight id, with no URL, secret or chat id", () => {
+    expect(Object.keys(PREFLIGHT_DETAIL).sort()).toEqual([...PREFLIGHT_IDS].sort());
+    for (const id of PREFLIGHT_IDS) {
+      for (const words of [PREFLIGHT_DETAIL[id].ok, PREFLIGHT_DETAIL[id].fail]) {
+        expect(words.trim()).not.toBe("");
+        expect(words).not.toMatch(/http|\d{5,}|secret=/i);
+      }
+    }
+    expect(PREFLIGHT_DETAIL["db-absolute"].fail).toBe("COUNTERSIGN_DB must be an absolute path");
+    expect(PREFLIGHT_DETAIL["no-real-client-chats"].fail).toBe("firm.json has a client chat that isn't the team's test chat");
   });
 });

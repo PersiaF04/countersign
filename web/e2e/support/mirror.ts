@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
+import { expect } from "@playwright/test";
 import type { APIRequestContext, BrowserContext, Locator, Page } from "@playwright/test";
 
 import { newToken, sha256 } from "../../lib/auth/store";
@@ -93,6 +94,34 @@ export async function countersignAndSend(page: Page): Promise<Locator> {
   await panel.getByRole("button", { name: /^Countersign and send to/ }).first().click();
   // Once sendable there is no gate or delivery-reason line, so the last caption line is the result.
   return panel.locator("p.mt-2").last();
+}
+
+/** The sign-off result line after a send to the test chat through the fake n8n. */
+export const SENT_TO_TEST_CHAT = /^Sent by Telegram to the team's test chat · n8n execution fake-\d+$/;
+
+/** The fake n8n calls for the team's test chat that carried the right secret. */
+export async function testChatCalls(request: APIRequestContext): Promise<Record<string, unknown>[]> {
+  return (await fakeCalls(request)).filter((c) => c.chat_id === TEST_CHAT_ID && c.authed === true);
+}
+
+/**
+ * Appends ` (ref <uniqueRef()>)` to the #sign-off reply so this spec's send gets its own decision id (the id hashes the
+ * text, and the mirror keeps one send per decision id per process). An edited reply sends only once re-checked
+ * (text must equal the checked draft), so this drafts the reply if needed, edits it, presses "Re-check my edit" and
+ * then checks the "Countersign and send to …" button is enabled. The ref has no £ and no date, so the check passes.
+ */
+export async function withFreshRef(page: Page): Promise<string> {
+  const panel = page.locator("#sign-off");
+  const draftButton = panel.getByRole("button", { name: "Draft reply", exact: true });
+  if (await draftButton.isVisible()) await draftButton.click();
+  const box = panel.getByRole("textbox", { name: /^Draft reply to/ });
+  await expect(box).toBeEditable({ timeout: 30_000 }); // read-only while the draft types on
+  const ref = uniqueRef();
+  await box.fill(`${await box.inputValue()} (ref ${ref})`);
+  await panel.getByRole("button", { name: "Re-check my edit" }).click();
+  await expect(panel.getByText("Every £ and date checked against computed figures.")).toBeVisible();
+  await expect(panel.getByRole("button", { name: /^Countersign and send to/ }).first()).toBeEnabled();
+  return ref;
 }
 
 /** GETs a mirror path with the page's cookies (secure ones included over http) and returns {status, body}. */
