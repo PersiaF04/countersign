@@ -244,6 +244,7 @@ Names and reasons: `web/lib/liveMode.ts`. Full contract: `engine/CONTRACT.md` "L
 - **`GET /api/delivery-status` signed out:** with auth on and no session, `200` with `SIGNED_OUT_STATUS`,
   `{"channel": null, "ready": false, "reason": "Sign in as a reviewer to send"}`.
 - **`GET /api/live-preflight`** (`PREFLIGHT_ROUTE`): owner or reviewer only; `200` body `PreflightReport`,
-  `{"ok": bool, "checks": [{"id", "ok", "detail"}]}`, one check per `PREFLIGHT_IDS` entry.
+  `{"ok": bool, "checks": [{"id", "ok", "detail"}]}`, one check per `PREFLIGHT_IDS` entry. Each `detail` wording
+  lives in `PREFLIGHT_DETAIL` (`ok` and `fail` per id, plain words with no URL, secret or chat id).
 - **Test-only mode:** with `COUNTERSIGN_TEST_ONLY=1`, a send to any chat other than `COUNTERSIGN_TEST_CHAT_ID` is
   refused with `TEST_ONLY_REASON`, "Not sent: test-only mode sends to the team's test chat only".
