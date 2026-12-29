@@ -54,7 +54,8 @@ export async function signInAs(context: BrowserContext, role: Role): Promise<Use
   } finally {
     db.close();
   }
-  await context.addCookies([{ name: SESSION_COOKIE, value: token, url: MIRROR_URL, httpOnly: true, secure: true, sameSite: "Lax" }]);
+  // secure: false, since Chromium rejects a secure cookie for the http mirror URL ("Invalid cookie fields").
+  await context.addCookies([{ name: SESSION_COOKIE, value: token, url: MIRROR_URL, httpOnly: true, secure: false, sameSite: "Lax" }]);
   return user;
 }
 
