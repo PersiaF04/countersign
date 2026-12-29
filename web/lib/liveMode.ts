@@ -1,4 +1,6 @@
 // Live sending modes and preflight ids shared by the #580 contracts.
+import type { Firm } from "./firm";
+
 type Env = Record<string, string | undefined>;
 
 /** True when COUNTERSIGN_TEST_ONLY=1: sends may go to the team's test chat only. */
@@ -19,6 +21,17 @@ export const PREFLIGHT_IDS = [
   "no-real-client-chats",
 ] as const;
 export type PreflightId = (typeof PREFLIGHT_IDS)[number];
+
+/** One plain-words title per preflight check. */
+export const PREFLIGHT_TITLES: Record<PreflightId, string> = {
+  "auth-on": "Sign-in is on (COUNTERSIGN_AUTH=1)",
+  "db-absolute": "The database path is absolute (COUNTERSIGN_DB)",
+  "webhook-set": "The n8n delivery webhook is set (N8N_DELIVERY_WEBHOOK)",
+  "secret-set": "The n8n delivery secret is set (N8N_DELIVERY_SECRET)",
+  "test-chat-set": "The team's test chat is set (COUNTERSIGN_TEST_CHAT_ID)",
+  "test-only-on": "Test-only mode is on (COUNTERSIGN_TEST_ONLY=1)",
+  "no-real-client-chats": "No client has a real Telegram chat",
+};
 
 export const TEST_CHAT_NOTE = "to the team's test chat";
 
@@ -47,3 +60,10 @@ export function sentReason(executionId: unknown, testChat: boolean): string {
 export const SIGNED_OUT_STATUS = { channel: null, ready: false, reason: SIGNED_OUT_REASON } as const;
 
 export const PREFLIGHT_ROUTE = "/api/live-preflight";
+
+/** Each firm.json client chat, TEST_CLIENT_CHAT_ID resolved, that is not the team's test chat. Empty ids are skipped. */
+export function realClientChats(firm: Firm, env: Env): string[] {
+  return Object.values(firm.clientTelegramChats ?? {})
+    .map((raw) => String(raw === "TEST_CLIENT_CHAT_ID" ? (env.COUNTERSIGN_TEST_CHAT_ID ?? "") : raw).trim())
+    .filter((id) => id !== "" && !isTestChat(id, env));
+}

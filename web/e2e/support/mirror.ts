@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import type { APIRequestContext, BrowserContext, Locator, Page } from "@playwright/test";
+import { expect, type APIRequestContext, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
 import { newToken, sha256 } from "../../lib/auth/store";
 import { AUTH_SCHEMA } from "../../lib/auth/storeSqlite";
@@ -103,4 +103,16 @@ export async function getJsonAs(page: Page, urlPath: string): Promise<{ status: 
   let body: unknown = text;
   try { body = JSON.parse(text); } catch { /* not JSON: keep the text */ }
   return { status: res.status(), body };
+}
+
+/** On the open Larkhall sign-off: appends " ref <uniqueRef()>" to the draft, re-checks it, waits until it can be sent again and returns the signed text. */
+export async function makeDraftUnique(page: Page): Promise<string> {
+  const panel = page.locator("#sign-off");
+  const send = panel.getByRole("button", { name: /^Countersign and send to/ }).first();
+  await expect(send).toBeEnabled({ timeout: 30_000 }); // the first draft is done and checks out
+  const draft = panel.getByRole("textbox", { name: /^Draft reply to / });
+  await draft.fill(`${await draft.inputValue()} ref ${uniqueRef()}`);
+  await panel.getByRole("button", { name: "Re-check my edit" }).click();
+  await expect(send).toBeEnabled({ timeout: 30_000 });
+  return draft.inputValue();
 }

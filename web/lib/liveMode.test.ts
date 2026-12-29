@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
+import realChatJson from "./fixtures/firm-real-chat.json";
+import { firm, loadFirm } from "./firm";
 import {
   EXECUTION_ID,
   PREFLIGHT_IDS,
   PREFLIGHT_ROUTE,
+  PREFLIGHT_TITLES,
   SIGNED_OUT_REASON,
   SIGNED_OUT_STATUS,
   TEST_CHAT_NOTE,
   TEST_ONLY_REASON,
   executionNote,
   isTestChat,
+  realClientChats,
   sentReason,
   testOnly,
 } from "./liveMode";
@@ -70,5 +74,24 @@ describe("sentReason", () => {
     expect(sentReason("42", false)).toBe("Sent by Telegram · n8n execution 42");
     expect(sentReason(undefined, true)).toBe("Sent by Telegram to the team's test chat");
     expect(sentReason("<b>", false)).toBe("Sent by Telegram");
+  });
+});
+
+describe("realClientChats", () => {
+  const env = { COUNTERSIGN_TEST_CHAT_ID: "-100777" };
+  it("finds the one real chat in the real-chat fixture", () => {
+    expect(realClientChats(loadFirm(realChatJson), env)).toEqual(["-1009999999999"]);
+  });
+  it("finds none in the sample firm, whose chat is the test chat placeholder", () => {
+    expect(realClientChats(firm, env)).toEqual([]);
+    expect(realClientChats(firm, {})).toEqual([]);
+  });
+});
+
+describe("PREFLIGHT_TITLES", () => {
+  it("has a plain-words title for every preflight id and no others", () => {
+    for (const id of PREFLIGHT_IDS) expect(PREFLIGHT_TITLES[id]).toMatch(/\w/);
+    expect(Object.keys(PREFLIGHT_TITLES).sort()).toEqual([...PREFLIGHT_IDS].sort());
+    expect(PREFLIGHT_TITLES["auth-on"]).toBe("Sign-in is on (COUNTERSIGN_AUTH=1)");
   });
 });
