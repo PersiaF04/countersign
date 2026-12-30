@@ -132,7 +132,9 @@
           "value": {
             "status": "delivered",
             "case_id": "={{ $('Gate').item.json.case_id }}",
-            "at": "={{ $now.toUTC().toISO() }}"
+            "at": "={{ $now.toUTC().toISO() }}",
+            "execution_id": "={{ $execution.id }}",
+            "chat_id": "={{ $('Gate').item.json.chat_id }}"
           }
         },
         "options": {}
