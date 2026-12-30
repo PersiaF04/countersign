@@ -10,6 +10,10 @@ export function testOnly(env: Env): boolean {
 
 export const TEST_ONLY_REASON = "Not sent: test-only mode sends to the team's test chat only";
 export const SIGNED_OUT_REASON = "Sign in as a reviewer to send";
+/** What the #live-sending panel shows when PREFLIGHT_ROUTE answers 401. */
+export const LIVE_SIGNED_OUT = "Sign in as a reviewer to see the live sending checks";
+/** The text web/scripts/send-test.mjs sends to the team's test chat. */
+export const SEND_TEST_TEXT = "Countersign live-sending test: please ignore";
 
 export const PREFLIGHT_IDS = [
   "auth-on",
@@ -55,6 +59,9 @@ export function isTestChat(chatId: unknown, env: Env): boolean {
 export function sentReason(executionId: unknown, testChat: boolean): string {
   return `Sent by Telegram${testChat ? " " + TEST_CHAT_NOTE : ""}${executionNote(executionId)}`;
 }
+
+/** sentReason(id, true) for any well-formed execution id. */
+export const SENT_TO_TEST_CHAT = /^Sent by Telegram to the team's test chat · n8n execution [\w-]{1,40}$/;
 
 /** What GET /api/delivery-status answers with auth on and no session. */
 export const SIGNED_OUT_STATUS = { channel: null, ready: false, reason: SIGNED_OUT_REASON } as const;
