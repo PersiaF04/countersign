@@ -37,7 +37,7 @@ export const mirrorEnv: Record<string, string> = {
   N8N_DELIVERY_WEBHOOK: `${FAKE_N8N_URL}/webhook/countersigned`,
   N8N_DELIVERY_SECRET: FAKE_N8N_SECRET,
   COUNTERSIGN_TEST_CHAT_ID: TEST_CHAT_ID,
-  COUNTERSIGN_TEST_ONLY: "1", // reserved for test-chat-guard
+  COUNTERSIGN_TEST_ONLY: "1", // read by test-only-guard
 };
 
 /** Signs the context in as a new `role` user of the sample firm: a user and session row, then the cookie. */
@@ -136,6 +136,14 @@ export async function onlyFakeCall(request: APIRequestContext): Promise<Record<s
   const calls = await fakeCalls(request);
   expect(calls, "fake n8n calls since the last reset").toHaveLength(1);
   return calls[0];
+}
+
+/** Asserts the only fake n8n call since the last reset went, authed, to the team's test chat and returns it. */
+export async function expectSentToTestChat(request: APIRequestContext): Promise<Record<string, unknown>> {
+  const call = await onlyFakeCall(request);
+  expect(call.chat_id, "fake n8n call chat_id").toBe(TEST_CHAT_ID);
+  expect(call.authed, "fake n8n call authed").toBe(true);
+  return call;
 }
 
 /** Goes to /settings and returns the read-only `#live-sending` section. */

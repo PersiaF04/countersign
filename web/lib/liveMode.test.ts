@@ -6,6 +6,9 @@ import {
   EXECUTION_ID,
   LIVE_PANEL_ID,
   LIVE_READY,
+  LIVE_SIGNED_OUT,
+  SEND_TEST_TEXT,
+  SENT_TO_TEST_CHAT,
   liveHeadline,
   PREFLIGHT_IDS,
   PREFLIGHT_ROUTE,
@@ -48,6 +51,8 @@ describe("live mode constants", () => {
   it("keeps the reasons shown to reviewers", () => {
     expect(TEST_ONLY_REASON).toBe("Not sent: test-only mode sends to the team's test chat only");
     expect(SIGNED_OUT_REASON).toBe("Sign in as a reviewer to send");
+    expect(LIVE_SIGNED_OUT).toBe("Sign in as a reviewer to see the live sending checks");
+    expect(SEND_TEST_TEXT).toBe("Countersign live-sending test: please ignore");
   });
   it("lists the seven preflight ids once each, in order", () => {
     expect(PREFLIGHT_IDS).toEqual(["auth-on", "db-absolute", "webhook-set", "secret-set", "test-chat-set", "test-only-on", "no-real-client-chats"]);
@@ -78,6 +83,11 @@ describe("sentReason", () => {
     expect(sentReason("42", false)).toBe("Sent by Telegram · n8n execution 42");
     expect(sentReason(undefined, true)).toBe("Sent by Telegram to the team's test chat");
     expect(sentReason("<b>", false)).toBe("Sent by Telegram");
+  });
+  it("SENT_TO_TEST_CHAT matches a test chat send with an execution id only", () => {
+    expect(sentReason("fake-3", true)).toMatch(SENT_TO_TEST_CHAT);
+    expect(sentReason("fake-3", false)).not.toMatch(SENT_TO_TEST_CHAT);
+    expect(sentReason(undefined, true)).not.toMatch(SENT_TO_TEST_CHAT);
   });
 });
 
