@@ -23,6 +23,11 @@ test.beforeAll(async ({ request }) => {
 test("a reviewer on a phone countersigns and sends to the team's test chat", async ({ page, context, request }, testInfo) => {
   test.setTimeout(120_000);
   await resetFakeCalls(request);
+  // Chromium rejects a Secure cookie set for an http:// URL ("Invalid cookie fields"), and the mirror runs on
+  // http://127.0.0.1. Drop Secure for http URLs only; the follow-up is to fix this in support/mirror.ts.
+  const addCookies = context.addCookies.bind(context);
+  context.addCookies = (cookies) =>
+    addCookies(cookies.map((c) => (c.url?.startsWith("http://") ? { ...c, secure: false } : c)));
   await signInAs(context, "reviewer");
   await openLarkhallSignOff(page);
   const signed = await makeDraftUnique(page);
