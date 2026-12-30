@@ -85,3 +85,9 @@ export function liveHeadline(report: PreflightReport): string {
   const n = report.checks.filter((c) => !c.ok).length;
   return `Live sending isn't ready: ${n} check${n === 1 ? "" : "s"} to fix`;
 }
+
+/** The success line web/scripts/send-test.mjs prints. */
+export const SEND_TEST_OK = /^Sent to the team's test chat · n8n execution [\w-]{1,40}$/;
+export const SEND_TEST_REFUSED = "Not sent: COUNTERSIGN_TEST_CHAT_ID, N8N_DELIVERY_WEBHOOK and N8N_DELIVERY_SECRET must all be set";
+/** The send-test script, relative to web/. */
+export const SEND_TEST_SCRIPT = "scripts/send-test.mjs";

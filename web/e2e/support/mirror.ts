@@ -1,4 +1,5 @@
 // The mirror harness (#580): a second `next start` with auth on and live sending pointed at fakeN8n.mjs.
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
@@ -10,7 +11,7 @@ import { newToken, sha256 } from "../../lib/auth/store";
 import { AUTH_SCHEMA } from "../../lib/auth/storeSqlite";
 import { SESSION_COOKIE, SESSION_TTL_MS, type Role, type User } from "../../lib/auth/types";
 import { firm } from "../../lib/firm";
-import { LIVE_PANEL_ID, type PreflightId } from "../../lib/liveMode";
+import { LIVE_PANEL_ID, SEND_TEST_SCRIPT, type PreflightId } from "../../lib/liveMode";
 
 // Port claim (#580 wave0-harness): 4102. 4100 is n8n/testing/runtime.mjs, 4101 the mirror app.
 export const FAKE_N8N_PORT = 4102;
@@ -22,6 +23,7 @@ export const FAKE_N8N_SECRET = "fake-n8n-test-only";
 export const TEST_CHAT_ID = "-100777";
 export const PHONE_VIEWPORT = { width: 390, height: 844 };
 export const LARKHALL = "larkhall";
+const WEB_DIR = path.resolve(__dirname, "../..");
 
 /** A short run-unique string. The mirror keeps one send per decision id, so a reused text sends only once per process. */
 export function uniqueRef(): string {
@@ -40,8 +42,8 @@ export const mirrorEnv: Record<string, string> = {
   COUNTERSIGN_TEST_ONLY: "1", // read by test-only-guard
 };
 
-/** Signs the context in as a new `role` user of the sample firm: a user and session row, then the cookie. */
-export async function signInAs(context: BrowserContext, role: Role): Promise<User> {
+/** Adds a new `role` user of the sample firm and a live session for it to the mirror DB; returns both. */
+export function seedSession(role: Role): { user: User; token: string } {
   const user: User = { id: `e2e-${role}-${randomUUID()}`, firmId: firm.id, name: `E2E ${role}`, role, createdAt: new Date().toISOString() };
   const token = newToken();
   const db = new DatabaseSync(MIRROR_DB);
@@ -54,8 +56,34 @@ export async function signInAs(context: BrowserContext, role: Role): Promise<Use
   } finally {
     db.close();
   }
+  return { user, token };
+}
+
+/** Signs the context in as a new `role` user of the sample firm: seedSession, then the cookie. */
+export async function signInAs(context: BrowserContext, role: Role): Promise<User> {
+  const { user, token } = seedSession(role);
   await context.addCookies([{ name: SESSION_COOKIE, value: token, url: MIRROR_URL, httpOnly: true, secure: true, sameSite: "Lax" }]);
   return user;
+}
+
+/** Sets the page to PHONE_VIEWPORT. */
+export async function openOnPhone(page: Page): Promise<void> {
+  await page.setViewportSize(PHONE_VIEWPORT);
+}
+
+/** Runs `node <SEND_TEST_SCRIPT> ...args` from web/ with mirrorEnv plus `env` (an undefined value drops that key). */
+export function runSendTest(args: string[], env: Record<string, string | undefined> = {}): Promise<{ code: number | null; stdout: string; stderr: string }> {
+  const merged: Record<string, string | undefined> = { ...process.env, ...mirrorEnv, ...env };
+  for (const k of Object.keys(merged)) if (merged[k] === undefined) delete merged[k];
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [SEND_TEST_SCRIPT, ...args], { cwd: WEB_DIR, env: merged as NodeJS.ProcessEnv });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code, stdout, stderr }));
+  });
 }
 
 /** What the fake n8n has received since the last reset, oldest first. */
