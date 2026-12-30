@@ -67,3 +67,14 @@ export function realClientChats(firm: Firm, env: Env): string[] {
     .map((raw) => String(raw === "TEST_CLIENT_CHAT_ID" ? (env.COUNTERSIGN_TEST_CHAT_ID ?? "") : raw).trim())
     .filter((id) => id !== "" && !isTestChat(id, env));
 }
+
+/** The id of the read-only Live sending section on /settings. */
+export const LIVE_PANEL_ID = "live-sending";
+export const LIVE_READY = "Live sending is ready: the team's test chat only";
+
+/** LIVE_READY when every check passes, else "Live sending isn't ready: N check(s) to fix". */
+export function liveHeadline(report: PreflightReport): string {
+  if (report.ok) return LIVE_READY;
+  const n = report.checks.filter((c) => !c.ok).length;
+  return `Live sending isn't ready: ${n} check${n === 1 ? "" : "s"} to fix`;
+}

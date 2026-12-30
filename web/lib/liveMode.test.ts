@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import realChatJson from "./fixtures/firm-real-chat.json";
+import { REPORT_ALL_OK, REPORT_ONE_FAIL } from "./fixtures/preflightReports";
 import { firm, loadFirm } from "./firm";
 import {
   EXECUTION_ID,
+  LIVE_PANEL_ID,
+  LIVE_READY,
+  liveHeadline,
   PREFLIGHT_IDS,
   PREFLIGHT_ROUTE,
   PREFLIGHT_TITLES,
@@ -93,5 +97,26 @@ describe("PREFLIGHT_TITLES", () => {
     for (const id of PREFLIGHT_IDS) expect(PREFLIGHT_TITLES[id]).toMatch(/\w/);
     expect(Object.keys(PREFLIGHT_TITLES).sort()).toEqual([...PREFLIGHT_IDS].sort());
     expect(PREFLIGHT_TITLES["auth-on"]).toBe("Sign-in is on (COUNTERSIGN_AUTH=1)");
+  });
+});
+
+describe("liveHeadline", () => {
+  it("says ready only when the report is ok", () => {
+    expect(LIVE_PANEL_ID).toBe("live-sending");
+    expect(liveHeadline(REPORT_ALL_OK)).toBe(LIVE_READY);
+    expect(LIVE_READY).toBe("Live sending is ready: the team's test chat only");
+  });
+  it("counts the checks to fix", () => {
+    expect(liveHeadline(REPORT_ONE_FAIL)).toBe("Live sending isn't ready: 1 check to fix");
+    const two = { ok: false, checks: REPORT_ONE_FAIL.checks.map((c) => (c.id === "auth-on" ? { ...c, ok: false } : c)) };
+    expect(liveHeadline(two)).toBe("Live sending isn't ready: 2 checks to fix");
+  });
+  it("has frozen fixtures covering every preflight id", () => {
+    expect(REPORT_ALL_OK.checks.map((c) => c.id)).toEqual([...PREFLIGHT_IDS]);
+    expect(REPORT_ALL_OK.checks.every((c) => c.ok && /\w/.test(c.detail))).toBe(true);
+    expect(REPORT_ONE_FAIL.checks.filter((c) => !c.ok)).toEqual([
+      { id: "db-absolute", ok: false, detail: "COUNTERSIGN_DB is not an absolute path" },
+    ]);
+    expect(Object.isFrozen(REPORT_ALL_OK) && Object.isFrozen(REPORT_ONE_FAIL.checks[0])).toBe(true);
   });
 });
