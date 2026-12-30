@@ -10,6 +10,7 @@ import { newToken, sha256 } from "../../lib/auth/store";
 import { AUTH_SCHEMA } from "../../lib/auth/storeSqlite";
 import { SESSION_COOKIE, SESSION_TTL_MS, type Role, type User } from "../../lib/auth/types";
 import { firm } from "../../lib/firm";
+import { LIVE_PANEL_ID, type PreflightId } from "../../lib/liveMode";
 
 // Port claim (#580 wave0-harness): 4102. 4100 is n8n/testing/runtime.mjs, 4101 the mirror app.
 export const FAKE_N8N_PORT = 4102;
@@ -135,4 +136,15 @@ export async function onlyFakeCall(request: APIRequestContext): Promise<Record<s
   const calls = await fakeCalls(request);
   expect(calls, "fake n8n calls since the last reset").toHaveLength(1);
   return calls[0];
+}
+
+/** Goes to /settings and returns the read-only `#live-sending` section. */
+export async function openLiveSending(page: Page): Promise<Locator> {
+  await page.goto("/settings");
+  return page.locator(`#${LIVE_PANEL_ID}`);
+}
+
+/** The `[data-check="<id>"]` row of the Live sending panel. */
+export function checkRow(panel: Locator, id: PreflightId): Locator {
+  return panel.locator(`[data-check="${id}"]`);
 }
