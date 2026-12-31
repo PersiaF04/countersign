@@ -2,6 +2,7 @@
 // by Telegram, to the team's test chat, with the n8n execution that sent it. Sample data only.
 import { expect, test } from "@playwright/test";
 
+import { SESSION_COOKIE } from "../../lib/auth/types";
 import { SENT_TO_TEST_CHAT } from "../../lib/liveMode";
 import {
   countersignAndSend,
@@ -13,12 +14,14 @@ import {
   openLarkhallSignOff,
   openOnPhone,
   resetFakeCalls,
-  signInAs,
+  seedSession,
 } from "../support/mirror";
 
 test("a reviewer countersigns the Larkhall reply on a phone and it goes to the team's test chat", async ({ page, request }, testInfo) => {
   await openOnPhone(page);
-  await signInAs(page.context(), "reviewer");
+  // Signed in as a reviewer. Chromium won't take a __Host- cookie through addCookies (Playwright gives it a Domain), so it goes as a header.
+  const { token } = seedSession("reviewer");
+  await page.context().setExtraHTTPHeaders({ cookie: `${SESSION_COOKIE}=${token}` });
   await resetFakeCalls(request);
   await openLarkhallSignOff(page);
   const status = await deliveryStatusAs(page, LARKHALL);
