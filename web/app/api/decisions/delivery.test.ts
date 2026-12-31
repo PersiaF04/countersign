@@ -58,7 +58,7 @@ describe("POST /api/decisions delivery (#412)", () => {
 
   it("sends the checked text with the secret and idempotency key, and says sent once n8n confirms", async () => {
     const sends = n8n(async () => delivered());
-    expect((await approve()).delivery).toEqual({ state: "sent", reason: "Sent by Telegram" });
+    expect((await approve()).delivery).toEqual({ state: "sent", reason: "Sent by Telegram to the team's test chat" });
     expect(sends).toHaveLength(1);
     const headers = sends[0].headers as Record<string, string>;
     const p = JSON.parse(String(sends[0].body));
@@ -109,7 +109,7 @@ describe("POST /api/decisions delivery (#412)", () => {
     expect((await approve()).delivery).toEqual({ state: "not_sent", reason: "Not sent again: this reply was already sent" });
     expect(sends).toHaveLength(1);
     n8n(async () => Response.json({ error: "Could not find data table Deliveries" }));
-    expect((await approve({ text: `${replay.draft} ` })).delivery).toEqual({ state: "sent", reason: "Sent by Telegram (its Deliveries log row was not written)" });
+    expect((await approve({ text: `${replay.draft} ` })).delivery).toEqual({ state: "sent", reason: "Sent by Telegram to the team's test chat (its Deliveries log row was not written)" });
   });
 
   it("saves without sending when the button promised no send, keeping the text, even with delivery ready (#453)", async () => {
