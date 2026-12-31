@@ -184,3 +184,9 @@ export async function openLiveSending(page: Page): Promise<Locator> {
 export function checkRow(panel: Locator, id: PreflightId): Locator {
   return panel.locator(`[data-check="${id}"]`);
 }
+
+/** Asserts the page does not scroll sideways at PHONE_VIEWPORT width. */
+export async function expectNoSideScroll(page: Page): Promise<void> {
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(scrollWidth).toBeLessThanOrEqual(PHONE_VIEWPORT.width);
+}
