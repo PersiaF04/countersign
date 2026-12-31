@@ -119,3 +119,17 @@ export function preflightReport(checks: PreflightReport["checks"]): PreflightRep
   const ok = PREFLIGHT_IDS.every((id) => checks.some((c) => c.id === id && c.ok));
   return { ok, checks };
 }
+
+/** Heading of the Live sending panel on /settings. */
+export const LIVE_PANEL_TITLE = "Live sending";
+
+/** Shown while the panel fetches the preflight report. */
+export const PREFLIGHT_LOADING = "Checking live sending…";
+
+/** The live sending runbook, relative to the repo root. */
+export const RUNBOOK_PATH = "docs/ops/live-sending.md";
+
+/** The mark shown beside a preflight check. */
+export function checkMark(ok: boolean): "Pass" | "Fix" {
+  return ok ? "Pass" : "Fix";
+}
