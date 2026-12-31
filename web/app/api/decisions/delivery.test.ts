@@ -4,6 +4,7 @@ import { memoryAuthStore, setAuthStore, sha256 } from "../../../lib/auth/store";
 import { list } from "../../../lib/decisionLog";
 import { deliver, resetHealthCache } from "../../../lib/delivery";
 import { firm } from "../../../lib/firm";
+import { BAD_EXEC_ID, DELIVERED, DELIVERED_NO_EXEC } from "../../../lib/fixtures/n8nAnswers";
 import { POST } from "./route";
 
 const HOOK = "https://n8n.test/webhook/countersigned";
@@ -58,7 +59,7 @@ describe("POST /api/decisions delivery (#412)", () => {
 
   it("sends the checked text with the secret and idempotency key, and says sent once n8n confirms", async () => {
     const sends = n8n(async () => delivered());
-    expect((await approve()).delivery).toEqual({ state: "sent", reason: "Sent by Telegram" });
+    expect((await approve()).delivery).toEqual({ state: "sent", reason: "Sent by Telegram to the team's test chat" });
     expect(sends).toHaveLength(1);
     const headers = sends[0].headers as Record<string, string>;
     const p = JSON.parse(String(sends[0].body));
@@ -66,6 +67,18 @@ describe("POST /api/decisions delivery (#412)", () => {
     expect(p).toMatchObject({ action: "approve", text: replay.draft, client_id: "larkhall", case_id: "larkhall-deal-check", channel: "telegram", chat_id: "-100777" });
     expect(p.decision_id).toMatch(/^d-[0-9a-f]{24}$/);
     expect([p.idempotency_key, headers["idempotency-key"]]).toEqual([p.decision_id, p.decision_id]);
+  });
+
+  it("names the team's test chat and the n8n execution once n8n confirms (#580)", async () => {
+    const out = { decision_id: "d-580", item: "deal", client_id: "larkhall", channel: "telegram" as const, text: "Hi", by: "Fiona", at: "" };
+    const send = async (answer: object, id: string, chats?: Record<string, string>) => {
+      n8n(async () => Response.json(answer));
+      return deliver({ ...out, decision_id: id }, chats ? { firm: { ...firm, clientTelegramChats: chats } } : {});
+    };
+    expect(await send(DELIVERED, "d-1")).toEqual({ state: "sent", reason: "Sent by Telegram to the team's test chat · n8n execution fake-1" });
+    expect(await send(DELIVERED_NO_EXEC, "d-2")).toEqual({ state: "sent", reason: "Sent by Telegram to the team's test chat" });
+    expect(await send(BAD_EXEC_ID, "d-3")).toEqual({ state: "sent", reason: "Sent by Telegram to the team's test chat" });
+    expect(await send(DELIVERED, "d-4", { larkhall: "-100999" })).toEqual({ state: "sent", reason: "Sent by Telegram · n8n execution fake-1" });
   });
 
   it("is failed when the send fails or the workflow refuses it, and a deliberate retry may send", async () => {
