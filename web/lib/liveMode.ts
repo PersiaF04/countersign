@@ -91,3 +91,31 @@ export const SEND_TEST_OK = /^Sent to the team's test chat · n8n execution [\w-
 export const SEND_TEST_REFUSED = "Not sent: COUNTERSIGN_TEST_CHAT_ID, N8N_DELIVERY_WEBHOOK and N8N_DELIVERY_SECRET must all be set";
 /** The send-test script, relative to web/. */
 export const SEND_TEST_SCRIPT = "scripts/send-test.mjs";
+
+/** Plain-words detail for a passing check. Never a URL, secret or chat id. */
+export const PREFLIGHT_OK_DETAILS: Record<PreflightId, string> = {
+  "auth-on": "Sign-in is on",
+  "db-absolute": "The database path is absolute",
+  "webhook-set": "The n8n delivery webhook is set",
+  "secret-set": "The n8n delivery secret is set",
+  "test-chat-set": "The team's test chat is set",
+  "test-only-on": "Test-only mode is on",
+  "no-real-client-chats": "No client has a real Telegram chat",
+};
+
+/** Plain-words detail for a failing check. Never a URL, secret or chat id. */
+export const PREFLIGHT_FAIL_DETAILS: Record<PreflightId, string> = {
+  "auth-on": "COUNTERSIGN_AUTH is not 1",
+  "db-absolute": "COUNTERSIGN_DB is not an absolute path",
+  "webhook-set": "N8N_DELIVERY_WEBHOOK is not set",
+  "secret-set": "N8N_DELIVERY_SECRET is not set",
+  "test-chat-set": "COUNTERSIGN_TEST_CHAT_ID is not set",
+  "test-only-on": "COUNTERSIGN_TEST_ONLY is not 1",
+  "no-real-client-chats": "A client has a real Telegram chat",
+};
+
+/** ok is true only when every PREFLIGHT_IDS id is present and ok. */
+export function preflightReport(checks: PreflightReport["checks"]): PreflightReport {
+  const ok = PREFLIGHT_IDS.every((id) => checks.some((c) => c.id === id && c.ok));
+  return { ok, checks };
+}
