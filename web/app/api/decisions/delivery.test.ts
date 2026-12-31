@@ -4,6 +4,7 @@ import { memoryAuthStore, setAuthStore, sha256 } from "../../../lib/auth/store";
 import { list } from "../../../lib/decisionLog";
 import { deliver, resetHealthCache } from "../../../lib/delivery";
 import { firm } from "../../../lib/firm";
+import { BAD_EXEC_ID, DELIVERED, DELIVERED_NO_EXEC } from "../../../lib/fixtures/n8nAnswers";
 import { POST } from "./route";
 
 const HOOK = "https://n8n.test/webhook/countersigned";
@@ -58,7 +59,7 @@ describe("POST /api/decisions delivery (#412)", () => {
 
   it("sends the checked text with the secret and idempotency key, and says sent once n8n confirms", async () => {
     const sends = n8n(async () => delivered());
-    expect((await approve()).delivery).toEqual({ state: "sent", reason: "Sent by Telegram" });
+    expect((await approve()).delivery).toEqual({ state: "sent", reason: "Sent by Telegram to the team's test chat" });
     expect(sends).toHaveLength(1);
     const headers = sends[0].headers as Record<string, string>;
     const p = JSON.parse(String(sends[0].body));
@@ -96,6 +97,20 @@ describe("POST /api/decisions delivery (#412)", () => {
     expect(sends).toHaveLength(0);
   });
 
+  it("names the team's test chat and a well-formed n8n execution id, never a malformed one (#580)", async () => {
+    const out = (id: string) => ({ decision_id: id, item: "deal", client_id: "larkhall", channel: "telegram" as const, text: "Hi", by: "Fiona", at: "" });
+    n8n(async () => Response.json(DELIVERED));
+    expect(await deliver(out("d-580-1"))).toEqual({ state: "sent", reason: "Sent by Telegram to the team's test chat · n8n execution fake-1" });
+    n8n(async () => Response.json(DELIVERED_NO_EXEC));
+    expect(await deliver(out("d-580-2"))).toEqual({ state: "sent", reason: "Sent by Telegram to the team's test chat" });
+    n8n(async () => Response.json(BAD_EXEC_ID));
+    const bad = await deliver(out("d-580-3"));
+    expect(bad).toEqual({ state: "sent", reason: "Sent by Telegram to the team's test chat" });
+    expect(bad.reason).not.toContain(BAD_EXEC_ID.execution_id);
+    n8n(async () => Response.json(DELIVERED));
+    expect(await deliver(out("d-580-4"), { firm: { ...firm, clientTelegramChats: { larkhall: "-100999" } } })).toEqual({ state: "sent", reason: "Sent by Telegram · n8n execution fake-1" });
+  });
+
   it("sends nothing when the text was dropped by the figure re-check", async () => {
     const sends = n8n(async () => delivered());
     const out = await approve({ item: "case:larkhall-deal-check", text: "Pay Bluebell £4,234.00 today." });
@@ -109,7 +124,7 @@ describe("POST /api/decisions delivery (#412)", () => {
     expect((await approve()).delivery).toEqual({ state: "not_sent", reason: "Not sent again: this reply was already sent" });
     expect(sends).toHaveLength(1);
     n8n(async () => Response.json({ error: "Could not find data table Deliveries" }));
-    expect((await approve({ text: `${replay.draft} ` })).delivery).toEqual({ state: "sent", reason: "Sent by Telegram (its Deliveries log row was not written)" });
+    expect((await approve({ text: `${replay.draft} ` })).delivery).toEqual({ state: "sent", reason: "Sent by Telegram to the team's test chat (its Deliveries log row was not written)" });
   });
 
   it("saves without sending when the button promised no send, keeping the text, even with delivery ready (#453)", async () => {
